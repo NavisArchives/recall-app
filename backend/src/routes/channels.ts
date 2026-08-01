@@ -21,12 +21,20 @@ function parseChannelNumber(value: unknown): number | null {
 }
 
 channelsRouter.get("/", async (_req, res) => {
+  // media_count lets the admin dashboard show totals without a second request.
   const { data, error } = await supabase
     .from("channels")
-    .select(CHANNEL_COLUMNS)
+    .select(`${CHANNEL_COLUMNS}, media_files(count)`)
     .order("number");
+
   if (error) return fail(res, 500, "Impossible de charger les canaux.", error);
-  res.json(data);
+
+  res.json(
+    data.map(({ media_files, ...channel }) => ({
+      ...channel,
+      media_count: (media_files as unknown as { count: number }[])?.[0]?.count ?? 0,
+    }))
+  );
 });
 
 channelsRouter.get("/:number", async (req, res) => {

@@ -22,6 +22,8 @@ export interface Channel {
   date: string | null;
   author_id: string | null;
   created_at: string;
+  /** Present on the channel list, used by the admin dashboard totals. */
+  media_count?: number;
 }
 
 export type MediaFileType = "image" | "video";
