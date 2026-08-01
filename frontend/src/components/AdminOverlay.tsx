@@ -45,7 +45,7 @@ export function AdminOverlay({ children }: { children: ReactNode }) {
   if (authenticated) return <>{children}</>;
 
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-4">
+    <div className="flex h-full items-center justify-center px-4">
       <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
         <div className="space-y-1 text-center">
           <h1 className="text-2xl font-bold">Accès administrateur</h1>

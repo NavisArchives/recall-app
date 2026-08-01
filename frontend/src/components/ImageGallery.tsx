@@ -1,34 +1,55 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { MediaFile } from "@/types";
-import { useBackdrop } from "@/lib/BackdropContext";
+import { useDisplay } from "@/lib/DisplayContext";
+
+const ACTIVE_RING = "0 0 0 3px oklch(0.78 0.13 55)";
 
 export function ImageGallery({ media }: { media: MediaFile[] }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
-  const { setImage } = useBackdrop();
+  const { setBackdrop, setStatus } = useDisplay();
   const wheelCooldownRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
 
+  const total = media.length;
   const current = media[index];
 
-  // The blurred background follows whichever photo is showing.
+  /** Wraps around, so the wheel keeps cycling at either end. */
+  const goTo = useCallback(
+    (next: number) => {
+      if (!total) return;
+      setIndex(((next % total) + total) % total);
+    },
+    [total],
+  );
+
+  // The blurred backdrop always mirrors whichever photo is active.
   useEffect(() => {
-    if (current?.file_type === "image") setImage(current.url);
-    return () => setImage(null);
-  }, [current, setImage]);
+    if (current?.file_type === "image") setBackdrop(current.url);
+    return () => setBackdrop(null);
+  }, [current, setBackdrop]);
+
+  useEffect(() => {
+    if (!total) return;
+    setStatus({
+      hint: "Tournez la molette pour la photo suivante",
+      current: index + 1,
+      total,
+    });
+    return () => setStatus(null);
+  }, [index, total, setStatus]);
 
   useEffect(() => {
     setFailed(false);
   }, [current?.id]);
 
-  function goTo(next: number) {
-    setIndex(Math.min(Math.max(next, 0), media.length - 1));
-  }
-
   function handleWheel(event: React.WheelEvent) {
-    if (wheelCooldownRef.current || media.length < 2) return;
+    if (wheelCooldownRef.current || total < 2) return;
 
-    const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    const delta =
+      Math.abs(event.deltaY) > Math.abs(event.deltaX)
+        ? event.deltaY
+        : event.deltaX;
     if (Math.abs(delta) < 15) return;
 
     goTo(index + (delta > 0 ? 1 : -1));
@@ -54,9 +75,9 @@ export function ImageGallery({ media }: { media: MediaFile[] }) {
     goTo(index + (distance > 0 ? 1 : -1));
   }
 
-  if (!media.length) {
+  if (!total) {
     return (
-      <div className="flex h-full items-center justify-center text-xl text-fg-muted">
+      <div className="flex h-full items-center justify-center text-fg-muted">
         Aucun souvenir pour le moment.
       </div>
     );
@@ -64,14 +85,20 @@ export function ImageGallery({ media }: { media: MediaFile[] }) {
 
   return (
     <div
-      className="relative flex h-full w-full flex-col items-center justify-center gap-8"
+      className="flex h-full min-h-0 min-w-0 flex-col justify-center gap-[2.4vh]"
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <div className="flex min-h-0 flex-1 items-center justify-center">
+      <div
+        className="relative min-h-0 flex-1 overflow-hidden rounded-xl"
+        style={{
+          boxShadow: "0 24px 70px rgba(0,0,0,.55)",
+          cursor: total > 1 ? "ns-resize" : "default",
+        }}
+      >
         {failed || !current.url ? (
-          <p className="px-6 text-center text-xl text-fg-muted">
+          <p className="flex h-full items-center justify-center px-6 text-center text-fg-muted">
             Ce souvenir n'a pas pu être chargé.
           </p>
         ) : current.file_type === "video" ? (
@@ -80,36 +107,86 @@ export function ImageGallery({ media }: { media: MediaFile[] }) {
             src={current.url}
             controls
             onError={() => setFailed(true)}
-            className="max-h-full max-w-full rounded-lg shadow-2xl"
+            className="h-full w-full object-contain"
           />
         ) : (
           <img
             key={current.id}
             src={current.url}
-            alt={`Souvenir ${index + 1} sur ${media.length}`}
+            alt={`Souvenir ${index + 1} sur ${total}`}
             onError={() => setFailed(true)}
-            className="max-h-full max-w-full rounded-lg shadow-2xl"
+            className="h-full w-full object-cover"
           />
         )}
       </div>
 
-      {media.length > 1 && (
-        <div className="flex items-center gap-3" role="tablist" aria-label="Souvenirs">
-          {media.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={i === index}
-              aria-label={`Souvenir ${i + 1}`}
-              onClick={() => goTo(i)}
-              className="h-3 w-3 rounded-full transition-colors"
-              style={{
-                background: i === index ? "var(--accent)" : "rgba(255,255,255,.3)",
-              }}
-            />
-          ))}
-        </div>
+      {total > 1 && (
+        <>
+          {/*
+            Scrolls horizontally when a channel has more photos than fit.
+            The inner track uses ml-auto so it right-aligns while it fits, and
+            still scrolls from the start once it overflows (justify-end would
+            clip the leading thumbnails out of reach).
+          */}
+          <div className="thumb-strip flex-shrink-0 overflow-x-auto">
+            <div className="ml-auto flex w-max gap-4">
+              {media.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={`Souvenir ${i + 1}`}
+                  aria-current={i === index}
+                  onClick={() => goTo(i)}
+                  ref={
+                    i === index
+                      ? (el) =>
+                          el?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "nearest",
+                            inline: "nearest",
+                          })
+                      : undefined
+                  }
+                  className="h-[11vh] max-h-[100px] w-[16.5vh] max-w-[150px] flex-none overflow-hidden rounded-lg transition-all"
+                  style={{
+                    boxShadow: i === index ? ACTIVE_RING : "none",
+                    opacity: i === index ? 1 : 0.55,
+                  }}
+                >
+                  {item.url && item.file_type === "image" ? (
+                    <img
+                      src={item.url}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center bg-white/10 text-xs">
+                      {i + 1}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-shrink-0 justify-center gap-3">
+            {media.map((item, i) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Aller au souvenir ${i + 1}`}
+                onClick={() => goTo(i)}
+                className="h-2.5 w-2.5 rounded-full transition-colors"
+                style={{
+                  background:
+                    i === index
+                      ? "var(--accent-soft)"
+                      : "rgba(255,255,255,.32)",
+                }}
+              />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
