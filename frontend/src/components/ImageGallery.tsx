@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { MediaFile } from "@/types";
-import { useDarkMode } from "@/lib/DarkModeContext";
+import { useBackdrop } from "@/lib/BackdropContext";
 
 export function ImageGallery({ media }: { media: MediaFile[] }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
-  const { setBackgroundImage } = useDarkMode();
+  const { setImage } = useBackdrop();
   const wheelCooldownRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
 
   const current = media[index];
 
+  // The blurred background follows whichever photo is showing.
   useEffect(() => {
-    setBackgroundImage(current?.file_type === "image" ? current.url : null);
-    return () => setBackgroundImage(null);
-  }, [current, setBackgroundImage]);
+    if (current?.file_type === "image") setImage(current.url);
+    return () => setImage(null);
+  }, [current, setImage]);
 
   useEffect(() => {
     setFailed(false);
   }, [current?.id]);
 
-  function goTo(nextIndex: number) {
-    setIndex(Math.min(Math.max(nextIndex, 0), media.length - 1));
+  function goTo(next: number) {
+    setIndex(Math.min(Math.max(next, 0), media.length - 1));
   }
 
   function handleWheel(event: React.WheelEvent) {
@@ -56,65 +56,60 @@ export function ImageGallery({ media }: { media: MediaFile[] }) {
 
   if (!media.length) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground">
-        Aucun média pour le moment.
+      <div className="flex h-full items-center justify-center text-xl text-fg-muted">
+        Aucun souvenir pour le moment.
       </div>
     );
   }
 
   return (
     <div
-      className="relative flex h-full w-full items-center justify-center overflow-hidden"
+      className="relative flex h-full w-full flex-col items-center justify-center gap-8"
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {failed || !current.url ? (
-        <p className="px-6 text-center text-lg text-muted-foreground">
-          Ce souvenir n'a pas pu être chargé.
-        </p>
-      ) : current.file_type === "video" ? (
-        <video
-          key={current.id}
-          src={current.url}
-          controls
-          onError={() => setFailed(true)}
-          className="max-h-full max-w-full rounded-lg object-contain"
-        />
-      ) : (
-        <img
-          key={current.id}
-          src={current.url}
-          alt={`Souvenir ${index + 1} sur ${media.length}`}
-          onError={() => setFailed(true)}
-          className="max-h-full max-w-full rounded-lg object-contain"
-        />
-      )}
+      <div className="flex min-h-0 flex-1 items-center justify-center">
+        {failed || !current.url ? (
+          <p className="px-6 text-center text-xl text-fg-muted">
+            Ce souvenir n'a pas pu être chargé.
+          </p>
+        ) : current.file_type === "video" ? (
+          <video
+            key={current.id}
+            src={current.url}
+            controls
+            onError={() => setFailed(true)}
+            className="max-h-full max-w-full rounded-lg shadow-2xl"
+          />
+        ) : (
+          <img
+            key={current.id}
+            src={current.url}
+            alt={`Souvenir ${index + 1} sur ${media.length}`}
+            onError={() => setFailed(true)}
+            className="max-h-full max-w-full rounded-lg shadow-2xl"
+          />
+        )}
+      </div>
 
       {media.length > 1 && (
-        <>
-          <button
-            type="button"
-            aria-label="Précédent"
-            onClick={() => goTo(index - 1)}
-            disabled={index === 0}
-            className="absolute left-4 top-1/2 flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white disabled:opacity-30"
-          >
-            <ChevronLeft className="h-9 w-9" />
-          </button>
-          <button
-            type="button"
-            aria-label="Suivant"
-            onClick={() => goTo(index + 1)}
-            disabled={index === media.length - 1}
-            className="absolute right-4 top-1/2 flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white disabled:opacity-30"
-          >
-            <ChevronRight className="h-9 w-9" />
-          </button>
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-1.5 text-white">
-            {index + 1} / {media.length}
-          </div>
-        </>
+        <div className="flex items-center gap-3" role="tablist" aria-label="Souvenirs">
+          {media.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              aria-label={`Souvenir ${i + 1}`}
+              onClick={() => goTo(i)}
+              className="h-3 w-3 rounded-full transition-colors"
+              style={{
+                background: i === index ? "var(--accent)" : "rgba(255,255,255,.3)",
+              }}
+            />
+          ))}
+        </div>
       )}
     </div>
   );
