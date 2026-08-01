@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useGlobalKeyboardControls } from "@/hooks/useGlobalKeyboardControls";
+import { useDisplay } from "@/lib/DisplayContext";
 
 /**
  * Which two-digit code the current route corresponds to. Read from the path
@@ -33,6 +34,7 @@ function useClock() {
 
 export function Header() {
   const { typedDigits } = useGlobalKeyboardControls();
+  const { status } = useDisplay();
   const code = useCurrentChannelCode();
   const now = useClock();
 
@@ -41,21 +43,34 @@ export function Header() {
 
   return (
     <>
-      <header className="grid h-header grid-cols-3 items-center border-b border-line-soft px-10">
+      <header className="grid h-header flex-shrink-0 grid-cols-3 items-center px-[4vw]">
         <div>
-          <p className="label-caps">Canal</p>
-          <p className="font-sans text-6xl font-bold italic leading-none tracking-tight">{code}</p>
+          <p className="t-channel-label">CANAL</p>
+          <p className="t-channel-number mt-1.5">{code}</p>
         </div>
 
         <div className="text-center">
-          <p className="font-mono text-5xl font-medium leading-none tracking-tight">{time}</p>
-          <p className="mt-2 text-sm capitalize text-fg-muted">{date}</p>
+          <p className="t-clock">{time}</p>
+          <p className="t-date mt-1.5 capitalize">{date}</p>
         </div>
 
-        <div className="hint-mono text-right">
-          <p>00 → tous les canaux</p>
-          <p>98 → accueil</p>
-          <p>10 → proches · 11 → guide</p>
+        <div className="flex flex-col items-end gap-1.5 text-right">
+          {status ? (
+            <>
+              {status.hint && <p className="t-hint">{status.hint}</p>}
+              {status.total != null && status.total > 0 && (
+                <p className="t-position">
+                  {status.current} SUR {status.total}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="t-hint">00 → tous les canaux</p>
+              <p className="t-hint">98 → accueil</p>
+              <p className="t-hint">10 → proches · 11 → guide</p>
+            </>
+          )}
         </div>
       </header>
 

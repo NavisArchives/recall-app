@@ -28,7 +28,7 @@ export function CreateAuthor() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-6 pb-8">
+    <div className="mx-auto h-full max-w-xl overflow-y-auto px-6 pb-10">
       <h1 className="mb-6 text-3xl font-bold">Ajouter un auteur</h1>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">

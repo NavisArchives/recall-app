@@ -11,7 +11,7 @@ export function Admin() {
   });
 
   return (
-    <div className="px-6 pb-8">
+    <div className="h-full overflow-y-auto px-[4vw] pb-10">
       <h1 className="mb-6 text-3xl font-bold">Administration</h1>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

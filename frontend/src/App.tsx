@@ -12,39 +12,44 @@ import { AdminUpload } from "@/pages/AdminUpload";
 
 function App() {
   return (
-    <div className="min-h-screen">
+    // Fixed to the viewport: the screen never scrolls as a whole, like a TV.
+    // Only individual regions (a gallery, a long list) scroll internally.
+    <div className="flex h-screen flex-col overflow-hidden">
       <Header />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/channel/:number" element={<Channel />} />
-        <Route path="/overview" element={<Overview />} />
-        <Route path="/social" element={<Social />} />
-        <Route path="/steps" element={<Steps />} />
-        <Route
-          path="/admin"
-          element={
-            <AdminOverlay>
-              <Admin />
-            </AdminOverlay>
-          }
-        />
-        <Route
-          path="/admin/create-author"
-          element={
-            <AdminOverlay>
-              <CreateAuthor />
-            </AdminOverlay>
-          }
-        />
-        <Route
-          path="/admin/create-entry"
-          element={
-            <AdminOverlay>
-              <AdminUpload />
-            </AdminOverlay>
-          }
-        />
-      </Routes>
+
+      <main className="min-h-0 flex-1 overflow-hidden">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/channel/:number" element={<Channel />} />
+          <Route path="/overview" element={<Overview />} />
+          <Route path="/social" element={<Social />} />
+          <Route path="/steps" element={<Steps />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminOverlay>
+                <Admin />
+              </AdminOverlay>
+            }
+          />
+          <Route
+            path="/admin/create-author"
+            element={
+              <AdminOverlay>
+                <CreateAuthor />
+              </AdminOverlay>
+            }
+          />
+          <Route
+            path="/admin/create-entry"
+            element={
+              <AdminOverlay>
+                <AdminUpload />
+              </AdminOverlay>
+            }
+          />
+        </Routes>
+      </main>
     </div>
   );
 }

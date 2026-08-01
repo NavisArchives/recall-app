@@ -5,7 +5,7 @@ export function Home() {
   const greeting = hour >= 18 ? "Bonsoir, Christine" : "Bonjour, Christine";
 
   return (
-    <div className="flex min-h-content flex-col items-center justify-center gap-10 px-10 text-center">
+    <div className="flex h-full flex-col items-center justify-center gap-10 px-[4vw] text-center">
       <div className="space-y-4">
         <p className="text-3xl text-fg-muted">{greeting}</p>
         <h1 className="text-7xl font-bold uppercase leading-none tracking-tight">
