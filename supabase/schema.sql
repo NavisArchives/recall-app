@@ -1,5 +1,9 @@
--- Recall: Supabase schema (fresh install)
--- Run this whole file once in the Supabase SQL editor.
+-- Recall: Supabase schema — FRESH INSTALL ONLY
+--
+-- ⚠️  Do NOT run this against a database that already has tables. Every
+--     statement is "create table if not exists", so on an existing database it
+--     does nothing while still reporting "Success. No rows returned".
+--     To update an existing database, run supabase/migrations/ instead.
 --
 -- Security model: all reads and writes go through the Recall backend using the
 -- service-role key. Anonymous clients get no direct table or storage access,
