@@ -24,8 +24,5 @@ export const env = {
     process.env.SUPABASE_SERVICE_ROLE_KEY
   ),
 
-  // No default: an unset admin password must fail startup rather than fall back
-  // to a guessable value.
-  adminPassword: required("ADMIN_PASSWORD", process.env.ADMIN_PASSWORD),
   sessionSecret,
 };

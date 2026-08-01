@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { upload } from "../middleware/upload.js";
-import { requireAdmin } from "../middleware/auth.js";
+import { requireRole } from "../middleware/auth.js";
+import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import {
   CHANNEL_MEDIA_BUCKET,
   buildStoragePath,
@@ -24,7 +25,7 @@ function asList(value: unknown): (string | null)[] {
   );
 }
 
-mediaFilesRouter.post("/", requireAdmin, upload.array("files"), async (req, res) => {
+mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files"), async (req, res) => {
   const { channel_id } = req.body;
   const files = req.files as Express.Multer.File[] | undefined;
   const captions = asList(req.body.captions);
@@ -84,6 +85,7 @@ mediaFilesRouter.post("/", requireAdmin, upload.array("files"), async (req, res)
         caption: captions[i] ?? null,
         taken_on: takenOn[i] ?? null,
         display_order: nextOrder++,
+        created_by: req.session?.personId ?? null,
       });
     }
   } catch (err) {
@@ -101,22 +103,18 @@ mediaFilesRouter.post("/", requireAdmin, upload.array("files"), async (req, res)
   res.status(201).json({ count: data.length });
 });
 
-mediaFilesRouter.delete("/:id", requireAdmin, async (req, res) => {
-  const { data: mediaFile, error: fetchError } = await supabase
+mediaFilesRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
+  // Archived, not deleted: the file stays so it can be restored.
+  const { data, error } = await supabase
     .from("media_files")
-    .select("storage_path")
+    .update({ archived_at: new Date().toISOString() })
     .eq("id", req.params.id)
+    .is("archived_at", null)
+    .select("id")
     .maybeSingle();
 
-  if (fetchError) return fail(res, 500, "Impossible de supprimer le média.", fetchError);
-  if (!mediaFile) return res.status(404).json({ error: "Média introuvable." });
-
-  const { error } = await supabase.from("media_files").delete().eq("id", req.params.id);
-  if (error) return fail(res, 500, "Impossible de supprimer le média.", error);
-
-  await removeFromBucket(CHANNEL_MEDIA_BUCKET, [mediaFile.storage_path]).catch((err) =>
-    console.error("[error] Orphaned storage object", err)
-  );
+  if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
+  if (!data) return res.status(404).json({ error: "Média introuvable." });
 
   res.status(204).end();
 });

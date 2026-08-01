@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireAdmin } from "../middleware/auth.js";
+import { requireRole } from "../middleware/auth.js";
+import { CAN_READ, CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import { upload } from "../middleware/upload.js";
 import {
   CHANNEL_MEDIA_BUCKET,
@@ -22,12 +23,13 @@ interface StepItemRow {
   display_order: number;
 }
 
-stepsRouter.get("/", async (_req, res) => {
+stepsRouter.get("/", requireRole(CAN_READ), async (_req, res) => {
   const { data: steps, error } = await supabase
     .from("steps")
     .select(
       "id, name, description_whole, created_at, step_items(id, step_id, image_path, description, display_order)"
     )
+    .is("archived_at", null)
     .order("created_at");
 
   if (error) return fail(res, 500, "Impossible de charger les étapes.", error);
@@ -51,7 +53,7 @@ stepsRouter.get("/", async (_req, res) => {
   );
 });
 
-stepsRouter.post("/", requireAdmin, async (req, res) => {
+stepsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const { name, description_whole } = req.body;
 
   if (typeof name !== "string" || !name.trim()) {
@@ -70,7 +72,7 @@ stepsRouter.post("/", requireAdmin, async (req, res) => {
 
 stepsRouter.post(
   "/:stepId/items",
-  requireAdmin,
+  requireRole(CAN_WRITE_CONTENT),
   upload.single("image"),
   async (req, res) => {
     const { description, display_order } = req.body;
@@ -122,19 +124,24 @@ stepsRouter.post(
   }
 );
 
-stepsRouter.delete("/:stepId", requireAdmin, async (req, res) => {
-  const { data: items } = await supabase
+stepsRouter.delete("/:stepId", requireRole(CAN_DELETE), async (req, res) => {
+  const archivedAt = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from("steps")
+    .update({ archived_at: archivedAt })
+    .eq("id", req.params.stepId)
+    .is("archived_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "Impossible d'archiver l'étape.", error);
+  if (!data) return res.status(404).json({ error: "Étape introuvable." });
+
+  await supabase
     .from("step_items")
-    .select("image_path")
+    .update({ archived_at: archivedAt })
     .eq("step_id", req.params.stepId);
-
-  const { error } = await supabase.from("steps").delete().eq("id", req.params.stepId);
-  if (error) return fail(res, 500, "Impossible de supprimer l'étape.", error);
-
-  const paths = (items ?? []).map((i) => i.image_path).filter((p): p is string => !!p);
-  await removeFromBucket(CHANNEL_MEDIA_BUCKET, paths).catch((err) =>
-    console.error("[error] Orphaned step images", err)
-  );
 
   res.status(204).end();
 });
