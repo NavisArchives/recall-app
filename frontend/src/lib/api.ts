@@ -3,6 +3,8 @@ const backendUrl = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:4000";
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${backendUrl}/api${path}`, {
     ...options,
+    // Sends the httpOnly admin session cookie.
+    credentials: "include",
     headers:
       options?.body && !(options.body instanceof FormData)
         ? { "Content-Type": "application/json", ...options.headers }

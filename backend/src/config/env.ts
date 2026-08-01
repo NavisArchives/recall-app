@@ -7,9 +7,16 @@ function required(name: string, value: string | undefined): string {
   return value;
 }
 
+const sessionSecret = required("SESSION_SECRET", process.env.SESSION_SECRET);
+
+if (sessionSecret.length < 32) {
+  throw new Error("SESSION_SECRET must be at least 32 characters");
+}
+
 export const env = {
   port: Number(process.env.PORT ?? 4000),
   frontendOrigin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173",
+  isProduction: process.env.NODE_ENV === "production",
 
   supabaseUrl: required("SUPABASE_URL", process.env.SUPABASE_URL),
   supabaseServiceRoleKey: required(
@@ -17,13 +24,8 @@ export const env = {
     process.env.SUPABASE_SERVICE_ROLE_KEY
   ),
 
-  nfcEnabled: process.env.NFC_ENABLED !== "false",
-
-  smtpHost: process.env.SMTP_HOST ?? "",
-  smtpPort: Number(process.env.SMTP_PORT ?? 587),
-  smtpUser: process.env.SMTP_USER ?? "",
-  smtpPass: process.env.SMTP_PASS ?? "",
-  smtpFrom: process.env.SMTP_FROM ?? "Recall <no-reply@recall.local>",
-
-  adminPassword: process.env.ADMIN_PASSWORD ?? "admin",
+  // No default: an unset admin password must fail startup rather than fall back
+  // to a guessable value.
+  adminPassword: required("ADMIN_PASSWORD", process.env.ADMIN_PASSWORD),
+  sessionSecret,
 };

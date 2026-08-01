@@ -4,3 +4,15 @@ dist/
 *.log
 *.tsbuildinfo
 .claude/settings.local.json
+
+# Never commit secrets, or archives that may contain them.
+.env
+.env.*
+!.env.example
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+*.bak

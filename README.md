@@ -6,16 +6,31 @@ NFC-triggered memory archive for dementia care. French-language UI.
 
 ```
 recall/
-├── frontend/   Vite + React + TypeScript
-├── backend/    Express + TypeScript + Socket.io
-└── supabase/   schema.sql — run once in the Supabase SQL editor
+├── frontend/   Vite + React + TypeScript (display + management UI)
+├── backend/    Express + TypeScript (the only holder of credentials)
+└── supabase/   schema.sql (fresh install) + migrations/
 ```
+
+## Security model
+
+The backend is the sole trust boundary:
+
+- The browser never receives Supabase credentials and never talks to Supabase directly.
+- All database tables have RLS enabled **with no permissive policies**, so anonymous clients are denied everything. Only the backend's service-role key can read or write.
+- Both storage buckets are **private**. Media is served through short-lived signed URLs (1 hour) minted per request.
+- Every write endpoint requires an authenticated admin session (signed, httpOnly, SameSite=Strict cookie). Anonymous writes return `401` — this is covered by tests.
+- Contact details (email, phone) are only returned to an authenticated admin; the patient-facing display never receives them.
+- Uploads are validated by **file signature (magic bytes)**, not the client-supplied MIME type or filename. Stored objects get server-generated UUID names.
+- Scanner and keyboard input can never reach the admin UI.
 
 ## Setup
 
 ### 1. Database
 
-Open the Supabase project's SQL editor and run [`supabase/schema.sql`](supabase/schema.sql) once. It creates all five tables, enables RLS with public-read policies, and creates the `channel-media` and `profile-pictures` storage buckets.
+In the Supabase SQL editor:
+
+- **New project** → run [`supabase/schema.sql`](supabase/schema.sql).
+- **Existing project created with the original schema** → run [`supabase/migrations/001_security_hardening.sql`](supabase/migrations/001_security_hardening.sql).
 
 ### 2. Backend
 
@@ -25,17 +40,25 @@ cp .env.example .env
 npm install
 ```
 
-Edit `backend/.env` and fill in `SUPABASE_SERVICE_ROLE_KEY` (Supabase dashboard → Project Settings → API → `service_role` secret key — **not** the anon key). Everything else has a working default. SMTP is optional in dev: if left blank, verification codes are printed to the console instead of emailed.
+Fill in `backend/.env`:
+
+| Variable | Where to find it |
+| --- | --- |
+| `SUPABASE_URL` | Project Settings → API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → the **secret** key (never the anon/publishable one) |
+| `ADMIN_PASSWORD` | Choose a strong password. No default exists — the server refuses to start without it. |
+| `SESSION_SECRET` | Generate with `openssl rand -base64 48` (minimum 32 characters) |
 
 ```bash
 npm run dev
+npm test        # 21 tests, no network or database required
 ```
 
 ### 3. Frontend
 
 ```bash
 cd frontend
-cp .env.example .env   # already points at the Supabase project + local backend
+cp .env.example .env
 npm install
 npm run dev
 ```
@@ -44,13 +67,15 @@ Open http://localhost:5173.
 
 ## Key behaviour
 
-- **NFC**: the backend reads block 4 of a scanned tag and emits `tagNumber` over Socket.io; the frontend navigates to the matching channel. `nfc-pcsc` is an optional dependency — if no PC/SC reader/daemon is present, NFC is silently disabled and only the keyboard/UI paths work. Disable it explicitly with `NFC_ENABLED=false` in `backend/.env`.
-- **Keyboard input**: typing two digits anywhere shows a full-screen overlay with the number, then navigates.
-- **Special channels**: `00` → overview, `98` → home, `99` → admin, `10` → social, `11` → steps. Everything else → `/channel/NN`.
-- **Dark mode**: press Enter twice within 500ms to toggle. In dark mode, a blurred background image (the current channel's thumbnail, or the currently-viewed photo/video) fills the page.
-- **Admin**: `/admin`, `/admin/create-author`, `/admin/create-entry` are gated by a password (default `admin`, set via `ADMIN_PASSWORD` in `backend/.env`).
+- **NFC**: the reader is expected to be a **keyboard-emulating (HID)** device — it types the tag's digits, which the display handles like typed input. No driver, daemon, or backend involvement.
+- **Keyboard input**: two digits anywhere shows a full-screen overlay, then navigates.
+- **Reserved numbers**: `00` → overview, `10` → social, `11` → steps, `98` → home. These cannot be assigned to a content channel (enforced by a database constraint). Admin is deliberately unreachable by scan or keypad — navigate to `/admin` directly.
+- **Dark mode**: press Enter twice within 500 ms.
+- **Admin**: `/admin` and its sub-pages, gated by a server-verified session.
 
-## Notes
+## Operational notes
 
-- `npm audit` flags `react-router-dom` for a CSRF issue that only affects RSC/framework-mode server actions. This app uses plain client-side `BrowserRouter`, which isn't exposed to that code path.
-- Uploads (`Multer`, memory storage) stream straight to Supabase Storage — nothing is written to local disk on the backend.
+- **Rotate the service-role key** if it has ever been copied into an archive, shared, or synced to cloud storage. Supabase dashboard → Project Settings → API → roll the secret key, then update `backend/.env`.
+- `.env` files and archive formats (`*.zip`, `*.tar.gz`, …) are gitignored, since archives commonly capture `.env` alongside source.
+- Set `NODE_ENV=production` in production so session cookies are marked `Secure`. Serve over HTTPS.
+- Uploads are capped at 50 MB per file and 20 files per request; files are buffered in memory, so raise these only alongside a memory budget.
