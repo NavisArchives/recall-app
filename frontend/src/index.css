@@ -27,6 +27,32 @@
 
     --header-h: 20vh;
     --radius-card: 24px;
+
+    /*
+     * Tokens the shared UI primitives (button, input, card, dialog) expect,
+     * mapped onto the dark display palette. The management screens use these;
+     * the display screens use the tokens above directly.
+     */
+    --background: #131110;
+    --foreground: #ffffff;
+    --card: rgba(255, 255, 255, 0.05);
+    --card-foreground: #ffffff;
+    --primary: var(--accent);
+    --primary-foreground: #17120c;
+    --secondary: rgba(255, 255, 255, 0.09);
+    --secondary-foreground: #ffffff;
+    --muted: rgba(255, 255, 255, 0.09);
+    --muted-foreground: rgba(255, 255, 255, 0.62);
+    --accent-foreground: #17120c;
+    --destructive: oklch(0.55 0.19 25);
+    --destructive-foreground: #ffffff;
+    --border: rgba(255, 255, 255, 0.22);
+    --input: rgba(255, 255, 255, 0.28);
+    --ring: var(--accent);
+  }
+
+  * {
+    border-color: var(--border);
   }
 
   /*
