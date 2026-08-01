@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireAdmin } from "../middleware/auth.js";
+import { requireRole } from "../middleware/auth.js";
+import { CAN_READ, CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import {
-  AUTHOR_COLUMNS,
+  PERSON_COLUMNS,
   CHANNEL_COLUMNS,
   MEDIA_FILE_COLUMNS,
-  toPublicAuthor,
+  toPublicPerson,
 } from "../services/dto.js";
-import { CHANNEL_MEDIA_BUCKET, removeFromBucket, signUrls } from "../services/media.js";
+import { CHANNEL_MEDIA_BUCKET, signUrls } from "../services/media.js";
 import { fail } from "../lib/errors.js";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
 
@@ -20,11 +21,12 @@ function parseChannelNumber(value: unknown): number | null {
   return number;
 }
 
-channelsRouter.get("/", async (_req, res) => {
+channelsRouter.get("/", requireRole(CAN_READ), async (_req, res) => {
   // media_count lets the admin dashboard show totals without a second request.
   const { data, error } = await supabase
     .from("channels")
     .select(`${CHANNEL_COLUMNS}, media_files(count)`)
+    .is("archived_at", null)
     .order("number");
 
   if (error) return fail(res, 500, "Impossible de charger les canaux.", error);
@@ -37,7 +39,7 @@ channelsRouter.get("/", async (_req, res) => {
   );
 });
 
-channelsRouter.get("/:number", async (req, res) => {
+channelsRouter.get("/:number", requireRole(CAN_READ), async (req, res) => {
   const number = Number(req.params.number);
   if (!Number.isInteger(number)) {
     return res.status(400).json({ error: "Numéro de canal invalide." });
@@ -45,8 +47,9 @@ channelsRouter.get("/:number", async (req, res) => {
 
   const { data: channel, error } = await supabase
     .from("channels")
-    .select(`${CHANNEL_COLUMNS}, author:authors(${AUTHOR_COLUMNS})`)
+    .select(`${CHANNEL_COLUMNS}, author:people(${PERSON_COLUMNS})`)
     .eq("number", number)
+    .is("archived_at", null)
     .maybeSingle();
 
   if (error) return fail(res, 500, "Impossible de charger le canal.", error);
@@ -56,6 +59,7 @@ channelsRouter.get("/:number", async (req, res) => {
     .from("media_files")
     .select(MEDIA_FILE_COLUMNS)
     .eq("channel_id", channel.id)
+    .is("archived_at", null)
     .order("display_order");
 
   if (mediaError) return fail(res, 500, "Impossible de charger les médias.", mediaError);
@@ -69,7 +73,7 @@ channelsRouter.get("/:number", async (req, res) => {
 
   res.json({
     ...channelFields,
-    author: await toPublicAuthor(author as never),
+    author: await toPublicPerson(author as never),
     media: media.map(({ storage_path, ...item }) => ({
       ...item,
       url: signed.get(storage_path) ?? null,
@@ -77,7 +81,7 @@ channelsRouter.get("/:number", async (req, res) => {
   });
 });
 
-channelsRouter.post("/", requireAdmin, async (req, res) => {
+channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const { number, title, description, content_type, date, author_id } = req.body;
 
   const parsedNumber = parseChannelNumber(number);
@@ -104,6 +108,7 @@ channelsRouter.post("/", requireAdmin, async (req, res) => {
       content_type,
       date: date || null,
       author_id: author_id || null,
+      created_by: req.session?.personId ?? null,
     })
     .select(CHANNEL_COLUMNS)
     .single();
@@ -118,22 +123,68 @@ channelsRouter.post("/", requireAdmin, async (req, res) => {
   res.status(201).json(data);
 });
 
-channelsRouter.delete("/:id", requireAdmin, async (req, res) => {
-  const { data: media, error: mediaError } = await supabase
+/**
+ * Archives rather than deletes. Family photos are irreplaceable, so a mistake
+ * here must be recoverable: the rows and the stored files both stay, and the
+ * channel simply stops appearing on the display.
+ */
+channelsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
+  const archivedAt = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from("channels")
+    .update({ archived_at: archivedAt })
+    .eq("id", req.params.id)
+    .is("archived_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "Impossible d'archiver le canal.", error);
+  if (!data) return res.status(404).json({ error: "Canal introuvable." });
+
+  await supabase
     .from("media_files")
-    .select("storage_path")
-    .eq("channel_id", req.params.id);
-
-  if (mediaError) return fail(res, 500, "Impossible de supprimer le canal.", mediaError);
-
-  const { error } = await supabase.from("channels").delete().eq("id", req.params.id);
-  if (error) return fail(res, 500, "Impossible de supprimer le canal.", error);
-
-  // Rows cascade on delete; clear their storage objects too so nothing is orphaned.
-  await removeFromBucket(
-    CHANNEL_MEDIA_BUCKET,
-    media.map((item) => item.storage_path)
-  ).catch((err) => console.error("[error] Orphaned storage objects", err));
+    .update({ archived_at: archivedAt })
+    .eq("channel_id", req.params.id)
+    .is("archived_at", null);
 
   res.status(204).end();
+});
+
+/** Puts an archived channel back on the display. */
+channelsRouter.post("/:id/restore", requireRole(CAN_DELETE), async (req, res) => {
+  const { data, error } = await supabase
+    .from("channels")
+    .update({ archived_at: null })
+    .eq("id", req.params.id)
+    .not("archived_at", "is", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "Ce numéro de canal est déjà utilisé." });
+    }
+    return fail(res, 500, "Impossible de restaurer le canal.", error);
+  }
+  if (!data) return res.status(404).json({ error: "Canal archivé introuvable." });
+
+  await supabase
+    .from("media_files")
+    .update({ archived_at: null })
+    .eq("channel_id", req.params.id);
+
+  res.status(204).end();
+});
+
+/** Archived channels, for the management area only. */
+channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (_req, res) => {
+  const { data, error } = await supabase
+    .from("channels")
+    .select(CHANNEL_COLUMNS + ", archived_at")
+    .not("archived_at", "is", null)
+    .order("archived_at", { ascending: false });
+
+  if (error) return fail(res, 500, "Impossible de charger les archives.", error);
+  res.json(data);
 });

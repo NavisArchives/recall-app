@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
-import { AUTHOR_COLUMNS, AUTHOR_ADMIN_COLUMNS } from "../services/dto.js";
+import { PERSON_COLUMNS, PERSON_ADMIN_COLUMNS } from "../services/dto.js";
 import { verifyFile } from "../services/media.js";
 
 describe("reserved channel numbers", () => {
@@ -19,16 +19,16 @@ describe("reserved channel numbers", () => {
 
 describe("response columns", () => {
   it("never selects the private storage path or a wildcard", () => {
-    for (const columns of [AUTHOR_COLUMNS, AUTHOR_ADMIN_COLUMNS]) {
+    for (const columns of [PERSON_COLUMNS, PERSON_ADMIN_COLUMNS]) {
       expect(columns).not.toContain("*");
       expect(columns).not.toContain("verification_code");
     }
   });
 
   it("keeps contact details out of the public column list", () => {
-    expect(AUTHOR_COLUMNS).not.toContain("email");
-    expect(AUTHOR_COLUMNS).not.toContain("contact_number");
-    expect(AUTHOR_ADMIN_COLUMNS).toContain("email");
+    expect(PERSON_COLUMNS).not.toContain("email");
+    expect(PERSON_COLUMNS).not.toContain("contact_number");
+    expect(PERSON_ADMIN_COLUMNS).toContain("email");
   });
 });
 

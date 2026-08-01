@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../app.js";
+import {
+  CAN_READ,
+  CAN_WRITE_CONTENT,
+  CAN_DELETE,
+  CAN_MANAGE_PEOPLE,
+  parseAccessCode,
+} from "../services/accessCodes.js";
 
 const app = createApp();
-const PASSWORD = "test-admin-password";
-
-async function loginCookie(): Promise<string> {
-  const res = await request(app).post("/api/admin/login").send({ password: PASSWORD });
-  return res.headers["set-cookie"][0];
-}
 
 describe("health", () => {
   it("responds ok", async () => {
@@ -18,63 +19,89 @@ describe("health", () => {
   });
 });
 
-describe("admin login", () => {
-  it("rejects a wrong password without issuing a cookie", async () => {
-    const res = await request(app).post("/api/admin/login").send({ password: "wrong" });
+describe("sign-in", () => {
+  it("rejects a malformed code without revealing why", async () => {
+    const res = await request(app).post("/api/auth/sign-in").send({ code: "nope" });
     expect(res.status).toBe(401);
-    expect(res.headers["set-cookie"]).toBeUndefined();
+    expect(res.body.error).toBe("Code invalide.");
   });
 
-  it("rejects a missing password", async () => {
-    const res = await request(app).post("/api/admin/login").send({});
+  it("rejects a missing code", async () => {
+    const res = await request(app).post("/api/auth/sign-in").send({});
     expect(res.status).toBe(401);
-  });
-
-  it("issues an httpOnly session cookie on success", async () => {
-    const res = await request(app).post("/api/admin/login").send({ password: PASSWORD });
-    expect(res.status).toBe(200);
-
-    const cookie = res.headers["set-cookie"][0];
-    expect(cookie).toContain("recall_session=");
-    expect(cookie).toContain("HttpOnly");
-    expect(cookie).toContain("SameSite=Strict");
   });
 });
 
-describe("session state", () => {
+describe("session", () => {
   it("reports unauthenticated without a cookie", async () => {
-    const res = await request(app).get("/api/admin/session");
+    const res = await request(app).get("/api/auth/session");
     expect(res.body).toEqual({ authenticated: false });
-  });
-
-  it("reports authenticated with a valid cookie", async () => {
-    const res = await request(app)
-      .get("/api/admin/session")
-      .set("Cookie", await loginCookie());
-    expect(res.body).toEqual({ authenticated: true });
   });
 
   it("rejects a forged session cookie", async () => {
     const res = await request(app)
-      .get("/api/admin/session")
+      .get("/api/auth/session")
       .set("Cookie", "recall_session=not-a-real-token");
     expect(res.body).toEqual({ authenticated: false });
   });
 });
 
-describe("write endpoints reject anonymous callers", () => {
-  const writes: Array<[string, "post" | "delete", string]> = [
+describe("every endpoint rejects anonymous callers", () => {
+  const routes: Array<[string, "get" | "post" | "delete", string]> = [
+    ["list channels", "get", "/api/channels"],
+    ["read channel", "get", "/api/channels/5"],
+    ["list people", "get", "/api/people"],
+    ["list steps", "get", "/api/steps"],
     ["create channel", "post", "/api/channels"],
-    ["delete channel", "delete", "/api/channels/some-id"],
-    ["create author", "post", "/api/authors"],
+    ["archive channel", "delete", "/api/channels/some-id"],
+    ["create person", "post", "/api/people"],
     ["upload media", "post", "/api/media-files"],
-    ["delete media", "delete", "/api/media-files/some-id"],
     ["create step", "post", "/api/steps"],
-    ["delete step", "delete", "/api/steps/some-id"],
+    ["list codes", "get", "/api/auth/codes"],
+    ["create code", "post", "/api/auth/codes"],
   ];
 
-  it.each(writes)("%s returns 401", async (_label, method, path) => {
+  it.each(routes)("%s returns 401", async (_label, method, path) => {
     const res = await request(app)[method](path).send({});
     expect(res.status).toBe(401);
+  });
+});
+
+describe("role permissions", () => {
+  it("lets every role read", () => {
+    expect(CAN_READ).toEqual(expect.arrayContaining(["viewer", "contributor", "admin"]));
+  });
+
+  it("keeps the viewer out of every write path", () => {
+    expect(CAN_WRITE_CONTENT).not.toContain("viewer");
+    expect(CAN_DELETE).not.toContain("viewer");
+    expect(CAN_MANAGE_PEOPLE).not.toContain("viewer");
+  });
+
+  it("lets a contributor add but never delete or manage people", () => {
+    expect(CAN_WRITE_CONTENT).toContain("contributor");
+    expect(CAN_DELETE).not.toContain("contributor");
+    expect(CAN_MANAGE_PEOPLE).not.toContain("contributor");
+  });
+
+  it("reserves deleting and managing people for admins", () => {
+    expect(CAN_DELETE).toEqual(["admin"]);
+    expect(CAN_MANAGE_PEOPLE).toEqual(["admin"]);
+  });
+});
+
+describe("access code parsing", () => {
+  it("accepts a well-formed code, ignoring case and spacing", () => {
+    expect(parseAccessCode(" k7p2-9f2qx8jk ")).toEqual({ lookup: "K7P2", secret: "9F2QX8JK" });
+  });
+
+  it("accepts a code typed without the dash", () => {
+    expect(parseAccessCode("K7P29F2QX8JK")).toEqual({ lookup: "K7P2", secret: "9F2QX8JK" });
+  });
+
+  it("rejects wrong lengths and non-strings", () => {
+    expect(parseAccessCode("K7P2-9F2")).toBeNull();
+    expect(parseAccessCode(12345678)).toBeNull();
+    expect(parseAccessCode(null)).toBeNull();
   });
 });

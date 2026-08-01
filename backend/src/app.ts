@@ -6,11 +6,11 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 
 import { env } from "./config/env.js";
-import { authorsRouter } from "./routes/authors.js";
+import { peopleRouter } from "./routes/people.js";
 import { channelsRouter } from "./routes/channels.js";
 import { mediaFilesRouter } from "./routes/mediaFiles.js";
 import { stepsRouter } from "./routes/steps.js";
-import { adminRouter } from "./routes/admin.js";
+import { authRouter } from "./routes/auth.js";
 
 const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof multer.MulterError) {
@@ -49,11 +49,11 @@ export function createApp() {
 
   app.get("/health", (_req, res) => res.json({ ok: true }));
 
-  app.use("/api/authors", authorsRouter);
+  app.use("/api/people", peopleRouter);
   app.use("/api/channels", channelsRouter);
   app.use("/api/media-files", mediaFilesRouter);
   app.use("/api/steps", stepsRouter);
-  app.use("/api/admin", adminRouter);
+  app.use("/api/auth", authRouter);
 
   app.use(uploadErrorHandler);
 
