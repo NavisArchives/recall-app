@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,12 @@ export function AdminUpload() {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Names of the chosen files, so a caption/date pair can be shown per photo.
+  const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
+
+  function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
+    setSelectedFiles(Array.from(event.target.files ?? []).map((f) => f.name));
+  }
 
   const { data: authors } = useQuery({
     queryKey: ["authors"],
@@ -40,7 +46,12 @@ export function AdminUpload() {
       if (files.length > 0) {
         const mediaFormData = new FormData();
         mediaFormData.set("channel_id", channel.id);
-        files.forEach((file) => mediaFormData.append("files", file));
+        // captions/taken_on are appended per file, index-aligned with files.
+        files.forEach((file, i) => {
+          mediaFormData.append("files", file);
+          mediaFormData.append("captions", String(formData.get(`caption_${i}`) ?? ""));
+          mediaFormData.append("taken_on", String(formData.get(`taken_on_${i}`) ?? ""));
+        });
 
         try {
           await api.post("/media-files", mediaFormData);
@@ -122,8 +133,30 @@ export function AdminUpload() {
 
         <div className="space-y-2">
           <Label htmlFor="files">Photos / vidéos</Label>
-          <Input id="files" name="files" type="file" accept="image/*,video/*" multiple />
+          <Input
+            id="files"
+            name="files"
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            onChange={handleFilesChange}
+          />
         </div>
+
+        {selectedFiles.length > 0 && (
+          <fieldset className="space-y-3 rounded-md border border-input p-4">
+            <legend className="px-1 text-sm text-muted-foreground">
+              Détail par photo (facultatif)
+            </legend>
+            {selectedFiles.map((name, i) => (
+              <div key={`${name}-${i}`} className="space-y-2">
+                <p className="truncate text-sm font-medium">{name}</p>
+                <Input name={`caption_${i}`} placeholder="Légende de cette photo" />
+                <Input name={`taken_on_${i}`} type="date" aria-label={`Date de ${name}`} />
+              </div>
+            ))}
+          </fieldset>
+        )}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 

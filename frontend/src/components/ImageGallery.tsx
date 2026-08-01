@@ -4,7 +4,13 @@ import { useDisplay } from "@/lib/DisplayContext";
 
 const ACTIVE_RING = "0 0 0 3px oklch(0.78 0.13 55)";
 
-export function ImageGallery({ media }: { media: MediaFile[] }) {
+interface ImageGalleryProps {
+  media: MediaFile[];
+  /** Lets the surrounding page show detail for whichever photo is active. */
+  onActiveChange?: (item: MediaFile | null) => void;
+}
+
+export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const { setBackdrop, setStatus } = useDisplay();
@@ -42,6 +48,10 @@ export function ImageGallery({ media }: { media: MediaFile[] }) {
   useEffect(() => {
     setFailed(false);
   }, [current?.id]);
+
+  useEffect(() => {
+    onActiveChange?.(current ?? null);
+  }, [current, onActiveChange]);
 
   function handleWheel(event: React.WheelEvent) {
     if (wheelCooldownRef.current || total < 2) return;
