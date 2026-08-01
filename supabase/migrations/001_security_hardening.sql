@@ -84,3 +84,33 @@ drop policy if exists "Public read profile-pictures" on storage.objects;
 update storage.buckets set public = false where id in ('channel-media', 'profile-pictures');
 
 commit;
+
+-- ------------------------------------------------------------
+-- 6. Verification
+-- ------------------------------------------------------------
+-- Returns one row per check. Every `ok` must be true. If this query returns
+-- nothing, the migration did not run — re-check which file you executed.
+select 'authors.verification_code dropped' as check,
+       not exists (select 1 from information_schema.columns
+                   where table_name = 'authors' and column_name = 'verification_code') as ok
+union all
+select 'authors.profile_picture_path added',
+       exists (select 1 from information_schema.columns
+               where table_name = 'authors' and column_name = 'profile_picture_path')
+union all
+select 'step_items.image_path added',
+       exists (select 1 from information_schema.columns
+               where table_name = 'step_items' and column_name = 'image_path')
+union all
+select 'channels.thumbnail_url dropped',
+       not exists (select 1 from information_schema.columns
+                   where table_name = 'channels' and column_name = 'thumbnail_url')
+union all
+select 'anonymous read policies removed',
+       not exists (select 1 from pg_policies
+                   where schemaname = 'public'
+                     and tablename in ('authors','channels','media_files','steps','step_items'))
+union all
+select 'storage buckets private',
+       not exists (select 1 from storage.buckets
+                   where id in ('channel-media','profile-pictures') and public);
