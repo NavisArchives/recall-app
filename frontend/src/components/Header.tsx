@@ -1,26 +1,76 @@
-import { Link } from "react-router-dom";
-import { Moon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useGlobalKeyboardControls } from "@/hooks/useGlobalKeyboardControls";
-import { useDarkMode } from "@/lib/DarkModeContext";
+
+/**
+ * Which two-digit code the current route corresponds to. Read from the path
+ * rather than useParams — the header renders outside <Routes>, so route params
+ * are not available to it.
+ */
+function useCurrentChannelCode(): string {
+  const { pathname } = useLocation();
+
+  const channelMatch = pathname.match(/^\/channel\/(\d{1,2})/);
+  if (channelMatch) return channelMatch[1].padStart(2, "0");
+
+  if (pathname.startsWith("/overview")) return "00";
+  if (pathname.startsWith("/social")) return "10";
+  if (pathname.startsWith("/steps")) return "11";
+  if (pathname.startsWith("/admin")) return "99";
+  return "98";
+}
+
+function useClock() {
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+
+  return now;
+}
 
 export function Header() {
   const { typedDigits } = useGlobalKeyboardControls();
-  const { isDark } = useDarkMode();
+  const code = useCurrentChannelCode();
+  const now = useClock();
+
+  const time = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <>
-      <header className="flex items-center justify-between px-6 py-4">
-        <Link to="/" className="text-2xl font-bold tracking-tight">
-          Recall
-        </Link>
-        {isDark && <Moon className="h-5 w-5 text-muted-foreground" aria-hidden />}
+      <header className="grid h-header grid-cols-3 items-center border-b border-line-soft px-10">
+        <div>
+          <p className="label-caps">Canal</p>
+          <p className="font-sans text-6xl font-bold italic leading-none tracking-tight">{code}</p>
+        </div>
+
+        <div className="text-center">
+          <p className="font-mono text-5xl font-medium leading-none tracking-tight">{time}</p>
+          <p className="mt-2 text-sm capitalize text-fg-muted">{date}</p>
+        </div>
+
+        <div className="hint-mono text-right">
+          <p>00 → tous les canaux</p>
+          <p>98 → accueil</p>
+          <p>10 → proches · 11 → guide</p>
+        </div>
       </header>
 
       {typedDigits.length > 0 && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60"
-          aria-live="polite">
-          <span className="text-[12rem] font-bold leading-none text-white tabular-nums">
-            {typedDigits}
+        <div
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/70"
+          aria-live="polite"
+        >
+          <span className="font-sans text-[14rem] font-bold italic leading-none tracking-tight text-white">
+            {typedDigits.padEnd(2, "_")}
+          </span>
+          <span className="hint-mono mt-6">
+            {typedDigits.length < 2
+              ? "Tapez un deuxième chiffre…"
+              : `Ouverture du canal ${typedDigits}…`}
           </span>
         </div>
       )}
