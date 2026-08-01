@@ -1,13 +1,11 @@
 import { Link } from "react-router-dom";
 import { Moon } from "lucide-react";
 import { useGlobalKeyboardControls } from "@/hooks/useGlobalKeyboardControls";
-import { useNfcListener } from "@/hooks/useNfcListener";
 import { useDarkMode } from "@/lib/DarkModeContext";
 
 export function Header() {
   const { typedDigits } = useGlobalKeyboardControls();
   const { isDark } = useDarkMode();
-  useNfcListener();
 
   return (
     <>
@@ -19,7 +17,8 @@ export function Header() {
       </header>
 
       {typedDigits.length > 0 && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60"
+          aria-live="polite">
           <span className="text-[12rem] font-bold leading-none text-white tabular-nums">
             {typedDigits}
           </span>

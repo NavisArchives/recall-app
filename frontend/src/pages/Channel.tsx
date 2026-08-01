@@ -48,7 +48,7 @@ export function Channel() {
             {channel.author.profile_picture_url && (
               <img
                 src={channel.author.profile_picture_url}
-                alt=""
+                alt={`Photo de ${channel.author.name}`}
                 className="h-14 w-14 rounded-full object-cover"
               />
             )}

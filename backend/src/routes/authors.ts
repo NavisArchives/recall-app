@@ -1,79 +1,80 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { generateVerificationCode, sendVerificationCodeEmail } from "../services/email.js";
 import { upload } from "../middleware/upload.js";
+import { requireAdmin, hasValidSession } from "../middleware/auth.js";
+import {
+  AUTHOR_COLUMNS,
+  AUTHOR_ADMIN_COLUMNS,
+  toPublicAuthor,
+  toPublicAuthors,
+} from "../services/dto.js";
+import {
+  PROFILE_PICTURES_BUCKET,
+  buildStoragePath,
+  removeFromBucket,
+  uploadToBucket,
+  verifyFile,
+} from "../services/media.js";
+import { fail } from "../lib/errors.js";
 
 export const authorsRouter = Router();
 
-authorsRouter.get("/", async (_req, res) => {
-  const { data, error } = await supabase.from("authors").select("*").order("name");
-  if (error) return res.status(500).json({ error: error.message });
-  res.json(data);
+// Contact details are only selected for an authenticated admin; the public
+// display never receives email or phone numbers.
+authorsRouter.get("/", async (req, res) => {
+  const columns = hasValidSession(req) ? AUTHOR_ADMIN_COLUMNS : AUTHOR_COLUMNS;
+
+  // The column list is chosen at runtime, which Supabase's static select parser
+  // cannot narrow, so the row shape is asserted here instead.
+  const { data, error } = await supabase.from("authors").select(columns).order("name");
+  if (error) return fail(res, 500, "Impossible de charger les auteurs.", error);
+
+  res.json(await toPublicAuthors(data as unknown as Record<string, unknown>[]));
 });
 
-authorsRouter.get("/:id", async (req, res) => {
-  const { data, error } = await supabase
-    .from("authors")
-    .select("*")
-    .eq("id", req.params.id)
-    .single();
-  if (error) return res.status(404).json({ error: error.message });
-  res.json(data);
-});
-
-authorsRouter.post("/", upload.single("profile_picture"), async (req, res) => {
+authorsRouter.post("/", requireAdmin, upload.single("profile_picture"), async (req, res) => {
   const { name, relationship, email, contact_number, description, birthday } = req.body;
-  if (!name) return res.status(400).json({ error: "name is required" });
 
-  let profile_picture_url: string | null = null;
-
-  if (req.file) {
-    const path = `authors/${Date.now()}-${req.file.originalname}`;
-    const { error: uploadError } = await supabase.storage
-      .from("profile-pictures")
-      .upload(path, req.file.buffer, { contentType: req.file.mimetype });
-    if (uploadError) return res.status(500).json({ error: uploadError.message });
-
-    const { data: publicUrl } = supabase.storage.from("profile-pictures").getPublicUrl(path);
-    profile_picture_url = publicUrl.publicUrl;
+  if (typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "Le nom est obligatoire." });
   }
 
-  const verification_code = generateVerificationCode();
+  let profile_picture_path: string | null = null;
+
+  if (req.file) {
+    const verified = await verifyFile(req.file.buffer, "image");
+    if (!verified) {
+      return res.status(400).json({ error: "Image invalide ou format non pris en charge." });
+    }
+
+    profile_picture_path = buildStoragePath("authors", verified.extension);
+    try {
+      await uploadToBucket(PROFILE_PICTURES_BUCKET, profile_picture_path, verified);
+    } catch (err) {
+      return fail(res, 500, "Échec du téléversement de la photo.", err);
+    }
+  }
 
   const { data, error } = await supabase
     .from("authors")
     .insert({
-      name,
-      relationship: relationship ?? null,
-      email: email ?? null,
-      contact_number: contact_number ?? null,
-      description: description ?? null,
+      name: name.trim(),
+      relationship: relationship || null,
+      email: email || null,
+      contact_number: contact_number || null,
+      description: description || null,
       birthday: birthday || null,
-      profile_picture_url,
-      verification_code,
+      profile_picture_path,
     })
-    .select()
+    .select(AUTHOR_ADMIN_COLUMNS)
     .single();
 
-  if (error) return res.status(500).json({ error: error.message });
-
-  if (email) {
-    await sendVerificationCodeEmail(email, name, verification_code);
+  if (error) {
+    if (profile_picture_path) {
+      await removeFromBucket(PROFILE_PICTURES_BUCKET, [profile_picture_path]).catch(() => {});
+    }
+    return fail(res, 500, "Impossible de créer l'auteur.", error);
   }
 
-  res.status(201).json(data);
-});
-
-authorsRouter.post("/:id/verify", async (req, res) => {
-  const { code } = req.body;
-  const { data, error } = await supabase
-    .from("authors")
-    .select("verification_code")
-    .eq("id", req.params.id)
-    .single();
-
-  if (error) return res.status(404).json({ error: error.message });
-
-  const valid = !!code && data.verification_code === code;
-  res.json({ valid });
+  res.status(201).json(await toPublicAuthor(data));
 });

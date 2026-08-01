@@ -41,7 +41,15 @@ export function AdminUpload() {
         const mediaFormData = new FormData();
         mediaFormData.set("channel_id", channel.id);
         files.forEach((file) => mediaFormData.append("files", file));
-        await api.post("/media-files", mediaFormData);
+
+        try {
+          await api.post("/media-files", mediaFormData);
+        } catch (uploadErr) {
+          // Roll the channel back so a failed upload doesn't strand an empty
+          // channel occupying its number.
+          await api.delete(`/channels/${channel.id}`).catch(() => {});
+          throw uploadErr;
+        }
       }
 
       navigate("/admin");

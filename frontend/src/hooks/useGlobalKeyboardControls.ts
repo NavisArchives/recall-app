@@ -24,7 +24,9 @@ export function useGlobalKeyboardControls() {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       const isTypingInField =
-        target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT", "OPTION"].includes(target.tagName) ||
+          target.isContentEditable);
       if (isTypingInField) return;
 
       if (event.key === "Enter") {
@@ -54,7 +56,8 @@ export function useGlobalKeyboardControls() {
   useEffect(() => {
     if (typedDigits.length !== 2) return;
     const timeout = setTimeout(() => {
-      navigate(resolveChannelPath(typedDigits));
+      const path = resolveChannelPath(typedDigits);
+      if (path) navigate(path);
       setTypedDigits("");
     }, NAVIGATE_DELAY_MS);
     return () => clearTimeout(timeout);

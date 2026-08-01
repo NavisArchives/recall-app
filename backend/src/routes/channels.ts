@@ -1,88 +1,131 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
+import { requireAdmin } from "../middleware/auth.js";
+import {
+  AUTHOR_COLUMNS,
+  CHANNEL_COLUMNS,
+  MEDIA_FILE_COLUMNS,
+  toPublicAuthor,
+} from "../services/dto.js";
+import { CHANNEL_MEDIA_BUCKET, removeFromBucket, signUrls } from "../services/media.js";
+import { fail } from "../lib/errors.js";
+import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
 
 export const channelsRouter = Router();
+
+function parseChannelNumber(value: unknown): number | null {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 1 || number > 99) return null;
+  if (RESERVED_CHANNEL_NUMBERS.has(number)) return null;
+  return number;
+}
 
 channelsRouter.get("/", async (_req, res) => {
   const { data, error } = await supabase
     .from("channels")
-    .select("*, author:authors(*)")
+    .select(CHANNEL_COLUMNS)
     .order("number");
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return fail(res, 500, "Impossible de charger les canaux.", error);
   res.json(data);
 });
 
 channelsRouter.get("/:number", async (req, res) => {
   const number = Number(req.params.number);
-  if (!Number.isInteger(number)) return res.status(400).json({ error: "invalid channel number" });
+  if (!Number.isInteger(number)) {
+    return res.status(400).json({ error: "Numéro de canal invalide." });
+  }
 
   const { data: channel, error } = await supabase
     .from("channels")
-    .select("*, author:authors(*)")
+    .select(`${CHANNEL_COLUMNS}, author:authors(${AUTHOR_COLUMNS})`)
     .eq("number", number)
-    .single();
+    .maybeSingle();
 
-  if (error) return res.status(404).json({ error: error.message });
+  if (error) return fail(res, 500, "Impossible de charger le canal.", error);
+  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
 
   const { data: media, error: mediaError } = await supabase
     .from("media_files")
-    .select("*")
+    .select(MEDIA_FILE_COLUMNS)
     .eq("channel_id", channel.id)
     .order("display_order");
 
-  if (mediaError) return res.status(500).json({ error: mediaError.message });
+  if (mediaError) return fail(res, 500, "Impossible de charger les médias.", mediaError);
 
-  res.json({ ...channel, media });
+  const signed = await signUrls(
+    CHANNEL_MEDIA_BUCKET,
+    media.map((item) => item.storage_path)
+  );
+
+  const { author, ...channelFields } = channel as typeof channel & { author: unknown };
+
+  res.json({
+    ...channelFields,
+    author: await toPublicAuthor(author as never),
+    media: media.map(({ storage_path, ...item }) => ({
+      ...item,
+      url: signed.get(storage_path) ?? null,
+    })),
+  });
 });
 
-channelsRouter.post("/", async (req, res) => {
-  const { number, title, description, content_type, date, author_id, thumbnail_url } = req.body;
+channelsRouter.post("/", requireAdmin, async (req, res) => {
+  const { number, title, description, content_type, date, author_id } = req.body;
 
-  if (!number || !title || !content_type) {
-    return res.status(400).json({ error: "number, title and content_type are required" });
+  const parsedNumber = parseChannelNumber(number);
+  if (parsedNumber === null) {
+    return res.status(400).json({
+      error: "Numéro invalide. Choisissez un nombre entre 1 et 99, hors numéros réservés.",
+    });
+  }
+
+  if (typeof title !== "string" || !title.trim()) {
+    return res.status(400).json({ error: "Le titre est obligatoire." });
+  }
+
+  if (content_type !== "album" && content_type !== "video") {
+    return res.status(400).json({ error: "Type de contenu invalide." });
   }
 
   const { data, error } = await supabase
     .from("channels")
     .insert({
-      number,
-      title,
-      description: description ?? null,
+      number: parsedNumber,
+      title: title.trim(),
+      description: description || null,
       content_type,
       date: date || null,
       author_id: author_id || null,
-      thumbnail_url: thumbnail_url || null,
     })
-    .select()
+    .select(CHANNEL_COLUMNS)
     .single();
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "Ce numéro de canal existe déjà." });
+    }
+    return fail(res, 500, "Impossible de créer le canal.", error);
+  }
+
   res.status(201).json(data);
 });
 
-channelsRouter.put("/:id", async (req, res) => {
-  const { title, description, content_type, date, author_id, thumbnail_url } = req.body;
+channelsRouter.delete("/:id", requireAdmin, async (req, res) => {
+  const { data: media, error: mediaError } = await supabase
+    .from("media_files")
+    .select("storage_path")
+    .eq("channel_id", req.params.id);
 
-  const { data, error } = await supabase
-    .from("channels")
-    .update({
-      ...(title !== undefined && { title }),
-      ...(description !== undefined && { description }),
-      ...(content_type !== undefined && { content_type }),
-      ...(date !== undefined && { date }),
-      ...(author_id !== undefined && { author_id }),
-      ...(thumbnail_url !== undefined && { thumbnail_url }),
-    })
-    .eq("id", req.params.id)
-    .select()
-    .single();
+  if (mediaError) return fail(res, 500, "Impossible de supprimer le canal.", mediaError);
 
-  if (error) return res.status(500).json({ error: error.message });
-  res.json(data);
-});
-
-channelsRouter.delete("/:id", async (req, res) => {
   const { error } = await supabase.from("channels").delete().eq("id", req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return fail(res, 500, "Impossible de supprimer le canal.", error);
+
+  // Rows cascade on delete; clear their storage objects too so nothing is orphaned.
+  await removeFromBucket(
+    CHANNEL_MEDIA_BUCKET,
+    media.map((item) => item.storage_path)
+  ).catch((err) => console.error("[error] Orphaned storage objects", err));
+
   res.status(204).end();
 });
