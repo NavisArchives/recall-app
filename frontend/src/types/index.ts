@@ -31,6 +31,9 @@ export interface MediaFile {
   channel_id: string;
   file_type: MediaFileType;
   display_order: number;
+  /** Optional per-photo detail; the channel's description/date is the fallback. */
+  caption: string | null;
+  taken_on: string | null;
   /** Short-lived signed URL minted by the backend; null if signing failed. */
   url: string | null;
 }

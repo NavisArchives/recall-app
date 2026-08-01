@@ -7,7 +7,8 @@ export const AUTHOR_COLUMNS =
 export const AUTHOR_ADMIN_COLUMNS = `${AUTHOR_COLUMNS}, email, contact_number`;
 export const CHANNEL_COLUMNS =
   "id, number, title, description, content_type, date, author_id, created_at";
-export const MEDIA_FILE_COLUMNS = "id, channel_id, storage_path, file_type, display_order";
+export const MEDIA_FILE_COLUMNS =
+  "id, channel_id, storage_path, file_type, display_order, caption, taken_on";
 
 interface AuthorRow {
   profile_picture_path?: string | null;

@@ -1,11 +1,17 @@
+import { useCallback, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ImageGallery } from "@/components/ImageGallery";
 import { api } from "@/lib/api";
-import type { ChannelWithMedia } from "@/types";
+import type { ChannelWithMedia, MediaFile } from "@/types";
 
 export function Channel() {
   const { number } = useParams<{ number: string }>();
+  const [activePhoto, setActivePhoto] = useState<MediaFile | null>(null);
+
+  const handleActiveChange = useCallback((item: MediaFile | null) => {
+    setActivePhoto(item);
+  }, []);
 
   const {
     data: channel,
@@ -33,9 +39,17 @@ export function Channel() {
     );
   }
 
-  const formattedDate = channel.date
-    ? new Date(channel.date).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+  // Per-photo detail when the active photo has its own; otherwise the channel's.
+  const displayDate = activePhoto?.taken_on ?? channel.date;
+  const formattedDate = displayDate
+    ? new Date(displayDate).toLocaleDateString("fr-FR", {
+        ...(activePhoto?.taken_on ? { day: "numeric" } : {}),
+        month: "long",
+        year: "numeric",
+      })
     : null;
+
+  const displayText = activePhoto?.caption ?? channel.description;
 
   const kind = channel.content_type === "album" ? "album" : "vidéo";
 
@@ -51,7 +65,7 @@ export function Channel() {
 
         {formattedDate && <p className="t-subtitle mt-[2.2vh] capitalize">{formattedDate}</p>}
 
-        {channel.description && <p className="t-body mt-[3.5vh]">{channel.description}</p>}
+        {displayText && <p className="t-body mt-[3.5vh]">{displayText}</p>}
 
         {channel.author && (
           <div className="mt-[4.2vh] flex items-center gap-[1.2vw]">
@@ -80,7 +94,7 @@ export function Channel() {
       </div>
 
       <div className="h-full min-h-0 min-w-0 flex-1 py-[3vh]">
-        <ImageGallery media={channel.media} />
+        <ImageGallery media={channel.media} onActiveChange={handleActiveChange} />
       </div>
     </div>
   );

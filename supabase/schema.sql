@@ -48,6 +48,9 @@ create table if not exists media_files (
   channel_id uuid not null references channels (id) on delete cascade,
   storage_path text not null unique,
   file_type text not null check (file_type in ('image', 'video')),
+  -- Optional per-photo detail; the channel's description/date is the fallback.
+  caption text,
+  taken_on date,
   display_order integer not null default 0,
   created_at timestamptz not null default now()
 );

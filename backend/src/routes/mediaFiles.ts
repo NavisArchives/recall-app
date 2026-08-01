@@ -13,9 +13,22 @@ import { fail } from "../lib/errors.js";
 
 export const mediaFilesRouter = Router();
 
+/**
+ * Multer gives a single string when one value is sent and an array when many,
+ * so per-file metadata is normalised to an array aligned with `files`.
+ */
+function asList(value: unknown): (string | null)[] {
+  if (value === undefined) return [];
+  return (Array.isArray(value) ? value : [value]).map((v) =>
+    typeof v === "string" && v.trim() ? v.trim() : null
+  );
+}
+
 mediaFilesRouter.post("/", requireAdmin, upload.array("files"), async (req, res) => {
   const { channel_id } = req.body;
   const files = req.files as Express.Multer.File[] | undefined;
+  const captions = asList(req.body.captions);
+  const takenOn = asList(req.body.taken_on);
 
   if (typeof channel_id !== "string" || !channel_id) {
     return res.status(400).json({ error: "Canal manquant." });
@@ -59,7 +72,7 @@ mediaFilesRouter.post("/", requireAdmin, upload.array("files"), async (req, res)
   const rows = [];
 
   try {
-    for (const file of verified) {
+    for (const [i, file] of verified.entries()) {
       const storagePath = buildStoragePath(`channels/${channel_id}`, file.extension);
       await uploadToBucket(CHANNEL_MEDIA_BUCKET, storagePath, file);
       uploadedPaths.push(storagePath);
@@ -68,6 +81,8 @@ mediaFilesRouter.post("/", requireAdmin, upload.array("files"), async (req, res)
         channel_id,
         storage_path: storagePath,
         file_type: file.kind,
+        caption: captions[i] ?? null,
+        taken_on: takenOn[i] ?? null,
         display_order: nextOrder++,
       });
     }
