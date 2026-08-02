@@ -8,8 +8,8 @@ export function Social() {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["authors"],
-    queryFn: () => api.get<Author[]>("/authors"),
+    queryKey: ["people"],
+    queryFn: () => api.get<Author[]>("/people"),
   });
 
   return (

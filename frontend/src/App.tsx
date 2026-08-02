@@ -1,6 +1,8 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
-import { AdminOverlay } from "@/components/AdminOverlay";
+import { RequireRole } from "@/components/RequireRole";
+import { CAN_MANAGE_PEOPLE, CAN_WRITE_CONTENT } from "@/lib/SessionContext";
+import { SignIn } from "@/pages/SignIn";
 import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
 import { Overview } from "@/pages/Overview";
@@ -10,42 +12,87 @@ import { Admin } from "@/pages/Admin";
 import { CreateAuthor } from "@/pages/CreateAuthor";
 import { AdminUpload } from "@/pages/AdminUpload";
 
+const ALL_ROLES = ["viewer", "contributor", "admin"] as const;
+
 function App() {
+  const { pathname } = useLocation();
+  const isSignIn = pathname === "/sign-in";
+
   return (
     // Fixed to the viewport: the screen never scrolls as a whole, like a TV.
     // Only individual regions (a gallery, a long list) scroll internally.
     <div className="flex h-screen flex-col overflow-hidden">
-      <Header />
+      {!isSignIn && <Header />}
 
       <main className="min-h-0 flex-1 overflow-hidden">
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/channel/:number" element={<Channel />} />
-          <Route path="/overview" element={<Overview />} />
-          <Route path="/social" element={<Social />} />
-          <Route path="/steps" element={<Steps />} />
+          <Route path="/sign-in" element={<SignIn />} />
+
+          {/* The display — everyone who is signed in may look. */}
           <Route
-            path="/admin"
+            path="/"
             element={
-              <AdminOverlay>
-                <Admin />
-              </AdminOverlay>
+              <RequireRole allow={[...ALL_ROLES]}>
+                <Home />
+              </RequireRole>
             }
           />
           <Route
-            path="/admin/create-author"
+            path="/channel/:number"
             element={
-              <AdminOverlay>
-                <CreateAuthor />
-              </AdminOverlay>
+              <RequireRole allow={[...ALL_ROLES]}>
+                <Channel />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/overview"
+            element={
+              <RequireRole allow={[...ALL_ROLES]}>
+                <Overview />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/social"
+            element={
+              <RequireRole allow={[...ALL_ROLES]}>
+                <Social />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/steps"
+            element={
+              <RequireRole allow={[...ALL_ROLES]}>
+                <Steps />
+              </RequireRole>
+            }
+          />
+
+          {/* Management — never reachable by the viewer. */}
+          <Route
+            path="/admin"
+            element={
+              <RequireRole allow={CAN_WRITE_CONTENT}>
+                <Admin />
+              </RequireRole>
             }
           />
           <Route
             path="/admin/create-entry"
             element={
-              <AdminOverlay>
+              <RequireRole allow={CAN_WRITE_CONTENT}>
                 <AdminUpload />
-              </AdminOverlay>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/create-author"
+            element={
+              <RequireRole allow={CAN_MANAGE_PEOPLE}>
+                <CreateAuthor />
+              </RequireRole>
             }
           />
         </Routes>

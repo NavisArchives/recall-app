@@ -18,7 +18,7 @@ export function CreateAuthor() {
     const formData = new FormData(event.currentTarget);
 
     try {
-      await api.post("/authors", formData);
+      await api.post("/people", formData);
       navigate("/admin");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
