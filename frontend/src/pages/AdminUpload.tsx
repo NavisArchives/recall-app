@@ -24,8 +24,8 @@ export function AdminUpload() {
   }, [setStatus]);
 
   const { data: authors } = useQuery({
-    queryKey: ["authors"],
-    queryFn: () => api.get<Author[]>("/authors"),
+    queryKey: ["people"],
+    queryFn: () => api.get<Author[]>("/people"),
   });
 
   function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {

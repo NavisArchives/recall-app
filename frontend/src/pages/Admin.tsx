@@ -25,8 +25,8 @@ export function Admin() {
     queryFn: () => api.get<Channel[]>("/channels"),
   });
   const { data: authors } = useQuery({
-    queryKey: ["authors"],
-    queryFn: () => api.get<Author[]>("/authors"),
+    queryKey: ["people"],
+    queryFn: () => api.get<Author[]>("/people"),
   });
 
   const itemCount = channels?.reduce((n, c) => n + (c.media_count ?? 0), 0) ?? 0;
