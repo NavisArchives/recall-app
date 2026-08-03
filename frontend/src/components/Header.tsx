@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useGlobalKeyboardControls } from "@/hooks/useGlobalKeyboardControls";
 import { useDisplay } from "@/lib/DisplayContext";
+import { useAuth } from "@/context/AuthContext";
 
 /**
  * Which two-digit code the current route corresponds to. Read from the path
@@ -35,6 +36,8 @@ function useClock() {
 export function Header() {
   const { typedDigits } = useGlobalKeyboardControls();
   const { status } = useDisplay();
+  const { profile, switchProfile } = useAuth();
+  const onAdmin = useLocation().pathname.startsWith("/admin");
   const code = useCurrentChannelCode();
   const now = useClock();
 
@@ -55,7 +58,18 @@ export function Header() {
         </div>
 
         <div className="flex flex-col items-end gap-1.5 text-right">
-          {status ? (
+          {onAdmin && profile ? (
+            <>
+              <p className="t-hint">{profile.name}</p>
+              <button
+                type="button"
+                onClick={() => void switchProfile()}
+                className="t-hint underline"
+              >
+                Changer de profil
+              </button>
+            </>
+          ) : status ? (
             <>
               {status.hint && <p className="t-hint">{status.hint}</p>}
               {status.total != null && status.total > 0 && (

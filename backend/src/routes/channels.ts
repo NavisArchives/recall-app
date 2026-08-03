@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireRole, readSession } from "../middleware/auth.js";
+import { requireRole, readProfile } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -21,30 +21,54 @@ function parseChannelNumber(value: unknown): number | null {
   return number;
 }
 
-// Public: the display runs unauthenticated (level 1). A signed-in contributor
-// gets only the channels they authored, which is what their dashboard shows.
+/**
+ * Privacy:
+ *   1 private  - the subject and admins only
+ *   2 selected - plus the co-authors named in channel_access
+ *   3 everyone - any profile
+ *
+ * The display itself is unauthenticated and shows everything, since it lives
+ * in Christine's own home and is the whole point of the archive. Privacy
+ * applies to what other people see in the management area.
+ */
 channelsRouter.get("/", async (req, res) => {
-  const session = readSession(req);
-  const onlyMine = session?.role === "contributor";
+  const profile = readProfile(req);
+  const isCoAuthor = profile?.role === "co_author";
 
   // media_count lets the admin dashboard show totals without a second request.
   let query = supabase
     .from("channels")
-    .select(`${CHANNEL_COLUMNS}, media_files(count)`)
+    .select(
+      `${CHANNEL_COLUMNS}, media_files(count), author:people!channels_author_id_fkey(id, name)`
+    )
     .is("archived_at", null);
-
-  if (onlyMine) query = query.eq("created_by", session!.personId);
 
   const { data, error } = await query.order("number");
 
   if (error) return fail(res, 500, "Impossible de charger les canaux.", error);
 
-  res.json(
-    data.map(({ media_files, ...channel }) => ({
-      ...channel,
-      media_count: (media_files as unknown as { count: number }[])?.[0]?.count ?? 0,
-    }))
-  );
+  let rows = data.map(({ media_files, ...channel }) => ({
+    ...channel,
+    media_count: (media_files as unknown as { count: number }[])?.[0]?.count ?? 0,
+  }));
+
+  if (isCoAuthor) {
+    const { data: grants } = await supabase
+      .from("channel_access")
+      .select("channel_id")
+      .eq("person_id", profile!.personId);
+
+    const granted = new Set((grants ?? []).map((g) => g.channel_id));
+
+    rows = rows.filter(
+      (c) =>
+        c.created_by === profile!.personId ||
+        c.privacy_level === 3 ||
+        (c.privacy_level === 2 && granted.has(c.id))
+    );
+  }
+
+  res.json(rows);
 });
 
 channelsRouter.get("/:number", async (req, res) => {
@@ -90,7 +114,7 @@ channelsRouter.get("/:number", async (req, res) => {
 });
 
 channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
-  const { number, title, description, content_type, date, author_id } = req.body;
+  const { number, title, description, content_type, date, author_id, privacy_level } = req.body;
 
   const parsedNumber = parseChannelNumber(number);
   if (parsedNumber === null) {
@@ -116,7 +140,8 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
       content_type,
       date: date || null,
       author_id: author_id || null,
-      created_by: req.session?.personId ?? null,
+      privacy_level: [1, 2, 3].includes(Number(privacy_level)) ? Number(privacy_level) : 3,
+      created_by: req.profile?.personId ?? null,
     })
     .select(CHANNEL_COLUMNS)
     .single();

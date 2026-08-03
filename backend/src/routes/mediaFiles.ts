@@ -85,7 +85,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
         caption: captions[i] ?? null,
         taken_on: takenOn[i] ?? null,
         display_order: nextOrder++,
-        created_by: req.session?.personId ?? null,
+        created_by: req.profile?.personId ?? null,
       });
     }
   } catch (err) {
