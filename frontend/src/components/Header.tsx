@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useGlobalKeyboardControls } from "@/hooks/useGlobalKeyboardControls";
 import { useDisplay } from "@/lib/DisplayContext";
 import { useAuth } from "@/context/AuthContext";
@@ -37,7 +37,10 @@ export function Header() {
   const { typedDigits } = useGlobalKeyboardControls();
   const { status } = useDisplay();
   const { profile, switchProfile } = useAuth();
-  const onAdmin = useLocation().pathname.startsWith("/admin");
+  const { pathname } = useLocation();
+  const onAdmin = pathname.startsWith("/admin");
+  // Sub-pages go back to the dashboard; the dashboard goes back to the display.
+  const onAdminSubPage = onAdmin && pathname !== "/admin";
   const code = useCurrentChannelCode();
   const now = useClock();
 
@@ -48,8 +51,19 @@ export function Header() {
     <>
       <header className="grid h-header flex-shrink-0 grid-cols-3 items-center px-[4vw]">
         <div>
-          <p className="t-channel-label">CANAL</p>
-          <p className="t-channel-number mt-1.5">{code}</p>
+          {onAdmin ? (
+            <Link
+              to={onAdminSubPage ? "/admin" : "/"}
+              className="t-hint transition-colors hover:text-fg"
+            >
+              ← {onAdminSubPage ? "Tableau de bord" : "Écran de Christine"}
+            </Link>
+          ) : (
+            <>
+              <p className="t-channel-label">CANAL</p>
+              <p className="t-channel-number mt-1.5">{code}</p>
+            </>
+          )}
         </div>
 
         <div className="text-center">
@@ -64,7 +78,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => void switchProfile()}
-                className="t-hint underline"
+                className="t-hint transition-colors hover:text-fg"
               >
                 Changer de profil
               </button>

@@ -144,7 +144,7 @@ export function ProfilesPage() {
             setPin("");
             setMessage(null);
           }}
-          className="text-fg-muted underline"
+          className="rounded-md px-4 py-2 text-fg-muted transition-colors hover:text-fg"
         >
           ← Retour aux profils
         </button>
