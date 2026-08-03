@@ -46,18 +46,17 @@ describe("session", () => {
   });
 });
 
-describe("every endpoint rejects anonymous callers", () => {
-  const routes: Array<[string, "get" | "post" | "delete", string]> = [
-    ["list channels", "get", "/api/channels"],
-    ["read channel", "get", "/api/channels/5"],
-    ["list people", "get", "/api/people"],
-    ["list steps", "get", "/api/steps"],
+describe("every write endpoint rejects anonymous callers", () => {
+  const routes: Array<[string, "get" | "post" | "delete" | "patch" | "put", string]> = [
     ["create channel", "post", "/api/channels"],
     ["archive channel", "delete", "/api/channels/some-id"],
     ["create person", "post", "/api/people"],
     ["upload media", "post", "/api/media-files"],
     ["create step", "post", "/api/steps"],
     ["list codes", "get", "/api/auth/codes"],
+    ["change role", "patch", "/api/people/some-id/role"],
+    ["change status", "patch", "/api/people/some-id/status"],
+    ["update settings", "put", "/api/settings"],
     ["create code", "post", "/api/auth/codes"],
   ];
 

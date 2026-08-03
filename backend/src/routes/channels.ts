@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireRole } from "../middleware/auth.js";
-import { CAN_READ, CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
+import { requireRole, readSession } from "../middleware/auth.js";
+import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
   CHANNEL_COLUMNS,
@@ -21,13 +21,21 @@ function parseChannelNumber(value: unknown): number | null {
   return number;
 }
 
-channelsRouter.get("/", requireRole(CAN_READ), async (_req, res) => {
+// Public: the display runs unauthenticated (level 1). A signed-in contributor
+// gets only the channels they authored, which is what their dashboard shows.
+channelsRouter.get("/", async (req, res) => {
+  const session = readSession(req);
+  const onlyMine = session?.role === "contributor";
+
   // media_count lets the admin dashboard show totals without a second request.
-  const { data, error } = await supabase
+  let query = supabase
     .from("channels")
     .select(`${CHANNEL_COLUMNS}, media_files(count)`)
-    .is("archived_at", null)
-    .order("number");
+    .is("archived_at", null);
+
+  if (onlyMine) query = query.eq("created_by", session!.personId);
+
+  const { data, error } = await query.order("number");
 
   if (error) return fail(res, 500, "Impossible de charger les canaux.", error);
 
@@ -39,7 +47,7 @@ channelsRouter.get("/", requireRole(CAN_READ), async (_req, res) => {
   );
 });
 
-channelsRouter.get("/:number", requireRole(CAN_READ), async (req, res) => {
+channelsRouter.get("/:number", async (req, res) => {
   const number = Number(req.params.number);
   if (!Number.isInteger(number)) {
     return res.status(400).json({ error: "Numéro de canal invalide." });
@@ -47,7 +55,7 @@ channelsRouter.get("/:number", requireRole(CAN_READ), async (req, res) => {
 
   const { data: channel, error } = await supabase
     .from("channels")
-    .select(`${CHANNEL_COLUMNS}, author:people(${PERSON_COLUMNS})`)
+    .select(`${CHANNEL_COLUMNS}, author:people!channels_author_id_fkey(${PERSON_COLUMNS})`)
     .eq("number", number)
     .is("archived_at", null)
     .maybeSingle();

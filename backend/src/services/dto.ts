@@ -4,7 +4,7 @@ import { PROFILE_PICTURES_BUCKET, signUrl } from "./media.js";
 // column added later.
 export const PERSON_COLUMNS =
   "id, name, relationship, description, birthday, profile_picture_path, created_at";
-export const PERSON_ADMIN_COLUMNS = `${PERSON_COLUMNS}, email, contact_number`;
+export const PERSON_ADMIN_COLUMNS = `${PERSON_COLUMNS}, email, contact_number, role, status, last_seen_at`;
 export const CHANNEL_COLUMNS =
   "id, number, title, description, content_type, date, author_id, created_by, created_at";
 export const MEDIA_FILE_COLUMNS =
