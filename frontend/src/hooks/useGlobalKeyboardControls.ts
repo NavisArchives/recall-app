@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { resolveChannelPath } from "@/lib/channelRouting";
 
 const INPUT_RESET_DELAY_MS = 2500;
@@ -12,10 +12,20 @@ const NAVIGATE_DELAY_MS = 400;
  */
 export function useGlobalKeyboardControls() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [typedDigits, setTypedDigits] = useState("");
   const resetTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
+  // Channel shortcuts belong to the display. In the management area a stray
+  // digit would navigate away mid-form, so they are inert there.
+  const enabled = !pathname.startsWith("/admin");
+
   useEffect(() => {
+    if (!enabled) {
+      setTypedDigits("");
+      return;
+    }
+
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       const isTypingInField =
@@ -37,7 +47,7 @@ export function useGlobalKeyboardControls() {
       window.removeEventListener("keydown", handleKeyDown);
       if (resetTimeoutRef.current) clearTimeout(resetTimeoutRef.current);
     };
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     if (typedDigits.length !== 2) return;
