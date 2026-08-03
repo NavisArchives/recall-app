@@ -6,9 +6,11 @@ export interface Author {
   description: string | null;
   birthday: string | null;
   created_at: string;
-  // Only present for an authenticated admin; never sent to the display.
+  // Only present for an admin; never sent to the display.
   email?: string | null;
   contact_number?: string | null;
+  role?: "user" | "admin" | "co_author";
+  status?: "pending" | "active" | "deactivated";
 }
 
 export type ChannelContentType = "album" | "video";
@@ -21,6 +23,9 @@ export interface Channel {
   content_type: ChannelContentType;
   date: string | null;
   author_id: string | null;
+  created_by?: string | null;
+  privacy_level?: 1 | 2 | 3;
+  author?: Author | null;
   created_at: string;
   /** Present on the channel list, used by the admin dashboard totals. */
   media_count?: number;

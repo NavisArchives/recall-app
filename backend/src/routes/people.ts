@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { upload } from "../middleware/upload.js";
-import { requireRole, readSession } from "../middleware/auth.js";
+import { requireRole, readProfile } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -16,6 +16,7 @@ import {
   uploadToBucket,
   verifyFile,
 } from "../services/media.js";
+import { generatePin, hashPin } from "../services/pins.js";
 import { fail } from "../lib/errors.js";
 
 export const peopleRouter = Router();
@@ -25,8 +26,8 @@ export const peopleRouter = Router();
 // Public: the Social page lists family for Christine. Contact details and
 // account state are only added for someone who can manage people.
 peopleRouter.get("/", async (req, res) => {
-  const session = readSession(req);
-  const canManage = !!session && CAN_MANAGE_PEOPLE.includes(session.role);
+  const profile = readProfile(req);
+  const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;
 
   const { data, error } = await supabase
@@ -40,8 +41,8 @@ peopleRouter.get("/", async (req, res) => {
 });
 
 peopleRouter.get("/:id", async (req, res) => {
-  const session = readSession(req);
-  const canManage = !!session && CAN_MANAGE_PEOPLE.includes(session.role);
+  const profile = readProfile(req);
+  const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;
 
   const { data, error } = await supabase
@@ -68,9 +69,13 @@ peopleRouter.post(
       return res.status(400).json({ error: "Le nom est obligatoire." });
     }
     // An admin cannot be created from the form; that is set deliberately.
-    if (role !== undefined && role !== "contributor" && role !== "viewer") {
+    if (role !== undefined && role !== "co_author" && role !== "user") {
       return res.status(400).json({ error: "Rôle invalide." });
     }
+
+    // The person the archive is about never needs a PIN: the app exists
+    // because she cannot reliably recall things.
+    const pin = (role || "co_author") === "user" ? null : generatePin();
 
     let profile_picture_path: string | null = null;
 
@@ -97,7 +102,10 @@ peopleRouter.post(
         contact_number: contact_number || null,
         description: description || null,
         birthday: birthday || null,
-        role: role || "contributor",
+        role: role || "co_author",
+        // A user profile opens without a PIN; everyone else gets one.
+        pin_hash: pin ? await hashPin(pin) : null,
+        pin_set_at: pin ? new Date().toISOString() : null,
         profile_picture_path,
       })
       .select(PERSON_ADMIN_COLUMNS)
@@ -110,7 +118,11 @@ peopleRouter.post(
       return fail(res, 500, "Impossible de créer la personne.", error);
     }
 
-    res.status(201).json(await toPublicPerson(data as unknown as Record<string, unknown>));
+    // The only time the PIN is ever returned; it is hashed and unrecoverable.
+    res.status(201).json({
+      ...(await toPublicPerson(data as unknown as Record<string, unknown>)),
+      pin,
+    });
   }
 );
 
@@ -121,7 +133,7 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
   if (!ROLES.includes(role)) {
     return res.status(400).json({ error: "Rôle invalide." });
   }
-  if (req.params.id === req.session!.personId) {
+  if (req.params.id === req.profile!.personId) {
     return res.status(400).json({ error: "Vous ne pouvez pas changer votre propre rôle." });
   }
 
@@ -146,7 +158,7 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
   if (status !== "active" && status !== "deactivated") {
     return res.status(400).json({ error: "Statut invalide." });
   }
-  if (req.params.id === req.session!.personId) {
+  if (req.params.id === req.profile!.personId) {
     return res.status(400).json({ error: "Vous ne pouvez pas vous désactiver vous-même." });
   }
 
@@ -162,6 +174,37 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
   if (!data) return res.status(404).json({ error: "Personne introuvable." });
 
   res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
+});
+
+/** Issues a new PIN. Shown once, then only its hash is kept. */
+peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const { data: person, error: findError } = await supabase
+    .from("people")
+    .select("id, role")
+    .eq("id", req.params.id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "Impossible de réinitialiser le code.", findError);
+  if (!person) return res.status(404).json({ error: "Personne introuvable." });
+  if (person.role === "user") {
+    return res.status(400).json({ error: "Ce profil s'ouvre sans code." });
+  }
+
+  const pin = generatePin();
+
+  const { error } = await supabase
+    .from("people")
+    .update({
+      pin_hash: await hashPin(pin),
+      pin_set_at: new Date().toISOString(),
+      failed_pin_attempts: 0,
+      locked_until: null,
+    })
+    .eq("id", person.id);
+
+  if (error) return fail(res, 500, "Impossible de réinitialiser le code.", error);
+  res.json({ pin });
 });
 
 // Archived rather than deleted, so their memories stay in the archive.

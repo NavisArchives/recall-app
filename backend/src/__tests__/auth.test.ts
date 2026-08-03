@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../app.js";
 import {
-  CAN_READ,
+  CAN_OPEN_ADMIN,
   CAN_WRITE_CONTENT,
   CAN_DELETE,
   CAN_MANAGE_PEOPLE,
-  parseAccessCode,
+  LANDING_PATH,
+  normaliseSecret,
 } from "../services/accessCodes.js";
+import { isValidPinFormat, isLocked, generatePin, PIN_LENGTH } from "../services/pins.js";
 
 const app = createApp();
 
@@ -19,45 +21,76 @@ describe("health", () => {
   });
 });
 
-describe("sign-in", () => {
-  it("rejects a malformed code without revealing why", async () => {
-    const res = await request(app).post("/api/auth/sign-in").send({ code: "nope" });
-    expect(res.status).toBe(401);
-    expect(res.body.error).toBe("Code invalide.");
-  });
-
-  it("rejects a missing code", async () => {
-    const res = await request(app).post("/api/auth/sign-in").send({});
-    expect(res.status).toBe(401);
-  });
-});
-
-describe("session", () => {
-  it("reports unauthenticated without a cookie", async () => {
-    const res = await request(app).get("/api/auth/session");
-    expect(res.body).toEqual({ authenticated: false });
-  });
-
-  it("rejects a forged session cookie", async () => {
+describe("level 1 — installation", () => {
+  it("rejects a malformed secret without revealing why", async () => {
     const res = await request(app)
-      .get("/api/auth/session")
-      .set("Cookie", "recall_session=not-a-real-token");
-    expect(res.body).toEqual({ authenticated: false });
+      .post("/api/auth/installation/sign-in")
+      .send({ username: "recall", secret: "nope" });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe("Identifiants invalides.");
+  });
+
+  it("rejects a missing username", async () => {
+    const res = await request(app)
+      .post("/api/auth/installation/sign-in")
+      .send({ secret: "ABCD-EFGHJKMN" });
+    expect(res.status).toBe(401);
+  });
+
+  it("gives one message for every kind of bad input", async () => {
+    const cases = [
+      { username: "recall", secret: "too-short" },
+      { username: "", secret: "ABCD-EFGHJKMN" },
+      {},
+    ];
+
+    const bodies = await Promise.all(
+      cases.map((body) =>
+        request(app).post("/api/auth/installation/sign-in").send(body).then((r) => r.body.error)
+      )
+    );
+
+    expect(new Set(bodies).size).toBe(1);
   });
 });
 
-describe("every write endpoint rejects anonymous callers", () => {
-  const routes: Array<[string, "get" | "post" | "delete" | "patch" | "put", string]> = [
+describe("level 2 — profiles", () => {
+  it("will not list profiles to an untrusted machine", async () => {
+    const res = await request(app).get("/api/auth/profiles");
+    expect(res.status).toBe(401);
+  });
+
+  it("will not unlock a profile from an untrusted machine", async () => {
+    const res = await request(app).post("/api/auth/profiles/some-id/unlock").send({ pin: "123456" });
+    expect(res.status).toBe(401);
+  });
+
+  it("reports no session when nothing is signed in", async () => {
+    const res = await request(app).get("/api/auth/session");
+    expect(res.body).toEqual({ device: false, profile: null });
+  });
+
+  it("ignores a forged device cookie", async () => {
+    const res = await request(app)
+      .get("/api/auth/profiles")
+      .set("Cookie", "recall_device=not-a-real-token");
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("every write rejects anonymous callers", () => {
+  const routes: Array<[string, "post" | "delete" | "patch" | "put", string]> = [
     ["create channel", "post", "/api/channels"],
     ["archive channel", "delete", "/api/channels/some-id"],
+    ["restore channel", "post", "/api/channels/some-id/restore"],
     ["create person", "post", "/api/people"],
-    ["upload media", "post", "/api/media-files"],
-    ["create step", "post", "/api/steps"],
-    ["list codes", "get", "/api/auth/codes"],
     ["change role", "patch", "/api/people/some-id/role"],
     ["change status", "patch", "/api/people/some-id/status"],
+    ["reset pin", "post", "/api/people/some-id/reset-pin"],
+    ["upload media", "post", "/api/media-files"],
+    ["create step", "post", "/api/steps"],
     ["update settings", "put", "/api/settings"],
-    ["create code", "post", "/api/auth/codes"],
   ];
 
   it.each(routes)("%s returns 401", async (_label, method, path) => {
@@ -67,40 +100,62 @@ describe("every write endpoint rejects anonymous callers", () => {
 });
 
 describe("role permissions", () => {
-  it("lets every role read", () => {
-    expect(CAN_READ).toEqual(expect.arrayContaining(["viewer", "contributor", "admin"]));
+  it("keeps the subject of the archive out of the management area", () => {
+    expect(CAN_OPEN_ADMIN).not.toContain("user");
+    expect(CAN_WRITE_CONTENT).not.toContain("user");
+    expect(CAN_DELETE).not.toContain("user");
+    expect(CAN_MANAGE_PEOPLE).not.toContain("user");
   });
 
-  it("keeps the viewer out of every write path", () => {
-    expect(CAN_WRITE_CONTENT).not.toContain("viewer");
-    expect(CAN_DELETE).not.toContain("viewer");
-    expect(CAN_MANAGE_PEOPLE).not.toContain("viewer");
-  });
-
-  it("lets a contributor add but never delete or manage people", () => {
-    expect(CAN_WRITE_CONTENT).toContain("contributor");
-    expect(CAN_DELETE).not.toContain("contributor");
-    expect(CAN_MANAGE_PEOPLE).not.toContain("contributor");
+  it("lets a co_author add but never delete or manage people", () => {
+    expect(CAN_WRITE_CONTENT).toContain("co_author");
+    expect(CAN_DELETE).not.toContain("co_author");
+    expect(CAN_MANAGE_PEOPLE).not.toContain("co_author");
   });
 
   it("reserves deleting and managing people for admins", () => {
     expect(CAN_DELETE).toEqual(["admin"]);
     expect(CAN_MANAGE_PEOPLE).toEqual(["admin"]);
   });
+
+  it("sends each role to the right place", () => {
+    expect(LANDING_PATH.user).toBe("/");
+    expect(LANDING_PATH.admin).toBe("/admin");
+    expect(LANDING_PATH.co_author).toBe("/admin");
+  });
 });
 
-describe("access code parsing", () => {
-  it("accepts a well-formed code, ignoring case and spacing", () => {
-    expect(parseAccessCode(" k7p2-9f2qx8jk ")).toEqual({ lookup: "K7P2", secret: "9F2QX8JK" });
-  });
-
-  it("accepts a code typed without the dash", () => {
-    expect(parseAccessCode("K7P29F2QX8JK")).toEqual({ lookup: "K7P2", secret: "9F2QX8JK" });
+describe("installation secret parsing", () => {
+  it("accepts a code with or without the dash, any case", () => {
+    expect(normaliseSecret(" abcd-efghjkmn ")).toBe("ABCDEFGHJKMN");
+    expect(normaliseSecret("ABCDEFGHJKMN")).toBe("ABCDEFGHJKMN");
   });
 
   it("rejects wrong lengths and non-strings", () => {
-    expect(parseAccessCode("K7P2-9F2")).toBeNull();
-    expect(parseAccessCode(12345678)).toBeNull();
-    expect(parseAccessCode(null)).toBeNull();
+    expect(normaliseSecret("ABCD-EFG")).toBeNull();
+    expect(normaliseSecret(12345678)).toBeNull();
+    expect(normaliseSecret(null)).toBeNull();
+  });
+});
+
+describe("PINs", () => {
+  it("generates six digits", () => {
+    for (let i = 0; i < 20; i++) {
+      expect(generatePin()).toMatch(new RegExp(`^\\d{${PIN_LENGTH}}$`));
+    }
+  });
+
+  it("accepts only six-digit strings", () => {
+    expect(isValidPinFormat("012345")).toBe(true);
+    expect(isValidPinFormat("12345")).toBe(false);
+    expect(isValidPinFormat("1234567")).toBe(false);
+    expect(isValidPinFormat("12345a")).toBe(false);
+    expect(isValidPinFormat(123456)).toBe(false);
+  });
+
+  it("treats a future lockout as locked and a past one as clear", () => {
+    expect(isLocked(new Date(Date.now() + 60_000).toISOString())).toBe(true);
+    expect(isLocked(new Date(Date.now() - 60_000).toISOString())).toBe(false);
+    expect(isLocked(null)).toBe(false);
   });
 });

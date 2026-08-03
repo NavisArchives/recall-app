@@ -2,159 +2,170 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { supabase } from "../config/supabase.js";
 import {
-  clearSessionCookie,
-  issueSessionCookie,
-  readSession,
-  requireRole,
-} from "../middleware/auth.js";
-import {
-  CAN_MANAGE_PEOPLE,
-  generateAccessCode,
-  parseAccessCode,
-  verifySecret,
+  clearSessions,
+  issueDeviceCookie,
+  issueProfileCookie,
+  readDevice,
+  readProfile,
+  requireDevice,
   type Role,
-} from "../services/accessCodes.js";
+} from "../middleware/auth.js";
+import { normaliseSecret, verifySecret, LANDING_PATH } from "../services/accessCodes.js";
+import {
+  isLocked,
+  isValidPinFormat,
+  lockoutUntil,
+  verifyPin,
+  MAX_FAILED_ATTEMPTS,
+} from "../services/pins.js";
+import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
 import { fail } from "../lib/errors.js";
 
 export const authRouter = Router();
 
-const signInLimiter = rateLimit({
+const strictLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Trop de tentatives. Réessayez plus tard." },
 });
 
-authRouter.post("/sign-in", signInLimiter, async (req, res) => {
-  const parsed = parseAccessCode(req.body?.code);
+// ---------------------------------------------------------------- level 1
 
-  // Same response for a malformed code, an unknown code and a wrong secret, so
-  // the endpoint never reveals which codes exist.
-  const reject = () => res.status(401).json({ error: "Code invalide." });
-  if (!parsed) return reject();
+/** Signs the machine in. Long-lived, so the display is never interrupted. */
+authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
+  const { username, secret } = req.body ?? {};
+  const normalised = normaliseSecret(secret);
 
-  const { data: code, error } = await supabase
-    .from("access_codes")
-    // Disambiguated: access_codes has two foreign keys to people
-    // (person_id and created_by), so the relationship must be named.
-    .select(
-      "id, person_id, secret_hash, revoked_at, people!access_codes_person_id_fkey(name, role, status, archived_at)"
-    )
-    .eq("lookup", parsed.lookup)
+  // One message for every failure, so the endpoint never reveals which half
+  // was wrong or which installations exist.
+  const reject = () => res.status(401).json({ error: "Identifiants invalides." });
+  if (typeof username !== "string" || !username.trim() || !normalised) return reject();
+
+  const { data, error } = await supabase
+    .from("installations")
+    .select("id, secret_hash, revoked_at")
+    .ilike("username", username.trim())
     .maybeSingle();
 
   if (error) return fail(res, 500, "Connexion impossible.", error);
-  if (!code || code.revoked_at) return reject();
+  if (!data || data.revoked_at) return reject();
+  if (!(await verifySecret(data.secret_hash, normalised))) return reject();
 
-  const person = (
-    code as unknown as {
-      people: {
-        name: string;
-        role: Role;
-        status: string;
-        archived_at: string | null;
-      } | null;
-    }
-  ).people;
-
-  // A deactivated or archived person cannot sign in even with a live code.
-  if (!person || person.archived_at || person.status === "deactivated") return reject();
-
-  if (!(await verifySecret(code.secret_hash, parsed.secret))) return reject();
-
-  const now = new Date().toISOString();
-  await supabase.from("access_codes").update({ last_used_at: now }).eq("id", code.id);
-  // First successful sign-in flips an invited person to active.
   await supabase
-    .from("people")
-    .update({ status: "active", last_seen_at: now })
-    .eq("id", code.person_id);
+    .from("installations")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", data.id);
 
-  const session = {
-    personId: code.person_id,
-    name: person.name,
-    role: person.role,
-    codeId: code.id,
-  };
-
-  issueSessionCookie(res, session);
-  res.json({ name: session.name, role: session.role });
+  issueDeviceCookie(res, { installationId: data.id });
+  res.json({ ok: true });
 });
 
-authRouter.get("/session", (req, res) => {
-  const session = readSession(req);
-  if (!session) return res.json({ authenticated: false });
+// ---------------------------------------------------------------- level 2
 
-  res.json({ authenticated: true, name: session.name, role: session.role });
-});
-
-authRouter.post("/sign-out", (_req, res) => {
-  clearSessionCookie(res);
-  res.json({ authenticated: false });
-});
-
-// ---------------------------------------------------------------- management
-
-authRouter.get("/codes", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
+/**
+ * The profile chooser. Requires a trusted device but no profile yet, and
+ * returns only what a chooser needs to draw a card — never a PIN hash, an
+ * email or a phone number.
+ */
+authRouter.get("/profiles", requireDevice, async (_req, res) => {
   const { data, error } = await supabase
-    .from("access_codes")
-    .select(
-      "id, person_id, lookup, label, created_at, last_used_at, revoked_at, people!access_codes_person_id_fkey(name, role)"
-    )
-    .order("created_at");
+    .from("people")
+    .select("id, name, relationship, role, status, profile_picture_path, pin_hash, locked_until")
+    .is("archived_at", null)
+    .neq("status", "deactivated")
+    .order("name");
 
-  if (error) return fail(res, 500, "Impossible de charger les codes.", error);
-  res.json(data);
+  if (error) return fail(res, 500, "Impossible de charger les profils.", error);
+
+  const profiles = await Promise.all(
+    data.map(async (p) => ({
+      id: p.id,
+      name: p.name,
+      relationship: p.relationship,
+      role: p.role as Role,
+      // Whether a PIN is needed, never the PIN itself.
+      requires_pin: !!p.pin_hash,
+      locked: isLocked(p.locked_until),
+      photo_url: await signUrl(PROFILE_PICTURES_BUCKET, p.profile_picture_path),
+    }))
+  );
+
+  res.json(profiles);
 });
 
-authRouter.post("/codes", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
-  const { person_id, label } = req.body;
+/** Unlocks a profile. A profile with no PIN opens straight away. */
+authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req, res) => {
+  const { pin } = req.body ?? {};
 
-  if (typeof person_id !== "string" || !person_id) {
-    return res.status(400).json({ error: "Personne manquante." });
-  }
-
-  const { data: person } = await supabase
+  const { data: person, error } = await supabase
     .from("people")
-    .select("id")
-    .eq("id", person_id)
+    .select("id, name, role, status, pin_hash, failed_pin_attempts, locked_until")
+    .eq("id", req.params.id)
     .is("archived_at", null)
     .maybeSingle();
 
-  if (!person) return res.status(404).json({ error: "Personne introuvable." });
-
-  const code = await generateAccessCode();
-
-  const { data, error } = await supabase
-    .from("access_codes")
-    .insert({
-      person_id,
-      lookup: code.lookup,
-      secret_hash: code.secretHash,
-      label: label || null,
-      created_by: req.session?.personId ?? null,
-    })
-    .select("id, person_id, lookup, label, created_at")
-    .single();
-
-  if (error) return fail(res, 500, "Impossible de créer le code.", error);
-
-  // The only time the full code is ever returned; it cannot be recovered later.
-  res.status(201).json({ ...data, code: code.plaintext });
-});
-
-authRouter.post("/codes/:id/revoke", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
-  if (req.session?.codeId === req.params.id) {
-    return res.status(400).json({ error: "Vous ne pouvez pas révoquer votre propre code." });
+  if (error) return fail(res, 500, "Connexion impossible.", error);
+  if (!person || person.status === "deactivated") {
+    return res.status(404).json({ error: "Profil introuvable." });
   }
 
-  const { error } = await supabase
-    .from("access_codes")
-    .update({ revoked_at: new Date().toISOString() })
-    .eq("id", req.params.id)
-    .is("revoked_at", null);
+  if (isLocked(person.locked_until)) {
+    return res.status(429).json({ error: "Profil temporairement bloqué. Réessayez plus tard." });
+  }
 
-  if (error) return fail(res, 500, "Impossible de révoquer le code.", error);
-  res.status(204).end();
+  if (person.pin_hash) {
+    if (!isValidPinFormat(pin) || !(await verifyPin(person.pin_hash, pin))) {
+      const attempts = person.failed_pin_attempts + 1;
+      const lock = attempts >= MAX_FAILED_ATTEMPTS;
+
+      await supabase
+        .from("people")
+        .update({
+          failed_pin_attempts: lock ? 0 : attempts,
+          locked_until: lock ? lockoutUntil() : null,
+        })
+        .eq("id", person.id);
+
+      return res.status(401).json({
+        error: lock ? "Trop de tentatives. Profil bloqué 15 minutes." : "Code incorrect.",
+      });
+    }
+  }
+
+  const now = new Date().toISOString();
+  await supabase
+    .from("people")
+    .update({ failed_pin_attempts: 0, locked_until: null, status: "active", last_seen_at: now })
+    .eq("id", person.id);
+
+  const role = person.role as Role;
+  issueProfileCookie(res, { personId: person.id, name: person.name, role });
+
+  res.json({ id: person.id, name: person.name, role, redirect_to: LANDING_PATH[role] });
+});
+
+// ---------------------------------------------------------------- state
+
+authRouter.get("/session", (req, res) => {
+  const device = readDevice(req);
+  const profile = readProfile(req);
+
+  res.json({
+    device: !!device,
+    profile: profile ? { id: profile.personId, name: profile.name, role: profile.role } : null,
+  });
+});
+
+/** Leaves the machine trusted so the next person only needs their PIN. */
+authRouter.post("/profiles/sign-out", (_req, res) => {
+  clearSessions(res, { device: false });
+  res.json({ ok: true });
+});
+
+/** Signs the whole installation out; the next use needs level 1 again. */
+authRouter.post("/sign-out", (_req, res) => {
+  clearSessions(res);
+  res.json({ ok: true });
 });

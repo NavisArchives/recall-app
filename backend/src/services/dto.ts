@@ -6,7 +6,7 @@ export const PERSON_COLUMNS =
   "id, name, relationship, description, birthday, profile_picture_path, created_at";
 export const PERSON_ADMIN_COLUMNS = `${PERSON_COLUMNS}, email, contact_number, role, status, last_seen_at`;
 export const CHANNEL_COLUMNS =
-  "id, number, title, description, content_type, date, author_id, created_by, created_at";
+  "id, number, title, description, content_type, date, author_id, created_by, privacy_level, created_at";
 export const MEDIA_FILE_COLUMNS =
   "id, channel_id, storage_path, file_type, display_order, caption, taken_on";
 

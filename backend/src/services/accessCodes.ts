@@ -1,59 +1,65 @@
 import argon2 from "argon2";
 import { randomInt } from "node:crypto";
+import type { Role } from "../middleware/auth.js";
 
-export type Role = "admin" | "contributor" | "viewer";
+export type { Role };
 
-export const ROLES: Role[] = ["admin", "contributor", "viewer"];
+export const ROLES: Role[] = ["user", "admin", "co_author"];
 
 /**
- * Codes are presented as "<lookup>-<secret>", e.g. K7P2-9F2QX8.
+ * Roles.
  *
- * Only `lookup` is stored in the clear, so a sign-in finds the row in one
- * indexed read instead of testing the secret against every code in the
- * household. The secret itself is only ever stored as an argon2 hash.
+ * `user` is the person the archive is for. She sees the display and nothing
+ * else — no management screens at all.
  *
- * The alphabet omits characters that are easy to confuse when reading a code
- * off a screen or a slip of paper (0/O, 1/I/L, etc).
+ * `co_author` adds memories and edits their own, but never deletes and never
+ * sees other people's details. A falling-out or a mistake cannot erase
+ * someone else's photographs.
+ *
+ * `admin` runs the archive: all content, all people, all access.
+ */
+export const CAN_OPEN_ADMIN: Role[] = ["admin", "co_author"];
+export const CAN_WRITE_CONTENT: Role[] = ["admin", "co_author"];
+export const CAN_DELETE: Role[] = ["admin"];
+export const CAN_MANAGE_PEOPLE: Role[] = ["admin"];
+
+/** Where each role goes once its profile is unlocked. */
+export const LANDING_PATH: Record<Role, string> = {
+  user: "/",
+  co_author: "/admin",
+  admin: "/admin",
+};
+
+// ---------------------------------------------------------------- level 1
+
+/**
+ * The installation secret is presented as "<lookup>-<secret>". Only the lookup
+ * half is stored readable, so a sign-in is one indexed read; the secret half
+ * is argon2-hashed. The alphabet omits characters that are easily confused
+ * when read off a screen (0/O, 1/I/L).
  */
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const LOOKUP_LENGTH = 4;
-const SECRET_LENGTH = 8;
 
 function randomString(length: number): string {
   let out = "";
-  for (let i = 0; i < length; i++) {
-    out += ALPHABET[randomInt(ALPHABET.length)];
-  }
+  for (let i = 0; i < length; i++) out += ALPHABET[randomInt(ALPHABET.length)];
   return out;
 }
 
-export interface GeneratedCode {
-  /** Shown to the person once, never stored and never recoverable. */
+export interface GeneratedSecret {
   plaintext: string;
-  lookup: string;
-  secretHash: string;
+  hash: string;
 }
 
-export async function generateAccessCode(): Promise<GeneratedCode> {
-  const lookup = randomString(LOOKUP_LENGTH);
-  const secret = randomString(SECRET_LENGTH);
-
-  return {
-    plaintext: `${lookup}-${secret}`,
-    lookup,
-    secretHash: await argon2.hash(secret, { type: argon2.argon2id }),
-  };
+export async function generateInstallationSecret(): Promise<GeneratedSecret> {
+  const secret = `${randomString(4)}-${randomString(8)}`;
+  return { plaintext: secret, hash: await argon2.hash(secret, { type: argon2.argon2id }) };
 }
 
-/** Splits user input into its lookup and secret halves, tolerating spacing/case. */
-export function parseAccessCode(input: unknown): { lookup: string; secret: string } | null {
+export function normaliseSecret(input: unknown): string | null {
   if (typeof input !== "string") return null;
-
   const cleaned = input.trim().toUpperCase().replace(/\s+/g, "");
-  const match = cleaned.match(/^([A-Z0-9]{4})-?([A-Z0-9]{8})$/);
-  if (!match) return null;
-
-  return { lookup: match[1], secret: match[2] };
+  return /^[A-Z0-9]{4}-?[A-Z0-9]{8}$/.test(cleaned) ? cleaned.replace(/-/g, "") : null;
 }
 
 export async function verifySecret(hash: string, secret: string): Promise<boolean> {
@@ -63,23 +69,3 @@ export async function verifySecret(hash: string, secret: string): Promise<boolea
     return false;
   }
 }
-
-/**
- * Roles that may perform each kind of action.
- *
- * `viewer` is the person the archive is for — she signs in on the display and
- * can only look. A contributor may add memories but never remove them, so a
- * mistake or a falling-out cannot erase someone's photos; only an admin can
- * archive content, and even then it is recoverable.
- */
-export const CAN_READ: Role[] = ["viewer", "contributor", "admin"];
-export const CAN_WRITE_CONTENT: Role[] = ["contributor", "admin"];
-export const CAN_DELETE: Role[] = ["admin"];
-export const CAN_MANAGE_PEOPLE: Role[] = ["admin"];
-
-/** Where each role lands after signing in. */
-export const LANDING_PATH: Record<Role, string> = {
-  viewer: "/",
-  contributor: "/admin",
-  admin: "/admin",
-};
