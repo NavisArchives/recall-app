@@ -11,6 +11,7 @@ import { channelsRouter } from "./routes/channels.js";
 import { mediaFilesRouter } from "./routes/mediaFiles.js";
 import { stepsRouter } from "./routes/steps.js";
 import { authRouter } from "./routes/auth.js";
+import { settingsRouter } from "./routes/settings.js";
 
 const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof multer.MulterError) {
@@ -22,6 +23,15 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   }
 
   if (err) {
+    // Body-parser and friends set a status; honour it so a malformed request
+    // reports 400 rather than being reported as our failure.
+    const status = (err as { status?: number; statusCode?: number }).status ??
+      (err as { statusCode?: number }).statusCode;
+
+    if (typeof status === "number" && status >= 400 && status < 500) {
+      return res.status(status).json({ error: "Requête invalide." });
+    }
+
     console.error("[error] Unhandled", err);
     return res.status(500).json({ error: "Une erreur interne est survenue." });
   }
@@ -54,6 +64,7 @@ export function createApp() {
   app.use("/api/media-files", mediaFilesRouter);
   app.use("/api/steps", stepsRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/settings", settingsRouter);
 
   app.use(uploadErrorHandler);
 

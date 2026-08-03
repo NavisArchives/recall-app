@@ -9,7 +9,6 @@ import {
 } from "../middleware/auth.js";
 import {
   CAN_MANAGE_PEOPLE,
-  ROLES,
   generateAccessCode,
   parseAccessCode,
   verifySecret,
@@ -40,7 +39,7 @@ authRouter.post("/sign-in", signInLimiter, async (req, res) => {
     // Disambiguated: access_codes has two foreign keys to people
     // (person_id and created_by), so the relationship must be named.
     .select(
-      "id, person_id, secret_hash, role, revoked_at, people!access_codes_person_id_fkey(name, archived_at)"
+      "id, person_id, secret_hash, revoked_at, people!access_codes_person_id_fkey(name, role, status, archived_at)"
     )
     .eq("lookup", parsed.lookup)
     .maybeSingle();
@@ -48,22 +47,34 @@ authRouter.post("/sign-in", signInLimiter, async (req, res) => {
   if (error) return fail(res, 500, "Connexion impossible.", error);
   if (!code || code.revoked_at) return reject();
 
-  const person = (code as unknown as {
-    people: { name: string; archived_at: string | null } | null;
-  }).people;
-  if (!person || person.archived_at) return reject();
+  const person = (
+    code as unknown as {
+      people: {
+        name: string;
+        role: Role;
+        status: string;
+        archived_at: string | null;
+      } | null;
+    }
+  ).people;
+
+  // A deactivated or archived person cannot sign in even with a live code.
+  if (!person || person.archived_at || person.status === "deactivated") return reject();
 
   if (!(await verifySecret(code.secret_hash, parsed.secret))) return reject();
 
+  const now = new Date().toISOString();
+  await supabase.from("access_codes").update({ last_used_at: now }).eq("id", code.id);
+  // First successful sign-in flips an invited person to active.
   await supabase
-    .from("access_codes")
-    .update({ last_used_at: new Date().toISOString() })
-    .eq("id", code.id);
+    .from("people")
+    .update({ status: "active", last_seen_at: now })
+    .eq("id", code.person_id);
 
   const session = {
     personId: code.person_id,
     name: person.name,
-    role: code.role as Role,
+    role: person.role,
     codeId: code.id,
   };
 
@@ -89,7 +100,7 @@ authRouter.get("/codes", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
   const { data, error } = await supabase
     .from("access_codes")
     .select(
-      "id, person_id, lookup, role, label, created_at, last_used_at, revoked_at, people!access_codes_person_id_fkey(name)"
+      "id, person_id, lookup, label, created_at, last_used_at, revoked_at, people!access_codes_person_id_fkey(name, role)"
     )
     .order("created_at");
 
@@ -98,13 +109,10 @@ authRouter.get("/codes", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
 });
 
 authRouter.post("/codes", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
-  const { person_id, role, label } = req.body;
+  const { person_id, label } = req.body;
 
   if (typeof person_id !== "string" || !person_id) {
     return res.status(400).json({ error: "Personne manquante." });
-  }
-  if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: "Rôle invalide." });
   }
 
   const { data: person } = await supabase
@@ -124,11 +132,10 @@ authRouter.post("/codes", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
       person_id,
       lookup: code.lookup,
       secret_hash: code.secretHash,
-      role,
       label: label || null,
       created_by: req.session?.personId ?? null,
     })
-    .select("id, person_id, lookup, role, label, created_at")
+    .select("id, person_id, lookup, label, created_at")
     .single();
 
   if (error) return fail(res, 500, "Impossible de créer le code.", error);

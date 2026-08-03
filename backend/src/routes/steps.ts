@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { requireRole } from "../middleware/auth.js";
-import { CAN_READ, CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
+import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import { upload } from "../middleware/upload.js";
 import {
   CHANNEL_MEDIA_BUCKET,
@@ -23,7 +23,8 @@ interface StepItemRow {
   display_order: number;
 }
 
-stepsRouter.get("/", requireRole(CAN_READ), async (_req, res) => {
+// Public: part of the display.
+stepsRouter.get("/", async (_req, res) => {
   const { data: steps, error } = await supabase
     .from("steps")
     .select(
