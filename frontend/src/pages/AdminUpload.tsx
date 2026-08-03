@@ -1,20 +1,32 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import type { Author, Channel, ChannelContentType } from "@/types";
 
 const FIELD =
   "w-full rounded-md border border-input bg-white/[0.03] px-3 py-2.5 text-base text-fg placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+/** Reserved by the display for its own pages. */
+const RESERVED = new Set([0, 10, 11, 98, 99]);
+
+const PRIVACY = [
+  { value: 1, icon: "🔒", label: "Privé", hint: "Christine et les administrateurs" },
+  { value: 2, icon: "👥", label: "Choisis", hint: "Plus les co-auteurs sélectionnés" },
+  { value: 3, icon: "🌐", label: "Tous", hint: "Tous les profils" },
+] as const;
+
 export function AdminUpload() {
   const navigate = useNavigate();
+  const { profile, isAdmin } = useAuth();
   const { setStatus } = useDisplay();
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [contentType, setContentType] = useState<ChannelContentType>("album");
+  const [privacy, setPrivacy] = useState<1 | 2 | 3>(3);
   const [authorId, setAuthorId] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
 
@@ -23,10 +35,25 @@ export function AdminUpload() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: authors } = useQuery({
+  const { data: channels } = useQuery({
+    queryKey: ["channels"],
+    queryFn: () => api.get<Channel[]>("/channels"),
+  });
+
+  const { data: people } = useQuery({
     queryKey: ["people"],
     queryFn: () => api.get<Author[]>("/people"),
   });
+
+  // Only numbers that are free: taken ones and the display's own are excluded.
+  const availableNumbers = useMemo(() => {
+    const taken = new Set((channels ?? []).map((c) => c.number));
+    return Array.from({ length: 99 }, (_, i) => i + 1).filter(
+      (n) => !RESERVED.has(n) && !taken.has(n)
+    );
+  }, [channels]);
+
+  const coAuthors = (people ?? []).filter((p) => p.role !== "user");
 
   function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
     setSelectedFiles(Array.from(event.target.files ?? []).map((f) => f.name));
@@ -49,7 +76,9 @@ export function AdminUpload() {
         description: formData.get("description") || null,
         content_type: contentType,
         date: formData.get("date") || null,
-        author_id: authorId || null,
+        // A co_author always writes under their own name.
+        author_id: isAdmin ? authorId || null : (profile?.id ?? null),
+        privacy_level: privacy,
       });
 
       if (files.length > 0) {
@@ -81,190 +110,195 @@ export function AdminUpload() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex h-full min-h-0">
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[4vw] pb-[3vh] pt-[2vh]">
-        <h1 className="t-title uppercase">Créer un souvenir</h1>
+    <form
+      onSubmit={handleSubmit}
+      className="mx-auto h-full max-w-3xl overflow-y-auto px-6 pb-10 pt-[2vh]"
+    >
+      <h1 className="t-title uppercase">
+        {isAdmin ? "Créer un canal" : "Ajouter un souvenir"}
+      </h1>
 
-        <div className="mt-[3vh] grid gap-5 sm:grid-cols-2">
-          <div>
-            <label className="label-caps" htmlFor="number">
-              Canal
-            </label>
-            <input
-              id="number"
-              name="number"
-              type="number"
-              min={1}
-              max={99}
-              required
-              placeholder="03"
-              className={`${FIELD} mt-2`}
-            />
-          </div>
-
-          <div>
-            <label className="label-caps" htmlFor="title">
-              Titre
-            </label>
-            <input
-              id="title"
-              name="title"
-              required
-              placeholder="Texte"
-              className={`${FIELD} mt-2`}
-            />
-          </div>
-
-          <div>
-            <label className="label-caps" htmlFor="date">
-              Date
-            </label>
-            <input id="date" name="date" type="date" className={`${FIELD} mt-2`} />
-          </div>
-
-          <div>
-            <span className="label-caps">Type de contenu</span>
-            <div className="mt-2 grid grid-cols-2 gap-3">
-              {(["album", "video"] as const).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  aria-pressed={contentType === type}
-                  onClick={() => setContentType(type)}
-                  className="rounded-md border px-3 py-2.5 text-base transition-colors"
-                  style={{
-                    borderColor: contentType === type ? "var(--accent)" : "var(--line)",
-                    background:
-                      contentType === type
-                        ? "oklch(0.32 0.05 55 / 0.55)"
-                        : "rgba(255,255,255,.03)",
-                  }}
-                >
-                  {type === "album" ? "Album" : "Vidéo"}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <span className="label-caps">Médias</span>
-          <label
-            htmlFor="files"
-            className="mt-2 flex cursor-pointer items-center justify-center rounded-md border border-dashed border-line px-4 py-7 text-center text-fg-muted hover:border-accent"
-          >
-            {selectedFiles.length
-              ? `${selectedFiles.length} fichier(s) sélectionné(s)`
-              : "Déposez des photos, ou une vidéo"}
+      <div className="mt-[3vh] grid gap-5 sm:grid-cols-2">
+        <div>
+          <label className="label-caps" htmlFor="number">
+            Canal
           </label>
-          <input
-            id="files"
-            name="files"
-            type="file"
-            accept="image/*,video/*"
-            multiple
-            onChange={handleFilesChange}
-            className="sr-only"
-          />
-        </div>
-
-        <div className="mt-5">
-          <label className="label-caps" htmlFor="description">
-            Description
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            rows={3}
-            placeholder="Que doit retenir Christine de ce souvenir ?"
-            className={`${FIELD} mt-2`}
-          />
-        </div>
-
-        {selectedFiles.length > 0 && (
-          <fieldset className="mt-5 space-y-4 rounded-md border border-line p-4">
-            <legend className="label-caps px-1">Détail par photo (facultatif)</legend>
-            {selectedFiles.map((name, i) => (
-              <div key={`${name}-${i}`} className="space-y-2">
-                <p className="truncate text-sm text-fg-muted">{name}</p>
-                <input
-                  name={`caption_${i}`}
-                  placeholder="Légende de cette photo"
-                  className={FIELD}
-                />
-                <input
-                  name={`taken_on_${i}`}
-                  type="date"
-                  aria-label={`Date de ${name}`}
-                  className={FIELD}
-                />
-              </div>
+          <select id="number" name="number" required className={`${FIELD} mt-2`}>
+            <option value="">Choisir un numéro libre…</option>
+            {availableNumbers.map((n) => (
+              <option key={n} value={n}>
+                {String(n).padStart(2, "0")}
+              </option>
             ))}
-          </fieldset>
-        )}
+          </select>
+          {availableNumbers.length === 0 && (
+            <p className="mt-1 text-sm text-destructive">Tous les numéros sont pris.</p>
+          )}
+        </div>
 
-        {error && (
-          <p role="alert" className="mt-4 text-destructive">
-            {error}
-          </p>
-        )}
+        <div>
+          <label className="label-caps" htmlFor="title">
+            Titre
+          </label>
+          <input id="title" name="title" required className={`${FIELD} mt-2`} />
+        </div>
 
-        <div className="mt-auto flex justify-end pt-[3vh]">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-md bg-accent px-6 py-3 text-base font-medium text-accent-foreground disabled:opacity-50"
-          >
-            {submitting ? "Enregistrement…" : "Enregistrer le souvenir"}
-          </button>
+        <div>
+          <label className="label-caps" htmlFor="date">
+            Date
+          </label>
+          <input id="date" name="date" type="date" className={`${FIELD} mt-2`} />
+        </div>
+
+        <div>
+          <span className="label-caps">Type de contenu</span>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            {(["album", "video"] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={contentType === type}
+                onClick={() => setContentType(type)}
+                className="rounded-md border px-3 py-2.5 transition-colors"
+                style={{
+                  borderColor: contentType === type ? "var(--accent)" : "var(--line)",
+                  background:
+                    contentType === type ? "oklch(0.32 0.05 55 / 0.55)" : "rgba(255,255,255,.03)",
+                }}
+              >
+                {type === "album" ? "Album" : "Vidéo"}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <aside className="w-[22vw] min-w-[240px] overflow-y-auto border-l border-line-soft px-6 pb-[3vh] pt-[2vh]">
-        <p className="label-caps">Choisir un auteur</p>
-
-        <div className="mt-4 space-y-3">
-          {authors?.map((author) => (
+      <div className="mt-5">
+        <span className="label-caps">Qui peut voir ce souvenir</span>
+        <div className="mt-2 grid gap-3 sm:grid-cols-3">
+          {PRIVACY.map((option) => (
             <button
-              key={author.id}
+              key={option.value}
               type="button"
-              aria-pressed={authorId === author.id}
-              onClick={() => setAuthorId(author.id === authorId ? "" : author.id)}
-              className="flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors"
+              aria-pressed={privacy === option.value}
+              onClick={() => setPrivacy(option.value)}
+              className="rounded-md border px-3 py-3 text-left transition-colors"
               style={{
-                borderColor: authorId === author.id ? "var(--accent)" : "var(--line)",
+                borderColor: privacy === option.value ? "var(--accent)" : "var(--line)",
                 background:
-                  authorId === author.id
+                  privacy === option.value
                     ? "oklch(0.32 0.05 55 / 0.55)"
                     : "rgba(255,255,255,.03)",
               }}
             >
-              {author.profile_picture_url ? (
-                <img
-                  src={author.profile_picture_url}
-                  alt=""
-                  className="h-11 w-11 flex-none rounded-full object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white/10"
-                >
-                  {author.name.charAt(0)}
-                </span>
-              )}
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{author.name}</span>
-                {author.relationship && (
-                  <span className="block truncate text-sm text-fg-muted">
-                    {author.relationship}
-                  </span>
-                )}
+              <span className="block">
+                {option.icon} {option.label}
               </span>
+              <span className="mt-0.5 block text-sm text-fg-faint">{option.hint}</span>
             </button>
           ))}
         </div>
-      </aside>
+      </div>
+
+      {/* Only an admin chooses whose memory this is. */}
+      {isAdmin && (
+        <div className="mt-5">
+          <label className="label-caps" htmlFor="author_id">
+            Auteur
+          </label>
+          <select
+            id="author_id"
+            value={authorId}
+            onChange={(e) => setAuthorId(e.target.value)}
+            className={`${FIELD} mt-2`}
+          >
+            <option value="">Aucun</option>
+            {coAuthors.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+                {person.relationship ? ` — ${person.relationship}` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div className="mt-5">
+        <span className="label-caps">Médias</span>
+        <label
+          htmlFor="files"
+          className="mt-2 flex cursor-pointer items-center justify-center rounded-md border border-dashed border-line px-4 py-8 text-center text-fg-muted hover:border-accent"
+        >
+          {selectedFiles.length
+            ? `${selectedFiles.length} fichier(s) sélectionné(s)`
+            : contentType === "album"
+              ? "Déposez des photos, ou cliquez pour choisir"
+              : "Déposez une vidéo, ou cliquez pour choisir"}
+        </label>
+        <input
+          id="files"
+          name="files"
+          type="file"
+          accept={contentType === "album" ? "image/*" : "video/*,image/*"}
+          multiple={contentType === "album"}
+          onChange={handleFilesChange}
+          className="sr-only"
+        />
+      </div>
+
+      <div className="mt-5">
+        <label className="label-caps" htmlFor="description">
+          Description
+        </label>
+        <textarea
+          id="description"
+          name="description"
+          rows={3}
+          placeholder="Que doit retenir Christine de ce souvenir ?"
+          className={`${FIELD} mt-2`}
+        />
+      </div>
+
+      {selectedFiles.length > 0 && (
+        <fieldset className="mt-5 space-y-4 rounded-md border border-line p-4">
+          <legend className="label-caps px-1">Détail par photo (facultatif)</legend>
+          {selectedFiles.map((name, i) => (
+            <div key={`${name}-${i}`} className="space-y-2">
+              <p className="truncate text-sm text-fg-muted">{name}</p>
+              <input name={`caption_${i}`} placeholder="Légende de cette photo" className={FIELD} />
+              <input
+                name={`taken_on_${i}`}
+                type="date"
+                aria-label={`Date de ${name}`}
+                className={FIELD}
+              />
+            </div>
+          ))}
+        </fieldset>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-4 text-destructive">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-6 flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={() => navigate("/admin")}
+          className="rounded-md border border-line px-5 py-3"
+        >
+          Annuler
+        </button>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-50"
+        >
+          {submitting ? "Enregistrement…" : "Enregistrer"}
+        </button>
+      </div>
     </form>
   );
 }
