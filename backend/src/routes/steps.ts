@@ -35,11 +35,6 @@ stepsRouter.get("/", async (_req, res) => {
 
   if (error) return fail(res, 500, "Impossible de charger les étapes.", error);
 
-  const allPaths = steps.flatMap((step) =>
-    (step.step_items as StepItemRow[]).map((item) => item.image_path).filter((p): p is string => !!p)
-  );
-  const signed = await signUrls(CHANNEL_MEDIA_BUCKET, allPaths);
-
   res.json(
     steps.map((step) => ({
       ...step,
@@ -48,7 +43,7 @@ stepsRouter.get("/", async (_req, res) => {
         .sort((a, b) => a.display_order - b.display_order)
         .map(({ image_path, ...item }) => ({
           ...item,
-          image_url: image_path ? (signed.get(image_path) ?? null) : null,
+          image_url: image_path ? `/api/media/step-item/${item.id}/image` : null,
         })),
     }))
   );

@@ -1,4 +1,3 @@
-import { PROFILE_PICTURES_BUCKET, signUrl } from "./media.js";
 
 // Explicit column lists. Never use select("*") in routes: it silently leaks any
 // column added later.
@@ -16,16 +15,21 @@ interface PersonRow {
 }
 
 /**
- * Swaps the private storage path for a short-lived signed URL. Contact details
- * (email, phone) are only present when the route selected the admin columns.
+ * Hides the private storage path behind a URL served by this backend.
+ *
+ * A signed Supabase URL would expire in an hour and stop working offline; this
+ * one is stable, cacheable forever, and backed by the on-disk media cache.
+ * Contact details (email, phone) are only present when the route selected the
+ * admin columns.
  */
 export async function toPublicPerson<T extends PersonRow | null>(person: T) {
   if (!person) return null;
 
-  const { profile_picture_path, ...rest } = person;
+  const { profile_picture_path, id, ...rest } = person;
   return {
+    id,
     ...rest,
-    profile_picture_url: await signUrl(PROFILE_PICTURES_BUCKET, profile_picture_path ?? null),
+    profile_picture_url: profile_picture_path ? `/api/media/person/${id}/photo` : null,
   };
 }
 
