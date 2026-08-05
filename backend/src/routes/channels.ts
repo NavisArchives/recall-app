@@ -156,6 +156,95 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   res.status(201).json(data);
 });
 
+/** A single channel by id, with its media — what the edit screen loads. */
+channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { data: channel, error } = await supabase
+    .from("channels")
+    .select(CHANNEL_COLUMNS)
+    .eq("id", req.params.id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "Impossible de charger le canal.", error);
+  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+
+  // A co_author may only open their own.
+  if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
+
+  const { data: media, error: mediaError } = await supabase
+    .from("media_files")
+    .select(MEDIA_FILE_COLUMNS)
+    .eq("channel_id", channel.id)
+    .is("archived_at", null)
+    .order("display_order");
+
+  if (mediaError) return fail(res, 500, "Impossible de charger les médias.", mediaError);
+
+  const signed = await signUrls(
+    CHANNEL_MEDIA_BUCKET,
+    media.map((item) => item.storage_path)
+  );
+
+  res.json({
+    ...channel,
+    media: media.map(({ storage_path, ...item }) => ({
+      ...item,
+      url: signed.get(storage_path) ?? null,
+    })),
+  });
+});
+
+/** Edits a channel. An admin may edit any; a co_author only their own. */
+channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { title, description, date, content_type, author_id, privacy_level } = req.body;
+
+  const { data: existing, error: findError } = await supabase
+    .from("channels")
+    .select("id, created_by")
+    .eq("id", req.params.id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "Impossible de modifier le canal.", findError);
+  if (!existing) return res.status(404).json({ error: "Canal introuvable." });
+
+  if (req.profile!.role !== "admin" && existing.created_by !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
+
+  if (title !== undefined && (typeof title !== "string" || !title.trim())) {
+    return res.status(400).json({ error: "Le titre est obligatoire." });
+  }
+  if (content_type !== undefined && content_type !== "album" && content_type !== "video") {
+    return res.status(400).json({ error: "Type de contenu invalide." });
+  }
+
+  // The number is deliberately not editable: tags in the house are printed
+  // with it, so changing it would silently break a physical object.
+  const { data, error } = await supabase
+    .from("channels")
+    .update({
+      ...(title !== undefined && { title: title.trim() }),
+      ...(description !== undefined && { description: description || null }),
+      ...(date !== undefined && { date: date || null }),
+      ...(content_type !== undefined && { content_type }),
+      ...(author_id !== undefined && { author_id: author_id || null }),
+      ...(privacy_level !== undefined &&
+        [1, 2, 3].includes(Number(privacy_level)) && {
+          privacy_level: Number(privacy_level),
+        }),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", req.params.id)
+    .select(CHANNEL_COLUMNS)
+    .single();
+
+  if (error) return fail(res, 500, "Impossible de modifier le canal.", error);
+  res.json(data);
+});
+
 /**
  * Archives rather than deletes. Family photos are irreplaceable, so a mistake
  * here must be recoverable: the rows and the stored files both stay, and the
