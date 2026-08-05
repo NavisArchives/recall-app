@@ -2,7 +2,7 @@ import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
 import { requireRole, readProfile } from "../middleware/auth.js";
-import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
+import { CAN_WRITE_CONTENT, CAN_DELETE, CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
   CHANNEL_COLUMNS,
@@ -183,7 +183,7 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
 channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const { data: channel, error } = await supabase
     .from("channels")
-    .select(CHANNEL_COLUMNS)
+    .select(`${CHANNEL_COLUMNS}, author:people!channels_author_id_fkey(${PERSON_COLUMNS})`)
     .eq("id", req.params.id)
     .is("archived_at", null)
     .maybeSingle();
@@ -207,13 +207,56 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
 
   if (mediaError) return fail(res, 500, "Impossible de charger les médias.", mediaError);
 
+  const { author, ...channelFields } = channel as typeof channel & { author: unknown };
+
   res.json({
-    ...channel,
+    ...channelFields,
+    author: await toPublicPerson(author as never),
     media: media.map(({ storage_path, ...item }) => ({
       ...item,
       url: `${env.publicUrl}/api/media/${item.id}/file`,
     })),
   });
+});
+
+/**
+ * Who may see a "selected people" channel. Admin only — the grant list is
+ * itself information about the family.
+ */
+channelsRouter.get("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const { data, error } = await supabase
+    .from("channel_access")
+    .select("person_id")
+    .eq("channel_id", req.params.id);
+
+  if (error) return fail(res, 500, "Impossible de charger les accès.", error);
+  res.json((data ?? []).map((row) => row.person_id));
+});
+
+/** Replaces the grant list in one call, so the UI state is the whole truth. */
+channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const ids = req.body?.person_ids;
+  if (!Array.isArray(ids) || ids.some((v) => typeof v !== "string")) {
+    return res.status(400).json({ error: "Liste de personnes invalide." });
+  }
+
+  const { error: clearError } = await supabase
+    .from("channel_access")
+    .delete()
+    .eq("channel_id", req.params.id);
+  if (clearError) return fail(res, 500, "Impossible d'enregistrer les accès.", clearError);
+
+  if (ids.length > 0) {
+    const rows = ids.map((person_id) => ({
+      channel_id: req.params.id,
+      person_id,
+      granted_by: req.profile?.personId ?? null,
+    }));
+    const { error } = await supabase.from("channel_access").insert(rows);
+    if (error) return fail(res, 500, "Impossible d'enregistrer les accès.", error);
+  }
+
+  res.json({ count: ids.length });
 });
 
 /** Edits a channel. An admin may edit any; a co_author only their own. */

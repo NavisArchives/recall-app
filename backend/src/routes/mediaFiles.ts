@@ -2,7 +2,7 @@ import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { upload } from "../middleware/upload.js";
 import { requireRole } from "../middleware/auth.js";
-import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
+import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import {
   CHANNEL_MEDIA_BUCKET,
   buildStoragePath,
@@ -103,18 +103,89 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
   res.status(201).json({ count: data.length });
 });
 
-mediaFilesRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
-  // Archived, not deleted: the file stays so it can be restored.
-  const { data, error } = await supabase
+/**
+ * Removing a photo is part of editing its channel, so it follows edit rights:
+ * an admin may touch any channel, a co_author only their own. It archives
+ * rather than destroys — the file stays and the row keeps its order.
+ */
+mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { data: row, error: findError } = await supabase
     .from("media_files")
-    .update({ archived_at: new Date().toISOString() })
+    .select("id, channel_id, channels(created_by)")
     .eq("id", req.params.id)
     .is("archived_at", null)
-    .select("id")
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
-  if (!data) return res.status(404).json({ error: "Média introuvable." });
+  if (findError) return fail(res, 500, "Impossible d'archiver le média.", findError);
+  if (!row) return res.status(404).json({ error: "Média introuvable." });
 
+  const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
+    ?.created_by;
+  if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
+
+  const { error } = await supabase
+    .from("media_files")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", req.params.id);
+
+  if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
   res.status(204).end();
+});
+
+/**
+ * Saves a new display order for a channel's photos in one call. The list is
+ * the whole truth: every live media id of the channel, in the order to keep.
+ */
+mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { channel_id, ordered_ids } = req.body ?? {};
+
+  if (typeof channel_id !== "string" || !channel_id) {
+    return res.status(400).json({ error: "Canal manquant." });
+  }
+  if (!Array.isArray(ordered_ids) || ordered_ids.some((v) => typeof v !== "string")) {
+    return res.status(400).json({ error: "Ordre invalide." });
+  }
+
+  const { data: channel, error: chanError } = await supabase
+    .from("channels")
+    .select("id, created_by")
+    .eq("id", channel_id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (chanError) return fail(res, 500, "Impossible d'enregistrer l'ordre.", chanError);
+  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+
+  if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
+
+  const { data: existing, error: listError } = await supabase
+    .from("media_files")
+    .select("id")
+    .eq("channel_id", channel_id)
+    .is("archived_at", null);
+
+  if (listError) return fail(res, 500, "Impossible d'enregistrer l'ordre.", listError);
+
+  const live = new Set((existing ?? []).map((m) => m.id));
+  const sameSet =
+    live.size === ordered_ids.length && ordered_ids.every((id: string) => live.has(id));
+  if (!sameSet) {
+    return res.status(409).json({
+      error: "La liste ne correspond plus au canal. Rechargez la page.",
+    });
+  }
+
+  for (const [index, id] of ordered_ids.entries()) {
+    const { error } = await supabase
+      .from("media_files")
+      .update({ display_order: index })
+      .eq("id", id);
+    if (error) return fail(res, 500, "Impossible d'enregistrer l'ordre.", error);
+  }
+
+  res.json({ count: ordered_ids.length });
 });
