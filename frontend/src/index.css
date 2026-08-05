@@ -198,6 +198,22 @@
     line-height: 1.7;
   }
 
+  /* A visible but quiet scrollbar, for regions that scroll vertically. */
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  .scroll-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 3px;
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
   /* Horizontal thumbnail strip: scrollable but without a visible scrollbar. */
   .thumb-strip {
     scrollbar-width: none;

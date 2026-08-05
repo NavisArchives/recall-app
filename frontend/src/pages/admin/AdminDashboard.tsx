@@ -67,9 +67,9 @@ export function AdminDashboard() {
   const visible = channels ?? [];
 
   return (
-    <div className="h-full overflow-y-auto px-[4vw] pb-[4vh] pt-[2vh]">
+    <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[2.5vh] pt-[2vh]">
       {/* Subject card — identical for both roles */}
-      <section className="flex items-center gap-6 rounded-2xl border border-line-soft bg-white/[0.02] p-6">
+      <section className="flex flex-none items-center gap-6 rounded-2xl border border-line-soft bg-white/[0.02] p-5">
         {subject?.photo_url ? (
           <img
             src={subject.photo_url}
@@ -128,7 +128,7 @@ export function AdminDashboard() {
       </section>
 
       {/* Actions — same three cards, different ones live */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-[2vh] grid flex-none gap-4 sm:grid-cols-3">
         <Link
           to="/admin/create-entry"
           className="rounded-2xl border border-line bg-white/[0.03] p-5 transition-colors hover:border-accent"
@@ -155,8 +155,8 @@ export function AdminDashboard() {
         </div>
       </div>
 
-      {/* Channels */}
-      <div className="mb-3 mt-8 flex items-baseline justify-between gap-4">
+      {/* Channels — fills the remaining height; only the rows scroll */}
+      <div className="mb-2 mt-[2.5vh] flex flex-none items-baseline justify-between gap-4">
         <h2 className="text-xl font-semibold">
           {isAdmin ? "Canaux existants" : "Mes contributions"}
         </h2>
@@ -167,9 +167,9 @@ export function AdminDashboard() {
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line-soft">
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto rounded-xl border border-line-soft">
         <table className="w-full text-left">
-          <thead>
+          <thead className="sticky top-0 z-10" style={{ background: "#141210" }}>
             <tr className="label-caps border-b border-line-soft">
               <th className="px-4 py-3 font-normal">N°</th>
               <th className="px-4 py-3 font-normal">Titre</th>
@@ -234,7 +234,7 @@ export function AdminDashboard() {
       </div>
 
       {!isAdmin && (
-        <p className="mt-4 text-sm text-fg-faint">
+        <p className="mt-2 flex-none text-sm text-fg-faint">
           Vous pouvez modifier les canaux dont vous êtes l'auteur. Pour en créer un nouveau ou en
           archiver un, contactez l'administrateur.
         </p>
@@ -242,13 +242,13 @@ export function AdminDashboard() {
 
       {/* People — hidden outright, not greyed: it holds other people's details */}
       {isAdmin && (
-        <>
-          <h2 className="mb-3 mt-8 text-xl font-semibold">Proches enregistrés</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+        <div className="flex-none">
+          <h2 className="mb-2 mt-[2vh] text-xl font-semibold">Proches enregistrés</h2>
+          <div className="thumb-strip flex gap-4 overflow-x-auto pb-1">
             {contributors.map((person) => (
               <div
                 key={person.id}
-                className="flex items-center gap-3 rounded-xl border border-line-soft bg-white/[0.02] p-4"
+                className="flex w-72 flex-none items-center gap-3 rounded-xl border border-line-soft bg-white/[0.02] p-4"
               >
                 {person.profile_picture_url ? (
                   <img
@@ -278,8 +278,11 @@ export function AdminDashboard() {
                 </span>
               </div>
             ))}
+            {contributors.length === 0 && (
+              <p className="py-4 text-sm text-fg-muted">Personne pour le moment.</p>
+            )}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
