@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -39,6 +40,7 @@ const disabledStyle = { opacity: 0.35, pointerEvents: "none" as const };
  * outright, because it holds other families' contact details.
  */
 export function AdminDashboard() {
+  const navigate = useNavigate();
   const { profile, isAdmin } = useAuth();
   const { setStatus } = useDisplay();
 
@@ -69,7 +71,13 @@ export function AdminDashboard() {
   return (
     <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[2.5vh] pt-[2vh]">
       {/* Subject card — identical for both roles */}
-      <section className="flex flex-none items-center gap-6 rounded-2xl border border-line-soft bg-white/[0.02] p-5">
+      <section
+        role="link"
+        tabIndex={0}
+        onClick={() => navigate("/admin/christine")}
+        onKeyDown={(e) => e.key === "Enter" && navigate("/admin/christine")}
+        className="flex flex-none cursor-pointer items-center gap-6 rounded-2xl border border-line-soft bg-white/[0.02] p-5 transition-colors hover:border-line"
+      >
         {subject?.photo_url ? (
           <img
             src={subject.photo_url}
@@ -112,16 +120,18 @@ export function AdminDashboard() {
         {isAdmin && (
           <div className="flex flex-none gap-3">
             {[
-              { value: visible.length, label: "canaux" },
-              { value: contributors.length, label: "proches" },
+              { value: visible.length, label: "canaux", to: "/admin/channels" },
+              { value: contributors.length, label: "proches", to: "/admin/contributors" },
             ].map((stat) => (
-              <div
+              <Link
                 key={stat.label}
-                className="rounded-xl border border-line px-6 py-3 text-center"
+                to={stat.to}
+                onClick={(e) => e.stopPropagation()}
+                className="rounded-xl border border-line px-6 py-3 text-center transition-[filter] hover:brightness-125"
               >
                 <p className="text-2xl font-bold">{stat.value}</p>
                 <p className="text-xs text-fg-faint">{stat.label}</p>
-              </div>
+              </Link>
             ))}
           </div>
         )}
@@ -161,7 +171,7 @@ export function AdminDashboard() {
           {isAdmin ? "Canaux existants" : "Mes contributions"}
         </h2>
         {isAdmin && (
-          <Link to="/admin/archived" className="text-sm text-fg-faint hover:text-accent">
+          <Link to="/admin/channels/deleted" className="text-sm text-fg-faint hover:text-accent">
             Récemment supprimés →
           </Link>
         )}
@@ -248,7 +258,11 @@ export function AdminDashboard() {
             {contributors.map((person) => (
               <div
                 key={person.id}
-                className="flex w-72 flex-none items-center gap-3 rounded-xl border border-line-soft bg-white/[0.02] p-4"
+                role="link"
+                tabIndex={0}
+                onClick={() => navigate(`/admin/contributors/${person.id}`)}
+                onKeyDown={(e) => e.key === "Enter" && navigate(`/admin/contributors/${person.id}`)}
+                className="flex w-72 flex-none cursor-pointer items-center gap-3 rounded-xl border border-line-soft bg-white/[0.02] p-4 transition-colors hover:border-line"
               >
                 {person.profile_picture_url ? (
                   <img

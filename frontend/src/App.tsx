@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { AuthGuard } from "@/components/AuthGuard";
 import { LoginPage } from "@/pages/LoginPage";
@@ -12,7 +12,8 @@ import { AdminDashboard } from "@/pages/admin/AdminDashboard";
 import { CreateAuthor } from "@/pages/CreateAuthor";
 import { AdminUpload } from "@/pages/AdminUpload";
 import { EditChannel } from "@/pages/admin/EditChannel";
-import { ArchivedChannels } from "@/pages/admin/ArchivedChannels";
+import { ChannelsPage } from "@/pages/admin/ChannelsPage";
+import { DeletedChannelsPage } from "@/pages/admin/DeletedChannelsPage";
 
 /** The display needs a trusted machine, but nobody in particular signed in. */
 function Display({ children }: { children: React.ReactNode }) {
@@ -67,13 +68,22 @@ function App() {
             }
           />
           <Route
-            path="/admin/archived"
+            path="/admin/channels"
             element={
-              <AuthGuard allow={["admin"]}>
-                <ArchivedChannels />
+              <AuthGuard allow={["admin", "co_author"]}>
+                <ChannelsPage />
               </AuthGuard>
             }
           />
+          <Route
+            path="/admin/channels/deleted"
+            element={
+              <AuthGuard allow={["admin"]}>
+                <DeletedChannelsPage />
+              </AuthGuard>
+            }
+          />
+          <Route path="/admin/archived" element={<Navigate to="/admin/channels/deleted" replace />} />
           <Route
             path="/admin/create-author"
             element={

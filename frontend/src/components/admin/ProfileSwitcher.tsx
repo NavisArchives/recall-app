@@ -71,7 +71,7 @@ export function ProfileSwitcher() {
   if (!profile) return null;
 
   return (
-    <div className="relative" onMouseEnter={enter} onMouseLeave={leave}>
+    <div className="relative flex items-center gap-4" onMouseEnter={enter} onMouseLeave={leave}>
       <button
         type="button"
         onClick={() => navigate("/profiles")}
@@ -89,21 +89,37 @@ export function ProfileSwitcher() {
         </span>
       </button>
 
+      <button type="button" onClick={handleSignOut} className="t-hint hover:text-fg">
+        Sign out
+      </button>
+
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-[14px] p-2 shadow-2xl"
-          style={{ background: "#161311", border: "1px solid rgba(255,255,255,.18)" }}
+          className="absolute z-50 w-80 rounded-[14px] p-2 shadow-2xl"
+          style={{
+            background: "#161311",
+            border: "1px solid rgba(255,255,255,.18)",
+            // The panel grows over the chip: its tinted first row sits on the
+            // chip's own spot, so the hover reads as the chip expanding.
+            top: "-14px",
+            right: "-14px",
+          }}
         >
-          {/* The person at the keyboard, pinned and tinted — not a button. */}
+          {/* The person at the keyboard, in place — not a button. */}
           {me && (
             <div
-              className="flex items-center gap-3.5 rounded-[10px] px-3.5 py-2.5"
+              className="flex items-center gap-3.5 rounded-[10px] px-3.5 py-3"
               style={{ background: "rgba(200,121,65,.12)" }}
             >
-              <Face profile={me} size={34} />
+              <span
+                className="flex-none rounded-full"
+                style={{ boxShadow: "0 0 0 2px var(--accent)" }}
+              >
+                <Face profile={me} size={38} />
+              </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{me.name}</span>
+                <span className="block truncate font-medium">{me.name}</span>
                 <span
                   className="block font-mono text-[0.62rem] tracking-[0.16em]"
                   style={{ color: "var(--accent-soft)" }}
