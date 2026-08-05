@@ -12,6 +12,7 @@ import { mediaFilesRouter } from "./routes/mediaFiles.js";
 import { stepsRouter } from "./routes/steps.js";
 import { authRouter } from "./routes/auth.js";
 import { settingsRouter } from "./routes/settings.js";
+import { mediaRouter } from "./routes/media.js";
 
 const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof multer.MulterError) {
@@ -65,6 +66,7 @@ export function createApp() {
   app.use("/api/steps", stepsRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/settings", settingsRouter);
+  app.use("/api/media", mediaRouter);
 
   app.use(uploadErrorHandler);
 

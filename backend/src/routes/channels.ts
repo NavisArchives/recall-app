@@ -10,6 +10,7 @@ import {
 } from "../services/dto.js";
 import { CHANNEL_MEDIA_BUCKET, signUrls } from "../services/media.js";
 import { fail } from "../lib/errors.js";
+import { withSnapshot } from "../services/snapshot.js";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
 
 export const channelsRouter = Router();
@@ -77,40 +78,48 @@ channelsRouter.get("/:number", async (req, res) => {
     return res.status(400).json({ error: "Numéro de canal invalide." });
   }
 
-  const { data: channel, error } = await supabase
-    .from("channels")
-    .select(`${CHANNEL_COLUMNS}, author:people!channels_author_id_fkey(${PERSON_COLUMNS})`)
-    .eq("number", number)
-    .is("archived_at", null)
-    .maybeSingle();
+  // Kept as a snapshot so a Supabase outage shows Christine the archive she
+  // saw yesterday rather than an error. Media URLs point at this backend and
+  // are served from the on-disk cache, so a stale page still shows its photos.
+  let result;
+  try {
+    result = await withSnapshot(`channel-${number}`, async () => {
+      const { data: channel, error } = await supabase
+        .from("channels")
+        .select(`${CHANNEL_COLUMNS}, author:people!channels_author_id_fkey(${PERSON_COLUMNS})`)
+        .eq("number", number)
+        .is("archived_at", null)
+        .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible de charger le canal.", error);
-  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+      if (error) throw error;
+      if (!channel) return null;
 
-  const { data: media, error: mediaError } = await supabase
-    .from("media_files")
-    .select(MEDIA_FILE_COLUMNS)
-    .eq("channel_id", channel.id)
-    .is("archived_at", null)
-    .order("display_order");
+      const { data: media, error: mediaError } = await supabase
+        .from("media_files")
+        .select(MEDIA_FILE_COLUMNS)
+        .eq("channel_id", channel.id)
+        .is("archived_at", null)
+        .order("display_order");
 
-  if (mediaError) return fail(res, 500, "Impossible de charger les médias.", mediaError);
+      if (mediaError) throw mediaError;
 
-  const signed = await signUrls(
-    CHANNEL_MEDIA_BUCKET,
-    media.map((item) => item.storage_path)
-  );
+      const { author, ...channelFields } = channel as typeof channel & { author: unknown };
 
-  const { author, ...channelFields } = channel as typeof channel & { author: unknown };
+      return {
+        ...channelFields,
+        author: await toPublicPerson(author as never),
+        media: media.map(({ storage_path, ...item }) => ({
+          ...item,
+          url: `/api/media/${item.id}/file`,
+        })),
+      };
+    });
+  } catch (err) {
+    return fail(res, 503, "Canal indisponible hors ligne.", err);
+  }
 
-  res.json({
-    ...channelFields,
-    author: await toPublicPerson(author as never),
-    media: media.map(({ storage_path, ...item }) => ({
-      ...item,
-      url: signed.get(storage_path) ?? null,
-    })),
-  });
+  if (!result.data) return res.status(404).json({ error: "Canal introuvable." });
+  res.json(result.stale ? { ...result.data, stale: true } : result.data);
 });
 
 channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
@@ -165,6 +174,8 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
     .is("archived_at", null)
     .maybeSingle();
 
+  // Editing is a management action and needs live data — no snapshot here,
+  // since saving against a stale copy would overwrite someone else's change.
   if (error) return fail(res, 500, "Impossible de charger le canal.", error);
   if (!channel) return res.status(404).json({ error: "Canal introuvable." });
 
@@ -182,16 +193,11 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
 
   if (mediaError) return fail(res, 500, "Impossible de charger les médias.", mediaError);
 
-  const signed = await signUrls(
-    CHANNEL_MEDIA_BUCKET,
-    media.map((item) => item.storage_path)
-  );
-
   res.json({
     ...channel,
     media: media.map(({ storage_path, ...item }) => ({
       ...item,
-      url: signed.get(storage_path) ?? null,
+      url: `/api/media/${item.id}/file`,
     })),
   });
 });
