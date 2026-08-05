@@ -9,7 +9,7 @@ import {
   MEDIA_FILE_COLUMNS,
   toPublicPerson,
 } from "../services/dto.js";
-import { CHANNEL_MEDIA_BUCKET, signUrls } from "../services/media.js";
+import { CHANNEL_MEDIA_BUCKET, removeFromBucket, signUrls } from "../services/media.js";
 import { fail } from "../lib/errors.js";
 import { withSnapshot } from "../services/snapshot.js";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
@@ -371,5 +371,75 @@ channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (_req, res) 
     .order("archived_at", { ascending: false });
 
   if (error) return fail(res, 500, "Impossible de charger les archives.", error);
-  res.json(data);
+
+  const { data: covers } = await supabase
+    .from("media_files")
+    .select("id, channel_id, file_type, display_order")
+    .eq("file_type", "image")
+    .order("display_order");
+
+  const coverByChannel = new Map<string, string>();
+  for (const m of covers ?? []) {
+    if (!coverByChannel.has(m.channel_id)) coverByChannel.set(m.channel_id, m.id);
+  }
+
+  // The dynamic column string defeats supabase-js type inference here.
+  const rows = (data ?? []) as unknown as Array<Record<string, unknown> & { id: string }>;
+
+  res.json(
+    rows.map((channel) => ({
+      ...channel,
+      cover_url: coverByChannel.has(channel.id)
+        ? `${env.publicUrl}/api/media/${coverByChannel.get(channel.id)}/file`
+        : null,
+    }))
+  );
+});
+
+/**
+ * Permanent deletion — the only unrecoverable action in the system, so it
+ * only applies to channels already in the archive, and the storage objects
+ * go too. A failure to clear a file never blocks the removal of the rows.
+ */
+channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res) => {
+  const { data: channel, error: findError } = await supabase
+    .from("channels")
+    .select("id, archived_at")
+    .eq("id", req.params.id)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "Could not delete this channel.", findError);
+  if (!channel) return res.status(404).json({ error: "Channel not found." });
+  if (!channel.archived_at) {
+    return res.status(409).json({
+      error: "Only channels in Recently deleted can be permanently removed.",
+    });
+  }
+
+  const { data: media } = await supabase
+    .from("media_files")
+    .select("storage_path")
+    .eq("channel_id", channel.id);
+
+  const paths = (media ?? []).map((m) => m.storage_path);
+  let storageCleared = true;
+  if (paths.length > 0) {
+    try {
+      await removeFromBucket(CHANNEL_MEDIA_BUCKET, paths);
+    } catch (err) {
+      storageCleared = false;
+      console.error("[error] Storage purge incomplete", err);
+    }
+  }
+
+  await supabase.from("channel_access").delete().eq("channel_id", channel.id);
+  await supabase.from("media_files").delete().eq("channel_id", channel.id);
+  const { error } = await supabase.from("channels").delete().eq("id", channel.id);
+
+  if (error) return fail(res, 500, "Could not delete this channel.", error);
+
+  res.json({
+    deleted: true,
+    storage_cleared: storageCleared,
+  });
 });

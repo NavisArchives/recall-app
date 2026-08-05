@@ -95,6 +95,9 @@ describe("every write rejects anonymous callers", () => {
     ["replace channel access", "put", "/api/channels/some-id/access"],
     ["create step", "post", "/api/steps"],
     ["update settings", "put", "/api/settings"],
+    ["upload subject photo", "post", "/api/settings/photo"],
+    ["edit person", "patch", "/api/people/some-id"],
+    ["permanent delete", "delete", "/api/channels/some-id/permanent"],
   ];
 
   it.each(routes)("%s returns 401", async (_label, method, path) => {
