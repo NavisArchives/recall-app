@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { roleLabel } from "@/lib/labels";
 
 interface ProfileRow {
   id: string;
@@ -71,82 +71,75 @@ export function ProfileSwitcher() {
 
   if (!profile) return null;
 
-  const roleName =
-    profile.role === "co_author" ? "CO-AUTHOR" : profile.role === "admin" ? "ADMIN" : "USER";
-
   return (
-    <div className="relative flex items-center gap-6" onMouseEnter={enter} onMouseLeave={leave}>
+    <div className="relative flex items-center" onMouseEnter={enter} onMouseLeave={leave}>
       {/*
        * The chip is the panel's first row, closed: same width, same padding,
-       * same 38px photo. Opening the panel adds the tint and the ring around
+       * same photo. Opening the panel adds the tint and the amber ring around
        * a picture and a name that never move.
+       *
+       * There is no sign-out button beside it — leaving is something people
+       * look for by going to their own face, and it waits inside the panel.
        */}
       <button
         type="button"
         onClick={() => navigate("/profiles")}
         aria-haspopup="true"
         aria-expanded={open}
-        className="flex w-[304px] items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left"
+        className="flex w-[176px] items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left"
       >
         {me ? (
-          <Face profile={me} size={38} />
+          <Face profile={me} size={32} />
         ) : (
-          <span aria-hidden className="h-[38px] w-[38px] flex-none rounded-full bg-white/10" />
+          <span aria-hidden className="h-8 w-8 flex-none rounded-full bg-white/10" />
         )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{profile.name.split(" ")[0]}</span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium">{profile.name}</span>
           <span
-            className="block font-mono text-[0.62rem] tracking-[0.16em]"
+            className="block font-mono text-[9px] tracking-[0.14em]"
             style={{ color: "var(--fg-faint)" }}
           >
-            {roleName}
+            {roleLabel(profile.role).toUpperCase()}
           </span>
         </span>
-      </button>
-
-      {/* Just the symbol — the word lives in the hover panel. */}
-      <button
-        type="button"
-        onClick={handleSignOut}
-        aria-label="Sign out"
-        title="Sign out"
-        className="text-fg-faint transition-colors hover:text-fg"
-      >
-        <LogOut className="h-[18px] w-[18px]" aria-hidden />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute z-50 w-80 rounded-[14px] p-2 text-left shadow-2xl"
+          className="absolute z-50 rounded-[14px] p-2 text-left shadow-2xl"
           style={{
             background: "#161311",
             border: "1px solid rgba(255,255,255,.18)",
             // -9px = the panel's border + padding, so its first row lands
             // exactly on the chip: the photo and name do not move a pixel.
+            // Held on both sides so it grows over the sign-out button rather
+            // than off the edge of the window.
             top: "-9px",
             left: "-9px",
+            right: "-9px",
           }}
         >
-          {/* The person at the keyboard, in place — not a button. */}
+          {/* The person at the keyboard, in place — not a button. The amber
+              ring says which one they are; no label needs to repeat it. */}
           {me && (
             <div
-              className="flex items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left"
+              className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left"
               style={{ background: "rgba(200,121,65,.12)" }}
             >
               <span
                 className="flex-none rounded-full"
                 style={{ boxShadow: "0 0 0 2px var(--accent)" }}
               >
-                <Face profile={me} size={38} />
+                <Face profile={me} size={32} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{me.name}</span>
+                <span className="block truncate text-sm font-medium">{me.name}</span>
                 <span
-                  className="block font-mono text-[0.62rem] tracking-[0.16em]"
+                  className="block font-mono text-[9px] tracking-[0.14em]"
                   style={{ color: "var(--accent-soft)" }}
                 >
-                  CURRENT · {me.role.toUpperCase().replace("_", "-")}
+                  {roleLabel(me.role).toUpperCase()}
                 </span>
               </span>
             </div>
@@ -158,20 +151,28 @@ export function ProfileSwitcher() {
               type="button"
               role="menuitem"
               onClick={() => navigate("/profiles", { state: { selectId: p.id } })}
-              className="flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-2.5 text-left hover:bg-white/[0.06]"
+              className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left hover:bg-white/[0.06]"
             >
-              <Face profile={p} size={34} />
-              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+              <Face profile={p} size={32} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm">{p.name}</span>
+                <span
+                  className="block font-mono text-[9px] tracking-[0.14em]"
+                  style={{ color: "var(--fg-faint)" }}
+                >
+                  {roleLabel(p.role).toUpperCase()}
+                </span>
+              </span>
             </button>
           ))}
 
-          <div className="mx-2 my-1.5 border-t" style={{ borderColor: "rgba(255,255,255,.12)" }} />
+          <div className="mx-1.5 my-1 border-t" style={{ borderColor: "rgba(255,255,255,.12)" }} />
 
           <button
             type="button"
             role="menuitem"
             onClick={handleSignOut}
-            className="w-full rounded-[10px] px-3.5 py-2.5 text-left text-fg-muted hover:bg-white/[0.06] hover:text-fg"
+            className="w-full rounded-[10px] px-2.5 py-2 text-left text-sm text-fg-muted hover:bg-white/[0.06] hover:text-fg"
           >
             Sign out
           </button>

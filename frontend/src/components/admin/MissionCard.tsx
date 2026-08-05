@@ -34,7 +34,7 @@ export function MissionCard({
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={(e) => onClick && e.key === "Enter" && onClick()}
-      className="rounded-xl px-5 py-4 transition-colors"
+      className="flex h-full flex-col rounded-xl px-5 py-4 transition-colors"
       style={{
         border: active
           ? "1px solid var(--accent)"
@@ -55,11 +55,17 @@ export function MissionCard({
         {mission.title}
       </p>
 
-      {mission.detail && !done && (
-        <p className="mt-1.5 text-[13px] leading-[1.5] text-fg-muted">{mission.detail}</p>
-      )}
+      {/* Two lines, always: a one-line reason and a two-line one should not
+          make two cards different shapes. */}
+      <p
+        className="mt-1.5 overflow-hidden text-[13px] leading-[1.5] text-fg-muted"
+        style={{ height: "calc(1.5em * 2)" }}
+      >
+        {(!done && mission.detail) || " "}
+      </p>
 
-      <p className="mt-2.5 font-mono text-[11px] text-fg-faint">
+      {/* Pinned to the bottom, so it sits on the same line on every card. */}
+      <p className="mt-auto pt-2.5 font-mono text-[11px] text-fg-faint">
         {done && mission.completed_at
           ? `COMPLETED ${new Date(mission.completed_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" }).toUpperCase()}`
           : (who ?? "Unassigned")}

@@ -48,7 +48,10 @@ export function ShelfCard({
           cursor: canEdit || onOpen ? "pointer" : "default",
         }}
       >
-        <span className="relative block aspect-[4/5] overflow-hidden" style={{ borderRadius: "9px 9px 0 0" }}>
+        <span
+          className="relative block aspect-[4/5.1] overflow-hidden"
+          style={{ borderRadius: "9px 9px 0 0" }}
+        >
           {channel.cover_url ? (
             <img
               src={channel.cover_url}
@@ -112,10 +115,10 @@ export function ShelfCard({
       </button>
 
       <div className="mt-2.5 flex items-baseline gap-2 whitespace-nowrap">
-        <span className="font-light italic" style={{ fontSize: 20 }}>
+        <span className="font-light italic" style={{ fontSize: 22 }}>
           {number}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[15px]">{channel.title}</span>
+        <span className="min-w-0 flex-1 truncate text-[16px]">{channel.title}</span>
       </div>
       <p className="mt-1 font-mono text-[11px] text-fg-faint">
         {media || (channel.content_type === "video" ? "video" : "album")}
@@ -132,7 +135,7 @@ export function NewChannelCard() {
       className="flex flex-col items-center justify-center gap-2 rounded-xl transition-colors hover:border-accent"
       style={{
         border: "1px dashed rgba(255,255,255,.3)",
-        aspectRatio: "4 / 5.2",
+        aspectRatio: "4 / 5.4",
       }}
     >
       <span className="text-3xl font-light text-fg-faint">+</span>

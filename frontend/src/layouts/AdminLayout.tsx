@@ -28,8 +28,10 @@ export function AdminLayout() {
 
   return (
     <div className="admin-contrast flex h-screen flex-col overflow-hidden" style={{ background: "#0a0a0a" }}>
+      {/* Tall enough that the switcher panel, which opens flush with the chip,
+          has room above it and is never clipped by the top of the window. */}
       <header
-        className="grid h-16 flex-none grid-cols-3 items-center px-14"
+        className="grid h-[72px] flex-none grid-cols-3 items-center px-14"
         style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
       >
         <div className="flex items-baseline gap-3.5">
@@ -37,12 +39,6 @@ export function AdminLayout() {
             Recall
           </Link>
           <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
-          <Link
-            to="/"
-            className="ml-4 font-mono text-[11px] tracking-[0.08em] text-fg-faint hover:text-accent"
-          >
-            ▶ Open her screen
-          </Link>
         </div>
 
         <div className="text-center">
