@@ -77,7 +77,7 @@ export function Steps() {
         MAINTENANT beneath it, steps ahead hollow. The big numeral is gone so
         nothing competes with the channel number in the header.
       */}
-      <div className="flex flex-none items-center pb-[3vh] pt-[1vh]">
+      <div className="mx-auto flex w-[80%] flex-none items-center pb-[4vh] pt-[2.5vh]">
         {items.map((item, i) => {
           const done = i < index;
           const now = i === index;
@@ -98,7 +98,7 @@ export function Steps() {
                     border: done || now ? "none" : "1px solid var(--line)",
                     transform: now ? "scale(1.18)" : undefined,
                     boxShadow: now
-                      ? "0 0 0 4px var(--bg-deep), 0 0 0 6px var(--accent-soft)"
+                      ? "0 0 0 3px var(--bg-deep), 0 0 0 9px oklch(0.68 0.13 55 / 0.35)"
                       : undefined,
                   }}
                 >
