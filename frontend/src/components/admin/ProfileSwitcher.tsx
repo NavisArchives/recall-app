@@ -86,13 +86,10 @@ export function ProfileSwitcher() {
         onClick={() => navigate("/profiles")}
         aria-haspopup="true"
         aria-expanded={open}
-        className="flex w-[176px] items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left"
+        // The face sits in the corner and the name reads back towards it, so
+        // the chip needs no fixed width and nothing trails off to its right.
+        className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-right"
       >
-        {me ? (
-          <Face profile={me} size={32} />
-        ) : (
-          <span aria-hidden className="h-8 w-8 flex-none rounded-full bg-white/10" />
-        )}
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{profile.name}</span>
           <span
@@ -102,37 +99,35 @@ export function ProfileSwitcher() {
             {roleLabel(profile.role).toUpperCase()}
           </span>
         </span>
+        {me ? (
+          <Face profile={me} size={32} />
+        ) : (
+          <span aria-hidden className="h-8 w-8 flex-none rounded-full bg-white/10" />
+        )}
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute z-50 rounded-[14px] p-2 text-left shadow-2xl"
+          className="absolute z-50 rounded-[14px] p-2 text-right shadow-2xl"
           style={{
             background: "#161311",
             border: "1px solid rgba(255,255,255,.18)",
-            // -9px = the panel's border + padding, so its first row lands
-            // exactly on the chip: the photo and name do not move a pixel.
-            // Held on both sides so it grows over the sign-out button rather
-            // than off the edge of the window.
+            // Anchored by its right edge so the faces stack in one column
+            // exactly where the chip's face already is; the panel grows
+            // leftward instead, which is where the room is.
             top: "-9px",
-            left: "-9px",
             right: "-9px",
+            minWidth: 208,
           }}
         >
           {/* The person at the keyboard, in place — not a button. The amber
               ring says which one they are; no label needs to repeat it. */}
           {me && (
             <div
-              className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left"
+              className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2"
               style={{ background: "rgba(200,121,65,.12)" }}
             >
-              <span
-                className="flex-none rounded-full"
-                style={{ boxShadow: "0 0 0 2px var(--accent)" }}
-              >
-                <Face profile={me} size={32} />
-              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{me.name}</span>
                 <span
@@ -141,6 +136,12 @@ export function ProfileSwitcher() {
                 >
                   {roleLabel(me.role).toUpperCase()}
                 </span>
+              </span>
+              <span
+                className="flex-none rounded-full"
+                style={{ boxShadow: "0 0 0 2px var(--accent)" }}
+              >
+                <Face profile={me} size={32} />
               </span>
             </div>
           )}
@@ -151,9 +152,8 @@ export function ProfileSwitcher() {
               type="button"
               role="menuitem"
               onClick={() => navigate("/profiles", { state: { selectId: p.id } })}
-              className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left hover:bg-white/[0.06]"
+              className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-white/[0.06]"
             >
-              <Face profile={p} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{p.name}</span>
                 <span
@@ -163,6 +163,7 @@ export function ProfileSwitcher() {
                   {roleLabel(p.role).toUpperCase()}
                 </span>
               </span>
+              <Face profile={p} size={32} />
             </button>
           ))}
 
@@ -172,7 +173,7 @@ export function ProfileSwitcher() {
             type="button"
             role="menuitem"
             onClick={handleSignOut}
-            className="w-full rounded-[10px] px-2.5 py-2 text-left text-sm text-fg-muted hover:bg-white/[0.06] hover:text-fg"
+            className="w-full rounded-[10px] px-2.5 py-2 text-sm text-fg-muted hover:bg-white/[0.06] hover:text-fg"
           >
             Sign out
           </button>
