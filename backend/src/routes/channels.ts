@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
+import { env } from "../config/env.js";
 import { requireRole, readProfile } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import {
@@ -40,7 +41,7 @@ channelsRouter.get("/", async (req, res) => {
   let query = supabase
     .from("channels")
     .select(
-      `${CHANNEL_COLUMNS}, media_files(count), author:people!channels_author_id_fkey(id, name)`
+      `${CHANNEL_COLUMNS}, media_files(id, display_order, file_type), author:people!channels_author_id_fkey(id, name)`
     )
     .is("archived_at", null);
 
@@ -48,10 +49,23 @@ channelsRouter.get("/", async (req, res) => {
 
   if (error) return fail(res, 500, "Impossible de charger les canaux.", error);
 
-  let rows = data.map(({ media_files, ...channel }) => ({
-    ...channel,
-    media_count: (media_files as unknown as { count: number }[])?.[0]?.count ?? 0,
-  }));
+  // The first photo doubles as the channel's cover on the overview shelf.
+  let rows = data.map(({ media_files, ...channel }) => {
+    const items = (media_files ?? []) as unknown as {
+      id: string;
+      display_order: number;
+      file_type: string;
+    }[];
+    const cover = items
+      .filter((m) => m.file_type === "image")
+      .sort((a, b) => a.display_order - b.display_order)[0];
+
+    return {
+      ...channel,
+      media_count: items.length,
+      cover_url: cover ? `${env.publicUrl}/api/media/${cover.id}/file` : null,
+    };
+  });
 
   if (isCoAuthor) {
     const { data: grants } = await supabase
@@ -110,7 +124,7 @@ channelsRouter.get("/:number", async (req, res) => {
         author: await toPublicPerson(author as never),
         media: media.map(({ storage_path, ...item }) => ({
           ...item,
-          url: `/api/media/${item.id}/file`,
+          url: `${env.publicUrl}/api/media/${item.id}/file`,
         })),
       };
     });
@@ -197,7 +211,7 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
     ...channel,
     media: media.map(({ storage_path, ...item }) => ({
       ...item,
-      url: `/api/media/${item.id}/file`,
+      url: `${env.publicUrl}/api/media/${item.id}/file`,
     })),
   });
 });

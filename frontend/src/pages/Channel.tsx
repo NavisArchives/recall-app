@@ -1,7 +1,9 @@
-import { useCallback, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ImageGallery } from "@/components/ImageGallery";
+import { ChannelNotFound } from "@/components/ChannelNotFound";
+import { rememberChannel } from "@/lib/lastChannel";
 import { api } from "@/lib/api";
 import type { ChannelWithMedia, MediaFile } from "@/types";
 
@@ -23,20 +25,18 @@ export function Channel() {
     enabled: !!number,
   });
 
+  // Home shows the last memory she opened glowing behind the welcome. This
+  // must sit above the early returns — a hook cannot run conditionally.
+  useEffect(() => {
+    if (channel && number) rememberChannel(number);
+  }, [channel, number]);
+
   if (isLoading) {
     return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
   }
 
   if (error || !channel) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-5 text-center">
-        <p className="t-title">Canal introuvable</p>
-        <p className="t-body">Ce numéro ne correspond à aucun souvenir.</p>
-        <Link to="/overview" className="t-hint underline">
-          00 → voir tous les canaux
-        </Link>
-      </div>
-    );
+    return <ChannelNotFound number={number} />;
   }
 
   // Per-photo detail when the active photo has its own; otherwise the channel's.

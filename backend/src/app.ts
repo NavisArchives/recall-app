@@ -43,7 +43,10 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  // cross-origin: the frontend is served from another port and embeds our
+  // media with plain <img> tags, which helmet's same-origin default forbids.
+  // CORS still restricts who may *fetch* the API; this only affects embedding.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   // Credentials are required so the browser sends the httpOnly session cookie.
   app.use(cors({ origin: env.frontendOrigin, credentials: true }));
   app.use(express.json({ limit: "100kb" }));

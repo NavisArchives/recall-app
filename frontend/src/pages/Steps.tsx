@@ -1,46 +1,119 @@
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useDisplay } from "@/lib/DisplayContext";
 import type { Step } from "@/types";
 
+/**
+ * One step at a time.
+ *
+ * These are instructions for someone who is confused, so the screen shows a
+ * single instruction, large and calm, with the next one named quietly
+ * underneath — enough to reassure without asking her to hold six things in
+ * mind at once.
+ */
 export function Steps() {
-  const { data: steps, isLoading } = useQuery({
+  const { setBackdrop, setStatus } = useDisplay();
+  const [index, setIndex] = useState(0);
+  const wheelCooldown = useRef(false);
+
+  const { data: steps, isLoading, isError } = useQuery({
     queryKey: ["steps"],
     queryFn: () => api.get<Step[]>("/steps"),
   });
 
+  const step = steps?.[0];
+  const items = step?.step_items ?? [];
+  const current = items[index];
+  const next = items[index + 1];
+
+  useEffect(() => {
+    if (current?.image_url) setBackdrop(current.image_url);
+    return () => setBackdrop(null);
+  }, [current, setBackdrop]);
+
+  useEffect(() => {
+    if (!items.length) return;
+    setStatus({
+      hint: "Tournez la molette pour l'étape suivante",
+      current: index + 1,
+      total: items.length,
+    });
+    return () => setStatus(null);
+  }, [index, items.length, setStatus]);
+
+  function go(target: number) {
+    if (!items.length) return;
+    setIndex(Math.min(Math.max(target, 0), items.length - 1));
+  }
+
+  function handleWheel(event: React.WheelEvent) {
+    if (wheelCooldown.current || items.length < 2) return;
+    const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (Math.abs(delta) < 15) return;
+
+    go(index + (delta > 0 ? 1 : -1));
+    wheelCooldown.current = true;
+    setTimeout(() => {
+      wheelCooldown.current = false;
+    }, 350);
+  }
+
+  if (isLoading) {
+    return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
+  }
+
+  if (isError || !step || !items.length) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+        <p className="t-title">Aucun guide pour le moment.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-full overflow-y-auto px-[4vw] pb-10">
-      <h1 className="mb-6 text-3xl font-bold">Étapes</h1>
+    <div
+      className="flex h-full min-h-0 items-center gap-[4vw] px-[4vw] pb-[3vh]"
+      onWheel={handleWheel}
+    >
+      <div className="flex w-[38%] flex-none flex-col">
+        <p className="label-caps">{step.name}</p>
+        <p className="t-position mt-[1.5vh]">
+          Étape {index + 1} sur {items.length}
+        </p>
 
-      {isLoading && <p className="text-muted-foreground">Chargement…</p>}
+        <p className="t-instruction mt-[3vh]">{current.description}</p>
 
-      <div className="flex flex-col gap-8">
-        {steps?.map((step) => (
-          <section key={step.id}>
-            <h2 className="mb-1 text-2xl font-semibold">{step.name}</h2>
-            {step.description_whole && (
-              <p className="mb-4 text-muted-foreground">{step.description_whole}</p>
-            )}
+        {next && <p className="t-body mt-[5vh] text-fg-faint">Ensuite : {next.description}</p>}
 
-            <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-              {step.step_items.map((item, i) => (
-                <li key={item.id} className="flex flex-col gap-2 rounded-lg border p-4">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                    {i + 1}
-                  </span>
-                  {item.image_url && (
-                    <img
-                      src={item.image_url}
-                      alt=""
-                      className="aspect-video w-full rounded-md object-cover"
-                    />
-                  )}
-                  {item.description && <p>{item.description}</p>}
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
+        <div className="mt-[4vh] flex gap-2.5">
+          {items.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={`Étape ${i + 1}`}
+              onClick={() => go(i)}
+              className="h-2.5 w-2.5 rounded-full transition-colors"
+              style={{
+                background: i === index ? "var(--accent-soft)" : "rgba(255,255,255,.32)",
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex h-full min-h-0 flex-1 items-center justify-center py-[4vh]">
+        {current.image_url ? (
+          <img
+            key={current.id}
+            src={current.image_url}
+            alt=""
+            className="max-h-full max-w-full rounded-xl object-contain"
+            style={{ boxShadow: "0 24px 70px rgba(0,0,0,.55)" }}
+          />
+        ) : (
+          <span className="text-fg-faint">Pas d'image pour cette étape.</span>
+        )}
       </div>
     </div>
   );

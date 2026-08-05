@@ -26,6 +26,10 @@ export const env = {
 
   sessionSecret,
 
+  // Absolute base for media links. They are rendered by a browser served from
+  // a different origin, so a relative path would resolve against the frontend.
+  publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
+
   // Optional: without these, email is skipped and PINs are shown on screen
   // only. A missing mail account must never stop the app from starting.
   emailUser: process.env.EMAIL_USER ?? "",

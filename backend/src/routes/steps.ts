@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
+import { env } from "../config/env.js";
 import { requireRole } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import { upload } from "../middleware/upload.js";
@@ -43,7 +44,9 @@ stepsRouter.get("/", async (_req, res) => {
         .sort((a, b) => a.display_order - b.display_order)
         .map(({ image_path, ...item }) => ({
           ...item,
-          image_url: image_path ? `/api/media/step-item/${item.id}/image` : null,
+          image_url: image_path
+            ? `${env.publicUrl}/api/media/step-item/${item.id}/image`
+            : null,
         })),
     }))
   );
