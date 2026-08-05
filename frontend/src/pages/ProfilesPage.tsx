@@ -127,15 +127,17 @@ export function ProfilesPage() {
 
         <PinInput value={pin} onChange={setPin} state={state} disabled={busy} />
 
-        {message && (
-          <p
-            role="alert"
-            className="text-lg"
-            style={{ color: state === "error" ? "var(--destructive)" : "var(--fg-muted)" }}
-          >
-            {message}
-          </p>
-        )}
+        {/* Always present: text appearing must never re-centre the column. */}
+        <p
+          role={state === "error" ? "alert" : "status"}
+          className="h-7 text-lg"
+          style={{
+            color: state === "error" ? "var(--destructive)" : "var(--fg-muted)",
+            visibility: message ? "visible" : "hidden",
+          }}
+        >
+          {message || " "}
+        </p>
 
         <button
           type="button"
@@ -184,7 +186,13 @@ export function ProfilesPage() {
         </div>
       )}
 
-      {message && state === "success" && <p className="text-xl text-fg-muted">{message}</p>}
+      <p
+        role="status"
+        className="h-8 text-xl text-fg-muted"
+        style={{ visibility: message && state === "success" ? "visible" : "hidden" }}
+      >
+        {message || " "}
+      </p>
     </div>
   );
 }
