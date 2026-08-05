@@ -86,6 +86,10 @@ export function ProfileSwitcher() {
         )}
         <span className="t-hint" style={{ color: "var(--fg)" }}>
           {profile.name.split(" ")[0]}
+          <span className="text-[0.82em]" style={{ color: "var(--fg-muted)" }}>
+            {" · "}
+            {profile.role === "co_author" ? "Co-author" : profile.role === "admin" ? "Admin" : "User"}
+          </span>
         </span>
       </button>
 

@@ -229,4 +229,17 @@
     border-radius: var(--radius-card);
     backdrop-filter: blur(6px);
   }
+
+  /*
+   * Management screens sit on a flat dark panel, not a photo, so their muted
+   * text can afford more contrast than the display's scrim-tuned values.
+   * Scoped to the admin wrapper — the display keeps its own balance.
+   */
+  .admin-contrast {
+    --fg-muted: rgba(255, 255, 255, 0.7);
+    --fg-faint: rgba(255, 255, 255, 0.55);
+  }
+  .admin-contrast .t-hint {
+    color: rgba(255, 255, 255, 0.72);
+  }
 }

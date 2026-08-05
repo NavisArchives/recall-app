@@ -4,26 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
+import { roleLabel } from "@/lib/labels";
+import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
+import { StatusPill } from "@/components/admin/StatusPill";
 import type { Author } from "@/types";
-
-function StatusPill({ status }: { status?: string }) {
-  if (!status) return null;
-  const styles: Record<string, { background: string; color: string }> = {
-    active: { background: "oklch(0.72 0.16 150 / .25)", color: "oklch(0.85 0.12 150)" },
-    pending: { background: "var(--accent-tint)", color: "var(--accent-soft)" },
-    deactivated: { background: "rgba(255,255,255,.08)", color: "var(--fg-faint)" },
-  };
-  const label: Record<string, string> = {
-    active: "active",
-    pending: "pending",
-    deactivated: "inactive",
-  };
-  return (
-    <span className="rounded-full px-3 py-1 text-xs" style={styles[status] ?? styles.pending}>
-      {label[status] ?? status}
-    </span>
-  );
-}
 
 export function ContributorsPage() {
   const navigate = useNavigate();
@@ -81,15 +65,12 @@ export function ContributorsPage() {
                     className="h-24 w-24 rounded-full object-cover"
                   />
                 ) : (
-                  <span
-                    aria-hidden
-                    className="flex h-24 w-24 items-center justify-center rounded-full bg-white/10 text-2xl font-medium"
-                  >
-                    {person.name.charAt(0)}
-                  </span>
+                  <InitialsAvatar name={person.name} size={96} />
                 )}
                 <span className="text-lg font-medium">{person.name}</span>
-                <span className="text-sm text-fg-muted">{person.relationship ?? "—"}</span>
+                <span className="text-sm text-fg-muted">
+                  {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
+                </span>
                 <StatusPill status={person.status} />
               </button>
             ))}

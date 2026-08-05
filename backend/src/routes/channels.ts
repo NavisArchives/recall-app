@@ -63,6 +63,9 @@ channelsRouter.get("/", async (req, res) => {
     return {
       ...channel,
       media_count: items.length,
+      // Per-type counts feed the dashboard's MEDIA column ("8 photos · 1 video").
+      photo_count: items.filter((m) => m.file_type === "image").length,
+      video_count: items.filter((m) => m.file_type === "video").length,
       cover_url: cover ? `${env.publicUrl}/api/media/${cover.id}/file` : null,
     };
   });
