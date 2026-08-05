@@ -17,6 +17,7 @@ import {
   verifyFile,
 } from "../services/media.js";
 import { generatePin, hashPin } from "../services/pins.js";
+import { sendWelcomeEmail, sendPinResetEmail, sendTestEmail } from "../services/email.js";
 import { fail } from "../lib/errors.js";
 
 export const peopleRouter = Router();
@@ -118,10 +119,17 @@ peopleRouter.post(
       return fail(res, 500, "Impossible de créer la personne.", error);
     }
 
+    // Email is a courtesy: the PIN is returned either way, so a mail outage
+    // never leaves an admin unable to pass the code on.
+    const emailed = pin
+      ? await sendWelcomeEmail({ name: name.trim(), email: email || null }, pin)
+      : { success: false, reason: "This profile opens without a PIN." };
+
     // The only time the PIN is ever returned; it is hashed and unrecoverable.
     res.status(201).json({
       ...(await toPublicPerson(data as unknown as Record<string, unknown>)),
       pin,
+      emailed,
     });
   }
 );
@@ -180,7 +188,7 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { data: person, error: findError } = await supabase
     .from("people")
-    .select("id, role")
+    .select("id, name, email, role")
     .eq("id", req.params.id)
     .is("archived_at", null)
     .maybeSingle();
@@ -204,7 +212,31 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
     .eq("id", person.id);
 
   if (error) return fail(res, 500, "Impossible de réinitialiser le code.", error);
-  res.json({ pin });
+
+  const emailed = await sendPinResetEmail(
+    { name: person.name as string, email: (person.email as string | null) ?? null },
+    pin
+  );
+
+  res.json({ pin, emailed });
+});
+
+/** Checks the mail configuration by sending to the address on file. */
+peopleRouter.post("/test-email", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const { data: person } = await supabase
+    .from("people")
+    .select("email")
+    .eq("id", req.profile!.personId)
+    .maybeSingle();
+
+  const to = (req.body?.to as string) || (person?.email as string | null);
+  if (!to) {
+    return res.status(400).json({
+      error: "Aucune adresse email. Ajoutez-en une à votre profil ou indiquez-en une.",
+    });
+  }
+
+  res.json({ to, ...(await sendTestEmail(to)) });
 });
 
 // Archived rather than deleted, so their memories stay in the archive.

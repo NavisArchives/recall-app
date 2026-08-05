@@ -156,9 +156,16 @@ export function AdminDashboard() {
       </div>
 
       {/* Channels */}
-      <h2 className="mb-3 mt-8 text-xl font-semibold">
-        {isAdmin ? "Canaux existants" : "Mes contributions"}
-      </h2>
+      <div className="mb-3 mt-8 flex items-baseline justify-between gap-4">
+        <h2 className="text-xl font-semibold">
+          {isAdmin ? "Canaux existants" : "Mes contributions"}
+        </h2>
+        {isAdmin && (
+          <Link to="/admin/archived" className="text-sm text-fg-faint hover:text-accent">
+            Récemment supprimés →
+          </Link>
+        )}
+      </div>
 
       <div className="overflow-hidden rounded-xl border border-line-soft">
         <table className="w-full text-left">
@@ -196,15 +203,19 @@ export function AdminDashboard() {
                   )}
                   <td className="px-4 py-3 text-fg-muted">{channel.author?.name ?? "—"}</td>
                   <td className="px-4 py-3 text-right">
-                    <span
-                      style={canEdit ? undefined : disabledStyle}
-                      className="cursor-pointer text-accent"
-                    >
-                      {isAdmin ? "Modifier" : "Ajouter photos"}
-                    </span>
-                    {/* Delete is never rendered for a co_author. */}
-                    {isAdmin && (
-                      <span className="ml-4 cursor-pointer text-destructive">Archiver</span>
+                    {/* Archiving lives on the edit screen, behind a confirm,
+                        rather than one click away from a whole channel. */}
+                    {canEdit ? (
+                      <Link
+                        to={`/admin/edit-channel/${channel.id}`}
+                        className="text-accent hover:underline"
+                      >
+                        {isAdmin ? "Modifier" : "Ajouter photos"}
+                      </Link>
+                    ) : (
+                      <span style={disabledStyle} className="text-accent">
+                        Modifier
+                      </span>
                     )}
                   </td>
                 </tr>
