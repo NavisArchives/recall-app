@@ -2,7 +2,14 @@ import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { requireRole } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
-import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
+import {
+  PROFILE_PICTURES_BUCKET,
+  buildStoragePath,
+  signUrl,
+  uploadToBucket,
+  verifyFile,
+} from "../services/media.js";
+import { upload } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
 
 export const settingsRouter = Router();
@@ -50,3 +57,33 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { photo_path, ...rest } = data;
   res.json({ ...rest, photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
 });
+
+/** Replaces the subject's photo, shown on her profile and the admin card. */
+settingsRouter.post(
+  "/photo",
+  requireRole(CAN_MANAGE_PEOPLE),
+  upload.single("photo"),
+  async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: "No photo was provided." });
+
+    const verified = await verifyFile(req.file.buffer, "image");
+    if (!verified) {
+      return res.status(400).json({ error: "That image format is not supported." });
+    }
+
+    const photo_path = buildStoragePath("subject", verified.extension);
+    try {
+      await uploadToBucket(PROFILE_PICTURES_BUCKET, photo_path, verified);
+    } catch (err) {
+      return fail(res, 500, "The photo could not be uploaded.", err);
+    }
+
+    const { error } = await supabase
+      .from("settings")
+      .update({ photo_path, updated_at: new Date().toISOString() })
+      .eq("id", true);
+
+    if (error) return fail(res, 500, "The photo could not be saved.", error);
+    res.json({ photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
+  }
+);

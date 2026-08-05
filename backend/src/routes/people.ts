@@ -134,6 +134,64 @@ peopleRouter.post(
   }
 );
 
+/**
+ * Edits a person's own details. An admin may edit anyone; everyone else only
+ * themselves — attribution and roles stay under the stricter routes below.
+ */
+peopleRouter.patch(
+  "/:id",
+  requireRole(["admin", "co_author"]),
+  upload.single("profile_picture"),
+  async (req, res) => {
+    if (req.profile!.role !== "admin" && req.params.id !== req.profile!.personId) {
+      return res.status(403).json({ error: "You can only edit your own profile." });
+    }
+
+    const { name, relationship, email, contact_number, description, birthday } = req.body;
+
+    if (name !== undefined && (typeof name !== "string" || !name.trim())) {
+      return res.status(400).json({ error: "Name cannot be empty." });
+    }
+
+    let profile_picture_path: string | undefined;
+
+    if (req.file) {
+      const verified = await verifyFile(req.file.buffer, "image");
+      if (!verified) {
+        return res.status(400).json({ error: "That image format is not supported." });
+      }
+      profile_picture_path = buildStoragePath("people", verified.extension);
+      try {
+        await uploadToBucket(PROFILE_PICTURES_BUCKET, profile_picture_path, verified);
+      } catch (err) {
+        return fail(res, 500, "The photo could not be uploaded.", err);
+      }
+    }
+
+    const { data, error } = await supabase
+      .from("people")
+      .update({
+        ...(name !== undefined && { name: name.trim() }),
+        ...(relationship !== undefined && { relationship: relationship || null }),
+        ...(email !== undefined && { email: email || null }),
+        ...(contact_number !== undefined && { contact_number: contact_number || null }),
+        ...(description !== undefined && { description: description || null }),
+        ...(birthday !== undefined && { birthday: birthday || null }),
+        ...(profile_picture_path && { profile_picture_path }),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", req.params.id)
+      .is("archived_at", null)
+      .select(PERSON_ADMIN_COLUMNS)
+      .maybeSingle();
+
+    if (error) return fail(res, 500, "The changes could not be saved.", error);
+    if (!data) return res.status(404).json({ error: "Person not found." });
+
+    res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
+  }
+);
+
 /** Changes someone's level. Their existing codes keep working at the new level. */
 peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { role } = req.body;
