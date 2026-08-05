@@ -18,13 +18,13 @@ function Face({ profile, size }: { profile: ProfileRow; size: number }) {
       src={profile.photo_url}
       alt=""
       style={{ width: size, height: size }}
-      className="rounded-full object-cover"
+      className="flex-none rounded-full object-cover"
     />
   ) : (
     <span
       aria-hidden
       style={{ width: size, height: size, fontSize: size / 2.6 }}
-      className="flex items-center justify-center rounded-full bg-white/10 font-medium"
+      className="flex flex-none items-center justify-center rounded-full bg-white/10 font-medium"
     >
       {profile.name.charAt(0)}
     </span>
@@ -34,9 +34,11 @@ function Face({ profile, size }: { profile: ProfileRow; size: number }) {
 /**
  * Top-right of every management page: who is signed in, and the way out.
  *
- * Hovering reveals the other profiles; choosing one goes to the profile
- * screen with that person pre-selected, where the PIN is asked as always.
- * There is deliberately no inline PIN here — one place asks for codes.
+ * Hovering reveals the panel from the design's 3a frame: the current person
+ * pinned at the top with an amber tint, every other profile beneath, and
+ * Sign out at the bottom. Choosing a profile opens the profile screen with
+ * that person pre-selected — the PIN is asked there, never here, so exactly
+ * one place in the app asks for codes.
  */
 export function ProfileSwitcher() {
   const navigate = useNavigate();
@@ -69,57 +71,74 @@ export function ProfileSwitcher() {
   if (!profile) return null;
 
   return (
-    <div className="flex items-center justify-end gap-4">
-      <div className="relative" onMouseEnter={enter} onMouseLeave={leave}>
-        <button
-          type="button"
-          onClick={() => navigate("/profiles")}
-          aria-haspopup="true"
-          aria-expanded={open}
-          className="flex items-center gap-2.5"
-        >
-          {me ? (
-            <Face profile={me} size={36} />
-          ) : (
-            <span aria-hidden className="h-9 w-9 rounded-full bg-white/10" />
-          )}
-          <span className="t-hint" style={{ color: "var(--fg)" }}>
-            {profile.name.split(" ")[0]}
-          </span>
-        </button>
-
-        {open && others.length > 0 && (
-          <div
-            role="menu"
-            className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-line bg-[#141210] p-2 shadow-2xl"
-          >
-            <p className="label-caps px-2 pb-1 pt-1">Switch profile</p>
-            {others.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="menuitem"
-                onClick={() => navigate("/profiles", { state: { selectId: p.id } })}
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/[0.06]"
-              >
-                <Face profile={p} size={32} />
-                <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                {p.role === "admin" && (
-                  <span
-                    aria-hidden
-                    className="h-2 w-2 flex-none rounded-full"
-                    style={{ background: "var(--accent)" }}
-                  />
-                )}
-              </button>
-            ))}
-          </div>
+    <div className="relative" onMouseEnter={enter} onMouseLeave={leave}>
+      <button
+        type="button"
+        onClick={() => navigate("/profiles")}
+        aria-haspopup="true"
+        aria-expanded={open}
+        className="flex items-center gap-2.5"
+      >
+        {me ? (
+          <Face profile={me} size={36} />
+        ) : (
+          <span aria-hidden className="h-9 w-9 rounded-full bg-white/10" />
         )}
-      </div>
-
-      <button type="button" onClick={handleSignOut} className="t-hint hover:text-fg">
-        Sign out
+        <span className="t-hint" style={{ color: "var(--fg)" }}>
+          {profile.name.split(" ")[0]}
+        </span>
       </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-[14px] p-2 shadow-2xl"
+          style={{ background: "#161311", border: "1px solid rgba(255,255,255,.18)" }}
+        >
+          {/* The person at the keyboard, pinned and tinted — not a button. */}
+          {me && (
+            <div
+              className="flex items-center gap-3.5 rounded-[10px] px-3.5 py-2.5"
+              style={{ background: "rgba(200,121,65,.12)" }}
+            >
+              <Face profile={me} size={34} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{me.name}</span>
+                <span
+                  className="block font-mono text-[0.62rem] tracking-[0.16em]"
+                  style={{ color: "var(--accent-soft)" }}
+                >
+                  CURRENT · {me.role.toUpperCase().replace("_", "-")}
+                </span>
+              </span>
+            </div>
+          )}
+
+          {others.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="menuitem"
+              onClick={() => navigate("/profiles", { state: { selectId: p.id } })}
+              className="flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-2.5 text-left hover:bg-white/[0.06]"
+            >
+              <Face profile={p} size={34} />
+              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+            </button>
+          ))}
+
+          <div className="mx-2 my-1.5 border-t" style={{ borderColor: "rgba(255,255,255,.12)" }} />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handleSignOut}
+            className="w-full rounded-[10px] px-3.5 py-2.5 text-left text-fg-muted hover:bg-white/[0.06] hover:text-fg"
+          >
+            Sign out
+          </button>
+        </div>
+      )}
     </div>
   );
 }
