@@ -29,8 +29,24 @@ export interface Channel {
   created_at: string;
   /** Present on the channel list, used by the admin dashboard totals. */
   media_count?: number;
+  photo_count?: number;
+  video_count?: number;
   /** First photo of the channel, used as its cover on the overview shelf. */
   cover_url?: string | null;
+}
+
+/** The person the archive is for — the one row of `settings`. */
+export interface SubjectProfile {
+  display_name: string;
+  full_name: string | null;
+  birth_date: string | null;
+  residence: string | null;
+  preferred_language: string | null;
+  care_since: string | null;
+  /** The things that reliably reach her — shown as "Loves: …". */
+  important_anchors: string | null;
+  note: string | null;
+  photo_url: string | null;
 }
 
 export type MediaFileType = "image" | "video";

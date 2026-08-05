@@ -47,6 +47,13 @@ export function Header() {
 
   const time = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const date = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  // The management area speaks English and its clock is a whisper, not the
+  // room-sized display clock: "21:02 · Wednesday 5 August".
+  const adminDate = now.toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 
   return (
     <>
@@ -57,7 +64,7 @@ export function Header() {
               to={onAdminSubPage ? "/admin" : "/"}
               className="t-hint transition-colors hover:text-fg"
             >
-              ← {onAdminSubPage ? "Tableau de bord" : "Écran de Christine"}
+              {onAdminSubPage ? "← Christine's Archive" : "▶ Open Recall screen"}
             </Link>
           ) : (
             <>
@@ -68,8 +75,16 @@ export function Header() {
         </div>
 
         <div className="text-center">
-          <p className="t-clock">{time}</p>
-          <p className="t-date mt-1.5 capitalize">{date}</p>
+          {onAdmin ? (
+            <p className="hint-mono">
+              {time} · {adminDate}
+            </p>
+          ) : (
+            <>
+              <p className="t-clock">{time}</p>
+              <p className="t-date mt-1.5 capitalize">{date}</p>
+            </>
+          )}
         </div>
 
         <div className="flex flex-col items-end gap-1.5 text-right">

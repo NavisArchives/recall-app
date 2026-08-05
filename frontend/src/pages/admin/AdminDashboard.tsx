@@ -1,31 +1,22 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
-import type { Author, Channel } from "@/types";
-
-interface SubjectProfile {
-  display_name: string;
-  full_name: string | null;
-  birth_date: string | null;
-  residence: string | null;
-  preferred_language: string | null;
-  care_since: string | null;
-  photo_url: string | null;
-}
-
-const PRIVACY = {
-  1: { icon: "🔒", label: "Privé" },
-  2: { icon: "👥", label: "Choisis" },
-  3: { icon: "🌐", label: "Tous" },
-} as const;
+import { accessLabel, mediaLabel, roleLabel } from "@/lib/labels";
+import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
+import { StatusPill } from "@/components/admin/StatusPill";
+import { SuccessScreen } from "@/components/admin/SuccessScreen";
+import {
+  ChannelActionOverlay,
+  type OverlayChannel,
+} from "@/components/admin/ChannelActionOverlay";
+import type { Author, Channel, SubjectProfile } from "@/types";
 
 function formatDate(value: string | null, opts?: Intl.DateTimeFormatOptions) {
   if (!value) return null;
-  return new Date(value).toLocaleDateString("fr-FR", opts ?? { dateStyle: "long" });
+  return new Date(value).toLocaleDateString("en-GB", opts ?? { dateStyle: "long" });
 }
 
 /** Grays out an element rather than hiding it — unavailable, not explained. */
@@ -44,8 +35,13 @@ export function AdminDashboard() {
   const { profile, isAdmin } = useAuth();
   const { setStatus } = useDisplay();
 
+  // The red Delete link in the table opens the channel overlay already on its
+  // confirmation — one deletion flow in the whole app, just entered mid-way.
+  const [deleting, setDeleting] = useState<OverlayChannel | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
   useEffect(() => {
-    setStatus({ hint: isAdmin ? "TABLEAU DE BORD" : `Bonjour, ${profile?.name ?? ""}` });
+    setStatus({ hint: isAdmin ? "DASHBOARD" : `Hello, ${profile?.name ?? ""}` });
     return () => setStatus(null);
   }, [setStatus, isAdmin, profile]);
 
@@ -68,6 +64,13 @@ export function AdminDashboard() {
   const contributors = people?.filter((p) => p.role !== "user") ?? [];
   const visible = channels ?? [];
 
+  const channelsBy = (personId: string) =>
+    visible.filter((c) => c.author_id === personId || c.created_by === personId).length;
+
+  if (success) {
+    return <SuccessScreen title={success} to="/admin" />;
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[2.5vh] pt-[2vh]">
       {/* Subject card — identical for both roles */}
@@ -85,43 +88,52 @@ export function AdminDashboard() {
             className="h-24 w-24 flex-none rounded-full object-cover"
           />
         ) : (
-          <span
-            aria-hidden
-            className="flex h-24 w-24 flex-none items-center justify-center rounded-full border border-dashed border-line text-sm text-fg-faint"
-          >
-            photo
-          </span>
+          <InitialsAvatar name={subject?.full_name || subject?.display_name || "?"} size={96} />
         )}
 
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-bold">
-            {subject?.full_name || subject?.display_name || "—"}
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold">
+              {subject?.full_name || subject?.display_name || "—"}
+            </h1>
+            <span
+              className="rounded-full px-3 py-1 text-xs"
+              style={{ background: "var(--accent-tint)", color: "var(--accent-soft)" }}
+            >
+              Private archive
+            </span>
+          </div>
           <p className="mt-1 text-fg-muted">
             {[
-              subject?.birth_date && `Née le ${formatDate(subject.birth_date)}`,
-              subject?.residence,
+              subject?.birth_date && `Born ${formatDate(subject.birth_date)}`,
+              subject?.residence && `Living place: ${subject.residence}`,
             ]
               .filter(Boolean)
-              .join(" · ") || "Profil à compléter"}
+              .join(" · ") || "Profile to be completed"}
           </p>
           <p className="mt-1 text-sm text-fg-faint">
             {[
-              subject?.preferred_language && `Langue préférée : ${subject.preferred_language}`,
+              subject?.preferred_language && `Preferred language: ${subject.preferred_language}`,
               subject?.care_since &&
-                `En soins depuis ${formatDate(subject.care_since, { month: "long", year: "numeric" })}`,
+                `In care since ${formatDate(subject.care_since, { month: "long", year: "numeric" })}`,
             ]
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {subject?.important_anchors && (
+            <p className="mt-1 truncate text-sm text-fg-muted">
+              <span style={{ color: "var(--accent-soft)" }}>Loves:</span>{" "}
+              {subject.important_anchors}
+            </p>
+          )}
         </div>
 
         {/* Stats are an admin's overview of the whole archive. */}
         {isAdmin && (
           <div className="flex flex-none gap-3">
             {[
-              { value: visible.length, label: "canaux", to: "/admin/channels" },
-              { value: contributors.length, label: "proches", to: "/admin/contributors" },
+              { value: visible.length, label: "channels", to: "/admin/channels" },
+              { value: contributors.length, label: "contributors", to: "/admin/contributors" },
             ].map((stat) => (
               <Link
                 key={stat.label}
@@ -143,9 +155,9 @@ export function AdminDashboard() {
           to="/admin/create-entry"
           className="rounded-2xl border border-line bg-white/[0.03] p-5 transition-colors hover:border-accent"
         >
-          <p className="text-xl">+ {isAdmin ? "Créer un canal" : "Ajouter un souvenir"}</p>
+          <p className="text-xl">+ {isAdmin ? "Create a channel" : "Add a memory"}</p>
           <p className="mt-1 text-sm text-fg-faint">
-            {isAdmin ? "Ajouter un album ou une vidéo" : "Photos ou vidéo pour Christine"}
+            {isAdmin ? "A new album or video for Christine" : "Photos or a video for Christine"}
           </p>
         </Link>
 
@@ -155,24 +167,24 @@ export function AdminDashboard() {
           style={isAdmin ? undefined : disabledStyle}
           className="rounded-2xl border border-line bg-white/[0.03] p-5 transition-colors hover:border-accent"
         >
-          <p className="text-xl">+ Ajouter un proche</p>
-          <p className="mt-1 text-sm text-fg-faint">Famille, ami, soignant</p>
+          <p className="text-xl">+ Add a contributor</p>
+          <p className="mt-1 text-sm text-fg-faint">Family, friend, caregiver</p>
         </Link>
 
         <div style={disabledStyle} className="rounded-2xl border border-line p-5">
-          <p className="text-xl">⚡ Intégration IA</p>
-          <p className="mt-1 text-sm text-fg-faint">Bientôt disponible</p>
+          <p className="text-xl">Observation notebook</p>
+          <p className="mt-1 text-sm text-fg-faint">Coming soon</p>
         </div>
       </div>
 
       {/* Channels — fills the remaining height; only the rows scroll */}
       <div className="mb-2 mt-[2.5vh] flex flex-none items-baseline justify-between gap-4">
         <h2 className="text-xl font-semibold">
-          {isAdmin ? "Canaux existants" : "Mes contributions"}
+          {isAdmin ? "Memory channels" : "My contributions"}
         </h2>
         {isAdmin && (
           <Link to="/admin/channels/deleted" className="text-sm text-fg-faint hover:text-accent">
-            Récemment supprimés →
+            Deleted channels →
           </Link>
         )}
       </div>
@@ -182,18 +194,18 @@ export function AdminDashboard() {
           <thead className="sticky top-0 z-10" style={{ background: "#141210" }}>
             <tr className="label-caps border-b border-line-soft">
               <th className="px-4 py-3 font-normal">N°</th>
-              <th className="px-4 py-3 font-normal">Titre</th>
+              <th className="px-4 py-3 font-normal">Title</th>
               <th className="px-4 py-3 font-normal">Type</th>
-              {isAdmin && <th className="px-4 py-3 font-normal">Accès</th>}
-              <th className="px-4 py-3 font-normal">Auteur</th>
-              <th className="px-4 py-3 text-right font-normal">Action</th>
+              <th className="px-4 py-3 font-normal">Media</th>
+              {isAdmin && <th className="px-4 py-3 font-normal">Access</th>}
+              <th className="px-4 py-3 font-normal">Author</th>
+              <th className="px-4 py-3 text-right font-normal">Actions</th>
             </tr>
           </thead>
           <tbody>
             {visible.map((channel) => {
               const mine = channel.created_by === profile?.id;
               const canEdit = isAdmin || mine;
-              const privacy = PRIVACY[(channel.privacy_level ?? 3) as 1 | 2 | 3];
 
               return (
                 <tr key={channel.id} className="border-b border-line-soft last:border-0">
@@ -203,30 +215,41 @@ export function AdminDashboard() {
                   <td className="px-4 py-3">{channel.title}</td>
                   <td className="px-4 py-3">
                     <span className="rounded-full border border-line px-3 py-1 text-sm">
-                      {channel.content_type === "album" ? "album" : "vidéo"}
+                      {channel.content_type === "album" ? "album" : "video"}
                     </span>
                   </td>
+                  <td className="px-4 py-3 text-sm text-fg-muted">{mediaLabel(channel)}</td>
                   {isAdmin && (
-                    <td className="px-4 py-3" title={privacy.label}>
-                      {privacy.icon} <span className="text-sm text-fg-faint">{privacy.label}</span>
+                    <td className="px-4 py-3 text-sm text-fg-muted">
+                      {accessLabel(channel.privacy_level)}
                     </td>
                   )}
                   <td className="px-4 py-3 text-fg-muted">{channel.author?.name ?? "—"}</td>
                   <td className="px-4 py-3 text-right">
-                    {/* Archiving lives on the edit screen, behind a confirm,
-                        rather than one click away from a whole channel. */}
-                    {canEdit ? (
-                      <Link
-                        to={`/admin/edit-channel/${channel.id}`}
-                        className="text-accent hover:underline"
-                      >
-                        {isAdmin ? "Modifier" : "Ajouter photos"}
-                      </Link>
-                    ) : (
-                      <span style={disabledStyle} className="text-accent">
-                        Modifier
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-4">
+                      {canEdit ? (
+                        <Link
+                          to={`/admin/edit-channel/${channel.id}`}
+                          className="text-accent hover:underline"
+                        >
+                          {isAdmin ? "Edit" : "Add photos"}
+                        </Link>
+                      ) : (
+                        <span style={disabledStyle} className="text-accent">
+                          Edit
+                        </span>
+                      )}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleting(channel)}
+                          className="hover:underline"
+                          style={{ color: "var(--destructive)" }}
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </span>
                   </td>
                 </tr>
               );
@@ -234,8 +257,8 @@ export function AdminDashboard() {
 
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-fg-muted">
-                  Aucun canal pour le moment.
+                <td colSpan={isAdmin ? 7 : 6} className="px-4 py-6 text-center text-fg-muted">
+                  No channels yet.
                 </td>
               </tr>
             )}
@@ -245,15 +268,14 @@ export function AdminDashboard() {
 
       {!isAdmin && (
         <p className="mt-2 flex-none text-sm text-fg-faint">
-          Vous pouvez modifier les canaux dont vous êtes l'auteur. Pour en créer un nouveau ou en
-          archiver un, contactez l'administrateur.
+          You can edit the channels you created. To add or delete one, ask the administrator.
         </p>
       )}
 
       {/* People — hidden outright, not greyed: it holds other people's details */}
       {isAdmin && (
         <div className="flex-none">
-          <h2 className="mb-2 mt-[2vh] text-xl font-semibold">Proches enregistrés</h2>
+          <h2 className="mb-2 mt-[2vh] text-xl font-semibold">Contributors</h2>
           <div className="thumb-strip flex gap-4 overflow-x-auto pb-1">
             {contributors.map((person) => (
               <div
@@ -271,32 +293,40 @@ export function AdminDashboard() {
                     className="h-11 w-11 flex-none rounded-full object-cover"
                   />
                 ) : (
-                  <span
-                    aria-hidden
-                    className="h-11 w-11 flex-none rounded-full bg-white/10"
-                  />
+                  <InitialsAvatar name={person.name} size={44} />
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{person.name}</p>
-                  <p className="truncate text-sm text-fg-muted">{person.relationship ?? "—"}</p>
+                  <p className="truncate text-sm text-fg-muted">
+                    {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
+                  </p>
+                  <p className="text-xs text-fg-faint">
+                    {channelsBy(person.id)} channel{channelsBy(person.id) === 1 ? "" : "s"}
+                  </p>
                 </div>
-                <span
-                  className="flex-none rounded-full px-3 py-1 text-xs"
-                  style={
-                    person.status === "active"
-                      ? { background: "oklch(0.72 0.16 150 / .25)", color: "oklch(0.85 0.12 150)" }
-                      : { background: "var(--accent-tint)", color: "var(--accent-soft)" }
-                  }
-                >
-                  {person.status === "active" ? "actif" : "en attente"}
-                </span>
+                <StatusPill status={person.status} />
               </div>
             ))}
             {contributors.length === 0 && (
-              <p className="py-4 text-sm text-fg-muted">Personne pour le moment.</p>
+              <p className="py-4 text-sm text-fg-muted">Nobody yet.</p>
             )}
           </div>
         </div>
+      )}
+
+      {deleting && (
+        <ChannelActionOverlay
+          channel={deleting}
+          mode="active"
+          canEdit
+          isAdmin
+          initialConfirm="delete"
+          onClose={() => setDeleting(null)}
+          onDone={(message) => {
+            setDeleting(null);
+            setSuccess(message);
+          }}
+        />
       )}
     </div>
   );

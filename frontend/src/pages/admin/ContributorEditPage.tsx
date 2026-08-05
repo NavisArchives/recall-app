@@ -1,0 +1,212 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { useDisplay } from "@/lib/DisplayContext";
+import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
+import { SuccessScreen } from "@/components/admin/SuccessScreen";
+import type { Author } from "@/types";
+
+const FIELD =
+  "w-full rounded-md border border-input bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
+
+/** Edits a contributor's own details — attribution and roles live elsewhere. */
+export function ContributorEditPage() {
+  const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
+  const { setStatus } = useDisplay();
+
+  const [form, setForm] = useState({
+    name: "",
+    relationship: "",
+    email: "",
+    contact_number: "",
+    birthday: "",
+    description: "",
+  });
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const loaded = useRef(false);
+
+  useEffect(() => {
+    setStatus({ hint: "EDIT CONTRIBUTOR" });
+    return () => setStatus(null);
+  }, [setStatus]);
+
+  const { data: person } = useQuery({
+    queryKey: ["person", id],
+    queryFn: () => api.get<Author>(`/people/${id}`),
+    enabled: !!id,
+  });
+
+  useEffect(() => {
+    if (person && !loaded.current) {
+      loaded.current = true;
+      setForm({
+        name: person.name,
+        relationship: person.relationship ?? "",
+        email: person.email ?? "",
+        contact_number: person.contact_number ?? "",
+        birthday: person.birthday ?? "",
+        description: person.description ?? "",
+      });
+    }
+  }, [person]);
+
+  useEffect(() => {
+    if (!photo) return;
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  if (done) {
+    return <SuccessScreen title="Contributor updated" to={`/admin/contributors/${id}`} />;
+  }
+
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.name.trim()) {
+      setError("The name cannot be empty.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.set("name", form.name.trim());
+      body.set("relationship", form.relationship);
+      body.set("email", form.email);
+      body.set("contact_number", form.contact_number);
+      body.set("birthday", form.birthday);
+      body.set("description", form.description);
+      if (photo) body.set("profile_picture", photo);
+
+      await api.patch(`/people/${id}`, body);
+      await queryClient.invalidateQueries({ queryKey: ["person", id] });
+      await queryClient.invalidateQueries({ queryKey: ["people"] });
+      setDone(true);
+    } catch (err) {
+      setBusy(false);
+      setError(err instanceof Error ? err.message : "The changes could not be saved.");
+    }
+  }
+
+  const currentPhoto = preview ?? person?.profile_picture_url ?? null;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[2.5vh] pt-[1vh]">
+      <div className="flex-none">
+        <Link to={`/admin/contributors/${id}`} className="t-hint hover:text-fg">
+          ← {person?.name ?? "Profile"}
+        </Link>
+        <h1 className="t-title mt-1 uppercase">Edit contributor</h1>
+      </div>
+
+      <form
+        onSubmit={save}
+        className="scroll-thin mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(220px,1fr)_2fr] gap-[4vw] overflow-y-auto pr-2"
+      >
+        {/* Photo */}
+        <div className="flex flex-col items-center gap-4">
+          {currentPhoto ? (
+            <img src={currentPhoto} alt="" className="h-40 w-40 rounded-full object-cover" />
+          ) : (
+            <InitialsAvatar name={form.name || "?"} size={160} />
+          )}
+          <label className="cursor-pointer rounded-md border border-line px-5 py-2.5 transition-colors hover:border-accent">
+            Change photo
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+            />
+          </label>
+        </div>
+
+        {/* Fields */}
+        <div className="max-w-2xl">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className="label-caps" htmlFor="c-name">Name</label>
+              <input id="c-name" className={`${FIELD} mt-1.5`} value={form.name} onChange={set("name")} required />
+            </div>
+            <div>
+              <label className="label-caps" htmlFor="c-rel">Relationship</label>
+              <input
+                id="c-rel"
+                className={`${FIELD} mt-1.5`}
+                value={form.relationship}
+                onChange={set("relationship")}
+                placeholder="Grandson, neighbour, nurse…"
+              />
+            </div>
+            <div>
+              <label className="label-caps" htmlFor="c-email">Email</label>
+              <input id="c-email" type="email" className={`${FIELD} mt-1.5`} value={form.email} onChange={set("email")} />
+            </div>
+            <div>
+              <label className="label-caps" htmlFor="c-phone">Phone</label>
+              <input id="c-phone" className={`${FIELD} mt-1.5`} value={form.contact_number} onChange={set("contact_number")} />
+            </div>
+            <div>
+              <label className="label-caps" htmlFor="c-birthday">Birthday</label>
+              <input
+                id="c-birthday"
+                type="date"
+                max={new Date().toISOString().slice(0, 10)}
+                className={`${FIELD} mt-1.5`}
+                value={form.birthday}
+                onChange={set("birthday")}
+              />
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <label className="label-caps" htmlFor="c-about">About</label>
+            <textarea
+              id="c-about"
+              rows={3}
+              className={`${FIELD} mt-1.5 resize-none`}
+              value={form.description}
+              onChange={set("description")}
+              placeholder="A line Christine's screen can show about them."
+            />
+          </div>
+
+          {/* Reserved error line — the buttons never move. */}
+          <p
+            role="alert"
+            className="mt-4 h-6 text-sm text-destructive"
+            style={{ visibility: error ? "visible" : "hidden" }}
+          >
+            {error || " "}
+          </p>
+
+          <div className="mt-2 flex gap-4">
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-md bg-accent px-8 py-3 font-medium text-accent-foreground disabled:opacity-50"
+            >
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+            <Link
+              to={`/admin/contributors/${id}`}
+              className="rounded-md border border-line px-8 py-3 transition-colors hover:border-fg"
+            >
+              Cancel
+            </Link>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

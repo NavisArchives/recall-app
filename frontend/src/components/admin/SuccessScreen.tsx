@@ -40,7 +40,7 @@ export function SuccessScreen({
       <h1 className="t-title uppercase">{title}</h1>
 
       <p className="hint-mono" role="status">
-        Retour au tableau de bord…
+        Taking you back…
       </p>
     </div>
   );

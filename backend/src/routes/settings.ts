@@ -15,7 +15,7 @@ import { fail } from "../lib/errors.js";
 export const settingsRouter = Router();
 
 const COLUMNS =
-  "display_name, full_name, birth_date, residence, preferred_language, care_since, note, photo_path";
+  "display_name, full_name, birth_date, residence, preferred_language, care_since, important_anchors, note, photo_path";
 
 /** The person the archive is for. Shown at the top of every admin view. */
 settingsRouter.get("/", async (_req, res) => {
@@ -29,8 +29,16 @@ settingsRouter.get("/", async (_req, res) => {
 });
 
 settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
-  const { display_name, full_name, birth_date, residence, preferred_language, care_since, note } =
-    req.body;
+  const {
+    display_name,
+    full_name,
+    birth_date,
+    residence,
+    preferred_language,
+    care_since,
+    important_anchors,
+    note,
+  } = req.body;
 
   if (display_name !== undefined && (typeof display_name !== "string" || !display_name.trim())) {
     return res.status(400).json({ error: "Le prénom affiché est obligatoire." });
@@ -45,6 +53,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
       ...(residence !== undefined && { residence: residence || null }),
       ...(preferred_language !== undefined && { preferred_language: preferred_language || null }),
       ...(care_since !== undefined && { care_since: care_since || null }),
+      ...(important_anchors !== undefined && { important_anchors: important_anchors || null }),
       ...(note !== undefined && { note: note || null }),
       updated_at: new Date().toISOString(),
     })

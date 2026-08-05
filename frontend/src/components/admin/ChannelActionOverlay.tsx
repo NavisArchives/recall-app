@@ -23,6 +23,7 @@ export function ChannelActionOverlay({
   isAdmin,
   onClose,
   onDone,
+  initialConfirm = "none",
 }: {
   channel: OverlayChannel;
   mode: "active" | "deleted";
@@ -30,10 +31,12 @@ export function ChannelActionOverlay({
   isAdmin: boolean;
   onClose: () => void;
   onDone: (message: string) => void;
+  /** Open straight on a confirmation — the dashboard's Delete link uses this. */
+  initialConfirm?: "none" | "delete" | "purge";
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [confirm, setConfirm] = useState<"none" | "delete" | "purge">("none");
+  const [confirm, setConfirm] = useState<"none" | "delete" | "purge">(initialConfirm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
