@@ -10,6 +10,21 @@ function daysAgo(days: number): string {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
+// The screen sleeps after half an hour of stillness, so that is the longest
+// a session or visit left open can honestly be said to have lasted.
+const OPEN_CAP_SECONDS = 30 * 60;
+
+/**
+ * How long something lasted, including whatever is happening right now: a
+ * session still open has no end time, and ignoring it would report an
+ * afternoon at her screen as nothing at all.
+ */
+function elapsed(row: { started_at: string; ended_at?: string | null; duration_seconds?: number | null }): number {
+  if (typeof row.duration_seconds === "number") return row.duration_seconds;
+  const since = Math.round((Date.now() - new Date(row.started_at).getTime()) / 1000);
+  return Math.max(0, Math.min(since, OPEN_CAP_SECONDS));
+}
+
 /**
  * What the archive can say about how it is used.
  *
@@ -24,11 +39,11 @@ insightsRouter.get("/", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
 
   const [{ data: weekSessions }, { data: weekVisits }, { data: monthVisits }, { data: channels }] =
     await Promise.all([
-      supabase.from("device_sessions").select("id, duration_seconds").gte("started_at", week),
+      supabase.from("device_sessions").select("id, started_at, ended_at, duration_seconds").gte("started_at", week),
       supabase.from("channel_visits").select("id, channel_id").gte("started_at", week),
       supabase
         .from("channel_visits")
-        .select("channel_id, channel_number, duration_seconds, entry_method")
+        .select("channel_id, channel_number, started_at, ended_at, duration_seconds, entry_method")
         .gte("started_at", month),
       supabase.from("channels").select("id, number, title").is("archived_at", null).order("number"),
     ]);
@@ -42,7 +57,7 @@ insightsRouter.get("/", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
   for (const visit of visits) {
     if (!visit.channel_id) continue;
     const entry = totals.get(visit.channel_id) ?? { seconds: 0, visits: 0 };
-    entry.seconds += visit.duration_seconds ?? 0;
+    entry.seconds += elapsed(visit);
     entry.visits += 1;
     totals.set(visit.channel_id, entry);
   }
@@ -87,7 +102,7 @@ insightsRouter.get("/", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
 
   res.json({
     week: {
-      seconds: sessions.reduce((sum, s) => sum + (s.duration_seconds ?? 0), 0),
+      seconds: sessions.reduce((sum, s) => sum + elapsed(s), 0),
       sessions: sessions.length,
       visits: visitsThisWeek.length,
       channels: new Set(visitsThisWeek.map((v) => v.channel_id).filter(Boolean)).size,

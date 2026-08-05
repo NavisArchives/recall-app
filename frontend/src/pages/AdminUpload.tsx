@@ -15,12 +15,12 @@ const FIELD =
 /** Reserved by the display for its own pages. */
 const RESERVED = new Set([0, 10, 11, 98, 99]);
 
-const STEPS = ["Le canal", "Les souvenirs", "Le partage"];
+const STEPS = ["The channel", "The memories", "Sharing"];
 
 const PRIVACY = [
-  { value: 1, icon: "🔒", label: "Privé", hint: "Christine et les administrateurs" },
-  { value: 2, icon: "👥", label: "Choisis", hint: "Plus les co-auteurs sélectionnés" },
-  { value: 3, icon: "🌐", label: "Tous", hint: "Tous les profils" },
+  { value: 1, icon: "🔒", label: "Private", hint: "Christine and administrators" },
+  { value: 2, icon: "👥", label: "Chosen", hint: "Plus the chosen co-authors" },
+  { value: 3, icon: "🌐", label: "Everyone", hint: "Every profile" },
 ] as const;
 
 interface FileEntry {
@@ -155,7 +155,7 @@ export function AdminUpload() {
 
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setError(err instanceof Error ? err.message : "Something went wrong.");
       // Send them back to the step most likely at fault.
       setStep(0);
     } finally {
@@ -164,13 +164,13 @@ export function AdminUpload() {
   }
 
   if (success) {
-    return <SuccessScreen title={isAdmin ? "Canal créé" : "Souvenir enregistré"} />;
+    return <SuccessScreen title={isAdmin ? "Channel created" : "Memory saved"} />;
   }
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col px-6 pt-[2vh]">
-      <h1 className="t-title uppercase">
-        {isAdmin ? "Créer un canal" : "Ajouter un souvenir"}
+    <div className="mx-auto flex max-w-3xl flex-col pt-6">
+      <h1 className="text-xl font-semibold">
+        {isAdmin ? "Create a channel" : "Add a memory"}
       </h1>
 
       <div className="mt-[2.5vh]">
@@ -183,7 +183,7 @@ export function AdminUpload() {
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <label className="label-caps" htmlFor="number">
-                Canal *
+                Channel *
               </label>
               <select
                 id="number"
@@ -191,7 +191,7 @@ export function AdminUpload() {
                 onChange={(e) => setNumber(e.target.value)}
                 className={`${FIELD} mt-2`}
               >
-                <option value="">Choisir un numéro libre…</option>
+                <option value="">Choose a free number…</option>
                 {availableNumbers.map((n) => (
                   <option key={n} value={n}>
                     {String(n).padStart(2, "0")}
@@ -199,13 +199,13 @@ export function AdminUpload() {
                 ))}
               </select>
               {availableNumbers.length === 0 && (
-                <p className="mt-1 text-sm text-destructive">Tous les numéros sont pris.</p>
+                <p className="mt-1 text-sm text-destructive">Every number is taken.</p>
               )}
             </div>
 
             <div>
               <label className="label-caps" htmlFor="title">
-                Titre *
+                Title *
               </label>
               <input
                 id="title"
@@ -229,7 +229,7 @@ export function AdminUpload() {
             </div>
 
             <div>
-              <span className="label-caps">Type de contenu</span>
+              <span className="label-caps">Content type</span>
               <div className="mt-2 grid grid-cols-2 gap-3">
                 {(["album", "video"] as const).map((type) => (
                   <button
@@ -243,7 +243,7 @@ export function AdminUpload() {
                     className="rounded-md border px-3 py-2.5 transition-colors"
                     style={selectionStyle(contentType === type)}
                   >
-                    {type === "album" ? "Album" : "Vidéo"}
+                    {type === "album" ? "Album" : "Video"}
                   </button>
                 ))}
               </div>
@@ -269,8 +269,8 @@ export function AdminUpload() {
               }}
             >
               {contentType === "album"
-                ? "Déposez vos photos ici, ou cliquez pour les choisir"
-                : "Déposez la vidéo ici, ou cliquez pour la choisir"}
+                ? "Drop your photos here, or click to choose them"
+                : "Drop the video here, or click to choose it"}
             </label>
             <input
               id="files"
@@ -288,7 +288,7 @@ export function AdminUpload() {
             ) : (
               <div className="space-y-3">
                 <p className="label-caps">
-                  {entries.length} fichier(s) · légende et date facultatives
+                  {entries.length} file(s) · caption and date optional
                 </p>
 
                 {entries.map((entry, i) => (
@@ -300,7 +300,7 @@ export function AdminUpload() {
                       <span className="min-w-0 flex-1 truncate text-sm">{entry.file.name}</span>
                       <button
                         type="button"
-                        aria-label={`Retirer ${entry.file.name}`}
+                        aria-label={`Remove ${entry.file.name}`}
                         onClick={() => setEntries((prev) => prev.filter((_, j) => j !== i))}
                         className="flex-none text-fg-faint hover:text-destructive"
                       >
@@ -312,7 +312,7 @@ export function AdminUpload() {
                       <input
                         value={entry.caption}
                         onChange={(e) => updateEntry(i, { caption: e.target.value })}
-                        placeholder="Légende de cette photo"
+                        placeholder="A caption for this photo"
                         className={FIELD}
                       />
                       <input
@@ -372,7 +372,7 @@ export function AdminUpload() {
             {isAdmin && (
               <div>
                 <label className="label-caps" htmlFor="author_id">
-                  Auteur
+                  Author
                 </label>
                 <select
                   id="author_id"
@@ -393,11 +393,11 @@ export function AdminUpload() {
 
             <dl className="rounded-xl border border-line-soft p-4 text-sm">
               {[
-                ["Canal", number ? String(number).padStart(2, "0") : "—"],
-                ["Titre", title || "—"],
-                ["Type", contentType === "album" ? "Album" : "Vidéo"],
+                ["Channel", number ? String(number).padStart(2, "0") : "—"],
+                ["Title", title || "—"],
+                ["Type", contentType === "album" ? "Album" : "Video"],
                 ["Fichiers", String(entries.length)],
-                ["Auteur", isAdmin ? (coAuthors.find((p) => p.id === authorId)?.name ?? "Aucun") : (profile?.name ?? "—")],
+                ["Author", isAdmin ? (coAuthors.find((p) => p.id === authorId)?.name ?? "Aucun") : (profile?.name ?? "—")],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between border-b border-line-soft py-1.5 last:border-0">
                   <dt className="text-fg-faint">{label}</dt>
@@ -422,7 +422,7 @@ export function AdminUpload() {
           onClick={() => (step === 0 ? navigate("/admin") : setStep(step - 1))}
           className="rounded-md border border-line px-5 py-3"
         >
-          {step === 0 ? "Annuler" : "← Précédent"}
+          {step === 0 ? "Cancel" : "← Back"}
         </button>
 
         {step < STEPS.length - 1 ? (
@@ -432,7 +432,7 @@ export function AdminUpload() {
             disabled={!stepValid[step]}
             className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-40"
           >
-            Suivant →
+            Next →
           </button>
         ) : (
           <button
@@ -441,7 +441,7 @@ export function AdminUpload() {
             disabled={submitting}
             className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-50"
           >
-            {submitting ? "Enregistrement…" : "Enregistrer le souvenir"}
+            {submitting ? "Saving…" : "Save le souvenir"}
           </button>
         )}
       </div>

@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ImageGallery } from "@/components/ImageGallery";
 import { ChannelNotFound } from "@/components/ChannelNotFound";
 import { rememberChannel } from "@/lib/lastChannel";
 import { api } from "@/lib/api";
+import { startVisit, endVisit, noteMediaViewed, type EntryMethod } from "@/lib/sessionTracker";
 import type { ChannelWithMedia, MediaFile } from "@/types";
 
 export function Channel() {
   const { number } = useParams<{ number: string }>();
+  const location = useLocation();
   const [activePhoto, setActivePhoto] = useState<MediaFile | null>(null);
+  const firstPhoto = useRef(true);
 
   const handleActiveChange = useCallback((item: MediaFile | null) => {
     setActivePhoto(item);
+    // The first photograph arrives with the channel and is already counted;
+    // every one after it is another she chose to look at.
+    if (firstPhoto.current) firstPhoto.current = false;
+    else noteMediaViewed();
   }, []);
 
   const {
@@ -30,6 +37,25 @@ export function Channel() {
   useEffect(() => {
     if (channel && number) rememberChannel(number);
   }, [channel, number]);
+
+  // What her screen is showing, so the dashboard can say so, and one visit
+  // recorded for as long as this channel stays open.
+  useEffect(() => {
+    if (!channel || !number) return;
+
+    const entry = ((location.state as { entry?: EntryMethod } | null)?.entry ??
+      "direct") as EntryMethod;
+
+    void api.post("/screen-state", { number: Number(number) }).catch(() => {});
+    void startVisit(channel.id, Number(number), entry);
+
+    return () => {
+      void endVisit();
+    };
+    // Only the channel identity matters here; re-running on state changes
+    // would split one visit into several.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channel?.id, number]);
 
   if (isLoading) {
     return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;

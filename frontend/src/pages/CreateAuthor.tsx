@@ -6,7 +6,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 const FIELD =
   "w-full rounded-md border border-input bg-white/[0.03] px-3 py-2.5 text-base text-fg placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const RELATIONSHIPS = ["Famille", "Ami", "Médecin", "Soignant", "Personnel", "Autre"];
+const RELATIONSHIPS = ["Family", "Friend", "Doctor", "Caregiver", "Staff", "Other"];
 
 interface CreatedPerson {
   id: string;
@@ -41,7 +41,7 @@ export function CreateAuthor() {
     try {
       setCreated(await api.post<CreatedPerson>("/people", formData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setSubmitting(false);
     }
@@ -51,13 +51,13 @@ export function CreateAuthor() {
   // a hash, so it has to be written down now.
   if (created) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-6 px-[4vw] text-center">
-        <h1 className="t-title uppercase">{created.name} est ajouté·e</h1>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-6 text-center">
+        <h1 className="text-xl font-semibold">{created.name} has been added</h1>
 
         {created.pin ? (
           <>
-            <p className="t-body max-w-lg">
-              Voici son code personnel. Notez-le maintenant : il ne pourra plus être affiché.
+            <p className="max-w-lg">
+              Here is their personal code. Write it down now — it cannot be shown again.
             </p>
             <p className="font-mono text-6xl tracking-[0.3em] text-accent">{created.pin}</p>
             <button
@@ -68,11 +68,11 @@ export function CreateAuthor() {
               }}
               className="rounded-md border border-line px-5 py-2.5 hover:border-accent"
             >
-              {copied ? "Copié" : "Copier le code"}
+              {copied ? "Copied" : "Copy the code"}
             </button>
           </>
         ) : (
-          <p className="t-body max-w-lg">Ce profil s'ouvre sans code.</p>
+          <p className="max-w-lg">This profile opens without a code.</p>
         )}
 
         <button
@@ -80,7 +80,7 @@ export function CreateAuthor() {
           onClick={() => navigate("/admin")}
           className="mt-4 rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground"
         >
-          Terminé
+          Done
         </button>
       </div>
     );
@@ -88,7 +88,7 @@ export function CreateAuthor() {
 
   return (
     <div className="mx-auto h-full max-w-2xl overflow-y-auto px-6 pb-10 pt-[2vh]">
-      <h1 className="t-title uppercase">Ajouter un proche</h1>
+      <h1 className="text-xl font-semibold">Add a contributor</h1>
 
       <form onSubmit={handleSubmit} className="mt-[3vh] space-y-5">
         <div className="grid gap-5 sm:grid-cols-2">
@@ -122,7 +122,7 @@ export function CreateAuthor() {
 
           <div>
             <label className="label-caps" htmlFor="contact_number">
-              Téléphone
+              Phone
             </label>
             <input id="contact_number" name="contact_number" type="tel" className={`${FIELD} mt-2`} />
           </div>
@@ -135,7 +135,7 @@ export function CreateAuthor() {
           </div>
 
           <div>
-            <span className="label-caps">Rôle</span>
+            <span className="label-caps">Role</span>
             <div className="mt-2 grid grid-cols-2 gap-3">
               {(
                 [
@@ -165,8 +165,8 @@ export function CreateAuthor() {
         <p className="text-sm text-fg-faint">
           {role === "co_author"
             ? "Un co-auteur ajoute des souvenirs et modifie les siens. Il ne peut rien supprimer."
-            : "Un profil utilisateur ouvre l'écran sans code. Réservé à la personne dont il s'agit."}
-          {" Un administrateur se définit directement dans la base, jamais depuis ce formulaire."}
+            : "A user profile opens the screen without a code. Reserved for the person the archive is about."}
+          {" An administrator is set directly in the database, never from this form."}
         </p>
 
         <div>
@@ -201,14 +201,14 @@ export function CreateAuthor() {
             onClick={() => navigate("/admin")}
             className="rounded-md border border-line px-5 py-3"
           >
-            Annuler
+            Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
             className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-50"
           >
-            {submitting ? "Enregistrement…" : "Ajouter"}
+            {submitting ? "Saving…" : "Ajouter"}
           </button>
         </div>
       </form>

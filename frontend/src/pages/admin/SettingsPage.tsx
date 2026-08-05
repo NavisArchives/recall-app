@@ -1,0 +1,275 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
+import type { SubjectProfile } from "@/types";
+
+const FIELD =
+  "mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
+const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
+const BORDER = { border: "1px solid var(--input)" };
+
+/**
+ * Everything about the installation itself: who the archive is for, and how
+ * it reaches the family by mail. The subject's profile is edited here rather
+ * than on her own page, so there is one place where settings live.
+ */
+export function SettingsPage() {
+  const queryClient = useQueryClient();
+
+  const [form, setForm] = useState({
+    display_name: "",
+    full_name: "",
+    birth_date: "",
+    residence: "",
+    preferred_language: "",
+    care_since: "",
+    important_anchors: "",
+    note: "",
+  });
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mailResult, setMailResult] = useState<string | null>(null);
+  const loaded = useRef(false);
+
+  const { data: subject } = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api.get<SubjectProfile | null>("/settings"),
+  });
+
+  const { data: mail } = useQuery({
+    queryKey: ["settings-email"],
+    queryFn: () => api.get<{ from: string | null; configured: boolean }>("/settings/email"),
+  });
+
+  useEffect(() => {
+    if (subject && !loaded.current) {
+      loaded.current = true;
+      setForm({
+        display_name: subject.display_name,
+        full_name: subject.full_name ?? "",
+        birth_date: subject.birth_date ?? "",
+        residence: subject.residence ?? "",
+        preferred_language: subject.preferred_language ?? "",
+        care_since: subject.care_since ?? "",
+        important_anchors: subject.important_anchors ?? "",
+        note: subject.note ?? "",
+      });
+    }
+  }, [subject]);
+
+  useEffect(() => {
+    if (!photo) return;
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const set =
+    (key: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.display_name.trim()) {
+      setError("The display name cannot be empty.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      // The photo first, so a photo failure never half-saves the text.
+      if (photo) {
+        const body = new FormData();
+        body.set("photo", photo);
+        await api.post("/settings/photo", body);
+        setPhoto(null);
+      }
+      await api.put("/settings", form);
+      await queryClient.invalidateQueries({ queryKey: ["settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["activity"] });
+      setMessage("Saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The changes could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendTest() {
+    setMailResult("Sending…");
+    try {
+      const result = await api.post<{ to: string; success: boolean; reason?: string }>(
+        "/people/test-email"
+      );
+      setMailResult(
+        result.success ? `Sent to ${result.to}.` : (result.reason ?? "The email was not sent.")
+      );
+    } catch (err) {
+      setMailResult(err instanceof Error ? err.message : "The email was not sent.");
+    }
+  }
+
+  const currentPhoto = preview ?? subject?.photo_url ?? null;
+
+  return (
+    <div className="max-w-4xl pt-6">
+      <h1 className="text-xl font-semibold">Settings</h1>
+
+      <section className="mt-7">
+        <p className={LABEL}>SUBJECT PROFILE</p>
+
+        <form onSubmit={save} className="mt-4 flex flex-col gap-6 md:flex-row">
+          <div className="flex flex-none flex-col items-center gap-3">
+            {currentPhoto ? (
+              <img src={currentPhoto} alt="" className="h-32 w-32 rounded-full object-cover" />
+            ) : (
+              <InitialsAvatar name={form.full_name || form.display_name || "?"} size={128} />
+            )}
+            <label
+              className="cursor-pointer rounded-md px-4 py-2 text-sm transition-colors hover:border-accent"
+              style={{ border: "1px solid var(--line)" }}
+            >
+              Change photo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              />
+            </label>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label>
+                <span className={LABEL}>DISPLAY NAME</span>
+                <input className={FIELD} style={BORDER} value={form.display_name} onChange={set("display_name")} required />
+              </label>
+              <label>
+                <span className={LABEL}>FULL NAME</span>
+                <input className={FIELD} style={BORDER} value={form.full_name} onChange={set("full_name")} />
+              </label>
+              <label>
+                <span className={LABEL}>BORN</span>
+                <input
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  className={FIELD}
+                  style={BORDER}
+                  value={form.birth_date}
+                  onChange={set("birth_date")}
+                />
+              </label>
+              <label>
+                <span className={LABEL}>LIVING PLACE</span>
+                <input className={FIELD} style={BORDER} value={form.residence} onChange={set("residence")} />
+              </label>
+              <label>
+                <span className={LABEL}>PREFERRED LANGUAGE</span>
+                <input
+                  className={FIELD}
+                  style={BORDER}
+                  value={form.preferred_language}
+                  onChange={set("preferred_language")}
+                />
+              </label>
+              <label>
+                <span className={LABEL}>IN CARE SINCE</span>
+                <input
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  className={FIELD}
+                  style={BORDER}
+                  value={form.care_since}
+                  onChange={set("care_since")}
+                />
+              </label>
+            </div>
+
+            <label className="mt-4 block">
+              <span className={LABEL}>LOVES</span>
+              <input
+                className={FIELD}
+                style={BORDER}
+                value={form.important_anchors}
+                onChange={set("important_anchors")}
+                placeholder="Coffee on the balcony, Jacques Brel, walks in the park"
+              />
+              <span className="mt-1 block text-xs text-fg-faint">
+                The things that reliably reach her, separated by commas.
+              </span>
+            </label>
+
+            <label className="mt-4 block">
+              <span className={LABEL}>NOTES FOR CONTRIBUTORS</span>
+              <textarea
+                rows={3}
+                className={`${FIELD} resize-none`}
+                style={BORDER}
+                value={form.note}
+                onChange={set("note")}
+              />
+            </label>
+
+            {/* One reserved line, so the button never moves. */}
+            <p
+              className="mt-3 h-5 text-sm"
+              style={{
+                visibility: error || message ? "visible" : "hidden",
+                color: error ? "var(--destructive)" : "oklch(0.8 0.13 150)",
+              }}
+              role={error ? "alert" : "status"}
+            >
+              {error || message || " "}
+            </p>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-md px-7 py-2.5 font-medium disabled:opacity-50"
+              style={{ background: "var(--accent)", color: "#fff" }}
+            >
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
+        <p className={LABEL}>EMAIL</p>
+        <p className="mt-2.5 text-[15px]">
+          {mail?.configured ? (
+            <>
+              Sent from <span className="font-mono text-sm">{mail.from}</span>
+            </>
+          ) : (
+            <span className="text-fg-muted">
+              No mail account is configured — PINs are shown on screen only.
+            </span>
+          )}
+        </p>
+
+        <div className="mt-3 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={sendTest}
+            disabled={!mail?.configured}
+            className="rounded-md px-5 py-2.5 text-sm transition-colors hover:border-accent disabled:opacity-40"
+            style={{ border: "1px solid var(--line)" }}
+          >
+            Send test email
+          </button>
+          <span className="text-sm text-fg-muted" role="status">
+            {mailResult}
+          </span>
+        </div>
+      </section>
+    </div>
+  );
+}

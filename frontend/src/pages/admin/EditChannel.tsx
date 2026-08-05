@@ -17,9 +17,9 @@ const IMAGE_MAX_BYTES = 20 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const PRIVACY = [
-  { value: 1, icon: "🔒", label: "Privé", hint: "Christine et les administrateurs" },
-  { value: 2, icon: "👥", label: "Choisis", hint: "Plus les co-auteurs sélectionnés" },
-  { value: 3, icon: "🌐", label: "Tous", hint: "Tous les profils" },
+  { value: 1, icon: "🔒", label: "Private", hint: "Christine and administrators" },
+  { value: 2, icon: "👥", label: "Chosen", hint: "Plus the chosen co-authors" },
+  { value: 3, icon: "🌐", label: "Everyone", hint: "Every profile" },
 ] as const;
 
 function selectionStyle(selected: boolean) {
@@ -39,12 +39,12 @@ interface PendingFile {
 function validateNewFile(file: File, isVideoChannel: boolean): string | null {
   if (isVideoChannel) {
     if (!file.type.startsWith("video/")) {
-      return `${file.name} n'est pas une vidéo.`;
+      return `${file.name} is not a video.`;
     }
     return null;
   }
   if (!IMAGE_TYPES.includes(file.type)) {
-    return `${file.name} n'est pas un format accepté (JPG, PNG ou WEBP).`;
+    return `${file.name} is not an accepted format (JPG, PNG or WEBP).`;
   }
   if (file.size > IMAGE_MAX_BYTES) {
     return `${file.name} est trop lourde (${(file.size / 1024 / 1024).toFixed(0)} Mo — maximum 20 Mo).`;
@@ -196,7 +196,7 @@ export function EditChannel() {
       });
       void queryClient.invalidateQueries({ queryKey: ["channels"] });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Cette photo n'a pas pu être retirée.");
+      setError(err instanceof Error ? err.message : "That photo could not be removed.");
     } finally {
       setRemoving(null);
     }
@@ -223,7 +223,7 @@ export function EditChannel() {
     const errors: { title?: string; date?: string } = {};
     if (!title.trim()) errors.title = "Le titre est obligatoire.";
     if (!date) errors.date = "La date est obligatoire.";
-    else if (date > today) errors.date = "La date ne peut pas être dans le futur.";
+    else if (date > today) errors.date = "The date cannot be in the future.";
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -235,7 +235,7 @@ export function EditChannel() {
       return;
     }
     if (pending.some((p) => p.error)) {
-      setError("Retirez les fichiers refusés avant d'enregistrer.");
+      setError("Remove the rejected files before saving.");
       return;
     }
 
@@ -265,7 +265,7 @@ export function EditChannel() {
     } catch (err) {
       setSaving(false);
       setError(
-        err instanceof Error ? err.message : "Les modifications n'ont pas pu être enregistrées."
+        err instanceof Error ? err.message : "The changes could not be saved."
       );
       return;
     }
@@ -285,7 +285,7 @@ export function EditChannel() {
       } catch (err) {
         setSaving(false);
         setError(
-          `Vos modifications sont enregistrées, mais les nouvelles photos n'ont pas pu être ajoutées${
+          `Your changes were saved, but the new photos could not be added${
             err instanceof Error ? ` : ${err.message}` : "."
           }`
         );
@@ -300,7 +300,7 @@ export function EditChannel() {
     ]);
 
     setSaving(false);
-    setSuccess("Canal mis à jour");
+    setSuccess("Channel updated");
   }
 
   async function handleArchive() {
@@ -309,9 +309,9 @@ export function EditChannel() {
     try {
       await api.delete(`/channels/${id}`);
       await queryClient.invalidateQueries({ queryKey: ["channels"] });
-      setSuccess("Canal archivé");
+      setSuccess("Channel archived");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setError(err instanceof Error ? err.message : "Something went wrong.");
       setArchiving(false);
     }
   }
@@ -330,15 +330,15 @@ export function EditChannel() {
   }
 
   if (isLoading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
+    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }
 
   if (forbidden) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 px-[4vw] text-center">
-        <p className="t-title">Ce canal n'est pas à vous</p>
-        <p className="t-body text-fg-muted">
-          Vous ne pouvez modifier que les canaux que vous avez créés. Retour au tableau de bord…
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
+        <p className="text-xl font-semibold">This channel is not yours</p>
+        <p className="text-fg-muted">
+          You can only edit channels you created. Returning to the dashboard…
         </p>
       </div>
     );
@@ -346,8 +346,8 @@ export function EditChannel() {
 
   if (loadError || !channel) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-        <p className="t-title">Canal introuvable</p>
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
+        <p className="text-xl font-semibold">Channel not found</p>
         <button onClick={() => navigate("/admin")} className="rounded-md border border-line px-5 py-3">
           Retour
         </button>
@@ -358,19 +358,19 @@ export function EditChannel() {
   const coAuthors = (people ?? []).filter((p) => p.role !== "user");
 
   return (
-    <div className="flex h-full min-h-0 flex-col px-[4vw] pt-[2vh]">
+    <div className="flex min-h-0 flex-col pt-6">
       {/* ---------- locked identity + archive, one line ---------- */}
       <div className="flex flex-none flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <span className="flex items-baseline gap-2">
-            <span className="label-caps">Canal</span>
+            <span className="label-caps">Channel</span>
             <span className="t-channel-small italic opacity-60">
               {String(channel.number).padStart(2, "0")}
             </span>
           </span>
 
           <span className="rounded-full border border-line px-3 py-1 text-sm opacity-60">
-            {isVideoChannel ? "vidéo" : "album"}
+            {isVideoChannel ? "video" : "album"}
           </span>
 
           {channel.author && (
@@ -391,7 +391,7 @@ export function EditChannel() {
           )}
 
           <span className="text-sm text-fg-faint">
-            Numéro, type et auteur ne peuvent pas être modifiés.
+            Number, type and author cannot be changed.
           </span>
         </div>
 
@@ -411,7 +411,7 @@ export function EditChannel() {
                 onClick={() => setConfirmArchive(false)}
                 className="rounded-md px-3 py-2 text-fg-muted"
               >
-                Annuler
+                Cancel
               </button>
             </span>
           ) : (
@@ -431,7 +431,7 @@ export function EditChannel() {
           <div>
             <div className="flex items-baseline justify-between">
               <label className="label-caps" htmlFor="title">
-                Titre *
+                Title *
               </label>
               <span className="text-xs text-fg-faint">
                 {title.length}/{TITLE_MAX}
@@ -510,7 +510,7 @@ export function EditChannel() {
 
               {privacy === 2 && (
                 <div className="mt-3 space-y-2 rounded-md border border-line p-4">
-                  <p className="label-caps">Co-auteurs autorisés</p>
+                  <p className="label-caps">Co-authors with access</p>
                   {coAuthors.map((person) => {
                     const checked = grantedIds.includes(person.id);
                     return (
@@ -533,7 +533,7 @@ export function EditChannel() {
                   })}
                   {coAuthors.length > 0 && grantedIds.length === 0 && (
                     <p className="text-sm text-fg-faint">
-                      Personne n'est sélectionné : seuls Christine et les administrateurs verront
+                      Personne n'est sélectionné : seuls Christine and administrators verront
                       ce canal.
                     </p>
                   )}
@@ -546,10 +546,10 @@ export function EditChannel() {
         {/* ---------- media column ---------- */}
         <div className="min-h-0 overflow-y-auto pb-4 pr-1">
           <p className="label-caps">
-            {isVideoChannel ? "Vidéos" : "Photos"} — {mediaOrder.length}
+            {isVideoChannel ? "Videos" : "Photos"} — {mediaOrder.length}
           </p>
           <p className="mt-1 text-sm text-fg-faint">
-            Glissez pour changer l'ordre. Un média retiré part dans « Récemment supprimés ».
+            Drag to reorder. A file you remove goes to Recently deleted.
           </p>
 
           {mediaOrder.length === 0 && (
@@ -582,7 +582,7 @@ export function EditChannel() {
 
                 <button
                   type="button"
-                  aria-label="Retirer ce média"
+                  aria-label="Remove this file"
                   onClick={() => setRemoving(item)}
                   className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white/80 hover:text-destructive"
                 >
@@ -596,7 +596,7 @@ export function EditChannel() {
             htmlFor="more-files"
             className="mt-4 flex cursor-pointer items-center justify-center rounded-md border border-dashed border-line px-4 py-6 text-center text-fg-muted hover:border-accent"
           >
-            {isVideoChannel ? "Ajouter une autre vidéo" : "Ajouter des photos à ce canal"}
+            {isVideoChannel ? "Add another video" : "Add photos to this channel"}
           </label>
           <input
             id="more-files"
@@ -627,13 +627,13 @@ export function EditChannel() {
                       <span className="block text-sm text-destructive">{p.error}</span>
                     ) : (
                       <span className="block text-xs text-fg-faint">
-                        Sera ajoutée à l'enregistrement
+                        Will be added when you save
                       </span>
                     )}
                   </span>
                   <button
                     type="button"
-                    aria-label={`Retirer ${p.file.name}`}
+                    aria-label={`Remove ${p.file.name}`}
                     onClick={() => {
                       URL.revokeObjectURL(p.preview);
                       setPending((prev) => prev.filter((_, j) => j !== i));
@@ -669,7 +669,7 @@ export function EditChannel() {
             disabled={saving || !dirty}
             className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-40"
           >
-            {saving ? "Enregistrement…" : "Enregistrer"}
+            {saving ? "Saving…" : "Save"}
           </button>
         </span>
       </div>
@@ -679,10 +679,10 @@ export function EditChannel() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
           <div className="w-full max-w-md rounded-xl border border-line bg-[#131110] p-6">
             <p className="text-lg">
-              Retirer {removing.file_type === "video" ? "cette vidéo" : "cette photo"} du canal ?
+              Remove {removing.file_type === "video" ? "this video" : "this photo"} from the channel?
             </p>
             <p className="mt-2 text-sm text-fg-muted">
-              Elle sera placée dans « Récemment supprimés » et pourra être restaurée.
+              It goes to Recently deleted and can be restored.
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button
@@ -690,7 +690,7 @@ export function EditChannel() {
                 onClick={() => setRemoving(null)}
                 className="rounded-md border border-line px-4 py-2.5"
               >
-                Annuler
+                Cancel
               </button>
               <button
                 type="button"
@@ -714,7 +714,7 @@ export function EditChannel() {
                 onClick={() => setConfirmAll(false)}
                 className="rounded-md border border-line px-4 py-2.5"
               >
-                Annuler
+                Cancel
               </button>
               <button
                 type="button"
@@ -734,14 +734,14 @@ export function EditChannel() {
       {confirmDiscard && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
           <div className="w-full max-w-md rounded-xl border border-line bg-[#131110] p-6">
-            <p className="text-lg">Abandonner toutes les modifications non enregistrées ?</p>
+            <p className="text-lg">Discard all unsaved changes?</p>
             <div className="mt-5 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmDiscard(false)}
                 className="rounded-md border border-line px-4 py-2.5"
               >
-                Continuer à modifier
+                Keep editing
               </button>
               <button
                 type="button"

@@ -99,6 +99,7 @@ export function Overview() {
           <Link
             key={channel.id}
             to={`/channel/${String(channel.number).padStart(2, "0")}`}
+            state={{ entry: "overview" }}
             onMouseEnter={() => setFocused(i)}
             className="flex w-[20vh] max-w-[200px] flex-none flex-col gap-3 transition-opacity"
             style={{ opacity: i === focused ? 1 : 0.55 }}

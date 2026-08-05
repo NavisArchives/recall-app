@@ -54,7 +54,9 @@ export function useGlobalKeyboardControls() {
 
     const timeout = setTimeout(() => {
       const path = resolveChannelPath(typedDigits);
-      if (path) navigate(path);
+      // The card reader types these digits exactly as a hand does, so both
+      // arrive here and are recorded the same way.
+      if (path) navigate(path, { state: { entry: "keyboard" } });
       setTypedDigits("");
     }, NAVIGATE_DELAY_MS);
 
