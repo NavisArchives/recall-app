@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -93,8 +94,15 @@ export function ProfileSwitcher() {
         </span>
       </button>
 
-      <button type="button" onClick={handleSignOut} className="t-hint hover:text-fg">
-        Sign out
+      {/* Just the symbol — the word lives in the hover panel. */}
+      <button
+        type="button"
+        onClick={handleSignOut}
+        aria-label="Sign out"
+        title="Sign out"
+        className="text-fg-faint transition-colors hover:text-fg"
+      >
+        <LogOut className="h-[18px] w-[18px]" aria-hidden />
       </button>
 
       {open && (
@@ -113,7 +121,7 @@ export function ProfileSwitcher() {
           {/* The person at the keyboard, in place — not a button. */}
           {me && (
             <div
-              className="flex items-center gap-3.5 rounded-[10px] px-3.5 py-3"
+              className="flex items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left"
               style={{ background: "rgba(200,121,65,.12)" }}
             >
               <span
