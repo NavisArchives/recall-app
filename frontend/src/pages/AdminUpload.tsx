@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { StepIndicator } from "@/components/admin/StepIndicator";
+import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import type { Author, Channel, ChannelContentType } from "@/types";
 
 const FIELD =
@@ -44,6 +45,7 @@ export function AdminUpload() {
   const [step, setStep] = useState(0);
   const [furthest, setFurthest] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -151,7 +153,7 @@ export function AdminUpload() {
         }
       }
 
-      navigate("/admin");
+      setSuccess(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
       // Send them back to the step most likely at fault.
@@ -159,6 +161,10 @@ export function AdminUpload() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (success) {
+    return <SuccessScreen title={isAdmin ? "Canal créé" : "Souvenir enregistré"} />;
   }
 
   return (
