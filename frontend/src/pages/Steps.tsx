@@ -77,16 +77,33 @@ export function Steps() {
       onWheel={handleWheel}
     >
       <div className="flex w-[38%] flex-none flex-col">
-        <p className="label-caps">{step.name}</p>
-        <p className="t-position mt-[1.5vh]">
-          Étape {index + 1} sur {items.length}
+        {/* The step number is the anchor: huge, amber, unmissable. */}
+        <p className="t-channel-number" style={{ color: "var(--accent)" }}>
+          {index + 1}
         </p>
+        <p className="t-eyebrow mt-[1vh]">le guide · {step.name.toLowerCase()}</p>
 
         <p className="t-instruction mt-[3vh]">{current.description}</p>
 
         {next && <p className="t-body mt-[5vh] text-fg-faint">Ensuite : {next.description}</p>}
+      </div>
 
-        <div className="mt-[4vh] flex gap-2.5">
+      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-[2.5vh] py-[4vh]">
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          {current.image_url ? (
+            <img
+              key={current.id}
+              src={current.image_url}
+              alt=""
+              className="max-h-full max-w-full rounded-xl object-contain"
+              style={{ boxShadow: "0 24px 70px rgba(0,0,0,.55)" }}
+            />
+          ) : (
+            <span className="text-fg-faint">Pas d'image pour cette étape.</span>
+          )}
+        </div>
+
+        <div className="flex flex-none gap-2.5">
           {items.map((item, i) => (
             <button
               key={item.id}
@@ -100,20 +117,6 @@ export function Steps() {
             />
           ))}
         </div>
-      </div>
-
-      <div className="flex h-full min-h-0 flex-1 items-center justify-center py-[4vh]">
-        {current.image_url ? (
-          <img
-            key={current.id}
-            src={current.image_url}
-            alt=""
-            className="max-h-full max-w-full rounded-xl object-contain"
-            style={{ boxShadow: "0 24px 70px rgba(0,0,0,.55)" }}
-          />
-        ) : (
-          <span className="text-fg-faint">Pas d'image pour cette étape.</span>
-        )}
       </div>
     </div>
   );
