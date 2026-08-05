@@ -13,7 +13,7 @@ import {
 } from "@/components/admin/ChannelActionOverlay";
 import { roleLabel } from "@/lib/labels";
 
-const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
+const LABEL = "font-mono text-[12px] tracking-[0.16em] text-fg-muted";
 
 /**
  * The homepage of the management area: what is on her screen, what the
@@ -64,7 +64,9 @@ export function OverviewPage() {
     <div className="pt-5">
       <p className={LABEL}>MEMORY SHELF</p>
 
-      <div className="mt-3.5 grid grid-cols-[repeat(5,minmax(0,186px))] gap-6">
+      {/* Small enough that the missions and the people fit under them without
+          anyone having to scroll to find out who keeps this archive going. */}
+      <div className="mt-3 grid grid-cols-[repeat(5,minmax(0,164px))] gap-5">
         {shelf.map((channel) => (
           <ShelfCard
             key={channel.id}
@@ -77,14 +79,14 @@ export function OverviewPage() {
         <NewChannelCard />
       </div>
 
-      <div className="mt-9 flex items-baseline justify-between">
+      <div className="mt-6 flex items-baseline justify-between">
         <p className={LABEL}>MISSIONS</p>
         <Link to="/admin/missions" className="text-[13px] text-fg-faint hover:text-accent">
           View all →
         </Link>
       </div>
 
-      <div className="mt-3.5 grid gap-3.5 md:grid-cols-3">
+      <div className="mt-3 grid items-stretch gap-3.5 md:grid-cols-3">
         {openMissions.map((mission) => (
           <MissionCard
             key={mission.id}
@@ -104,7 +106,7 @@ export function OverviewPage() {
       </div>
 
       <div
-        className="mt-8 pt-4"
+        className="mt-6 pt-4"
         style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}
       >
         <div className="flex items-baseline justify-between">
@@ -116,23 +118,24 @@ export function OverviewPage() {
           )}
         </div>
 
-        <div className="mt-3.5 flex flex-wrap gap-4">
+        {/* Three across, so nobody falls onto a second row and out of sight. */}
+        <div className="mt-3 grid gap-4 md:grid-cols-3">
           {contributors.map((person) => (
             <button
               key={person.id}
               type="button"
               onClick={() => isAdmin && navigate(`/admin/contributors/${person.id}`)}
-              className="flex w-[320px] items-center gap-4 rounded-2xl p-3.5 text-left transition-colors hover:brightness-125"
+              className="flex items-center gap-3.5 rounded-2xl p-3 text-left transition-colors hover:brightness-125"
               style={{ background: "rgba(255,255,255,.08)", cursor: isAdmin ? "pointer" : "default" }}
             >
               {person.profile_picture_url ? (
                 <img
                   src={person.profile_picture_url}
                   alt=""
-                  className="h-[60px] w-[60px] flex-none rounded-full object-cover"
+                  className="h-[52px] w-[52px] flex-none rounded-full object-cover"
                 />
               ) : (
-                <InitialsAvatar name={person.name} size={60} />
+                <InitialsAvatar name={person.name} size={52} />
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[17px] font-bold">{person.name}</span>
