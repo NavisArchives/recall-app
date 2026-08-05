@@ -11,6 +11,8 @@ import {
   verifyFile,
 } from "../services/media.js";
 import { fail } from "../lib/errors.js";
+import { logActivity, actorName } from "../services/activityLog.js";
+import { evaluateChannel } from "../services/suggestions.js";
 
 export const mediaFilesRouter = Router();
 
@@ -100,7 +102,16 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
     return fail(res, 500, "Impossible d'enregistrer les médias.", error);
   }
 
-  res.status(201).json({ count: data.length });
+  const count = data.length;
+  logActivity(
+    req.profile,
+    "media_added",
+    `${actorName(req.profile)} added ${count} file${count === 1 ? "" : "s"}`,
+    channel_id
+  );
+  void evaluateChannel(channel_id);
+
+  res.status(201).json({ count });
 });
 
 /**
@@ -131,6 +142,9 @@ mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res)
     .eq("id", req.params.id);
 
   if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
+
+  logActivity(req.profile, "media_removed", `${actorName(req.profile)} removed a file`, row.channel_id);
+  void evaluateChannel(row.channel_id);
   res.status(204).end();
 });
 

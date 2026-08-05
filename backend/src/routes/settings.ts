@@ -11,6 +11,7 @@ import {
 } from "../services/media.js";
 import { upload } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
+import { logActivity, actorName } from "../services/activityLog.js";
 
 export const settingsRouter = Router();
 
@@ -63,6 +64,8 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
 
   if (error) return fail(res, 500, "Impossible d'enregistrer le profil.", error);
 
+  logActivity(req.profile, "profile_edited", `${actorName(req.profile)} updated Christine's profile`);
+
   const { photo_path, ...rest } = data;
   res.json({ ...rest, photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
 });
@@ -93,6 +96,8 @@ settingsRouter.post(
       .eq("id", true);
 
     if (error) return fail(res, 500, "The photo could not be saved.", error);
+
+    logActivity(req.profile, "profile_edited", `${actorName(req.profile)} changed Christine's photo`);
     res.json({ photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
   }
 );

@@ -1,0 +1,111 @@
+import { Router } from "express";
+import { supabase } from "../config/supabase.js";
+import { requireRole } from "../middleware/auth.js";
+import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
+import { fail } from "../lib/errors.js";
+import { logActivity, actorName } from "../services/activityLog.js";
+
+export const missionsRouter = Router();
+
+const MISSION_COLUMNS =
+  "id, title, detail, status, assigned_to, source, created_at, updated_at, completed_at";
+const MISSION_SELECT = `${MISSION_COLUMNS}, assignee:people!missions_assigned_to_fkey(id, name)`;
+
+/**
+ * Missions are tasks people take on: someone decided this should happen and
+ * someone will do it. They are deliberately not generated from the archive
+ * — what the data itself is missing lives in `suggestions`, which resolves
+ * on its own and never lands in anybody's list of work.
+ */
+missionsRouter.get("/", async (_req, res) => {
+  const { data, error } = await supabase
+    .from("missions")
+    .select(MISSION_SELECT)
+    .is("archived_at", null)
+    .order("created_at", { ascending: false });
+
+  if (error) return fail(res, 500, "Missions could not be loaded.", error);
+  res.json(data);
+});
+
+missionsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { title, detail, source, status, assigned_to } = req.body;
+
+  if (typeof title !== "string" || !title.trim()) {
+    return res.status(400).json({ error: "The mission needs a title." });
+  }
+  if (status !== undefined && status !== "suggested" && status !== "in_progress") {
+    return res.status(400).json({ error: "A new mission starts suggested or in progress." });
+  }
+
+  const { data, error } = await supabase
+    .from("missions")
+    .insert({
+      title: title.trim(),
+      detail: detail || null,
+      source: source || null,
+      status: status || "suggested",
+      assigned_to: assigned_to || (status === "in_progress" ? req.profile!.personId : null),
+      created_by: req.profile!.personId,
+    })
+    .select(MISSION_SELECT)
+    .single();
+
+  if (error) {
+    if ((error as { code?: string }).code === "23505") {
+      return res.status(409).json({ error: "That suggestion was already accepted." });
+    }
+    return fail(res, 500, "The mission could not be created.", error);
+  }
+  res.status(201).json(data);
+});
+
+missionsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { status, assigned_to } = req.body;
+
+  if (status !== undefined && !["suggested", "in_progress", "completed"].includes(status)) {
+    return res.status(400).json({ error: "Unknown mission status." });
+  }
+
+  const { data, error } = await supabase
+    .from("missions")
+    .update({
+      ...(status !== undefined && {
+        status,
+        completed_at: status === "completed" ? new Date().toISOString() : null,
+        // Taking a mission in hand assigns it to whoever pressed Start.
+        ...(status === "in_progress" && assigned_to === undefined
+          ? { assigned_to: req.profile!.personId }
+          : {}),
+      }),
+      ...(assigned_to !== undefined && { assigned_to: assigned_to || null }),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", req.params.id)
+    .is("archived_at", null)
+    .select(MISSION_SELECT)
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The mission could not be updated.", error);
+  if (!data) return res.status(404).json({ error: "Mission not found." });
+
+  if (status === "completed") {
+    logActivity(
+      req.profile,
+      "mission_completed",
+      `${actorName(req.profile)} completed "${data.title}"`
+    );
+  }
+  res.json(data);
+});
+
+missionsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
+  const { error } = await supabase
+    .from("missions")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .is("archived_at", null);
+
+  if (error) return fail(res, 500, "The mission could not be removed.", error);
+  res.status(204).end();
+});

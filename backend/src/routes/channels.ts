@@ -13,6 +13,8 @@ import { CHANNEL_MEDIA_BUCKET, removeFromBucket, signUrls } from "../services/me
 import { fail } from "../lib/errors.js";
 import { withSnapshot } from "../services/snapshot.js";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
+import { logActivity, actorName, channelLabel } from "../services/activityLog.js";
+import { evaluateChannel } from "../services/suggestions.js";
 
 export const channelsRouter = Router();
 
@@ -179,6 +181,13 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     return fail(res, 500, "Impossible de créer le canal.", error);
   }
 
+  logActivity(
+    req.profile,
+    "channel_created",
+    `${actorName(req.profile)} created ${channelLabel(data.number, data.title)}`,
+    data.id
+  );
+  void evaluateChannel(data.id);
   res.status(201).json(data);
 });
 
@@ -308,6 +317,14 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
     .single();
 
   if (error) return fail(res, 500, "Impossible de modifier le canal.", error);
+
+  logActivity(
+    req.profile,
+    "channel_edited",
+    `${actorName(req.profile)} edited ${channelLabel(data.number, data.title)}`,
+    data.id
+  );
+  void evaluateChannel(data.id);
   res.json(data);
 });
 
@@ -324,11 +341,19 @@ channelsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
     .update({ archived_at: archivedAt })
     .eq("id", req.params.id)
     .is("archived_at", null)
-    .select("id")
+    .select("id, number, title")
     .maybeSingle();
 
   if (error) return fail(res, 500, "Impossible d'archiver le canal.", error);
   if (!data) return res.status(404).json({ error: "Canal introuvable." });
+
+  logActivity(
+    req.profile,
+    "channel_deleted",
+    `${actorName(req.profile)} moved ${channelLabel(data.number, data.title)} to deleted`,
+    data.id
+  );
+  void evaluateChannel(data.id);
 
   await supabase
     .from("media_files")
@@ -346,7 +371,7 @@ channelsRouter.post("/:id/restore", requireRole(CAN_DELETE), async (req, res) =>
     .update({ archived_at: null })
     .eq("id", req.params.id)
     .not("archived_at", "is", null)
-    .select("id")
+    .select("id, number, title")
     .maybeSingle();
 
   if (error) {
@@ -356,6 +381,14 @@ channelsRouter.post("/:id/restore", requireRole(CAN_DELETE), async (req, res) =>
     return fail(res, 500, "Impossible de restaurer le canal.", error);
   }
   if (!data) return res.status(404).json({ error: "Canal archivé introuvable." });
+
+  logActivity(
+    req.profile,
+    "channel_restored",
+    `${actorName(req.profile)} restored ${channelLabel(data.number, data.title)}`,
+    data.id
+  );
+  void evaluateChannel(data.id);
 
   await supabase
     .from("media_files")
@@ -407,7 +440,7 @@ channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (_req, res) 
 channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res) => {
   const { data: channel, error: findError } = await supabase
     .from("channels")
-    .select("id, archived_at")
+    .select("id, number, title, archived_at")
     .eq("id", req.params.id)
     .maybeSingle();
 
@@ -440,6 +473,13 @@ channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res
   const { error } = await supabase.from("channels").delete().eq("id", channel.id);
 
   if (error) return fail(res, 500, "Could not delete this channel.", error);
+
+  // No target_channel_id: the row it would point at no longer exists.
+  logActivity(
+    req.profile,
+    "channel_purged",
+    `${actorName(req.profile)} permanently deleted ${channelLabel(channel.number, channel.title)}`
+  );
 
   res.json({
     deleted: true,
