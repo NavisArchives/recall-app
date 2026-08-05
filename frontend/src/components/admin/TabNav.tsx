@@ -1,0 +1,44 @@
+import { NavLink } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+
+/**
+ * The workspace's tabs. A tab someone cannot open is not dimmed, it is
+ * absent — a co-author has no business knowing the contributors' contact
+ * details exist, and a greyed tab is still an invitation to ask why.
+ */
+const TABS: { to: string; label: string; adminOnly?: boolean; end?: boolean }[] = [
+  { to: "/admin", label: "Overview", end: true },
+  { to: "/admin/shelf", label: "Memory Shelf" },
+  { to: "/admin/contributors", label: "Contributors", adminOnly: true },
+  { to: "/admin/cards", label: "NFC Cards", adminOnly: true },
+  { to: "/admin/missions", label: "Missions" },
+  { to: "/admin/insights", label: "Insights", adminOnly: true },
+  { to: "/admin/settings", label: "Settings", adminOnly: true },
+];
+
+export function TabNav() {
+  const { isAdmin } = useAuth();
+
+  return (
+    <nav
+      className="flex flex-none items-center gap-7"
+      style={{ borderBottom: "1px solid rgba(255,255,255,.1)" }}
+    >
+      {TABS.filter((tab) => isAdmin || !tab.adminOnly).map((tab) => (
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          end={tab.end}
+          className="-mb-px pb-3.5 pt-4 text-sm transition-colors"
+          style={({ isActive }) =>
+            isActive
+              ? { color: "var(--accent)", fontWeight: 500, borderBottom: "2px solid var(--accent)" }
+              : { color: "var(--fg-muted)" }
+          }
+        >
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

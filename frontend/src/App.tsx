@@ -1,6 +1,9 @@
+import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { AuthGuard } from "@/components/AuthGuard";
+import { useAuth } from "@/context/AuthContext";
+import { configureTracking } from "@/lib/sessionTracker";
 import { LoginPage } from "@/pages/LoginPage";
 import { ProfilesPage } from "@/pages/ProfilesPage";
 import { Home } from "@/pages/Home";
@@ -8,36 +11,51 @@ import { Channel } from "@/pages/Channel";
 import { Overview } from "@/pages/Overview";
 import { Social } from "@/pages/Social";
 import { Steps } from "@/pages/Steps";
-import { AdminDashboard } from "@/pages/admin/AdminDashboard";
-import { CreateAuthor } from "@/pages/CreateAuthor";
-import { AdminUpload } from "@/pages/AdminUpload";
-import { EditChannel } from "@/pages/admin/EditChannel";
-import { ChannelsPage } from "@/pages/admin/ChannelsPage";
+import { AdminLayout } from "@/layouts/AdminLayout";
+import { OverviewPage } from "@/pages/admin/OverviewPage";
+import { ShelfPage } from "@/pages/admin/ShelfPage";
+import { CardsPage } from "@/pages/admin/CardsPage";
+import { MissionsPage } from "@/pages/admin/MissionsPage";
+import { InsightsPage } from "@/pages/admin/InsightsPage";
+import { SettingsPage } from "@/pages/admin/SettingsPage";
+import { ActivityPage } from "@/pages/admin/ActivityPage";
 import { DeletedChannelsPage } from "@/pages/admin/DeletedChannelsPage";
 import { ContributorsPage } from "@/pages/admin/ContributorsPage";
 import { ContributorProfilePage } from "@/pages/admin/ContributorProfilePage";
 import { ContributorEditPage } from "@/pages/admin/ContributorEditPage";
 import { ChristineProfilePage } from "@/pages/admin/ChristineProfilePage";
-import { ChristineEditPage } from "@/pages/admin/ChristineEditPage";
-import { ObservationsPage } from "@/pages/admin/ObservationsPage";
+import { CreateAuthor } from "@/pages/CreateAuthor";
+import { AdminUpload } from "@/pages/AdminUpload";
+import { EditChannel } from "@/pages/admin/EditChannel";
 
 /** The display needs a trusted machine, but nobody in particular signed in. */
 function Display({ children }: { children: React.ReactNode }) {
   return <AuthGuard requireProfile={false}>{children}</AuthGuard>;
 }
 
+function Admin({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
+  return <AuthGuard allow={adminOnly ? ["admin"] : ["admin", "co_author"]}>{children}</AuthGuard>;
+}
+
 function App() {
   const { pathname } = useLocation();
-  // Level 1 and level 2 are deliberately bare: no clock, no channel number,
-  // nothing about who lives here before the machine is trusted.
-  const chromeless = pathname === "/login" || pathname === "/profiles";
+  const { role, loading } = useAuth();
 
-  // Management screens get a slightly brighter muted palette — they are flat
-  // panels read up close, not photos read across a room.
-  const adminContrast = pathname.startsWith("/admin") ? " admin-contrast" : "";
+  // Level 1 and level 2 are deliberately bare: no clock, no channel number,
+  // nothing about who lives here before the machine is trusted. The
+  // management area brings its own frame.
+  const onAdmin = pathname.startsWith("/admin");
+  const chromeless = pathname === "/login" || pathname === "/profiles" || onAdmin;
+
+  // Only Christine's own use of her screen is measured. Someone signed in to
+  // manage the archive is working on it, not living with it.
+  useEffect(() => {
+    if (loading) return;
+    configureTracking(role === null || role === "user");
+  }, [role, loading]);
 
   return (
-    <div className={`flex h-screen flex-col overflow-hidden${adminContrast}`}>
+    <div className="flex h-screen flex-col overflow-hidden">
       {!chromeless && <Header />}
 
       <main className="min-h-0 flex-1 overflow-hidden">
@@ -52,106 +70,48 @@ function App() {
           <Route path="/social" element={<Display><Social /></Display>} />
           <Route path="/steps" element={<Display><Steps /></Display>} />
 
-          {/* Management — one page, rendered by role */}
+          {/* Management — one shell, tabs inside it */}
           <Route
             path="/admin"
             element={
-              <AuthGuard allow={["admin", "co_author"]}>
-                <AdminDashboard />
-              </AuthGuard>
+              <Admin>
+                <AdminLayout />
+              </Admin>
             }
-          />
-          <Route
-            path="/admin/create-entry"
-            element={
-              <AuthGuard allow={["admin", "co_author"]}>
-                <AdminUpload />
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/admin/edit-channel/:id"
-            element={
-              <AuthGuard allow={["admin", "co_author"]}>
-                <EditChannel />
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/admin/channels"
-            element={
-              <AuthGuard allow={["admin", "co_author"]}>
-                <ChannelsPage />
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/admin/channels/deleted"
-            element={
-              <AuthGuard allow={["admin"]}>
-                <DeletedChannelsPage />
-              </AuthGuard>
-            }
-          />
-          <Route path="/admin/archived" element={<Navigate to="/admin/channels/deleted" replace />} />
-          <Route
-            path="/admin/create-author"
-            element={
-              <AuthGuard allow={["admin"]}>
-                <CreateAuthor />
-              </AuthGuard>
-            }
-          />
-          {/* People management is an admin's alone — it holds contact details */}
-          <Route
-            path="/admin/contributors"
-            element={
-              <AuthGuard allow={["admin"]}>
-                <ContributorsPage />
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/admin/contributors/:id"
-            element={
-              <AuthGuard allow={["admin"]}>
-                <ContributorProfilePage />
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/admin/contributors/:id/edit"
-            element={
-              <AuthGuard allow={["admin"]}>
-                <ContributorEditPage />
-              </AuthGuard>
-            }
-          />
-          {/* Christine's profile: both roles may look, only an admin may edit */}
-          <Route
-            path="/admin/christine"
-            element={
-              <AuthGuard allow={["admin", "co_author"]}>
-                <ChristineProfilePage />
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/admin/christine/edit"
-            element={
-              <AuthGuard allow={["admin"]}>
-                <ChristineEditPage />
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/admin/observations"
-            element={
-              <AuthGuard allow={["admin"]}>
-                <ObservationsPage />
-              </AuthGuard>
-            }
-          />
+          >
+            <Route index element={<OverviewPage />} />
+            <Route path="shelf" element={<ShelfPage />} />
+            <Route path="missions" element={<MissionsPage />} />
+            <Route path="activity" element={<ActivityPage />} />
+            <Route path="christine" element={<ChristineProfilePage />} />
+            <Route path="edit-channel/:id" element={<EditChannel />} />
+            <Route path="create-channel" element={<AdminUpload />} />
+
+            <Route path="cards" element={<Admin adminOnly><CardsPage /></Admin>} />
+            <Route path="insights" element={<Admin adminOnly><InsightsPage /></Admin>} />
+            <Route path="settings" element={<Admin adminOnly><SettingsPage /></Admin>} />
+            <Route
+              path="channels/deleted"
+              element={<Admin adminOnly><DeletedChannelsPage /></Admin>}
+            />
+            <Route path="contributors" element={<Admin adminOnly><ContributorsPage /></Admin>} />
+            <Route
+              path="contributors/:id"
+              element={<Admin adminOnly><ContributorProfilePage /></Admin>}
+            />
+            <Route
+              path="contributors/:id/edit"
+              element={<Admin adminOnly><ContributorEditPage /></Admin>}
+            />
+            <Route path="create-author" element={<Admin adminOnly><CreateAuthor /></Admin>} />
+
+            {/* Paths that moved */}
+            <Route path="channels" element={<Navigate to="/admin/shelf" replace />} />
+            <Route path="archived" element={<Navigate to="/admin/channels/deleted" replace />} />
+            <Route path="create-entry" element={<Navigate to="/admin/create-channel" replace />} />
+            <Route path="christine/edit" element={<Navigate to="/admin/settings" replace />} />
+            <Route path="observations" element={<Navigate to="/admin/insights" replace />} />
+          </Route>
         </Routes>
       </main>
     </div>

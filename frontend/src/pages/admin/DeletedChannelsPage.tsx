@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ImageIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -41,12 +42,12 @@ export function DeletedChannelsPage() {
   const rows = channels ?? [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[2.5vh] pt-[1vh]">
+    <div className="flex min-h-0 flex-col pt-6">
       <div className="flex-none">
-        <Link to="/admin/channels" className="t-hint hover:text-fg">
-          ← All channels
+        <Link to="/admin/shelf" className="font-mono text-xs text-fg-faint hover:text-fg">
+          ← Memory Shelf
         </Link>
-        <h1 className="t-title mt-1 uppercase">Recently deleted</h1>
+        <h1 className="mt-1 text-xl font-semibold">Recently deleted</h1>
         <p className="mt-1 text-sm text-fg-faint">
           Channels are kept here until an administrator removes them permanently.
         </p>
@@ -56,7 +57,7 @@ export function DeletedChannelsPage() {
 
       {!isLoading && rows.length === 0 && (
         <div className="flex flex-1 items-center justify-center">
-          <p className="t-body text-fg-muted">No recently deleted channels.</p>
+          <p className="text-fg-muted">No recently deleted channels.</p>
         </div>
       )}
 
@@ -76,10 +77,15 @@ export function DeletedChannelsPage() {
                     alt=""
                     className="h-full w-full object-cover"
                     style={{ filter: "grayscale(0.7) brightness(0.7)" }}
+                    // A deleted channel's files may already be gone; a broken
+                    // image icon is a worse answer than a quiet empty frame.
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-white/[0.03] text-fg-faint">
-                    {channel.content_type === "video" ? "video" : "album"}
+                  <span className="flex h-full w-full items-center justify-center bg-white/[0.03]">
+                    <ImageIcon className="h-7 w-7 text-fg-faint" aria-hidden />
                   </span>
                 )}
 

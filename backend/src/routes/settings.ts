@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
+import { env } from "../config/env.js";
 import { requireRole } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import {
@@ -68,6 +69,14 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
 
   const { photo_path, ...rest } = data;
   res.json({ ...rest, photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
+});
+
+/**
+ * How the app sends mail, for the settings page to show. The address only —
+ * the App Password never leaves the server.
+ */
+settingsRouter.get("/email", requireRole(CAN_MANAGE_PEOPLE), (_req, res) => {
+  res.json({ from: env.emailFrom || null, configured: !!(env.emailUser && env.emailPass) });
 });
 
 /** Replaces the subject's photo, shown on her profile and the admin card. */

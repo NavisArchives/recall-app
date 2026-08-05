@@ -1,0 +1,98 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import type { Author, Channel } from "@/types";
+
+export interface NfcCard {
+  id: string;
+  label: string;
+  tag_code: string | null;
+  channel_id: string | null;
+  linked_object: string | null;
+  created_at: string;
+  channel?: { id: string; number: number; title: string } | null;
+  linker?: { id: string; name: string } | null;
+}
+
+export interface Mission {
+  id: string;
+  title: string;
+  detail: string | null;
+  status: "suggested" | "in_progress" | "completed";
+  assigned_to: string | null;
+  created_at: string;
+  completed_at: string | null;
+  assignee?: { id: string; name: string } | null;
+}
+
+export interface ActivityRow {
+  id: string;
+  action_type: string;
+  description: string;
+  created_at: string;
+  author?: { id: string; name: string } | null;
+}
+
+export interface SuggestionRow {
+  id: string;
+  channel_id: string | null;
+  rule_key: string;
+  message: string;
+  severity: "info" | "warning";
+  channel?: { id: string; number: number; title: string } | null;
+}
+
+export interface SuggestionsPayload {
+  items: SuggestionRow[];
+  groups: { rule_key: string; count: number; label: string }[];
+  health: number;
+}
+
+export interface ScreenState {
+  current_channel_number: number | null;
+  screen_synced_at: string | null;
+  last_channel_number: number | null;
+  last_seen_at: string | null;
+}
+
+export interface InsightsPayload {
+  week: { seconds: number; sessions: number; visits: number; channels: number };
+  most_visited: { id: string; number: number; title: string; seconds: number; visits: number }[];
+  quiet: { id: string; number: number; title: string }[];
+  entry_methods: { key: string; label: string; count: number; percent: number }[];
+  has_data: boolean;
+}
+
+export const useChannels = () =>
+  useQuery({ queryKey: ["channels"], queryFn: () => api.get<Channel[]>("/channels") });
+
+export const usePeople = (enabled = true) =>
+  useQuery({ queryKey: ["people"], queryFn: () => api.get<Author[]>("/people"), enabled });
+
+export const useNfcCards = () =>
+  useQuery({ queryKey: ["nfc-cards"], queryFn: () => api.get<NfcCard[]>("/nfc-cards") });
+
+export const useMissions = () =>
+  useQuery({ queryKey: ["missions"], queryFn: () => api.get<Mission[]>("/missions") });
+
+export const useActivity = (limit = 100) =>
+  useQuery({
+    queryKey: ["activity", limit],
+    queryFn: () => api.get<ActivityRow[]>(`/activity?limit=${limit}`),
+  });
+
+export const useSuggestions = () =>
+  useQuery({
+    queryKey: ["suggestions"],
+    queryFn: () => api.get<SuggestionsPayload>("/suggestions"),
+  });
+
+export const useInsights = (enabled = true) =>
+  useQuery({ queryKey: ["insights"], queryFn: () => api.get<InsightsPayload>("/insights"), enabled });
+
+/** The shelf marks one card ON SCREEN, so it asks again every half minute. */
+export const useScreenState = () =>
+  useQuery({
+    queryKey: ["screen-state"],
+    queryFn: () => api.get<ScreenState>("/screen-state"),
+    refetchInterval: 30_000,
+  });

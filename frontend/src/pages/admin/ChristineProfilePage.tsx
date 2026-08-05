@@ -35,7 +35,7 @@ export function ChristineProfilePage() {
 
   if (isLoading || !subject) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className="flex min-h-[40vh] items-center justify-center">
         <p className="text-fg-muted">{isLoading ? "Loading…" : "No profile yet."}</p>
       </div>
     );
@@ -44,7 +44,7 @@ export function ChristineProfilePage() {
   const name = subject.full_name || subject.display_name;
 
   return (
-    <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[2.5vh] pt-[1vh]">
+    <div className="flex min-h-0 flex-col pt-6">
       <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(260px,1fr)_2fr] gap-[4vw]">
         <div className="flex flex-col items-center gap-4 text-center">
           {subject.photo_url ? (
@@ -65,7 +65,7 @@ export function ChristineProfilePage() {
 
           {isAdmin && (
             <Link
-              to="/admin/christine/edit"
+              to="/admin/settings"
               className="mt-2 rounded-md border border-line px-6 py-2.5 transition-colors hover:border-accent"
             >
               Edit profile

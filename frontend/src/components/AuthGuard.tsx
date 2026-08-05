@@ -28,13 +28,10 @@ export function AuthGuard({
   if (!requireProfile) return <>{children}</>;
   if (!role) return <Navigate to="/profiles" replace />;
 
+  // A page this role cannot open is not explained, it is simply not where
+  // they are: the tab was never rendered for them either.
   if (allow && !allow.includes(role)) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 px-[4vw] text-center">
-        <p className="t-title">Accès refusé</p>
-        <p className="t-body max-w-lg">Ce profil n'a pas accès à cette page.</p>
-      </div>
-    );
+    return <Navigate to={role === "user" ? "/" : "/admin"} replace />;
   }
 
   return <>{children}</>;

@@ -7,7 +7,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
-import type { Author } from "@/types";
+import type { Author, Channel } from "@/types";
 
 export function ContributorsPage() {
   const navigate = useNavigate();
@@ -26,10 +26,18 @@ export function ContributorsPage() {
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
 
+  const { data: channels } = useQuery({
+    queryKey: ["channels"],
+    queryFn: () => api.get<Channel[]>("/channels"),
+  });
+
+  const channelsBy = (personId: string) =>
+    (channels ?? []).filter((c) => c.author_id === personId || c.created_by === personId).length;
+
   return (
-    <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[2.5vh] pt-[1vh]">
+    <div className="flex min-h-0 flex-col pt-6">
       <div className="flex flex-none items-baseline justify-between gap-4">
-        <h1 className="t-title uppercase">Contributors</h1>
+        <h1 className="text-xl font-semibold">Contributors</h1>
         {isAdmin && (
           <Link
             to="/admin/create-author"
@@ -44,7 +52,7 @@ export function ContributorsPage() {
 
       {!isLoading && contributors.length === 0 && (
         <div className="flex flex-1 items-center justify-center">
-          <p className="t-body text-fg-muted">No contributors yet.</p>
+          <p className="text-fg-muted">No contributors yet.</p>
         </div>
       )}
 
@@ -70,6 +78,9 @@ export function ContributorsPage() {
                 <span className="text-lg font-medium">{person.name}</span>
                 <span className="text-sm text-fg-muted">
                   {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
+                </span>
+                <span className="text-xs text-fg-faint">
+                  {channelsBy(person.id)} channel{channelsBy(person.id) === 1 ? "" : "s"}
                 </span>
                 <StatusPill status={person.status} />
               </button>
