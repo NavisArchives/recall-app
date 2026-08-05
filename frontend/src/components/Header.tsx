@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useGlobalKeyboardControls } from "@/hooks/useGlobalKeyboardControls";
 import { useDisplay } from "@/lib/DisplayContext";
+import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
 import { useAuth } from "@/context/AuthContext";
 
 /**
@@ -36,7 +37,7 @@ function useClock() {
 export function Header() {
   const { typedDigits } = useGlobalKeyboardControls();
   const { status } = useDisplay();
-  const { profile, switchProfile } = useAuth();
+  const { profile } = useAuth();
   const { pathname } = useLocation();
   const onAdmin = pathname.startsWith("/admin");
   // Sub-pages go back to the dashboard; the dashboard goes back to the display.
@@ -73,16 +74,7 @@ export function Header() {
 
         <div className="flex flex-col items-end gap-1.5 text-right">
           {onAdmin && profile ? (
-            <>
-              <p className="t-hint">{profile.name}</p>
-              <button
-                type="button"
-                onClick={() => void switchProfile()}
-                className="t-hint transition-colors hover:text-fg"
-              >
-                Changer de profil
-              </button>
-            </>
+            <ProfileSwitcher />
           ) : status ? (
             <>
               {status.hint && <p className="t-hint">{status.hint}</p>}

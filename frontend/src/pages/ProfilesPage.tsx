@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth, type Role } from "@/context/AuthContext";
@@ -56,7 +56,10 @@ function Avatar({
  */
 export function ProfilesPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { unlockProfile } = useAuth();
+  // The header's switcher can arrive asking for one person's PIN directly.
+  const preselected = useRef(false);
 
   const [selected, setSelected] = useState<Profile | null>(null);
   const [pin, setPin] = useState("");
@@ -106,6 +109,17 @@ export function ProfilesPage() {
   useEffect(() => {
     if (selected && pin.length === 6 && !busy) void enter(selected, pin);
   }, [pin, selected, busy, enter]);
+
+  useEffect(() => {
+    const wanted = (location.state as { selectId?: string } | null)?.selectId;
+    if (!wanted || preselected.current || !profiles) return;
+    const target = profiles.find((p) => p.id === wanted);
+    if (target) {
+      preselected.current = true;
+      choose(target);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profiles, location.state]);
 
   if (isLoading) {
     return (
