@@ -1,0 +1,199 @@
+import { supabase } from "../config/supabase.js";
+
+/**
+ * Rule-based checks on how complete the archive is.
+ *
+ * These are not missions and never become missions: a mission is a task a
+ * person chose to take on, a suggestion is an observation about the data
+ * that resolves itself the moment the data changes. Nobody writes these by
+ * hand — every one is recomputed from the channel it describes.
+ */
+
+export type RuleKey =
+  | "empty_channel"
+  | "min_photos"
+  | "missing_description"
+  | "short_description"
+  | "missing_thumbnail"
+  | "no_nfc_card";
+
+interface Finding {
+  rule_key: RuleKey;
+  message: string;
+  severity: "info" | "warning";
+}
+
+const MIN_PHOTOS = 10;
+const SHORT_DESCRIPTION = 30;
+
+/** How each open rule is summarised in the sidebar's "needs attention". */
+export const RULE_SUMMARY: Record<RuleKey, (count: number) => string> = {
+  empty_channel: (n) => `${n} empty channel${n > 1 ? "s" : ""}`,
+  min_photos: (n) => `${n} channel${n > 1 ? "s" : ""} with fewer than ${MIN_PHOTOS} photos`,
+  missing_description: (n) => `${n} channel${n > 1 ? "s" : ""} without a description`,
+  short_description: (n) => `${n} very short description${n > 1 ? "s" : ""}`,
+  missing_thumbnail: (n) => `${n} channel${n > 1 ? "s" : ""} missing a thumbnail`,
+  no_nfc_card: (n) => `${n} channel${n > 1 ? "s" : ""} without an NFC card`,
+};
+
+interface ChannelForRules {
+  id: string;
+  number: number;
+  title: string;
+  description: string | null;
+  content_type: string;
+}
+
+function evaluate(
+  channel: ChannelForRules,
+  media: { file_type: string }[],
+  hasCard: boolean
+): Finding[] {
+  const label = `Channel ${String(channel.number).padStart(2, "0")} — ${channel.title}`;
+  const photos = media.filter((m) => m.file_type === "image").length;
+  const findings: Finding[] = [];
+
+  if (media.length === 0) {
+    findings.push({
+      rule_key: "empty_channel",
+      severity: "warning",
+      message: `${label} has no content yet.`,
+    });
+  } else if (photos === 0) {
+    // The cover is the channel's first photograph; with none, the shelf
+    // shows a blank tile even though the channel has content.
+    findings.push({
+      rule_key: "missing_thumbnail",
+      severity: "warning",
+      message: `${label} is missing a thumbnail.`,
+    });
+  }
+
+  if (channel.content_type === "album" && media.length > 0 && photos < MIN_PHOTOS) {
+    findings.push({
+      rule_key: "min_photos",
+      severity: "info",
+      message: `${label} has only ${photos} photo${photos === 1 ? "" : "s"}. Aim for at least ${MIN_PHOTOS}.`,
+    });
+  }
+
+  const description = channel.description?.trim() ?? "";
+  if (!description) {
+    findings.push({
+      rule_key: "missing_description",
+      severity: "info",
+      message: `${label} has no description.`,
+    });
+  } else if (description.length < SHORT_DESCRIPTION) {
+    findings.push({
+      rule_key: "short_description",
+      severity: "info",
+      message: `${label} has a very short description.`,
+    });
+  }
+
+  if (!hasCard) {
+    findings.push({
+      rule_key: "no_nfc_card",
+      severity: "info",
+      message: `${label} has no NFC card linked.`,
+    });
+  }
+
+  return findings;
+}
+
+async function persist(channelId: string, findings: Finding[]): Promise<void> {
+  const now = new Date().toISOString();
+
+  if (findings.length > 0) {
+    await supabase.from("suggestions").upsert(
+      findings.map((f) => ({
+        channel_id: channelId,
+        rule_key: f.rule_key,
+        message: f.message,
+        severity: f.severity,
+        resolved: false,
+        updated_at: now,
+      })),
+      { onConflict: "channel_id,rule_key" }
+    );
+  }
+
+  // A rule that no longer applies is resolved rather than deleted, so the
+  // history of what was once missing is not silently erased.
+  const open = findings.map((f) => f.rule_key);
+  let query = supabase
+    .from("suggestions")
+    .update({ resolved: true, updated_at: now })
+    .eq("channel_id", channelId)
+    .eq("resolved", false);
+
+  if (open.length > 0) query = query.not("rule_key", "in", `(${open.join(",")})`);
+  await query;
+}
+
+/** Re-checks one channel. Called after anything that changes its content. */
+export async function evaluateChannel(channelId: string): Promise<void> {
+  const { data: channel } = await supabase
+    .from("channels")
+    .select("id, number, title, description, content_type, archived_at")
+    .eq("id", channelId)
+    .maybeSingle();
+
+  // An archived channel is nobody's homework: close everything open on it.
+  if (!channel || channel.archived_at) {
+    await supabase
+      .from("suggestions")
+      .update({ resolved: true, updated_at: new Date().toISOString() })
+      .eq("channel_id", channelId)
+      .eq("resolved", false);
+    return;
+  }
+
+  const [{ data: media }, { data: cards }] = await Promise.all([
+    supabase.from("media_files").select("file_type").eq("channel_id", channelId).is("archived_at", null),
+    supabase.from("nfc_cards").select("id").eq("channel_id", channelId).is("archived_at", null),
+  ]);
+
+  await persist(channelId, evaluate(channel as ChannelForRules, media ?? [], (cards ?? []).length > 0));
+}
+
+/** Re-checks every live channel — cheap at this scale, run on dashboard load. */
+export async function evaluateAll(): Promise<number> {
+  const [{ data: channels }, { data: media }, { data: cards }] = await Promise.all([
+    supabase
+      .from("channels")
+      .select("id, number, title, description, content_type")
+      .is("archived_at", null),
+    supabase.from("media_files").select("channel_id, file_type").is("archived_at", null),
+    supabase.from("nfc_cards").select("channel_id").is("archived_at", null),
+  ]);
+
+  const mediaByChannel = new Map<string, { file_type: string }[]>();
+  for (const m of media ?? []) {
+    const list = mediaByChannel.get(m.channel_id) ?? [];
+    list.push({ file_type: m.file_type });
+    mediaByChannel.set(m.channel_id, list);
+  }
+  const carded = new Set((cards ?? []).map((c) => c.channel_id).filter(Boolean));
+
+  for (const channel of channels ?? []) {
+    await persist(
+      channel.id,
+      evaluate(channel as ChannelForRules, mediaByChannel.get(channel.id) ?? [], carded.has(channel.id))
+    );
+  }
+
+  return (channels ?? []).length;
+}
+
+/**
+ * Archive health, from the open findings themselves rather than a separate
+ * tally: a warning costs 10 points, a smaller gap costs 4.
+ */
+export function healthFrom(open: { severity: string }[]): number {
+  const warnings = open.filter((s) => s.severity === "warning").length;
+  const infos = open.length - warnings;
+  return Math.max(0, Math.min(100, 100 - warnings * 10 - infos * 4));
+}

@@ -19,6 +19,7 @@ import {
 import { generatePin, hashPin } from "../services/pins.js";
 import { sendWelcomeEmail, sendPinResetEmail, sendTestEmail } from "../services/email.js";
 import { fail } from "../lib/errors.js";
+import { logActivity, actorName } from "../services/activityLog.js";
 
 export const peopleRouter = Router();
 
@@ -125,6 +126,12 @@ peopleRouter.post(
       ? await sendWelcomeEmail({ name: name.trim(), email: email || null }, pin)
       : { success: false, reason: "This profile opens without a PIN." };
 
+    logActivity(
+      req.profile,
+      "contributor_added",
+      `${actorName(req.profile)} added ${name.trim()} as a contributor`
+    );
+
     // The only time the PIN is ever returned; it is hashed and unrecoverable.
     res.status(201).json({
       ...(await toPublicPerson(data as unknown as Record<string, unknown>)),
@@ -188,6 +195,11 @@ peopleRouter.patch(
     if (error) return fail(res, 500, "The changes could not be saved.", error);
     if (!data) return res.status(404).json({ error: "Person not found." });
 
+    logActivity(
+      req.profile,
+      "contributor_edited",
+      `${actorName(req.profile)} updated ${(data as { name?: string }).name ?? "a contributor"}'s profile`
+    );
     res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
   }
 );

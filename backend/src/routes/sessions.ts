@@ -1,0 +1,126 @@
+import { Router } from "express";
+import { supabase } from "../config/supabase.js";
+import { requireDevice, readProfile } from "../middleware/auth.js";
+import { fail } from "../lib/errors.js";
+
+export const sessionsRouter = Router();
+
+/**
+ * Measurement of Christine's own use of her screen: when the display was
+ * awake, which memory was open, and for how long.
+ *
+ * Only the display writes here. Someone signed in as an admin or co-author
+ * is working on the archive, not living with it, and their browsing is
+ * never recorded — the guard below is the one that enforces that.
+ */
+function isDisplay(req: Parameters<typeof readProfile>[0]): boolean {
+  const profile = readProfile(req);
+  return !profile || profile.role === "user";
+}
+
+sessionsRouter.post("/", requireDevice, async (req, res) => {
+  if (!isDisplay(req)) return res.status(204).end();
+
+  const { data, error } = await supabase
+    .from("device_sessions")
+    .insert({ device_label: req.body?.device_label || "main-screen" })
+    .select("id, started_at")
+    .single();
+
+  if (error) return fail(res, 500, "The session could not be started.", error);
+  res.status(201).json(data);
+});
+
+sessionsRouter.post("/:id/end", requireDevice, async (req, res) => {
+  const { data: session } = await supabase
+    .from("device_sessions")
+    .select("id, started_at, ended_at")
+    .eq("id", req.params.id)
+    .maybeSingle();
+
+  if (!session) return res.status(404).json({ error: "Session not found." });
+  if (session.ended_at) return res.status(204).end();
+
+  const endedAt = new Date();
+  const duration = Math.max(
+    0,
+    Math.round((endedAt.getTime() - new Date(session.started_at).getTime()) / 1000)
+  );
+
+  const { error } = await supabase
+    .from("device_sessions")
+    .update({ ended_at: endedAt.toISOString(), duration_seconds: duration })
+    .eq("id", session.id);
+
+  if (error) return fail(res, 500, "The session could not be closed.", error);
+
+  // Any visit still open when the screen sleeps is closed with it.
+  await supabase
+    .from("channel_visits")
+    .update({ ended_at: endedAt.toISOString() })
+    .eq("device_session_id", session.id)
+    .is("ended_at", null);
+
+  res.status(204).end();
+});
+
+sessionsRouter.post("/visits", requireDevice, async (req, res) => {
+  if (!isDisplay(req)) return res.status(204).end();
+
+  const { device_session_id, channel_id, channel_number, entry_method } = req.body ?? {};
+  const number = Number(channel_number);
+
+  if (!Number.isInteger(number)) {
+    return res.status(400).json({ error: "Invalid channel number." });
+  }
+
+  const { data, error } = await supabase
+    .from("channel_visits")
+    .insert({
+      device_session_id: device_session_id || null,
+      channel_id: channel_id || null,
+      channel_number: number,
+      entry_method: ["keyboard", "nfc", "overview", "direct"].includes(entry_method)
+        ? entry_method
+        : "keyboard",
+    })
+    .select("id, started_at")
+    .single();
+
+  if (error) return fail(res, 500, "The visit could not be recorded.", error);
+  res.status(201).json(data);
+});
+
+/**
+ * Closes a visit. Called on leaving the channel and, as a safety net, by a
+ * heartbeat — so a visit that ends with the power being cut still has a
+ * duration close to the truth rather than none at all.
+ */
+sessionsRouter.post("/visits/:id/end", requireDevice, async (req, res) => {
+  const { data: visit } = await supabase
+    .from("channel_visits")
+    .select("id, started_at")
+    .eq("id", req.params.id)
+    .maybeSingle();
+
+  if (!visit) return res.status(404).json({ error: "Visit not found." });
+
+  const endedAt = new Date();
+  const duration = Math.max(
+    0,
+    Math.round((endedAt.getTime() - new Date(visit.started_at).getTime()) / 1000)
+  );
+  const viewed = Number(req.body?.media_viewed_count);
+
+  const { error } = await supabase
+    .from("channel_visits")
+    .update({
+      ended_at: endedAt.toISOString(),
+      duration_seconds: duration,
+      ...(Number.isInteger(viewed) && viewed >= 0 ? { media_viewed_count: viewed } : {}),
+    })
+    .eq("id", visit.id);
+
+  if (error) return fail(res, 500, "The visit could not be closed.", error);
+  res.status(204).end();
+});
