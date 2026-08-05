@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
@@ -32,15 +32,12 @@ export function Steps() {
     return () => setBackdrop(null);
   }, [current, setBackdrop]);
 
+  // The step count lives in the left column now; the header keeps the hint.
   useEffect(() => {
     if (!items.length) return;
-    setStatus({
-      hint: "Tournez la molette pour l'étape suivante",
-      current: index + 1,
-      total: items.length,
-    });
+    setStatus({ hint: "Tournez la molette pour l'étape suivante" });
     return () => setStatus(null);
-  }, [index, items.length, setStatus]);
+  }, [items.length, setStatus]);
 
   function go(target: number) {
     if (!items.length) return;
@@ -71,25 +68,79 @@ export function Steps() {
     );
   }
 
+  const circle = "clamp(38px, 5vh, 48px)";
+
   return (
-    <div
-      className="flex h-full min-h-0 items-center gap-[4vw] px-[4vw] pb-[3vh]"
-      onWheel={handleWheel}
-    >
-      <div className="flex w-[38%] flex-none flex-col">
-        {/* The step number is the anchor: huge, amber, unmissable. */}
-        <p className="t-channel-number" style={{ color: "var(--accent)" }}>
-          {index + 1}
-        </p>
-        <p className="t-eyebrow mt-[1vh]">le guide · {step.name.toLowerCase()}</p>
+    <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[3vh]" onWheel={handleWheel}>
+      {/*
+        Overhead tracker: done steps filled amber, the current one haloed with
+        MAINTENANT beneath it, steps ahead hollow. The big numeral is gone so
+        nothing competes with the channel number in the header.
+      */}
+      <div className="flex flex-none items-center pb-[3vh] pt-[1vh]">
+        {items.map((item, i) => {
+          const done = i < index;
+          const now = i === index;
+          return (
+            <Fragment key={item.id}>
+              <span className="relative flex-none">
+                <button
+                  type="button"
+                  aria-label={`Étape ${i + 1}`}
+                  aria-current={now ? "step" : undefined}
+                  onClick={() => go(i)}
+                  className="flex items-center justify-center rounded-full font-medium transition-all"
+                  style={{
+                    width: circle,
+                    height: circle,
+                    background: done || now ? "var(--accent)" : "transparent",
+                    color: done || now ? "var(--accent-foreground)" : "var(--fg-faint)",
+                    border: done || now ? "none" : "1px solid var(--line)",
+                    transform: now ? "scale(1.18)" : undefined,
+                    boxShadow: now
+                      ? "0 0 0 4px var(--bg-deep), 0 0 0 6px var(--accent-soft)"
+                      : undefined,
+                  }}
+                >
+                  {i + 1}
+                </button>
+                {now && (
+                  <span
+                    className="absolute left-1/2 top-full mt-[1.4vh] -translate-x-1/2 font-mono text-[0.65rem] tracking-[0.18em]"
+                    style={{ color: "var(--accent-soft)" }}
+                  >
+                    MAINTENANT
+                  </span>
+                )}
+              </span>
 
-        <p className="t-instruction mt-[3vh]">{current.description}</p>
-
-        {next && <p className="t-body mt-[5vh] text-fg-faint">Ensuite : {next.description}</p>}
+              {i < items.length - 1 && (
+                <span
+                  aria-hidden
+                  className="h-px flex-1"
+                  style={{
+                    background: i < index ? "var(--accent)" : "var(--line-soft)",
+                  }}
+                />
+              )}
+            </Fragment>
+          );
+        })}
       </div>
 
-      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-[2.5vh] py-[4vh]">
-        <div className="flex min-h-0 flex-1 items-center justify-center">
+      <div className="flex min-h-0 flex-1 items-center gap-[4vw]">
+        <div className="flex w-[38%] flex-none flex-col">
+          <p className="t-eyebrow">le guide · {step.name.toLowerCase()}</p>
+          <p className="t-position mt-[1.8vh] uppercase tracking-[0.18em]">
+            Étape {index + 1} sur {items.length}
+          </p>
+
+          <p className="t-instruction mt-[2.5vh]">{current.description}</p>
+
+          {next && <p className="t-body mt-[5vh] text-fg-faint">Ensuite : {next.description}</p>}
+        </div>
+
+        <div className="flex h-full min-h-0 flex-1 items-center justify-center py-[3vh]">
           {current.image_url ? (
             <img
               key={current.id}
@@ -101,21 +152,6 @@ export function Steps() {
           ) : (
             <span className="text-fg-faint">Pas d'image pour cette étape.</span>
           )}
-        </div>
-
-        <div className="flex flex-none gap-2.5">
-          {items.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-label={`Étape ${i + 1}`}
-              onClick={() => go(i)}
-              className="h-2.5 w-2.5 rounded-full transition-colors"
-              style={{
-                background: i === index ? "var(--accent-soft)" : "rgba(255,255,255,.32)",
-              }}
-            />
-          ))}
         </div>
       </div>
     </div>

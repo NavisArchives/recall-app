@@ -26,11 +26,15 @@ export function SuccessScreen({
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[4vh] px-[4vw] text-center">
+      {/* Green, not amber: this is the one screen that only ever means "done". */}
       <span
         className="flex h-24 w-24 items-center justify-center rounded-full"
-        style={{ background: "var(--accent-tint)", boxShadow: "0 0 0 3px var(--accent)" }}
+        style={{
+          background: "oklch(0.75 0.15 150 / 0.18)",
+          boxShadow: "0 0 0 3px oklch(0.75 0.15 150)",
+        }}
       >
-        <Check className="h-12 w-12 text-accent" aria-hidden />
+        <Check className="h-12 w-12" style={{ color: "oklch(0.75 0.15 150)" }} aria-hidden />
       </span>
 
       <h1 className="t-title uppercase">{title}</h1>
