@@ -162,6 +162,21 @@
   .t-person-name {
     font: 500 clamp(16px, 2.67vh, 26px) / 1.2 Roboto, sans-serif;
   }
+  /* Home's welcome — the largest thing on any screen. */
+  .t-hero {
+    font: 700 clamp(38px, 9.33vh, 92px) / 1 Roboto, sans-serif;
+    letter-spacing: -0.035em;
+  }
+  /* A single instruction on the guide: light and unhurried, not shouted. */
+  .t-instruction {
+    font: 300 clamp(22px, 4.67vh, 46px) / 1.35 Roboto, sans-serif;
+  }
+  /* The channel number on a shelf card. */
+  .t-channel-small {
+    font: italic 700 clamp(18px, 2.9vh, 30px) / 1 Roboto, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
   .t-person-role {
     font: 400 clamp(14px, 2.22vh, 22px) / 1.2 Roboto, sans-serif;
     color: rgba(255, 255, 255, 0.6);

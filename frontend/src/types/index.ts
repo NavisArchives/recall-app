@@ -29,6 +29,8 @@ export interface Channel {
   created_at: string;
   /** Present on the channel list, used by the admin dashboard totals. */
   media_count?: number;
+  /** First photo of the channel, used as its cover on the overview shelf. */
+  cover_url?: string | null;
 }
 
 export type MediaFileType = "image" | "video";

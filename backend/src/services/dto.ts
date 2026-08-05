@@ -1,3 +1,4 @@
+import { env } from "../config/env.js";
 
 // Explicit column lists. Never use select("*") in routes: it silently leaks any
 // column added later.
@@ -29,7 +30,9 @@ export async function toPublicPerson<T extends PersonRow | null>(person: T) {
   return {
     id,
     ...rest,
-    profile_picture_url: profile_picture_path ? `/api/media/person/${id}/photo` : null,
+    profile_picture_url: profile_picture_path
+      ? `${env.publicUrl}/api/media/person/${id}/photo`
+      : null,
   };
 }
 
