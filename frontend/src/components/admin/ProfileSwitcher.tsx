@@ -71,25 +71,35 @@ export function ProfileSwitcher() {
 
   if (!profile) return null;
 
+  const roleName =
+    profile.role === "co_author" ? "CO-AUTHOR" : profile.role === "admin" ? "ADMIN" : "USER";
+
   return (
-    <div className="relative flex items-center gap-4" onMouseEnter={enter} onMouseLeave={leave}>
+    <div className="relative flex items-center gap-6" onMouseEnter={enter} onMouseLeave={leave}>
+      {/*
+       * The chip is the panel's first row, closed: same width, same padding,
+       * same 38px photo. Opening the panel adds the tint and the ring around
+       * a picture and a name that never move.
+       */}
       <button
         type="button"
         onClick={() => navigate("/profiles")}
         aria-haspopup="true"
         aria-expanded={open}
-        className="flex items-center gap-2.5"
+        className="flex w-[304px] items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left"
       >
         {me ? (
-          <Face profile={me} size={36} />
+          <Face profile={me} size={38} />
         ) : (
-          <span aria-hidden className="h-9 w-9 rounded-full bg-white/10" />
+          <span aria-hidden className="h-[38px] w-[38px] flex-none rounded-full bg-white/10" />
         )}
-        <span className="t-hint" style={{ color: "var(--fg)" }}>
-          {profile.name.split(" ")[0]}
-          <span className="text-[0.82em]" style={{ color: "var(--fg-muted)" }}>
-            {" · "}
-            {profile.role === "co_author" ? "Co-author" : profile.role === "admin" ? "Admin" : "User"}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{profile.name.split(" ")[0]}</span>
+          <span
+            className="block font-mono text-[0.62rem] tracking-[0.16em]"
+            style={{ color: "var(--fg-faint)" }}
+          >
+            {roleName}
           </span>
         </span>
       </button>
@@ -108,14 +118,14 @@ export function ProfileSwitcher() {
       {open && (
         <div
           role="menu"
-          className="absolute z-50 w-80 rounded-[14px] p-2 shadow-2xl"
+          className="absolute z-50 w-80 rounded-[14px] p-2 text-left shadow-2xl"
           style={{
             background: "#161311",
             border: "1px solid rgba(255,255,255,.18)",
-            // The panel grows over the chip: its tinted first row sits on the
-            // chip's own spot, so the hover reads as the chip expanding.
-            top: "-14px",
-            right: "-14px",
+            // -9px = the panel's border + padding, so its first row lands
+            // exactly on the chip: the photo and name do not move a pixel.
+            top: "-9px",
+            left: "-9px",
           }}
         >
           {/* The person at the keyboard, in place — not a button. */}
