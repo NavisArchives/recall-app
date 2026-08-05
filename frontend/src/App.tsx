@@ -11,6 +11,8 @@ import { Steps } from "@/pages/Steps";
 import { AdminDashboard } from "@/pages/admin/AdminDashboard";
 import { CreateAuthor } from "@/pages/CreateAuthor";
 import { AdminUpload } from "@/pages/AdminUpload";
+import { EditChannel } from "@/pages/admin/EditChannel";
+import { ArchivedChannels } from "@/pages/admin/ArchivedChannels";
 
 /** The display needs a trusted machine, but nobody in particular signed in. */
 function Display({ children }: { children: React.ReactNode }) {
@@ -53,6 +55,22 @@ function App() {
             element={
               <AuthGuard allow={["admin", "co_author"]}>
                 <AdminUpload />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/admin/edit-channel/:id"
+            element={
+              <AuthGuard allow={["admin", "co_author"]}>
+                <EditChannel />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/admin/archived"
+            element={
+              <AuthGuard allow={["admin"]}>
+                <ArchivedChannels />
               </AuthGuard>
             }
           />

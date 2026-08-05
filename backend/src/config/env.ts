@@ -25,4 +25,10 @@ export const env = {
   ),
 
   sessionSecret,
+
+  // Optional: without these, email is skipped and PINs are shown on screen
+  // only. A missing mail account must never stop the app from starting.
+  emailUser: process.env.EMAIL_USER ?? "",
+  emailPass: process.env.EMAIL_PASS ?? "",
+  emailFrom: process.env.EMAIL_FROM ?? process.env.EMAIL_USER ?? "Recall",
 };
