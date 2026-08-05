@@ -97,16 +97,14 @@ export function Steps() {
                     color: done || now ? "var(--accent-foreground)" : "var(--fg-faint)",
                     border: done || now ? "none" : "1px solid var(--line)",
                     transform: now ? "scale(1.18)" : undefined,
-                    boxShadow: now
-                      ? "0 0 0 3px var(--bg-deep), 0 0 0 9px oklch(0.68 0.13 55 / 0.35)"
-                      : undefined,
+                    boxShadow: now ? "0 0 0 7px oklch(0.68 0.13 55 / 0.35)" : undefined,
                   }}
                 >
                   {i + 1}
                 </button>
                 {now && (
                   <span
-                    className="absolute left-1/2 top-full mt-[1.4vh] -translate-x-1/2 font-mono text-[0.65rem] tracking-[0.18em]"
+                    className="absolute left-1/2 top-full mt-4 -translate-x-1/2 whitespace-nowrap font-mono text-[0.65rem] tracking-[0.18em]"
                     style={{ color: "var(--accent-soft)" }}
                   >
                     MAINTENANT
@@ -128,8 +126,8 @@ export function Steps() {
         })}
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center gap-[4vw]">
-        <div className="flex w-[38%] flex-none flex-col">
+      <div className="flex min-h-0 flex-1 gap-[4vw]">
+        <div className="flex w-[38%] flex-none flex-col pt-[8vh]">
           <p className="t-eyebrow">le guide · {step.name.toLowerCase()}</p>
           <p className="t-position mt-[1.8vh] uppercase tracking-[0.18em]">
             Étape {index + 1} sur {items.length}
