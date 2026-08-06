@@ -206,7 +206,7 @@ function MissionsDesktop() {
     m.origin === "human" && !m.channel_id && (!m.task_kind || m.task_kind === "custom");
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-5">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-none items-center justify-between gap-4">
         <h1 className="text-[26px] font-bold tracking-[-0.01em]">Missions</h1>
         <button

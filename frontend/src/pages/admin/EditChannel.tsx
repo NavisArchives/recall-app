@@ -708,9 +708,13 @@ export function EditChannel() {
   const co_authors = (people ?? []).filter((p) => p.role === "co_author");
 
   return (
-    // On the phone the shell's page scrolls and provides no gutters, so the
-    // editor brings its own and lets go of the desktop's fixed height.
-    <div className="flex min-h-0 flex-col px-[22px] pb-8 md:h-full md:overflow-hidden md:px-0 md:pb-0">
+    /*
+     * No frame here (M75). The shell gutters and paces every page, so the
+     * M74 patches that gave this one its own `px-[22px]` are gone rather
+     * than kept as a second frame. What stays is the shape: it lets go of
+     * the desktop's fixed height below `md` so the columns can stack.
+     */
+    <div className="flex min-h-0 flex-col md:h-full md:overflow-hidden">
       {missionMode && mission && (
         <MissionBubble
           onExit={() => navigate(location.pathname, { replace: true, state: {} })}
@@ -788,7 +792,7 @@ export function EditChannel() {
       )}
       {veiled && <div className="mission-veil" aria-hidden="true" />}
       {/* Identity and the three verbs, on one line. */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-[18px] pt-[22px]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-[18px]">
         <div className="flex items-center gap-3.5">
           <span className={LABEL}>CHANNEL</span>
           <span className="text-2xl font-bold italic leading-none">{number}</span>

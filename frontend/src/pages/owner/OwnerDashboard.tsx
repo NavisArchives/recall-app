@@ -363,6 +363,13 @@ export function OwnerDashboard() {
   }
 
   return (
+    /*
+     * This one frames itself, deliberately (M75).
+     *
+     * `/owner` renders straight under the app's `main` — it is inside
+     * neither shell, because it belongs to no family and wears none of
+     * their furniture. So the frame is its own, like `Sheet` and `AddFlow`.
+     */
     <div className="flex h-full min-h-0 flex-col px-10 pt-8">
       <div className="flex flex-none items-start justify-between gap-6">
         <div>

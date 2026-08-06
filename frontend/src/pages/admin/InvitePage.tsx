@@ -175,7 +175,7 @@ export function InvitePage() {
   }
 
   return (
-    <div className="mx-auto flex h-full w-[900px] max-w-full min-h-0 flex-col pt-8">
+    <div className="mx-auto flex h-full w-[900px] max-w-full min-h-0 flex-col">
       <h1 className="flex-none text-[26px] font-bold tracking-[-0.01em]">Invite someone</h1>
       <p className="mt-2 flex-none text-[13px] leading-[1.6] text-fg-muted">
         They choose their own code when they arrive. Nobody needs a password.

@@ -27,7 +27,7 @@ export function ActivityPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-6">
+    <div className="flex h-full min-h-0 flex-col">
       <Link to="/admin" className="font-mono text-xs text-fg-faint hover:text-fg">
         ← Overview
       </Link>

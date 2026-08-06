@@ -60,8 +60,8 @@ export function MobileOverview() {
   const lines = (suggestions?.groups ?? []).slice(0, 3);
 
   return (
-    // Clearance for the nav lives on the shell's scroller now (M71).
-    <div className="flex flex-col gap-[26px] px-[22px] pb-2 pt-2.5">
+    // The shell frames this page (M75); it carries content only.
+    <div className="flex flex-col gap-[26px]">
       <section className="flex flex-col items-center gap-3 pt-1.5 text-center">
         {subject?.photo_url ? (
           <img

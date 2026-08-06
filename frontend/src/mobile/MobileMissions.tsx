@@ -24,8 +24,6 @@ import { Sheet, SheetCancel } from "@/mobile/Sheet";
  * already is.
  */
 
-const GUTTER = "px-[22px]";
-
 const TASK_CHOICES: { label: string; kind: Mission["task_kind"]; needsChannel: boolean }[] = [
   { label: "Describe photos", kind: "describe_photos", needsChannel: true },
   { label: "Add photos", kind: "add_photos", needsChannel: false },
@@ -145,8 +143,8 @@ export function MobileMissions() {
     id ? ((people ?? []).find((p) => p.id === id)?.name ?? null) : null;
 
   return (
-    // Clearance for the nav lives on the shell's scroller now (M71).
-    <div className={`${GUTTER} pb-2`}>
+    // The shell frames this page (M75); it carries content only.
+    <div>
       <div className="flex items-baseline justify-between gap-3 pb-4 pt-2">
         <h1 className="text-[22px] font-bold tracking-[-0.01em]">Missions</h1>
         {isAdmin && (
