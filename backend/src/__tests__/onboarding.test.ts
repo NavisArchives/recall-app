@@ -332,16 +332,132 @@ describe("M16 — invitations", () => {
     expect(res.status).toBe(404);
   });
 
-  it("records every attempt, successful or not", async () => {
+  it("records every attempt atomically, successful or not", async () => {
     recorder.reset({ invitations: [] });
     await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
 
-    const [attempt] = recorder.forTable("invitation_attempts");
-    expect(attempt.op).toBe("insert");
-    const payload = attempt.payload as Record<string, unknown>;
-    expect(payload.succeeded).toBe(false);
+    const [recorded] = recorder.forTable("rpc:record_invitation_attempt");
+    expect(recorded).toBeTruthy();
+    const payload = recorded.payload as Record<string, unknown>;
+    expect(payload.p_succeeded).toBe(false);
     // The fingerprint identifies the attempt without storing the secret.
-    expect(String(payload.code_fingerprint)).not.toContain("ABC234");
+    expect(String(payload.p_fingerprint)).not.toContain("ABC234");
+    // The counter is incremented by the database, not read-modify-written by
+    // the route — which used to read a column it had not selected and so
+    // wrote 1 forever.
+    expect(
+      recorder.forTable("invitations").filter((q) => q.op === "update" && "lookup_attempts" in (q.payload ?? {}))
+    ).toHaveLength(0);
+  });
+
+  it("refuses a secret that has already been guessed at too often", async () => {
+    recorder.reset({
+      "rpc:invitation_attempt_pressure": [{ by_fingerprint: 8, by_email: 0 }],
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          role: "co_author",
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+    });
+
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    expect(res.status).toBe(404);
+    // Refused before the invitation was even read: guessing costs the
+    // attacker a round trip and buys them nothing.
+    expect(recorder.forTable("invitations")).toHaveLength(0);
+  });
+
+  it("locks an invitation whose invitee is being hammered", async () => {
+    recorder.reset({
+      "rpc:invitation_attempt_pressure": [{ by_fingerprint: 0, by_email: 15 }],
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          role: "co_author",
+          lookup_attempts: 0,
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+    });
+
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    expect(res.status).toBe(404);
+    const lock = recorder
+      .forTable("invitations")
+      .find((q) => q.op === "update" && "locked_until" in (q.payload ?? {}));
+    expect(lock).toBeTruthy();
+  });
+
+  it("refuses an invitation that is inside its lockout", async () => {
+    recorder.reset({
+      "rpc:invitation_attempt_pressure": [{ by_fingerprint: 0, by_email: 0 }],
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          role: "co_author",
+          locked_until: new Date(Date.now() + 600_000).toISOString(),
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+    });
+
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+    expect(res.status).toBe(404);
+  });
+
+  it("tells the transaction which secret was presented", async () => {
+    const live = {
+      id: "inv1",
+      archive_id: ARCHIVE,
+      email: "aunt@example.com",
+      name: "Aunt",
+      role: "co_author",
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    };
+    const accepted = [
+      {
+        out_person_id: "p1",
+        out_archive_id: ARCHIVE,
+        out_role: "co_author",
+        out_account_id: "acc",
+        out_installation_id: INSTALL,
+      },
+    ];
+
+    recorder.reset({ invitations: [live], "rpc:accept_invitation": accepted });
+    await request(app)
+      .post("/api/onboarding/join/complete")
+      .send({ code: "ABC234", pin: "246810", name: "Aunt Marie" });
+    expect(
+      (recorder.forTable("rpc:accept_invitation")[0].payload as Record<string, unknown>)
+        .p_secret_kind
+    ).toBe("code");
+
+    recorder.reset({ invitations: [live], "rpc:accept_invitation": accepted });
+    await request(app)
+      .post("/api/onboarding/join/complete")
+      .send({ token: "K".repeat(43), pin: "246810", name: "Aunt Marie" });
+    expect(
+      (recorder.forTable("rpc:accept_invitation")[0].payload as Record<string, unknown>)
+        .p_secret_kind
+    ).toBe("token");
   });
 });
 
