@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
+import { requireDevice, requireRole } from "../middleware/auth.js";
+import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "../services/media.js";
 import { getMedia, cacheStats } from "../services/mediaCache.js";
 import { rememberMedia, lookupMedia } from "../services/mediaIndex.js";
@@ -47,7 +49,14 @@ async function resolve(
     return { bucket, path };
   }
 
-  // Either offline or the row is gone; the index still knows the answer.
+  // The fallback exists for one case only: the database could not be reached,
+  // and a photograph already on this disk should still reach her screen.
+  //
+  // It must never cover the other case. A reachable database that has no such
+  // row is not an outage — it is a deletion, and answering it from a local
+  // index would keep serving a family's photograph after they removed it.
+  if (!error) return null;
+
   return lookupMedia(id);
 }
 
@@ -55,8 +64,12 @@ async function resolve(
  * Serves a media file through this backend rather than a signed Supabase URL.
  *
  * The bytes are cached on disk, so the display keeps working with no internet
- * and pages load without a round trip. Storage paths are UUIDs that are never
- * reused, which is why the browser may cache this indefinitely.
+ * and pages load without a round trip.
+ *
+ * These are private family photographs, so the response is marked private —
+ * never storable by a shared cache — and kept for an hour rather than a year.
+ * A path is immutable, but permission to see it is not: an hour bounds how
+ * long a browser can keep showing something the family has since deleted.
  */
 async function serve(
   res: import("express").Response,
@@ -68,17 +81,20 @@ async function serve(
   if (!file) return res.status(503).json({ error: "Média indisponible." });
 
   res.setHeader("Content-Type", contentTypeFor(found.path));
-  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  res.setHeader("Cache-Control", "private, max-age=3600, must-revalidate");
   res.setHeader("X-Recall-Cache", file.fromCache ? "hit" : "miss");
   res.send(file.body);
 }
 
-mediaRouter.get("/:id/file", async (req, res) => {
+// Every one of these needs a trusted installation. The display has one and no
+// profile, so this is the guard that lets her screen work while still keeping
+// the archive off the open internet.
+mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
   await serve(res, await resolve(req.params.id, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET));
 });
 
 /** Profile photos, shown beside a memory and in the profile chooser. */
-mediaRouter.get("/person/:id/photo", async (req, res) => {
+mediaRouter.get("/person/:id/photo", requireDevice, async (req, res) => {
   await serve(
     res,
     await resolve(req.params.id, "people", "profile_picture_path", PROFILE_PICTURES_BUCKET)
@@ -86,13 +102,14 @@ mediaRouter.get("/person/:id/photo", async (req, res) => {
 });
 
 /** The illustrations on the step-by-step guide. */
-mediaRouter.get("/step-item/:id/image", async (req, res) => {
+mediaRouter.get("/step-item/:id/image", requireDevice, async (req, res) => {
   await serve(
     res,
     await resolve(req.params.id, "step_items", "image_path", CHANNEL_MEDIA_BUCKET)
   );
 });
 
-mediaRouter.get("/cache/stats", async (_req, res) => {
+/** Operational detail about this machine — an administrator's business. */
+mediaRouter.get("/cache/stats", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
   res.json(await cacheStats());
 });

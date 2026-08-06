@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { requireRole, readProfile } from "../middleware/auth.js";
+import { requireRole, readProfile, requireDevice } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE, CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -10,6 +10,8 @@ import {
   toPublicPerson,
 } from "../services/dto.js";
 import { CHANNEL_MEDIA_BUCKET, removeFromBucket, signUrls } from "../services/media.js";
+import { purgeMedia } from "../services/mediaCache.js";
+import { forgetMedia } from "../services/mediaIndex.js";
 import { fail } from "../lib/errors.js";
 import { withSnapshot } from "../services/snapshot.js";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
@@ -35,7 +37,7 @@ function parseChannelNumber(value: unknown): number | null {
  * in Christine's own home and is the whole point of the archive. Privacy
  * applies to what other people see in the management area.
  */
-channelsRouter.get("/", async (req, res) => {
+channelsRouter.get("/", requireDevice, async (req, res) => {
   const profile = readProfile(req);
   const isCoAuthor = profile?.role === "co_author";
 
@@ -91,7 +93,7 @@ channelsRouter.get("/", async (req, res) => {
   res.json(rows);
 });
 
-channelsRouter.get("/:number", async (req, res) => {
+channelsRouter.get("/:number", requireDevice, async (req, res) => {
   const number = Number(req.params.number);
   if (!Number.isInteger(number)) {
     return res.status(400).json({ error: "Numéro de canal invalide." });
@@ -454,10 +456,11 @@ channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res
 
   const { data: media } = await supabase
     .from("media_files")
-    .select("storage_path")
+    .select("id, storage_path")
     .eq("channel_id", channel.id);
 
-  const paths = (media ?? []).map((m) => m.storage_path);
+  const files = media ?? [];
+  const paths = files.map((m) => m.storage_path);
   let storageCleared = true;
   if (paths.length > 0) {
     try {
@@ -466,6 +469,14 @@ channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res
       storageCleared = false;
       console.error("[error] Storage purge incomplete", err);
     }
+  }
+
+  // Deleting from storage is not enough while this machine still holds copies
+  // and still knows which id they belong to. Both go, or the photograph is
+  // only gone in the places nobody was looking.
+  for (const file of files) {
+    await purgeMedia(CHANNEL_MEDIA_BUCKET, file.storage_path);
+    await forgetMedia(file.id);
   }
 
   await supabase.from("channel_access").delete().eq("channel_id", channel.id);

@@ -75,6 +75,15 @@ export async function getMedia(bucket: string, storagePath: string): Promise<Cac
   return { body, fromCache: false };
 }
 
+/**
+ * Removes one file from this machine. Permanent deletion has to reach here:
+ * the object can be gone from storage and the row gone from the database, and
+ * a copy on this disk would still answer the next request for it.
+ */
+export async function purgeMedia(bucket: string, storagePath: string): Promise<void> {
+  await unlink(path.join(CACHE_DIR, cacheKey(bucket, storagePath))).catch(() => {});
+}
+
 /** Drops the least recently read files until the cache is back under budget. */
 export async function evictIfOverBudget(): Promise<void> {
   await ensureDir();

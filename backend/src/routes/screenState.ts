@@ -12,7 +12,7 @@ export const screenStateRouter = Router();
  * mark one shelf card ON SCREEN. Reported by the trusted machine rather
  * than a signed-in person — nobody is signed in at her screen.
  */
-screenStateRouter.get("/", async (_req, res) => {
+screenStateRouter.get("/", requireDevice, async (_req, res) => {
   const [{ data, error }, { data: lastVisit }] = await Promise.all([
     supabase.from("settings").select("current_channel_number, screen_synced_at").maybeSingle(),
     supabase

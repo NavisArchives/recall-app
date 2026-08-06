@@ -9,7 +9,8 @@ import { readSnapshot, saveSnapshot } from "./snapshot.js";
  * local copy of the mapping so the cache is actually reachable.
  *
  * Entries are immutable — a media id always refers to the same object — so
- * this only ever grows and never needs invalidating.
+ * nothing here is ever rewritten. It is emptied only by deletion, which must
+ * reach this index as well as the database.
  */
 
 type Entry = { bucket: string; path: string };
@@ -48,4 +49,19 @@ export async function rememberMedia(id: string, bucket: string, path: string): P
 
 export async function lookupMedia(id: string): Promise<Entry | null> {
   return (await load())[id] ?? null;
+}
+
+/**
+ * Forgets an id entirely. Called when a memory is permanently deleted: while
+ * this entry survives, the offline fallback can still resolve the id and hand
+ * back a photograph the family believes is gone.
+ */
+export async function forgetMedia(id: string): Promise<Entry | null> {
+  const index = await load();
+  const entry = index[id] ?? null;
+  if (entry) {
+    delete index[id];
+    scheduleWrite();
+  }
+  return entry;
 }
