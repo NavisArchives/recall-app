@@ -13,10 +13,15 @@ export const PERSON_COLUMNS =
  * names above nothing, which is what a co-author saw. Role and status are
  * facts about the *archive*, not about the person.
  *
+ * `joined_at` joins them: whether somebody has accepted an invitation is the
+ * difference between a face an admin put on the shelf and a person who can
+ * sign in, and the invite flow (M41) has to be able to tell them apart. It is
+ * a timestamp about the archive, like the other two — not a contact detail.
+ *
  * `email` and `contact_number` stay out, deliberately and permanently:
  * contact details reach an authenticated admin only, and never the display.
  */
-export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status`;
+export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status, joined_at`;
 
 export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address, last_seen_at`;
 

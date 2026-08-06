@@ -25,6 +25,7 @@ import { MyInfoPage } from "@/pages/admin/MyInfoPage";
 import { ActivityPage } from "@/pages/admin/ActivityPage";
 import { DeletedChannelsPage } from "@/pages/admin/DeletedChannelsPage";
 import { ContributorsPage } from "@/pages/admin/ContributorsPage";
+import { InvitePage } from "@/pages/admin/InvitePage";
 import { ContributorProfilePage } from "@/pages/admin/ContributorProfilePage";
 import { ContributorEditPage } from "@/pages/admin/ContributorEditPage";
 import { ChristineProfilePage } from "@/pages/admin/ChristineProfilePage";
@@ -115,6 +116,8 @@ function App() {
               element={<Admin adminOnly><DeletedChannelsPage /></Admin>}
             />
             <Route path="contributors" element={<Admin><ContributorsPage /></Admin>} />
+            {/* Static before dynamic, so "invite" is never read as an id. */}
+            <Route path="contributors/invite" element={<Admin adminOnly><InvitePage /></Admin>} />
             <Route
               path="contributors/:id"
               element={<Admin><ContributorProfilePage /></Admin>}

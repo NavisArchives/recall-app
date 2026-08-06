@@ -11,6 +11,11 @@ export interface Author {
   contact_number?: string | null;
   role?: "user" | "admin" | "co_author";
   status?: "pending" | "active" | "deactivated";
+  /**
+   * When they accepted an invitation, or null for a face an admin put on the
+   * shelf who has never signed in. The invite flow tells the two apart by it.
+   */
+  joined_at?: string | null;
 }
 
 export type ChannelContentType = "album" | "video" | "documentary" | "instruction";

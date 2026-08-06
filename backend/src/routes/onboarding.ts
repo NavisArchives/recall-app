@@ -357,10 +357,52 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     const name = typeof invite?.name === "string" ? invite.name.trim() : "";
     const email = typeof invite?.email === "string" ? invite.email.trim().toLowerCase() : "";
     const rel = typeof invite?.relationship === "string" ? invite.relationship.trim() : null;
+    const personId = typeof invite?.person_id === "string" ? invite.person_id.trim() : null;
 
     if (!name || !EMAIL_SHAPE.test(email)) {
       results.push({ email, sent: false, error: "A name and a valid email are needed." });
       continue;
+    }
+
+    /*
+     * The invitation may name a face already on the shelf (M41).
+     *
+     * The admin adds Géraldine as a contributor first and invites her
+     * afterwards, and without this the acceptance inserted a second
+     * Géraldine beside the first. Read the profile here so the obvious
+     * mistakes are answered in words rather than as a constraint violation
+     * at the far end of an email — but the refusals that matter (another
+     * family's id, the subject's own profile, two people racing for one
+     * face) are enforced inside `accept_invitation` and by the index it
+     * relies on. This lookup is a courtesy; the transaction is the rule.
+     */
+    if (personId !== null) {
+      const { data: claimed, error: lookupError } = await supabase
+        .from("people")
+        .select("id, role, joined_at")
+        .eq("id", personId)
+        .eq("archive_id", archive)
+        .is("archived_at", null)
+        .maybeSingle();
+
+      if (lookupError) {
+        results.push({ email, sent: false, error: "The invitation could not be saved." });
+        continue;
+      }
+      if (!claimed) {
+        results.push({ email, sent: false, error: "That person is not on the shelf." });
+        continue;
+      }
+      if (claimed.role === "user") {
+        // Her profile opens on one screen without a code, and is meant to
+        // stay that way (M42). Inviting her would undo it.
+        results.push({ email, sent: false, error: `${subjectName} does not need an invitation.` });
+        continue;
+      }
+      if (claimed.joined_at) {
+        results.push({ email, sent: false, error: "They have already joined." });
+        continue;
+      }
     }
 
     // The link carries the real secret; the code is the fallback for someone
@@ -373,6 +415,7 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
       name,
       relationship: rel,
       role: "co_author",
+      person_id: personId,
       token_hash: hashInviteToken(token),
       code_hash: hashInviteCode(code),
       expires_at: inviteTokenExpiry(),
@@ -381,7 +424,9 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     });
 
     if (error) {
-      // The partial unique index: one live invitation per address.
+      // Two partial unique indexes answer here: one live invitation per
+      // address, and one live invitation per face (029). Both mean the same
+      // thing to the admin looking at the form.
       const duplicate = (error as { code?: string }).code === "23505";
       results.push({
         email,

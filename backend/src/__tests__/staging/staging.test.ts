@@ -282,18 +282,24 @@ suite("staging — the database itself", () => {
       expect(row.archive_id).toBeTruthy();
       litter.archives.push(row.archive_id);
 
-      // Everything the transaction promised, present.
-      const [{ count: settings }, { count: people }, { count: members }, { count: installs }] =
-        await Promise.all([
-          supabase.from("settings").select("id", { count: "exact", head: true }).eq("archive_id", row.archive_id),
-          supabase.from("people").select("id", { count: "exact", head: true }).eq("archive_id", row.archive_id),
-          supabase.from("archive_memberships").select("id", { count: "exact", head: true }).eq("archive_id", row.archive_id),
-          supabase.from("installations").select("id", { count: "exact", head: true }).eq("archive_id", row.archive_id),
-        ]);
+      /*
+       * Everything the transaction promised, present.
+       *
+       * `archive_memberships` used to be counted here and is not any more.
+       * 027 retired the table and 028 removed the insert — one family owns
+       * one archive now, so a join table between them answered a question
+       * nobody was asking. This assertion outlived both migrations and would
+       * have failed against a table that no longer exists; M45B swept the
+       * `accounts` references out of this file and missed this one.
+       */
+      const [{ count: settings }, { count: people }, { count: installs }] = await Promise.all([
+        supabase.from("settings").select("id", { count: "exact", head: true }).eq("archive_id", row.archive_id),
+        supabase.from("people").select("id", { count: "exact", head: true }).eq("archive_id", row.archive_id),
+        supabase.from("installations").select("id", { count: "exact", head: true }).eq("archive_id", row.archive_id),
+      ]);
 
       expect(settings).toBe(1);
       expect(people).toBe(2); // the admin, and the subject
-      expect(members).toBe(1);
       expect(installs).toBe(1);
 
       // The admin is never passwordless (M17); the subject always is.
@@ -457,6 +463,234 @@ suite("staging — the database itself", () => {
         .eq("archive_id", host.archive_id)
         .eq("name", "Aunt Marie");
       expect(count).toBe(1);
+    });
+  });
+
+  /*
+   * M41 — an invitation claims the profile it names.
+   *
+   * Against the real database, deliberately. This is the exact class of
+   * behaviour that mocked `rpc()` waved through in M22 and again in M45B:
+   * the function's *body* is the thing under test, and a recorder that
+   * answers every RPC with success cannot see inside it.
+   */
+  describe("an invitation claims one profile", () => {
+    /** A family, its archive, and a face on the shelf who has never joined. */
+    async function household(label: string) {
+      const email = `${label}-${randomBytes(4).toString("hex")}@example.invalid`;
+      const receipt = randomBytes(32).toString("base64url");
+      await supabase.from("email_verifications").insert({
+        email,
+        code_hash: "staging",
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+        purpose: "signup",
+        receipt_hash: receiptHash(receipt),
+        receipt_expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+        verified_at: new Date().toISOString(),
+      });
+      litter.emails.push(email);
+
+      const { data: created, error } = await supabase.rpc("create_household", {
+        p_receipt_hash: receiptHash(receipt),
+        p_email: email,
+        p_display_name: label,
+        p_admin_name: `${label} Admin`,
+        p_admin_pin_hash: "$argon2id$staging",
+        p_relationship: "Son",
+        p_about: "someone",
+        p_subject_name: `${label} Subject`,
+        p_birth_date: "1950-01-01",
+        p_residence: "Nowhere",
+        p_install_name: "browser",
+        p_install_username: `web-${randomBytes(6).toString("hex")}`,
+        p_install_secret: "x",
+      });
+      if (error) throw new Error(error.message);
+
+      const row = (Array.isArray(created) ? created[0] : created) as Record<string, string>;
+      litter.archives.push(row.archive_id);
+      return { ...row, email };
+    }
+
+    async function shelfProfile(archiveId: string, name: string) {
+      const { data, error } = await supabase
+        .from("people")
+        .insert({ archive_id: archiveId, name, role: "co_author", status: "pending" })
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+      return data!.id as string;
+    }
+
+    async function invitation(archiveId: string, email: string, personId: string | null) {
+      const { data, error } = await supabase
+        .from("invitations")
+        .insert({
+          archive_id: archiveId,
+          email,
+          name: "Invited",
+          role: "co_author",
+          person_id: personId,
+          token_hash: `staging-${randomBytes(8).toString("hex")}`,
+          code_hash: `staging-${randomBytes(8).toString("hex")}`,
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+      return data!.id as string;
+    }
+
+    function accept(invitationId: string, over: Record<string, unknown> = {}) {
+      return supabase.rpc("accept_invitation", {
+        p_invitation_id: invitationId,
+        p_account_id: null,
+        p_email: "invited@example.invalid",
+        p_display_name: "Invited",
+        p_name: "Géraldine Fournier",
+        p_address: null,
+        p_pin_hash: "$argon2id$claimed",
+        ...over,
+      });
+    }
+
+    it("updates the named profile instead of creating a second one", async () => {
+      const home = await household("claim");
+      const shelf = await shelfProfile(home.archive_id, "Géraldine");
+
+      const before = await supabase
+        .from("people")
+        .select("id", { count: "exact", head: true })
+        .eq("archive_id", home.archive_id);
+
+      const { error } = await accept(
+        await invitation(home.archive_id, "gera@example.invalid", shelf)
+      );
+      expect(error).toBeNull();
+
+      const after = await supabase
+        .from("people")
+        .select("id", { count: "exact", head: true })
+        .eq("archive_id", home.archive_id);
+
+      // The count is the whole point: one Géraldine, not two.
+      expect(after.count).toBe(before.count);
+
+      const { data: claimed } = await supabase
+        .from("people")
+        .select("id, name, joined_at, pin_hash, role")
+        .eq("id", shelf)
+        .single();
+
+      expect(claimed!.id).toBe(shelf);
+      expect(claimed!.joined_at).toBeTruthy();
+      expect(claimed!.pin_hash).toBe("$argon2id$claimed");
+      // Her role was not quietly reset by being invited.
+      expect(claimed!.role).toBe("co_author");
+    });
+
+    it("refuses the second tap on the same link, without changing the PIN", async () => {
+      const home = await household("replay");
+      const shelf = await shelfProfile(home.archive_id, "Twice");
+      const invite = await invitation(home.archive_id, "twice@example.invalid", shelf);
+
+      expect((await accept(invite)).error).toBeNull();
+      const second = await accept(invite, { p_pin_hash: "$argon2id$second" });
+
+      expect(second.error?.message).toContain("invitation_unavailable");
+
+      const { data: after } = await supabase
+        .from("people")
+        .select("pin_hash")
+        .eq("id", shelf)
+        .single();
+      expect(after!.pin_hash).toBe("$argon2id$claimed");
+    });
+
+    it("refuses an invitation pointing at another family's profile", async () => {
+      const [mine, theirs] = await Promise.all([household("mine"), household("theirs")]);
+      const foreign = await shelfProfile(theirs.archive_id, "Not Yours");
+
+      // The invitation belongs to my archive; the person id does not.
+      const invite = await invitation(mine.archive_id, "cross@example.invalid", foreign);
+      const { error } = await accept(invite);
+
+      expect(error?.message).toContain("invitation_unavailable");
+
+      // And the transaction rolled back: their profile is untouched, and the
+      // invitation was not spent by the attempt.
+      const { data: untouched } = await supabase
+        .from("people")
+        .select("name, joined_at, pin_hash")
+        .eq("id", foreign)
+        .single();
+      expect(untouched!.name).toBe("Not Yours");
+      expect(untouched!.joined_at).toBeNull();
+      expect(untouched!.pin_hash).toBeNull();
+    });
+
+    it("refuses to claim the subject's own profile", async () => {
+      const home = await household("subject");
+      const { data: subject } = await supabase
+        .from("people")
+        .select("id")
+        .eq("archive_id", home.archive_id)
+        .eq("role", "user")
+        .single();
+
+      const invite = await invitation(home.archive_id, "sub@example.invalid", subject!.id);
+      const { error } = await accept(invite);
+
+      expect(error?.message).toContain("invitation_unavailable");
+
+      // She is still passwordless, which is the whole reason for the refusal.
+      const { data: after } = await supabase
+        .from("people")
+        .select("pin_hash, joined_at")
+        .eq("id", subject!.id)
+        .single();
+      expect(after!.pin_hash).toBeNull();
+      expect(after!.joined_at).toBeNull();
+    });
+
+    it("will not let two live invitations name the same face", async () => {
+      const home = await household("stack");
+      const shelf = await shelfProfile(home.archive_id, "Only Once");
+
+      await invitation(home.archive_id, "first@example.invalid", shelf);
+      await expect(
+        invitation(home.archive_id, "second@example.invalid", shelf)
+      ).rejects.toThrow(/duplicate key|unique/i);
+    });
+
+    it("still creates a profile for somebody genuinely new", async () => {
+      const home = await household("fresh");
+
+      const before = await supabase
+        .from("people")
+        .select("id", { count: "exact", head: true })
+        .eq("archive_id", home.archive_id);
+
+      const { error } = await accept(
+        await invitation(home.archive_id, "new@example.invalid", null)
+      );
+      expect(error).toBeNull();
+
+      const after = await supabase
+        .from("people")
+        .select("id", { count: "exact", head: true })
+        .eq("archive_id", home.archive_id);
+      expect(after.count).toBe((before.count ?? 0) + 1);
+
+      const { data: fresh } = await supabase
+        .from("people")
+        .select("joined_at, role")
+        .eq("archive_id", home.archive_id)
+        .eq("name", "Géraldine Fournier")
+        .single();
+      expect(fresh!.joined_at).toBeTruthy();
+      expect(fresh!.role).toBe("co_author");
     });
   });
 });
