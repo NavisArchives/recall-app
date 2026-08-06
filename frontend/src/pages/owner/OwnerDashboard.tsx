@@ -180,10 +180,10 @@ function Doorstep() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="rounded-[12px] border border-line-soft p-5">
+      <div className="flex flex-col rounded-[12px] border border-line-soft p-5">
         <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">INVITE SOMEBODY</p>
 
-        <form onSubmit={send} className="mt-3 flex flex-col gap-3">
+        <form onSubmit={send} className="mt-3.5 flex flex-1 flex-col gap-3">
           <input
             type="email"
             required
@@ -200,23 +200,37 @@ function Doorstep() {
             className="h-[44px] w-full rounded-[10px] border bg-transparent px-3.5 text-sm outline-none focus:border-accent"
             style={{ borderColor: "rgba(255,255,255,.22)" }}
           />
+          {/*
+            The action sits in the card's bottom-right corner.
+
+            Left-aligned under two full-width fields it left a wide dead gap
+            beside it and read as an afterthought. On the right it closes the
+            form the way the eye already travels — down the fields, out to the
+            corner — and the card reads as a finished shape.
+          */}
+          {/*
+            Reserved, and above the action rather than below it. Kept in the
+            layout at all times so a failure never shifts the card, but read
+            before the button, which is the order somebody actually needs it
+            in — and it no longer holds the action off the card's floor.
+          */}
+          <p
+            role="alert"
+            className="mt-auto h-5 text-sm text-destructive"
+            style={{ visibility: error ? "visible" : "hidden" }}
+          >
+            {error || " "}
+          </p>
+
           <button
             type="submit"
             disabled={invite.isPending}
-            className="pressable self-start rounded-full px-[22px] py-[11px] text-sm font-medium text-white disabled:opacity-40"
+            className="pressable self-end rounded-full px-[22px] py-[11px] text-sm font-medium text-white disabled:opacity-40"
             style={{ background: "var(--accent)" }}
           >
             {invite.isPending ? "Sending…" : "Send an invitation"}
           </button>
         </form>
-
-        <p
-          role="alert"
-          className="mt-2 h-5 text-sm text-destructive"
-          style={{ visibility: error ? "visible" : "hidden" }}
-        >
-          {error || " "}
-        </p>
 
         {/*
           The link exists in readable form exactly once — here and in the
