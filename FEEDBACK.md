@@ -320,7 +320,15 @@ cancel/undo verified by walkthrough at 375×812.
 
 ## 2026-08-06 · F5b — After a wrong PIN, new digits type red
 
-**Status:** BUILT — commit 8439725 (M72) — awaiting advisor verification
+**Status:** DONE — commit 8439725 (M72), **verified by advisor on the running
+app 2026-08-06 23:3x**: wrong PIN → error; one keystroke → first dot in the
+halo tint, error line gone. Row buttons announce name + standing ("Sophie
+Scratch — invited, not joined yet. Invite again"); subtitle reads "Your PIN
+says which of you is here." The builder's deviation — the reset rule guarded
+inside `PinInput` as well as both parents — is approved: this class of bug
+existed twice tonight, and now a third chooser cannot reintroduce it. The
+kiosk half is accepted code-verified (shared component, timer removed);
+a screen check rides on the next kiosk pass, same as F2's.
 **Verified:** on the running app, family chooser → Scratch Admin PIN entry.
 
 Reproduction, exactly as it happened: enter a wrong PIN → "That PIN is not
@@ -351,7 +359,7 @@ chooser row announces its person's name. Subtitle matches the credential.
 
 ## 2026-08-06 · F10 — grant-platform-owner silently dethrones the incumbent
 
-**Status:** MISSIONED → M73
+**Status:** BUILT — commit c47a43a (M73) — awaiting advisor verification
 **Found the hard way:** while verifying M68 the advisor ran
 `backend/scripts/grant-platform-owner.mjs` to mint a throwaway owner account
 — and the script **quietly stripped `platform_owner` from the real owner's
