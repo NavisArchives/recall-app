@@ -88,14 +88,21 @@ export function LoginPage() {
         </button>
       </form>
 
-      {/* The two doors that need no installation: starting an archive, or
-          joining one with an emailed code. */}
-      <div className="flex gap-8 font-mono text-xs text-fg-faint">
-        <a href="/signup" className="hover:text-fg">
-          Create a new archive →
-        </a>
-        <a href="/join" className="hover:text-fg">
-          I have an invite code →
+      {/*
+        One quiet way out, for someone who landed here by mistake (M88).
+
+        This page used to offer "Create a new archive →" and "I have an
+        invite code →". Recall is invitation-only, and the spec is explicit
+        that the absence of an open sign-up button *is* the story
+        (docs/specs/front-door-and-founding-invitations.md) — so a public
+        link straight to `/signup` contradicted it. The invite-code door was
+        context-wrong besides: anyone pairing a screen already has an
+        archive. The front door owns both jobs now, so this points there and
+        says nothing about which door they need.
+      */}
+      <div className="font-mono text-xs text-fg-faint">
+        <a href="/welcome" className="hover:text-fg">
+          About Recall →
         </a>
       </div>
     </div>
