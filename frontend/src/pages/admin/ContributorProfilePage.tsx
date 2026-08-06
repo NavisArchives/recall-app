@@ -113,7 +113,7 @@ export function ContributorProfilePage() {
     "rounded-md border border-line px-5 py-2.5 text-left transition-colors hover:border-accent disabled:opacity-40";
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col md:h-full">
       <div className="flex-none">
         <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
           ← All contributors
@@ -159,7 +159,7 @@ export function ContributorProfilePage() {
         </div>
 
         {/* Details and the admin's levers */}
-        <div className="scroll-thin min-h-0 overflow-y-auto pr-2">
+        <div className="scroll-thin min-h-0 md:overflow-y-auto pr-2">
           <div className="grid grid-cols-2 gap-x-8 gap-y-5">
             <Detail label="Email" value={person.email} />
             <Detail label="Phone" value={person.contact_number} />

@@ -128,7 +128,7 @@ export function CreateAuthor() {
   }
 
   return (
-    <div className="scroll-thin mx-auto h-full w-[900px] max-w-full overflow-y-auto pb-10 pt-8">
+    <div className="scroll-thin mx-auto w-[900px] max-w-full md:h-full md:overflow-y-auto md:pb-10">
       <h1 className="text-[26px] font-bold tracking-[-0.01em]">Add a contributor</h1>
 
       <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-[22px]">

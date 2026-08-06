@@ -37,7 +37,7 @@ export function ContributorsPage() {
     (channels ?? []).filter((c) => c.author_id === personId || c.created_by === personId).length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col md:h-full">
       <div className="flex flex-none items-baseline justify-between gap-4">
         <h1 className="text-[26px] font-bold tracking-[-0.01em]">Contributors</h1>
         {!isAdmin && (
@@ -76,7 +76,7 @@ export function ContributorsPage() {
       )}
 
       {contributors.length > 0 && (
-        <div className="scroll-thin mt-[3vh] min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="scroll-thin mt-[3vh] min-h-0 flex-1 md:overflow-y-auto pr-1">
           <div className="grid grid-cols-3 gap-5 xl:grid-cols-4">
             {contributors.map((person) => (
               <button

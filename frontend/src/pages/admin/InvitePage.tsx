@@ -175,14 +175,14 @@ export function InvitePage() {
   }
 
   return (
-    <div className="mx-auto flex h-full w-[900px] max-w-full min-h-0 flex-col">
+    <div className="mx-auto flex w-[900px] max-w-full min-h-0 flex-col md:h-full">
       <h1 className="flex-none text-[26px] font-bold tracking-[-0.01em]">Invite someone</h1>
       <p className="mt-2 flex-none text-[13px] leading-[1.6] text-fg-muted">
         They choose their own code when they arrive. Nobody needs a password.
       </p>
 
       {/* The page never scrolls; the list of faces does. */}
-      <div className="scroll-thin mt-6 min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="scroll-thin mt-6 min-h-0 flex-1 md:overflow-y-auto pr-1">
         <span className={LABEL}>WHO</span>
 
         {isLoading && <p className="mt-3 text-sm text-fg-muted">Loading…</p>}

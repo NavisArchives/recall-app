@@ -134,7 +134,7 @@ export function SettingsPage() {
   const currentPhoto = preview ?? subject?.photo_url ?? null;
 
   return (
-    <div className="scroll-thin h-full max-w-4xl overflow-y-auto pb-10 pr-2">
+    <div className="scroll-thin max-w-4xl md:h-full md:overflow-y-auto md:pb-10 md:pr-2">
       <h1 className="text-[26px] font-bold tracking-[-0.01em]">Settings</h1>
 
       <section className="mt-7">
