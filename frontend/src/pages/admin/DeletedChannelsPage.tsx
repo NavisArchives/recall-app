@@ -44,7 +44,12 @@ export function DeletedChannelsPage() {
   return (
     <div className="flex min-h-0 flex-col md:h-full">
       <div className="flex-none">
-        <Link to="/admin/shelf" className="font-mono text-xs text-fg-faint hover:text-fg">
+        {/* Desktop-only (M82) — the More sheet reaches this page on a phone,
+            so the back link would only repeat the nav. */}
+        <Link
+          to="/admin/shelf"
+          className="hidden font-mono text-xs text-fg-faint hover:text-fg md:inline"
+        >
           ← Memory Shelf
         </Link>
         <h1 className="mt-1 text-[26px] font-bold tracking-[-0.01em]">Recently deleted</h1>

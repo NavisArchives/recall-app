@@ -28,7 +28,13 @@ export function ActivityPage() {
 
   return (
     <div className="flex min-h-0 flex-col md:h-full">
-      <Link to="/admin" className="font-mono text-xs text-fg-faint hover:text-fg">
+      {/*
+        Desktop-only (M82). On a phone this page is a bottom-nav destination,
+        so a link back to Overview — another nav destination — is noise next
+        to the tab bar that already goes there. The desktop has no bottom nav,
+        so the link is its contextual way back and stays.
+      */}
+      <Link to="/admin" className="hidden font-mono text-xs text-fg-faint hover:text-fg md:inline">
         ← Overview
       </Link>
       <h1 className="mt-2 text-[26px] font-bold tracking-[-0.01em]">Activity</h1>
