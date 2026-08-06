@@ -37,11 +37,12 @@ export function ContributorsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col pt-6">
       <div className="flex flex-none items-baseline justify-between gap-4">
-        <h1 className="text-xl font-semibold">Contributors</h1>
+        <h1 className="text-[26px] font-bold tracking-[-0.01em]">Contributors</h1>
         {isAdmin && (
           <Link
             to="/admin/create-author"
-            className="rounded-md bg-accent px-5 py-2.5 font-medium text-accent-foreground"
+            className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
+            style={{ background: "var(--accent)" }}
           >
             + Add a contributor
           </Link>

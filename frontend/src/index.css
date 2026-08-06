@@ -248,11 +248,11 @@
    */
   .pressable {
     outline: none;
-    transition: box-shadow 0.12s ease;
   }
   .pressable:hover,
   .pressable:focus-visible {
-    box-shadow: 0 0 0 1.5px var(--accent);
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
   }
 
   /* Rings live just outside their card. A container that clips must give
@@ -276,17 +276,19 @@
   @keyframes missionPulse {
     0%,
     100% {
-      border-color: rgba(200, 121, 65, 0.7);
-      background: rgba(200, 121, 65, 0.2);
+      border-color: rgba(200, 121, 65, 0.85);
+      background: rgba(200, 121, 65, 0.22);
+      box-shadow: 0 0 28px rgba(200, 121, 65, 0.3);
     }
     50% {
-      border-color: rgba(200, 121, 65, 0.4);
-      background: rgba(200, 121, 65, 0.1);
+      border-color: rgba(200, 121, 65, 0.35);
+      background: rgba(200, 121, 65, 0.07);
+      box-shadow: 0 0 6px rgba(200, 121, 65, 0.05);
     }
   }
   .mission-target {
-    border: 2px solid rgba(200, 121, 65, 0.7) !important;
-    background: rgba(200, 121, 65, 0.2);
+    border: 2px solid rgba(200, 121, 65, 0.85) !important;
+    background: rgba(200, 121, 65, 0.22);
     animation: missionPulse 2.4s ease-in-out infinite;
   }
   .mission-next {
@@ -295,6 +297,21 @@
   }
   .mission-rest {
     opacity: 0.35;
+  }
+  /*
+   * The veil: mission mode drops a real overlay across everything, and the
+   * elements the mission is about are lifted above it — the target flashes
+   * in the light, the rest of the page waits underneath.
+   */
+  .mission-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0, 0, 0, 0.6);
+  }
+  .mission-lift {
+    position: relative;
+    z-index: 60;
   }
   body.mission-mode aside,
   body.mission-mode nav,

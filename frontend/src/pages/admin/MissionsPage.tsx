@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useChannels, useMissions, usePeople, type Mission } from "@/hooks/useAdminData";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { Select } from "@/components/admin/Select";
+import { missionDestination } from "@/components/admin/MissionBanner";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em]";
 const CHIP = "rounded-full px-3 py-1.5 font-mono text-[11px] leading-none";
@@ -21,9 +22,23 @@ const TASK_LABEL: Record<string, (m: Mission) => string> = {
 };
 
 /**
- * Missions, frame 13a: every card points at a channel and a person, and
- * carries a countable task so "done" is objective. Starting one launches
- * mission mode — the page it happens on lights the exact spot.
+ * What a new mission can ask for. Each choice is a real task Recall can
+ * detect the completion of — a mission is never a note, it is work that
+ * finishes itself the moment the asked-for save happens.
+ */
+const TASK_CHOICES: { label: string; kind: Mission["task_kind"]; needsChannel: boolean }[] = [
+  { label: "Describe photos", kind: "describe_photos", needsChannel: true },
+  { label: "Add photos", kind: "add_photos", needsChannel: false },
+  { label: "Record a message", kind: "record", needsChannel: false },
+  { label: "Link a card", kind: "link_nfc", needsChannel: true },
+  { label: "Custom task", kind: "custom", needsChannel: false },
+];
+
+/**
+ * Missions: one list of things the family is doing, and a quieter column of
+ * things it has done. No "mark done" anywhere — a mission concludes when the
+ * save it asked for actually happens (a description saved, a channel
+ * created, a card linked), or when somebody dismisses it.
  */
 export function MissionsPage() {
   const navigate = useNavigate();
@@ -41,7 +56,7 @@ export function MissionsPage() {
   const [adding, setAdding] = useState(false);
   const [changing, setChanging] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  const [detail, setDetail] = useState("");
+  const [taskChoice, setTaskChoice] = useState("Custom task");
   const [assignee, setAssignee] = useState("");
   const [targetChannel, setTargetChannel] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -60,23 +75,28 @@ export function MissionsPage() {
     void queryClient.invalidateQueries({ queryKey: ["activity"] });
   };
 
+  const chosen = TASK_CHOICES.find((c) => c.label === taskChoice) ?? TASK_CHOICES[4];
+  const chosenChannel = (channels ?? []).find(
+    (c) => `${String(c.number).padStart(2, "0")} · ${c.title}` === targetChannel
+  );
+  const channelMissing = chosen.needsChannel && !chosenChannel;
+
   const create = useMutation({
     mutationFn: () => {
-      const channel = (channels ?? []).find(
-        (c) => `${String(c.number).padStart(2, "0")} · ${c.title}` === targetChannel
-      );
       return api.post("/missions", {
         title: title.trim(),
-        detail: detail.trim() || null,
+        detail: null,
         status: assignee ? "in_progress" : "suggested",
         assigned_to: (people ?? []).find((p) => p.name === assignee)?.id ?? null,
-        channel_id: channel?.id ?? null,
-        task_kind: channel ? "custom" : null,
+        channel_id: chosenChannel?.id ?? null,
+        task_kind: chosen.kind === "custom" && !chosenChannel ? null : chosen.kind,
+        task_count:
+          chosen.kind === "describe_photos" ? (chosenChannel?.undescribed_count ?? null) : null,
       });
     },
     onSuccess: () => {
       setTitle("");
-      setDetail("");
+      setTaskChoice("Custom task");
       setAssignee("");
       setTargetChannel("");
       setAdding(false);
@@ -104,22 +124,18 @@ export function MissionsPage() {
     if (mission.status === "suggested") {
       update.mutate({ id: mission.id, body: { status: "in_progress" } });
     }
-    if (mission.task_kind === "link_nfc") {
-      navigate("/admin/cards", { state: { missionId: mission.id } });
-    } else if (mission.channel_id) {
-      navigate(`/admin/edit-channel/${mission.channel_id}`, {
-        state: { missionId: mission.id },
-      });
-    }
-    // A mission with no target yet simply starts; the board shows it moving.
+    const destination = missionDestination(mission);
+    if (destination) navigate(destination.path, { state: destination.state });
+    // A mission with no destination simply starts; the board shows it moving.
   }
 
   const rows = missions ?? [];
-  const columns: { key: Mission["status"]; title: string; tint: string }[] = [
-    { key: "in_progress", title: "IN PROGRESS", tint: "var(--accent)" },
-    { key: "suggested", title: "SUGGESTED", tint: "var(--fg-muted)" },
-    { key: "completed", title: "DONE", tint: "var(--fg-faint)" },
-  ];
+  // What people are doing first, then what people planned, then what Recall
+  // noticed on its own.
+  const rank = (m: Mission) =>
+    m.status === "in_progress" ? 0 : m.origin === "human" ? 1 : 2;
+  const open = rows.filter((m) => m.status !== "completed").sort((a, b) => rank(a) - rank(b));
+  const doneRows = rows.filter((m) => m.status === "completed");
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
 
@@ -147,7 +163,7 @@ export function MissionsPage() {
 
       {adding && (
         <div
-          className="mb-4 grid flex-none gap-3 rounded-xl p-4 md:grid-cols-[2fr_2fr_1fr_1fr_auto]"
+          className="mb-4 grid flex-none gap-3 rounded-xl p-4 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
           style={{ border: "1px solid rgba(255,255,255,.14)" }}
         >
           <label>
@@ -161,25 +177,25 @@ export function MissionsPage() {
               style={{ borderColor: "rgba(255,255,255,.22)" }}
             />
           </label>
-          <label>
-            <span className={`${LABEL} text-fg-muted`}>WHY IT MATTERS</span>
-            <input
-              value={detail}
-              onChange={(e) => setDetail(e.target.value)}
-              placeholder="Christine returns to voices most often."
-              className="mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent"
-              style={{ borderColor: "rgba(255,255,255,.22)" }}
-            />
-          </label>
           <div>
-            <span className={`${LABEL} text-fg-muted`}>CHANNEL</span>
+            <span className={`${LABEL} text-fg-muted`}>TASK</span>
+            <Select
+              value={taskChoice}
+              options={TASK_CHOICES.map((c) => c.label)}
+              onChange={setTaskChoice}
+            />
+          </div>
+          <div>
+            <span className={`${LABEL} text-fg-muted`}>
+              CHANNEL{chosen.needsChannel ? " *" : ""}
+            </span>
             <Select
               value={targetChannel}
               options={(channels ?? []).map(
                 (c) => `${String(c.number).padStart(2, "0")} · ${c.title}`
               )}
               onChange={setTargetChannel}
-              placeholder="None"
+              placeholder={chosen.needsChannel ? "Choose one" : "None"}
             />
           </div>
           <div>
@@ -193,7 +209,7 @@ export function MissionsPage() {
           </div>
           <button
             type="button"
-            disabled={!title.trim() || create.isPending}
+            disabled={!title.trim() || channelMissing || create.isPending}
             onClick={() => create.mutate()}
             className="pressable self-end rounded-[10px] px-6 py-3 font-medium text-white disabled:opacity-40"
             style={{ background: "var(--accent)" }}
@@ -212,193 +228,182 @@ export function MissionsPage() {
       )}
 
       {rows.length > 0 && (
-        <div className="grid min-h-0 flex-1 items-start gap-6 md:grid-cols-3">
-          {columns.map((column) => {
-            const items = rows.filter((m) => m.status === column.key);
-            return (
-              <div key={column.key} className="flex h-full min-h-0 flex-col gap-3.5">
-                <p className={`${LABEL} flex-none`} style={{ color: column.tint }}>
-                  {column.title} · {items.length}
-                </p>
-                <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-4 pr-1">
-                  {items.map((mission) => {
-                    const done = mission.status === "completed";
-                    const active = mission.status === "in_progress";
-                    const channelChip = mission.channel
-                      ? `CHANNEL ${String(mission.channel.number).padStart(2, "0")} · ${mission.channel.title}`
-                      : mission.task_kind === "record"
-                        ? "NEW CHANNEL · voice"
-                        : null;
-                    const liveCount =
-                      mission.task_kind === "describe_photos" && mission.channel_id
-                        ? (channels ?? []).find((c) => c.id === mission.channel_id)
-                            ?.undescribed_count
-                        : null;
+        <div className="grid min-h-0 flex-1 gap-6 md:grid-cols-[1.7fr_1fr]">
+          {/* ── Everything the family is doing, whoever it belongs to ── */}
+          <div className="flex h-full min-h-0 flex-col gap-3.5">
+            <p className={`${LABEL} flex-none`} style={{ color: "var(--accent)" }}>
+              MY MISSIONS · {open.length}
+            </p>
+            <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-4 pr-1">
+              {open.map((mission) => {
+                const active = mission.status === "in_progress";
+                const channelChip = mission.channel
+                  ? `CHANNEL ${String(mission.channel.number).padStart(2, "0")} · ${mission.channel.title}`
+                  : mission.task_kind === "record"
+                    ? "NEW CHANNEL · voice"
+                    : mission.task_kind === "add_photos"
+                      ? "NEW CHANNEL · photos"
+                      : null;
+                const liveCount =
+                  mission.task_kind === "describe_photos" && mission.channel_id
+                    ? (channels ?? []).find((c) => c.id === mission.channel_id)
+                        ?.undescribed_count
+                    : null;
 
-                    return (
-                      <div
-                        key={mission.id}
-                        ref={(el) => {
-                          if (el) cardRefs.current.set(mission.id, el);
-                          else cardRefs.current.delete(mission.id);
-                        }}
-                        className="pressable flex flex-col gap-3.5 rounded-[14px] p-5"
-                        style={{
-                          border: "1px solid rgba(255,255,255,.16)",
-                          opacity: done ? 0.55 : 1,
-                          boxShadow:
-                            focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
-                        }}
-                      >
-                        <p className="text-[17px] font-medium leading-[1.35]">
-                          {done && "✓ "}
-                          {mission.title}
-                        </p>
-                        {mission.detail && !done && (
-                          <p className="text-[13px] leading-[1.55] text-fg-muted">
-                            {liveCount != null && liveCount > 0
-                              ? `${liveCount} photo${liveCount === 1 ? "" : "s"} have no description yet.`
-                              : mission.detail}
-                          </p>
+                return (
+                  <div
+                    key={mission.id}
+                    ref={(el) => {
+                      if (el) cardRefs.current.set(mission.id, el);
+                      else cardRefs.current.delete(mission.id);
+                    }}
+                    className="pressable flex flex-col gap-3.5 rounded-[14px] p-5"
+                    style={{
+                      border: "1px solid rgba(255,255,255,.16)",
+                      boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
+                    }}
+                  >
+                    <p className="text-[17px] font-medium leading-[1.35]">{mission.title}</p>
+                    {(mission.detail || (liveCount != null && liveCount > 0)) && (
+                      <p className="text-[13px] leading-[1.55] text-fg-muted">
+                        {liveCount != null && liveCount > 0
+                          ? `${liveCount} photo${liveCount === 1 ? "" : "s"} have no description yet.`
+                          : mission.detail}
+                      </p>
+                    )}
+
+                    {(channelChip || mission.task_kind) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {mission.origin === "recall" && (
+                          <span
+                            className={CHIP}
+                            style={{ background: "rgba(200,121,65,.14)", color: "var(--accent)" }}
+                          >
+                            SUGGESTED BY RECALL
+                          </span>
                         )}
-
-                        {(channelChip || mission.task_kind) && !done && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            {channelChip && (
-                              <span className={CHIP} style={CHIP_STYLE}>
-                                {channelChip}
-                              </span>
-                            )}
-                            {mission.task_kind && (
-                              <span className={CHIP} style={CHIP_STYLE}>
-                                {TASK_LABEL[mission.task_kind]?.(mission) ?? "TASK"}
-                              </span>
-                            )}
-                          </div>
+                        {channelChip && (
+                          <span className={CHIP} style={CHIP_STYLE}>
+                            {channelChip}
+                          </span>
                         )}
-
-                        {!done && (
-                          <div className="flex items-center gap-2.5">
-                            <InitialsAvatar name={mission.assignee?.name ?? "?"} size={28} />
-                            <span className="text-[13px]">
-                              {mission.assignee?.name ?? "Unassigned"}{" "}
-                              <span className="text-fg-faint">
-                                {mission.assignee ? (active ? "· assigned" : "· suggested") : ""}
-                              </span>
-                            </span>
-                            {isAdmin &&
-                              (changing === mission.id ? (
-                                <div className="ml-auto w-44">
-                                  <Select
-                                    value={mission.assignee?.name ?? ""}
-                                    options={contributors.map((p) => p.name)}
-                                    onChange={(name) => {
-                                      const person = contributors.find((p) => p.name === name);
-                                      if (person) {
-                                        update.mutate({
-                                          id: mission.id,
-                                          body: { assigned_to: person.id },
-                                        });
-                                      }
-                                      setChanging(null);
-                                    }}
-                                  />
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setChanging(mission.id)}
-                                  className="pressable ml-auto rounded-md px-2 py-1 text-xs text-fg-faint"
-                                >
-                                  Change
-                                </button>
-                              ))}
-                          </div>
+                        {mission.task_kind && (
+                          <span className={CHIP} style={CHIP_STYLE}>
+                            {TASK_LABEL[mission.task_kind]?.(mission) ?? "TASK"}
+                          </span>
                         )}
-
-                        <div
-                          className="flex items-center gap-4 pt-3.5"
-                          style={{
-                            borderTop: done ? undefined : "1px solid rgba(255,255,255,.1)",
-                          }}
-                        >
-                          {mission.status === "suggested" && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => launch(mission)}
-                                className="pressable flex h-[42px] flex-1 items-center justify-center rounded-[10px] text-[13px] font-medium"
-                                style={{
-                                  border: "1px solid var(--accent)",
-                                  color: "var(--accent)",
-                                }}
-                              >
-                                Start mission
-                              </button>
-                              {isAdmin && (
-                                <button
-                                  type="button"
-                                  onClick={() => remove.mutate(mission.id)}
-                                  className="text-[13px] text-fg-faint"
-                                >
-                                  Delete
-                                </button>
-                              )}
-                            </>
-                          )}
-                          {active && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => launch(mission)}
-                                className="pressable flex h-[42px] flex-1 items-center justify-center rounded-[10px] text-[13px] font-medium text-white"
-                                style={{ background: "var(--accent)" }}
-                              >
-                                Continue mission
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  update.mutate({ id: mission.id, body: { status: "completed" } })
-                                }
-                                className="text-[13px] text-fg-faint"
-                              >
-                                Mark done
-                              </button>
-                            </>
-                          )}
-                          {done && (
-                            <>
-                              <p className="font-mono text-[11px] text-fg-faint">
-                                {mission.completed_at
-                                  ? `COMPLETED ${new Date(mission.completed_at)
-                                      .toLocaleDateString("en-GB", {
-                                        day: "numeric",
-                                        month: "long",
-                                      })
-                                      .toUpperCase()}`
-                                  : "COMPLETED"}
-                              </p>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  update.mutate({ id: mission.id, body: { status: "in_progress" } })
-                                }
-                                className="ml-auto text-[13px] text-fg-faint"
-                              >
-                                Reopen
-                              </button>
-                            </>
-                          )}
-                        </div>
                       </div>
-                    );
-                  })}
-                  {items.length === 0 && <p className="text-sm text-fg-faint">Nothing here.</p>}
+                    )}
+
+                    <div className="flex items-center gap-2.5">
+                      <InitialsAvatar name={mission.assignee?.name ?? "?"} size={28} />
+                      <span className="text-[13px]">
+                        {mission.assignee?.name ?? "Unassigned"}{" "}
+                        <span className="text-fg-faint">
+                          {mission.assignee ? (active ? "· in progress" : "· suggested") : ""}
+                        </span>
+                      </span>
+                      {isAdmin &&
+                        (changing === mission.id ? (
+                          <div className="ml-auto w-44">
+                            <Select
+                              value={mission.assignee?.name ?? ""}
+                              options={contributors.map((p) => p.name)}
+                              onChange={(name) => {
+                                const person = contributors.find((p) => p.name === name);
+                                if (person) {
+                                  update.mutate({
+                                    id: mission.id,
+                                    body: { assigned_to: person.id },
+                                  });
+                                }
+                                setChanging(null);
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setChanging(mission.id)}
+                            className="pressable ml-auto rounded-md px-2 py-1 text-xs text-fg-faint"
+                          >
+                            Change
+                          </button>
+                        ))}
+                    </div>
+
+                    <div
+                      className="flex items-center gap-4 pt-3.5"
+                      style={{ borderTop: "1px solid rgba(255,255,255,.1)" }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => launch(mission)}
+                        className={`pressable flex h-[42px] flex-1 items-center justify-center rounded-[10px] text-[13px] font-medium ${
+                          active ? "text-white" : ""
+                        }`}
+                        style={
+                          active
+                            ? { background: "var(--accent)" }
+                            : { border: "1px solid var(--accent)", color: "var(--accent)" }
+                        }
+                      >
+                        {active ? "Continue mission" : "Start mission"}
+                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => remove.mutate(mission.id)}
+                          className="pressable rounded-md px-2 py-1 text-[13px] text-fg-faint"
+                        >
+                          Dismiss
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {open.length === 0 && (
+                <p className="text-sm text-fg-faint">Nothing to do — the archive rests.</p>
+              )}
+            </div>
+          </div>
+
+          {/* ── Done: smaller cards, information only ── */}
+          <div className="flex h-full min-h-0 flex-col gap-3.5">
+            <p className={`${LABEL} flex-none text-fg-faint`}>DONE · {doneRows.length}</p>
+            <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 pr-1">
+              {doneRows.map((mission) => (
+                <div
+                  key={mission.id}
+                  ref={(el) => {
+                    if (el) cardRefs.current.set(mission.id, el);
+                    else cardRefs.current.delete(mission.id);
+                  }}
+                  className="rounded-[14px] p-4"
+                  style={{
+                    border: "1px solid rgba(255,255,255,.12)",
+                    opacity: focusId === mission.id ? 1 : 0.6,
+                    boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
+                  }}
+                >
+                  <p className="text-[15px] font-medium leading-[1.35]">✓ {mission.title}</p>
+                  <p className="mt-1.5 font-mono text-[11px] text-fg-faint">
+                    DONE
+                    {mission.assignee ? ` BY ${mission.assignee.name.toUpperCase()}` : ""}
+                    {mission.completed_at
+                      ? ` · ${new Date(mission.completed_at)
+                          .toLocaleDateString("en-GB", { day: "numeric", month: "long" })
+                          .toUpperCase()}`
+                      : ""}
+                  </p>
                 </div>
-              </div>
-            );
-          })}
+              ))}
+              {doneRows.length === 0 && (
+                <p className="text-sm text-fg-faint">Nothing finished yet.</p>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

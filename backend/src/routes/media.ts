@@ -79,10 +79,10 @@ async function serve(
   res: import("express").Response,
   found: { bucket: string; path: string } | null
 ) {
-  if (!found) return res.status(404).json({ error: "Média introuvable." });
+  if (!found) return res.status(404).json({ error: "Media not found." });
 
   const file = await getMedia(found.bucket, found.path);
-  if (!file) return res.status(503).json({ error: "Média indisponible." });
+  if (!file) return res.status(503).json({ error: "Media unavailable." });
 
   res.setHeader("Content-Type", contentTypeFor(found.path));
   res.setHeader("Cache-Control", "private, max-age=3600, must-revalidate");

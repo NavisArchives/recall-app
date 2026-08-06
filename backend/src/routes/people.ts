@@ -41,7 +41,7 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
     .is("archived_at", null)
     .order("name");
 
-  if (error) return fail(res, 500, "Impossible de charger les proches.", error);
+  if (error) return fail(res, 500, "The contributors could not be loaded.", error);
   res.json(await toPublicPeople(data as unknown as Record<string, unknown>[]));
 });
 
@@ -60,8 +60,8 @@ peopleRouter.get("/:id", requireDevice, async (req, res) => {
     .is("archived_at", null)
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible de charger cette personne.", error);
-  if (!data) return res.status(404).json({ error: "Personne introuvable." });
+  if (error) return fail(res, 500, "This person could not be loaded.", error);
+  if (!data) return res.status(404).json({ error: "Person not found." });
 
   res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
 });
@@ -76,11 +76,11 @@ peopleRouter.post(
     const { name, relationship, email, contact_number, description, birthday, role } = req.body;
 
     if (typeof name !== "string" || !name.trim()) {
-      return res.status(400).json({ error: "Le nom est obligatoire." });
+      return res.status(400).json({ error: "The name is required." });
     }
     // An admin cannot be created from the form; that is set deliberately.
     if (role !== undefined && role !== "co_author" && role !== "user") {
-      return res.status(400).json({ error: "Rôle invalide." });
+      return res.status(400).json({ error: "Invalid role." });
     }
 
     // The person the archive is about never needs a PIN: the app exists
@@ -92,14 +92,14 @@ peopleRouter.post(
     if (req.file) {
       const verified = await verifyFile(req.file.buffer, "image");
       if (!verified) {
-        return res.status(400).json({ error: "Image invalide ou format non pris en charge." });
+        return res.status(400).json({ error: "Invalid image or unsupported format." });
       }
 
       profile_picture_path = buildStoragePath("people", verified.extension);
       try {
         await uploadToBucket(PROFILE_PICTURES_BUCKET, profile_picture_path, verified);
       } catch (err) {
-        return fail(res, 500, "Échec du téléversement de la photo.", err);
+        return fail(res, 500, "The photo could not be uploaded.", err);
       }
     }
 
@@ -126,7 +126,7 @@ peopleRouter.post(
       if (profile_picture_path) {
         await removeFromBucket(PROFILE_PICTURES_BUCKET, [profile_picture_path]).catch(() => {});
       }
-      return fail(res, 500, "Impossible de créer la personne.", error);
+      return fail(res, 500, "The person could not be created.", error);
     }
 
     // Email is a courtesy: the PIN is returned either way, so a mail outage
@@ -222,10 +222,10 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
   const { role } = req.body;
 
   if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: "Rôle invalide." });
+    return res.status(400).json({ error: "Invalid role." });
   }
   if (req.params.id === req.profile!.personId) {
-    return res.status(400).json({ error: "Vous ne pouvez pas changer votre propre rôle." });
+    return res.status(400).json({ error: "You cannot change your own role." });
   }
 
   const archive = requireArchive(req, res);
@@ -240,8 +240,8 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
     .select(PERSON_ADMIN_COLUMNS)
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible de changer le rôle.", error);
-  if (!data) return res.status(404).json({ error: "Personne introuvable." });
+  if (error) return fail(res, 500, "The role could not be changed.", error);
+  if (!data) return res.status(404).json({ error: "Person not found." });
 
   res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
 });
@@ -251,10 +251,10 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
   const { status } = req.body;
 
   if (status !== "active" && status !== "deactivated") {
-    return res.status(400).json({ error: "Statut invalide." });
+    return res.status(400).json({ error: "Invalid status." });
   }
   if (req.params.id === req.profile!.personId) {
-    return res.status(400).json({ error: "Vous ne pouvez pas vous désactiver vous-même." });
+    return res.status(400).json({ error: "You cannot deactivate yourself." });
   }
 
   const archive = requireArchive(req, res);
@@ -269,8 +269,8 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     .select(PERSON_ADMIN_COLUMNS)
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible de changer le statut.", error);
-  if (!data) return res.status(404).json({ error: "Personne introuvable." });
+  if (error) return fail(res, 500, "The status could not be changed.", error);
+  if (!data) return res.status(404).json({ error: "Person not found." });
 
   res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
 });
@@ -288,10 +288,10 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
     .is("archived_at", null)
     .maybeSingle();
 
-  if (findError) return fail(res, 500, "Impossible de réinitialiser le code.", findError);
-  if (!person) return res.status(404).json({ error: "Personne introuvable." });
+  if (findError) return fail(res, 500, "The code could not be reset.", findError);
+  if (!person) return res.status(404).json({ error: "Person not found." });
   if (person.role === "user") {
-    return res.status(400).json({ error: "Ce profil s'ouvre sans code." });
+    return res.status(400).json({ error: "This profile opens without a code." });
   }
 
   const pin = generatePin();
@@ -307,7 +307,7 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
     .eq("id", person.id)
     .eq("archive_id", archive);
 
-  if (error) return fail(res, 500, "Impossible de réinitialiser le code.", error);
+  if (error) return fail(res, 500, "The code could not be reset.", error);
 
   const emailed = await sendPinResetEmail(
     { name: person.name as string, email: (person.email as string | null) ?? null },
@@ -328,7 +328,7 @@ peopleRouter.post("/test-email", requireRole(CAN_MANAGE_PEOPLE), async (req, res
   const to = (req.body?.to as string) || (person?.email as string | null);
   if (!to) {
     return res.status(400).json({
-      error: "Aucune adresse email. Ajoutez-en une à votre profil ou indiquez-en une.",
+      error: "No email address. Add one to your profile or provide one.",
     });
   }
 
@@ -347,6 +347,6 @@ peopleRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
     .eq("archive_id", archive)
     .is("archived_at", null);
 
-  if (error) return fail(res, 500, "Impossible d'archiver cette personne.", error);
+  if (error) return fail(res, 500, "This person could not be archived.", error);
   res.status(204).end();
 });

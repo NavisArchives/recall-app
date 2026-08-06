@@ -8,7 +8,7 @@ import { logActivity, actorName } from "../services/activityLog.js";
 export const missionsRouter = Router();
 
 const MISSION_COLUMNS =
-  "id, title, detail, status, assigned_to, source, channel_id, media_id, task_kind, task_count, created_at, updated_at, completed_at";
+  "id, title, detail, status, assigned_to, source, origin, rule_key, channel_id, media_id, task_kind, task_count, created_at, updated_at, completed_at";
 const MISSION_SELECT = `${MISSION_COLUMNS}, assignee:people!missions_assigned_to_fkey(id, name), channel:channels!missions_channel_id_fkey(id, number, title)`;
 
 const TASK_KINDS = ["describe_photos", "link_nfc", "add_photos", "record", "custom"];
