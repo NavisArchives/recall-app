@@ -38,7 +38,11 @@ reviews it fresh, so the loop feeds itself.
 
 ## 2026-08-06 · F1 — The profile switcher becomes a doorway to the chooser
 
-**Status:** BUILT — commit 4574d69 (M61; M58 retired, superseded) — awaiting advisor verification
+**Status:** DONE — commit 4574d69 (M61; M58 retired), **verified by advisor
+on the running app 2026-08-06 22:3x**: chip → chooser, ← BACK returns, YOU
+marker, sign-out at the foot, dropdown deleted. The destination's design
+divergence on family sessions is spun off as F6 — mechanics pass, the rhyme
+does not.
 **Owner decision (verbatim intent):** the dropdown "is not part of the app…
 it feels like a different design, and the top corner is over the actual
 border. Let's redesign this." Owner weighed full-page vs sidebar; advisor
@@ -75,7 +79,10 @@ the corner overlap is gone by construction.
 
 ## 2026-08-06 · F2 — The activity feed repeats itself
 
-**Status:** BUILT — commit 03bc39b (M62) — awaiting advisor verification
+**Status:** DONE — commit 03bc39b (M62), **verified in code 2026-08-06**
+(`activityLog.ts` skips identical entries inside a window, scoped per
+archive). The scratch family has no history to check visually — a screen
+spot-check is owed on the next pass over a family with activity.
 
 Seen on the live overview (seeded family): "Anne updated Anne Fournier's
 profile" three times in a row, filling all three visible slots of RECENT
@@ -89,7 +96,10 @@ currently the least informative thing on the page.
 
 ## 2026-08-06 · F3 — Archive health reads as a grade
 
-**Status:** BUILT — commit 765a5e7 (M63; builder took the recommended framing — drop the score — with the owner's choice logged in docs/missions/QUESTIONS.md Q1) — awaiting advisor verification
+**Status:** DONE — commit 765a5e7 (M63), **verified by advisor on the
+running app 2026-08-06 22:3x**: no percentage, no bar — only the factual
+NEEDS ATTENTION lines. (Framing choice logged for the owner in
+docs/missions/QUESTIONS.md Q1.)
 
 "ARCHIVE HEALTH 32%" with an amber bar, above "10 channels without an NFC
 card · 7 channels with fewer than 10 photos". For a family two days in, a
@@ -156,7 +166,7 @@ behind the bottom nav.
 
 ## 2026-08-06 · F5 — The halo ring travels: PIN entry wears the chooser's warmth
 
-**Status:** NEW
+**Status:** MISSIONED → M66 (owner decision)
 **Owner decision (verbatim intent):** "the low-opacity orange circle around
 the profile is really nice. You can also have it for the pin that is
 inserted. Maybe we can have also a nice transition — but transitions will be
@@ -173,3 +183,116 @@ this mission; they are tomorrow's decision.**
 
 **Acceptance sketch:** the PIN screen visually rhymes with the chooser —
 same tint family on the entered state; no new colors; no transitions yet.
+
+---
+
+## 2026-08-06 · The owner's production charter (standing review lens, not a finding)
+
+Spoken before sleep, binding on every future finding: the product must carry
+**a way back, a way forward, a cancel and a confirm at every step; wrong
+uploads must be recoverable; design consistent everywhere; mobile genuinely
+working; security production-grade.** The advisor reviews against this lens
+from now on; findings cite it. Transitions/animations are explicitly
+**deferred to tomorrow** — no mission may add them yet.
+
+---
+
+## 2026-08-06 · F6 — Two profile choosers, one soul: the remote chooser doesn't rhyme
+
+**Status:** MISSIONED → M67
+
+M61's doorway works (verified: chip → chooser, ← BACK, YOU marker, sign-out
+at the foot, dropdown gone). But the page it opens on a signed-in family
+session is `FamilyProfilesPage` — a flat, left-leaning list ("Who is this?")
+that shares nothing with the kiosk chooser's halo design the owner
+explicitly loves. Also on screen: the column sits off-centre; "SIGN OUT OF
+RECALL ON THIS DEVICE" floats in dead space mid-page; and a member who has
+not joined yet ("Marie Scratch — Has not joined yet") renders as a dimmed
+dead row — reading as broken, where the truth is "not yet invited/joined".
+
+**Direction:** one composition language. Centre the column; give the
+chooser rows the halo/`--accent-tint` treatment (the same ring language as
+the kiosk chooser and the admin ring); make the unjoined member row either
+quietly informative or an affordance ("Send the invitation again"), never a
+disabled-looking button; anchor sign-out to the page's foot as a footer,
+not floating. No new colors, no transitions (deferred).
+
+**Acceptance sketch:** the remote chooser and the kiosk chooser read as the
+same product; nothing looks disabled unless it is; sign-out sits at the
+foot.
+
+---
+
+## 2026-08-06 · F7 — The owner dashboard says the database is unreachable, and misses the numbers the owner asked for
+
+**Status:** MISSIONED → M68 (⛔ subscription contents)
+**Owner asks (verbatim intent):** "I want the dashboard for the owner to be
+actually working and logic. I want to see the active families, how many
+memories are created, how many subscriptions."
+
+Seen at `/owner`: **DATABASE · Unreachable** (red) with FAMILIES and ERRORS
+showing "—", while the very same backend serves the whole app perfectly.
+Either the stats query is genuinely broken (different client/key path than
+the app's), or a permissions refusal is being reported as unreachability —
+both wrong: a dashboard that cries outage while the product is healthy
+teaches the owner to ignore it.
+
+The structure below is right (invite form, asking list, invitations out,
+family table with FAMILY/SINCE/MEMBERS/CHANNELS/FILES/SCREEN/LAST
+ACTIVITY/PLAN, and the honest footer "storage size and plan are not
+recorded yet"). What the owner asked for and is missing:
+
+- **The stat band** should carry the three numbers the owner named: active
+  families, memories created (files across the platform), subscriptions —
+  today it has families (empty), errors, and a broken database light.
+- **Subscriptions/PLAN need to become real data** — the identity spec names
+  a subscription per family; nothing records one yet. If the business model
+  is undecided, the mission should be PARTLY BLOCKED with the ⛔ on plan
+  *contents*, not on wiring the column.
+- **No way in or out**: the page has no navigation affordance at all — how
+  the owner reaches it and leaves it should be explicit (it is fine that it
+  is unlinked for others; it must not be a dead end for its one user).
+
+**Acceptance sketch:** with the app healthy, the database light is green;
+families/memories/subscriptions counts are real numbers against the seeded
+data; the page has an exit.
+
+---
+
+## 2026-08-06 · F8 — The landing page promises "no password" while the family login is a password
+
+**Status:** MISSIONED → M69
+
+The `/welcome` footer says "Use the code from your email — **no password,
+no sign-up form**." The identity spec and the shipped `signInFamily` are
+**email + password** (M40, `familyAuth.ts`). One of these is wrong, and it
+is the first sentence a stranger reads. Align them: if members enter by
+one-time code and only the founder holds a family password, say exactly
+that; if everyone shares the family password, the footer must not deny it.
+Copy fix or flow fix — Missions decides after checking the front-door spec;
+the spec is the authority.
+
+---
+
+## 2026-08-06 · F9 — Mobile polish batch: small things between good and production
+
+**Status:** MISSIONED → M70
+
+Verified on screen at 375×812 (Overview, Shelf, Missions — all now solidly
+structured; this is the residue):
+
+1. **Overview's shelf carousel starts clipped**: the first card is cut off
+   at the left screen edge ("01 The hous…" half-visible) — reads accidental,
+   not like a peek. Give the strip a leading gutter matching `px-[22px]`,
+   with the peek on the *right* edge where it invites scrolling.
+2. **Two `<main>` landmarks** in the phone DOM (shell + page) — one should
+   be a `div`; screen readers want a single main.
+3. **The charter check, per mobile flow** (for the builder's acceptance
+   list, verified before DONE): the Add flow's Sheet must be cancellable at
+   every step without losing the channel it was scoped to; a wrong upload
+   must be removable right there (Recently deleted covers channels — the
+   sheet's own files need the same mercy); every pushed page under More
+   needs a visible way back.
+
+**Acceptance sketch:** carousel gutter present; one main; Add flow
+cancel/undo verified by walkthrough at 375×812.
