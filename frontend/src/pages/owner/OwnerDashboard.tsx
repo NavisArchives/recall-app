@@ -371,7 +371,13 @@ export function OwnerDashboard() {
      * their furniture. So the frame is its own, like `Sheet` and `AddFlow`.
      */
     <div className="flex h-full min-h-0 flex-col px-10 pt-8">
-      <div className="flex flex-none items-start justify-between gap-6">
+      {/*
+        Stacked on a phone. Side by side, the exit button squeezed the
+        sentence into a 95px column — eight lines of two words. A
+        `flex-none` button beside flowing text will always win that fight
+        at 375px, so it takes its own row instead.
+      */}
+      <div className="flex flex-none flex-col items-start justify-between gap-3 md:flex-row md:gap-6">
         <div>
           <h1 className="text-[26px] font-bold tracking-[-0.01em]">Recall</h1>
           <p className="mt-1 text-sm text-fg-muted">
@@ -391,7 +397,7 @@ export function OwnerDashboard() {
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="pressable flex-none rounded-full border border-line px-[18px] py-2.5 text-[13px]"
+          className="pressable order-first flex-none self-end rounded-full border border-line px-[18px] py-2.5 text-[13px] md:order-none md:self-auto"
         >
           Leave the platform view
         </button>
