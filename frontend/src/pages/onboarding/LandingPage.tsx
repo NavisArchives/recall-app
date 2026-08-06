@@ -153,6 +153,13 @@ export function LandingPage() {
 
         <figure className="flex w-full min-w-0 flex-1 flex-col gap-3.5">
           {/*
+           * The caption names an invented family, and must keep doing so
+           * (M84). It read "ON THE SCREEN AT CHRISTINE'S" — mock copy, not
+           * live state, but a real person's name on a public marketing page
+           * that anyone who finds the domain can read. The M57 sweep that
+           * took her name out of the product missed this one because it is
+           * not product copy; it is an advertisement.
+           *
            * Reserved for a real photograph of the display in a living room.
            * The design leaves it empty on purpose: a rendering of the product
            * would undersell the one thing this page is selling, which is a
@@ -170,7 +177,7 @@ export function LandingPage() {
             className="text-center font-mono text-[12px] leading-[1.5]"
             style={{ color: "rgba(255,255,255,.35)" }}
           >
-            CHANNEL 01 · BEAUTIFUL TREE — ON THE SCREEN AT CHRISTINE'S
+            CHANNEL 01 · THE ORCHARD IN JUNE — ON THE SCREEN AT THE MARTINS'
           </figcaption>
         </figure>
       </div>
