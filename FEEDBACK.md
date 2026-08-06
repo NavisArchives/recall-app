@@ -696,7 +696,7 @@ does not know.** Every future pass includes that question.
 
 ## 2026-08-07 · F15 — The front door and the display collide on `/`
 
-**Status:** MISSIONED → M84
+**Status:** BUILT — commit 654a400 (M84) — awaiting advisor verification
 **Owner screenshot, 00:05:** at `/`, the kiosk display header — CHANNEL 98,
 the clock, the digit hints — renders stacked directly above the public
 landing page (wordmark, How it works, Privacy, "Sign in with a code", the
