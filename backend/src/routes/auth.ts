@@ -20,7 +20,12 @@ import {
   MAX_FAILED_ATTEMPTS,
 } from "../services/pins.js";
 import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
-import { readFamilySession, revokeSession, FAMILY_COOKIE } from "../services/familyAuth.js";
+import {
+  readFamilySession,
+  revokeSession,
+  demoteSession,
+  FAMILY_COOKIE,
+} from "../services/familyAuth.js";
 import { fail } from "../lib/errors.js";
 
 export const authRouter = Router();
@@ -259,8 +264,18 @@ authRouter.get("/session", async (req, res) => {
   });
 });
 
-/** Leaves the machine trusted so the next person only needs their PIN. */
-authRouter.post("/profiles/sign-out", (_req, res) => {
+/**
+ * Leaves the machine trusted so the next person only needs their PIN.
+ *
+ * On the family's screen that is the whole story — the profile cookie is who
+ * you are, and dropping it is the switch. A remote family session carries its
+ * person on the session row instead, so clearing the cookie there left the
+ * server still naming whoever just stepped away (M90). It is stepped back to
+ * its chooser state: family still signed in, nobody chosen.
+ */
+authRouter.post("/profiles/sign-out", async (req, res) => {
+  const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+  if (family?.personId) await demoteSession(res, family);
   clearSessions(res, { device: false });
   res.json({ ok: true });
 });
