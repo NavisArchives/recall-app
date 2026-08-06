@@ -781,6 +781,8 @@ export function EditChannel() {
             </span>
           </div>
 
+          {/* Only this list scrolls — the page never does. */}
+          <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 pr-1">
           {mediaOrder.map((item, index) => {
             const caption = captions[item.id] ?? "";
             const editing = editingId === item.id;
@@ -996,6 +998,7 @@ export function EditChannel() {
               }}
             />
           </label>
+          </div>
         </div>
       </div>
     </div>

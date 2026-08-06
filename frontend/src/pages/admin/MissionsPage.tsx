@@ -228,11 +228,11 @@ export function MissionsPage() {
       )}
 
       {rows.length > 0 && (
-        <div className="grid min-h-0 flex-1 items-start gap-6 md:grid-cols-[1.7fr_1fr]">
+        <div className="grid min-h-0 flex-1 gap-6 md:grid-cols-[1.7fr_1fr]">
           {/* ── Everything the family is doing, whoever it belongs to ── */}
           <div className="flex h-full min-h-0 flex-col gap-3.5">
             <p className={`${LABEL} flex-none`} style={{ color: "var(--accent)" }}>
-              MISSIONS · {open.length}
+              MY MISSIONS · {open.length}
             </p>
             <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-4 pr-1">
               {open.map((mission) => {
