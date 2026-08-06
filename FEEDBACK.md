@@ -493,7 +493,7 @@ decree; only items 3 and 4 are owner decisions.
 
 ## 2026-08-06 · F12 — One container, owned by the shell — never by the page
 
-**Status:** MISSIONED → M75 (owner decision; subsumes F11's gutter half)
+**Status:** BUILT — commit ccb31da (M75) — awaiting advisor verification
 **Owner decision (verbatim intent):** "This comes for all the pages —
 the NFC page, My Info, Settings, Activity, Recently deleted. Use best
 practice: the application has a container where the elements live within,
