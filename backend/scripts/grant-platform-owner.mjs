@@ -64,9 +64,60 @@ if (existing?.archive_id) {
   process.exit(1);
 }
 
-// At most one platform owner (the index in 030 enforces it); stand any other
-// one down first so this is a move, not a collision.
-await supabase.from("families").update({ platform_owner: false }).neq("email", email);
+/*
+ * Taking the role from somebody is a decision, not a side effect.
+ *
+ * This used to stand every other platform owner down silently, so that the
+ * grant could never collide with 030's one-owner index. That is a
+ * dethronement disguised as a convenience: running this script for a
+ * throwaway address quietly transferred the whole platform's ownership away
+ * from whoever actually held it. It happened — a verification account took
+ * the role from the real owner, and only the fact that somebody noticed
+ * within the minute kept it from persisting.
+ *
+ * So the incumbent is named and the script stops. `--force` is how you say
+ * you meant it, and it has to be typed by a person who has just read who
+ * they are about to replace.
+ */
+const { data: owners } = await supabase
+  .from("families")
+  .select("id, email")
+  .eq("platform_owner", true);
+
+// Held by somebody else — the only case where anything is taken away.
+const incumbents = (owners ?? []).filter((o) => o.email.toLowerCase() !== email);
+const forced = process.env.OWNER_FORCE === "1";
+
+/*
+ * More than one owner should be impossible — 030's partial unique index says
+ * so. If it has happened, a previous silent run split the crown, and quietly
+ * collapsing it would hide the very thing worth knowing.
+ */
+if (owners && owners.length > 1) {
+  console.error(
+    `Stop: ${owners.length} families hold platform_owner — ${owners
+      .map((o) => o.email)
+      .join(", ")}. That should be impossible. Sort out which one is real before granting it.`
+  );
+  process.exit(1);
+}
+
+if (incumbents.length > 0 && !forced) {
+  console.error(
+    `${incumbents[0].email} already holds platform ownership.\n\n` +
+      `Granting it to ${email} would take it away from them — there is only one, by design. ` +
+      `Re-run with OWNER_FORCE=1 to transfer it.\n` +
+      `If you only wanted a look at /owner, sign in as ${incumbents[0].email} instead.`
+  );
+  process.exit(1);
+}
+
+// The dangerous write, now reachable only on the forced path and only against
+// the family actually named — never blindly against everyone else.
+for (const previous of incumbents) {
+  console.warn(`Transferring platform ownership: ${previous.email} → ${email}`);
+  await supabase.from("families").update({ platform_owner: false }).eq("id", previous.id);
+}
 
 const row = {
   email,
