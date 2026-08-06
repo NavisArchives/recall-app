@@ -34,10 +34,13 @@ const PASSTHROUGH_METHODS = [
 export class SupabaseRecorder {
   readonly queries: RecordedQuery[] = [];
   responses: ResponseMap = {};
+  /** Set to simulate an unreachable database, which is what the fallback is for. */
+  failure: { message: string } | null = null;
 
   reset(responses: ResponseMap = {}) {
     this.queries.length = 0;
     this.responses = responses;
+    this.failure = null;
   }
 
   /** Queries issued against `table`, in order. */
@@ -53,6 +56,9 @@ export class SupabaseRecorder {
     let wantsSingle = false;
 
     const result = () => {
+      if (this.failure) {
+        return { data: null, error: this.failure, count: 0, status: 503 };
+      }
       const rows = this.rowsFor(record.table);
       const data = wantsSingle ? (rows[0] ?? null) : rows;
       return { data, error: null, count: rows.length, status: 200 };
