@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -34,8 +35,18 @@ interface FamilyRow {
 }
 
 interface Health {
-  database: "up" | "down";
+  /**
+   * Three outcomes, not two (M68).
+   *
+   * "down" is a database nobody can reach. "error" is one that answered and
+   * refused — a renamed column, a permission fault. They need different
+   * reactions from the person reading this page, so they are different words.
+   */
+  database: "up" | "down" | "error";
+  detail: string | null;
   families: number | null;
+  memories: number | null;
+  subscriptions: number | null;
   errors_24h: number | null;
   storage: number | null;
 }
@@ -71,9 +82,26 @@ function when(at: string | null) {
 }
 
 /** Green, amber or red — three words, no charts. */
-function Status({ label, state, value }: { label: string; state: "ok" | "warn" | "bad"; value: string }) {
+function Status({
+  label,
+  state,
+  value,
+  note,
+}: {
+  label: string;
+  /** `idle` is "not answered yet" — grey, never a verdict. */
+  state: "ok" | "warn" | "bad" | "idle";
+  value: string;
+  note?: string | null;
+}) {
   const colour =
-    state === "ok" ? "var(--accent)" : state === "warn" ? "#d8a33c" : "var(--destructive)";
+    state === "ok"
+      ? "var(--accent)"
+      : state === "warn"
+        ? "#d8a33c"
+        : state === "bad"
+          ? "var(--destructive)"
+          : "rgba(255,255,255,.25)";
   return (
     <div className="flex-1 rounded-[12px] border border-line-soft px-4 py-3">
       <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">{label}</p>
@@ -85,6 +113,9 @@ function Status({ label, state, value }: { label: string; state: "ok" | "warn" |
         />
         {value}
       </p>
+      {note && (
+        <p className="mt-1 break-words text-[11px] leading-[1.4] text-fg-faint">{note}</p>
+      )}
     </div>
   );
 }
@@ -292,7 +323,9 @@ function Doorstep() {
 }
 
 export function OwnerDashboard() {
-  const { data: health } = useQuery({
+  const navigate = useNavigate();
+
+  const { data: health, isLoading: isLoadingHealth } = useQuery({
     queryKey: ["owner", "health"],
     queryFn: () => api.get<Health>("/owner/health"),
     // Health is about right now, so it is never served from a cache.
@@ -306,6 +339,14 @@ export function OwnerDashboard() {
   });
 
   const families = data?.families ?? [];
+
+  /** A number, or a dash — never a zero invented to fill the space. */
+  const num = (value: number | null | undefined) =>
+    value === null || value === undefined ? "—" : String(value);
+
+  // The counts are only as trustworthy as the probe that fetched them.
+  const healthState: "ok" | "idle" =
+    !isLoadingHealth && health?.database === "up" ? "ok" : "idle";
 
   /*
    * A 404 is what a non-owner gets, and it is also what an outage gets. The
@@ -323,29 +364,87 @@ export function OwnerDashboard() {
 
   return (
     <div className="flex h-full min-h-0 flex-col px-10 pt-8">
-      <div className="flex-none">
-        <h1 className="text-[26px] font-bold tracking-[-0.01em]">Recall</h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Every family on the platform. Information only — no archive's contents are reachable
-          from this page.
-        </p>
+      <div className="flex flex-none items-start justify-between gap-6">
+        <div>
+          <h1 className="text-[26px] font-bold tracking-[-0.01em]">Recall</h1>
+          <p className="mt-1 text-sm text-fg-muted">
+            Every family on the platform. Information only — no archive's contents are reachable
+            from this page.
+          </p>
+        </div>
+
+        {/*
+          A way out (M68).
+          
+          The page being unlinked is deliberate — families must not find it
+          (M55) — but that is about how you *arrive*. It left its one user in
+          a room with no door, which is a different thing and just an
+          oversight. Reaching it still means typing /owner.
+        */}
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="pressable flex-none rounded-full border border-line px-[18px] py-2.5 text-[13px]"
+        >
+          Leave the platform view
+        </button>
       </div>
 
-      <div className="mt-6 flex flex-none gap-3">
+      {/*
+        The three numbers the owner asked for by name — "the active families,
+        how many memories are created, how many subscriptions" — then the
+        database light, then errors as a quieter fourth.
+      */}
+      <div className="mt-6 flex flex-none flex-wrap gap-3">
+        <Status label="FAMILIES" state={healthState} value={num(health?.families)} />
+        <Status label="MEMORIES" state={healthState} value={num(health?.memories)} />
         <Status
-          label="DATABASE"
-          state={health?.database === "up" ? "ok" : "bad"}
-          value={health?.database === "up" ? "Reachable" : "Unreachable"}
+          label="SUBSCRIPTIONS"
+          state={healthState}
+          value={num(health?.subscriptions)}
+          // Zero is the truth, not a failure: no plan exists to subscribe to
+          // yet. Said out loud so the number does not read as broken.
+          note={health?.subscriptions === 0 ? "No plans yet" : null}
         />
         <Status
-          label="FAMILIES"
-          state="ok"
-          value={health?.families === null || health?.families === undefined ? "—" : String(health.families)}
+          /*
+           * Four outcomes, and "still asking" is one of them (M68).
+           *
+           * This used to be a bare `database === "up" ? green : red`, so a
+           * page that had not answered yet — or one being read by somebody
+           * who is not the platform owner, whose request 404s — showed a
+           * confident red "Unreachable" about a database that was perfectly
+           * fine. It reported the *frontend's* ignorance as the database's
+           * condition, which is the same mistake the backend was making from
+           * the other end.
+           */
+          label="DATABASE"
+          state={
+            isLoadingHealth
+              ? "idle"
+              : health?.database === "up"
+                ? "ok"
+                : health?.database === "error"
+                  ? "warn"
+                  : "bad"
+          }
+          value={
+            isLoadingHealth
+              ? "Checking…"
+              : health?.database === "up"
+                ? "Reachable"
+                : health?.database === "error"
+                  ? "Answering with errors"
+                  : health
+                    ? "Unreachable"
+                    : "No answer"
+          }
+          note={health?.detail ?? null}
         />
         <Status
           label="ERRORS · 24H"
-          state={!health?.errors_24h ? "ok" : health.errors_24h > 10 ? "bad" : "warn"}
-          value={health?.errors_24h === null || health?.errors_24h === undefined ? "—" : String(health.errors_24h)}
+          state={!health?.errors_24h ? healthState : health.errors_24h > 10 ? "bad" : "warn"}
+          value={num(health?.errors_24h)}
         />
       </div>
 
