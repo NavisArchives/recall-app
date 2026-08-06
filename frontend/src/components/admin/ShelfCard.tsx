@@ -41,7 +41,7 @@ export function ShelfCard({
         onClick={onOpen}
         className="pressable relative block w-full rounded-xl text-left"
         style={{
-          border: live ? "3px solid var(--accent)" : "1px solid rgba(255,255,255,.22)",
+          border: live ? "2px solid var(--live)" : "1px solid rgba(255,255,255,.22)",
           borderRadius: 12,
           background: live ? "#1a1512" : "#161311",
           boxShadow: "0 18px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14)",
@@ -65,7 +65,7 @@ export function ShelfCard({
               className="absolute left-2 top-2 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.1em]"
               style={
                 live
-                  ? { background: "var(--accent)", color: "#fff" }
+                  ? { background: "var(--live)", color: "#08130c" }
                   : { background: "rgba(0,0,0,.65)", color: "var(--accent-soft)", border: "1px solid var(--accent)" }
               }
             >

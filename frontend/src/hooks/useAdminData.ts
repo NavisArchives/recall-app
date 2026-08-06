@@ -22,6 +22,12 @@ export interface Mission {
   created_at: string;
   completed_at: string | null;
   assignee?: { id: string; name: string } | null;
+  /** Where the mission happens, and what counts as done. */
+  channel_id: string | null;
+  media_id: string | null;
+  task_kind: "describe_photos" | "link_nfc" | "add_photos" | "record" | "custom" | null;
+  task_count: number | null;
+  channel?: { id: string; number: number; title: string } | null;
 }
 
 export interface ActivityRow {

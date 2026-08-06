@@ -47,7 +47,7 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
   let query = supabase
     .from("channels")
     .select(
-      `${CHANNEL_COLUMNS}, media_files(id, display_order, file_type), author:people!channels_author_id_fkey(id, name)`
+      `${CHANNEL_COLUMNS}, media_files(id, display_order, file_type, caption), author:people!channels_author_id_fkey(id, name)`
     )
     .eq("archive_id", archive)
     .is("archived_at", null);
@@ -62,6 +62,7 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
       id: string;
       display_order: number;
       file_type: string;
+      caption: string | null;
     }[];
     const cover = items
       .filter((m) => m.file_type === "image")
@@ -73,6 +74,9 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
       // Per-type counts feed the dashboard's MEDIA column ("8 photos · 1 video").
       photo_count: items.filter((m) => m.file_type === "image").length,
       video_count: items.filter((m) => m.file_type === "video").length,
+      undescribed_count: items.filter(
+        (m) => m.file_type === "image" && !(m.caption ?? "").trim()
+      ).length,
       cover_url: cover ? `${env.publicUrl}/api/media/${cover.id}/file` : null,
     };
   });
