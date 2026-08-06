@@ -596,7 +596,12 @@ wraps its count to a second line beside the drag hint.
 
 ## 2026-08-07 · F13 — An orphaned family session claims "Nobody has a PIN yet"
 
-**Status:** BUILT — commit 65274fa — awaiting advisor verification
+**Status:** REWORK → F13b — verified by live reproduction 2026-08-07 00:1x
+(fixture rebuilt underneath a signed-in session, page reloaded). The fix's
+substance holds: the session fails closed — device:false, family:false,
+profiles 401 — and the false claim is gone. But the person is left parked
+on an **empty `/profiles`** (kiosk chooser chrome, a clock, a sign-out
+line, no profiles, no redirect): see F13b.
 
 Found while verifying M75: a family session whose family no longer exists
 (the scratch fixture had been rebuilt underneath it) lands on the chooser
@@ -628,7 +633,9 @@ a remark, not a request.
 
 ## 2026-08-07 · F14 — The editor's "PHOTOS — 0" still wraps (the Add flow's fix, applied next door)
 
-**Status:** BUILT — commit 65274fa — awaiting advisor verification
+**Status:** DONE — commit 65274fa (M78), **verified in code 2026-08-07**:
+`whitespace-nowrap` on both spans of the editor's count row, with the
+explanatory comment. The originally reported site is fixed.
 
 Commit `73af03a` fixed the count-wrap correctly — in `AddFlow.tsx` and the
 owner dashboard. The originally reported site was the **editor**:
@@ -642,3 +649,35 @@ with a gap. One line, plus a glance at the same row's missionMode variant.
 **Acceptance sketch:** editor at 375×812 with 0 and with 10 photos: the
 "PHOTOS — N" label is always one line; same for "FILES — N" on a video
 channel.
+
+---
+
+## 2026-08-07 · F13b — Signed out, but still standing in the empty room
+
+**Status:** MISSIONED → M79 (rework of F13, commit 65274fa)
+**Verified by live reproduction:** orphaned session → reload `/profiles` →
+`/api/auth/session` answers `{device:false, family:false, profile:null}`
+and `/api/auth/profiles` 401s (F13's fix working) — yet the page stays on
+`/profiles`, rendering the kiosk chooser's chrome with a clock, a sign-out
+line, and nothing to choose. The sign-out succeeded; the *navigation*
+never happened.
+
+Cause: `/profiles` is a bare route in `App.tsx` — the only route with no
+`AuthGuard` — so with no session of any kind it still renders. The same
+would greet anyone typing `/profiles` into a fresh browser.
+
+**Fix shape:** `/profiles` with neither a device session nor a family
+session navigates to `/login` (the guard's existing rule, applied to the
+one route that skipped it — or an equivalent in-page redirect after the
+session check resolves). A session dying *while* the chooser is open should
+land the same way.
+
+**Acceptance sketch:** repeat tonight's reproduction — rebuild the fixture
+under a live session, reload — and land on `/login`; visiting `/profiles`
+in a private window lands on `/login`; a kiosk with a valid device session
+still reaches its chooser untouched.
+
+Also adopted into the standing charter, from the builder's observation
+(three cases in one night — the owner light, the wrong `<main>`, this):
+**when a screen states something confidently, ask what it shows when it
+does not know.** Every future pass includes that question.
