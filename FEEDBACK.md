@@ -654,7 +654,17 @@ channel.
 
 ## 2026-08-07 · F13b — Signed out, but still standing in the empty room
 
-**Status:** BUILT — commit c94f017 (M79) — awaiting advisor verification
+**Status:** DONE — commit c94f017 (M79), **verified by advisor on the
+running app 2026-08-07 00:2x**: sessionless `/profiles` lands on `/login`;
+a fresh family sign-in reaches its chooser unchanged with all profiles. The
+builder's placement — the rule inside `Chooser`, not a blanket `AuthGuard`
+that would have broken every family session — is right, as is rendering
+nothing while the session resolves. On record for future missions, from
+the builder's own correction: the dying-while-open case is NOT closed by
+reactive auth state (`useAuth` learns nothing until something asks); it is
+closed by M77's error redirect on the visibility-driven refetch. Any
+future mission assuming `Chooser` reacts instantly to a dead cookie is
+assuming wrong.
 **Verified by live reproduction:** orphaned session → reload `/profiles` →
 `/api/auth/session` answers `{device:false, family:false, profile:null}`
 and `/api/auth/profiles` 401s (F13's fix working) — yet the page stays on
@@ -681,3 +691,35 @@ Also adopted into the standing charter, from the builder's observation
 (three cases in one night — the owner light, the wrong `<main>`, this):
 **when a screen states something confidently, ask what it shows when it
 does not know.** Every future pass includes that question.
+
+---
+
+## 2026-08-07 · F15 — The front door and the display collide on `/`
+
+**Status:** MISSIONED → M84
+**Owner screenshot, 00:05:** at `/`, the kiosk display header — CHANNEL 98,
+the clock, the digit hints — renders stacked directly above the public
+landing page (wordmark, How it works, Privacy, "Sign in with a code", the
+hero). Two products on one screen.
+
+**Cause shape:** the front-door work made the `/` route decide who is
+knocking (landing for strangers, display home for a paired device) — but
+`App.tsx`'s header logic never joined that decision. `/` is not in the
+chromeless list, so the display Header renders there for everyone,
+including strangers reading marketing under a channel number they cannot
+use. The header must follow the same who-is-knocking decision as the route
+body: paired device → display home with its header; anyone else → the
+landing, chromeless.
+
+**Second item, same screenshot, possibly worse:** the landing's hero
+carries the caption "CHANNEL 01 · BEAUTIFUL TREE — ON THE SCREEN AT
+CHRISTINE'S". If that is mock marketing copy, it must not use a real
+family's name — invent a family. If it is *live* screen-state read through
+whatever session the browser holds, a public landing is displaying what a
+real family is watching, and it must stop. Either way the acceptance is
+the same: the landing never names or reflects a real archive.
+
+**Acceptance sketch:** a private window at `/` shows the landing alone —
+no channel header, no clock, no real names anywhere; a paired kiosk at `/`
+shows the display home alone — no marketing; the hero's caption names a
+fictional family.
