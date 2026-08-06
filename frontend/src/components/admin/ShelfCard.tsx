@@ -78,9 +78,16 @@ export function ShelfCard({
             </span>
           )}
 
+          {/*
+            The screen badge sits at the foot of the cover, on the card's own
+            screen-like base — it is about the screen, so it belongs there —
+            and the lock keeps the top-right corner to itself. Role marks and
+            screen marks stopped sharing an edge (M59); before this, a live
+            channel somebody could not edit wore both in the same strip.
+          */}
           {badge && (
             <span
-              className="absolute left-2 top-2 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.1em]"
+              className="absolute bottom-2 left-2 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.1em]"
               style={
                 live
                   ? { background: "var(--live)", color: "#08130c" }

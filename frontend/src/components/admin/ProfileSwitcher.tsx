@@ -43,6 +43,9 @@ function Face({ profile, size }: { profile: ProfileRow; size: number }) {
  * with that person pre-selected — the PIN is asked there, never here, so
  * exactly one place in the app asks for codes.
  */
+/** The chip and the panel's rows are the same width, by construction. */
+const PANEL_WIDTH = 216;
+
 export function ProfileSwitcher() {
   /*
    * Whose archive this is. "Christine" was written into these sentences when
@@ -122,9 +125,19 @@ export function ProfileSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="true"
         aria-expanded={open}
-        className="pressable flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-right"
+        /*
+         * The closed chip is the panel's first row (M58).
+         *
+         * It used to be narrower and right-aligned while the row inside the
+         * panel was wider and left-aligned, so opening the panel slid the
+         * name sideways under the pointer — the one motion a menu should
+         * never make. Same width, same alignment, same padding: now the
+         * panel appears *around* the chip instead of replacing it.
+         */
+        style={{ width: PANEL_WIDTH }}
+        className="pressable flex items-center gap-2.5 rounded-[10px] px-2.5 py-2"
       >
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1 text-left">
           <span className="block truncate text-sm font-medium">{profile.name}</span>
           <span
             className="block font-mono text-[9px] tracking-[0.14em]"
@@ -150,9 +163,11 @@ export function ProfileSwitcher() {
             // Anchored by its right edge so the faces stack in one column
             // exactly where the chip's face already is; the panel grows
             // leftward, which is where the room is.
+            // -9px = the panel's own 1px border plus its 8px padding, so
+            // the first row lands exactly where the chip was.
             top: "-9px",
             right: "-9px",
-            minWidth: 216,
+            width: PANEL_WIDTH + 18,
           }}
         >
           {/*
