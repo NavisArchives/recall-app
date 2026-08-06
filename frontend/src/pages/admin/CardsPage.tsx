@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { useChannels, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
+import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
@@ -28,8 +29,31 @@ function StatusPill({ linked }: { linked: boolean }) {
  */
 export function CardsPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { data: cards, isLoading } = useNfcCards();
   const { data: channels } = useChannels();
+
+  // ── Mission mode: "link a card to channel NN" ────────────────────────
+  const missionId = (location.state as { missionId?: string } | null)?.missionId ?? null;
+  const { data: allMissions } = useMissions();
+  const mission = missionId
+    ? (allMissions ?? []).find((m) => m.id === missionId && m.status !== "completed")
+    : undefined;
+  const missionMode = !!mission && mission.task_kind === "link_nfc";
+
+  useEffect(() => {
+    if (!missionMode) return;
+    document.body.classList.add("mission-mode");
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") navigate(location.pathname, { replace: true, state: {} });
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.body.classList.remove("mission-mode");
+      document.removeEventListener("keydown", key);
+    };
+  }, [missionMode, navigate, location.pathname]);
 
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
@@ -59,9 +83,20 @@ export function CardsPage() {
   const link = useMutation({
     mutationFn: ({ id, channel_id }: { id: string; channel_id: string | null }) =>
       api.patch(`/nfc-cards/${id}`, { channel_id }),
-    onSuccess: () => {
+    onSuccess: async (_data, variables) => {
       setLinking(null);
       refresh();
+      // The card the mission asked for: the mission is done the moment the
+      // channel has one.
+      if (missionMode && mission && variables.channel_id === mission.channel_id) {
+        try {
+          await api.patch(`/missions/${mission.id}`, { status: "completed" });
+          await queryClient.invalidateQueries({ queryKey: ["missions"] });
+        } catch {
+          /* the link exists either way */
+        }
+        navigate("/admin/missions", { state: { focusId: mission.id } });
+      }
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -141,17 +176,45 @@ export function CardsPage() {
         <p className="mt-10 text-center text-fg-muted">No NFC cards registered yet.</p>
       )}
 
-      <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-8 pr-1">
+      <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-8 pr-1">
         {rows.map((card: NfcCard) => (
           <div
             key={card.id}
-            className="flex flex-wrap items-center gap-5 rounded-xl px-6 py-4"
-            style={{
-              border: card.channel_id
-                ? "1px solid rgba(255,255,255,.14)"
-                : "1px dashed rgba(255,255,255,.25)",
-            }}
+            className={`relative flex flex-wrap items-center gap-5 rounded-xl px-6 py-4 ${
+              missionMode ? (card.channel_id ? "mission-rest" : "mission-target") : ""
+            }`}
+            style={
+              missionMode
+                ? undefined
+                : {
+                    border: card.channel_id
+                      ? "1px solid rgba(255,255,255,.14)"
+                      : "1px dashed rgba(255,255,255,.25)",
+                  }
+            }
           >
+            {missionMode && !card.channel_id && card.id === rows.find((r) => !r.channel_id)?.id && (
+              <div
+                className="absolute right-5 z-10 w-[280px] rounded-[14px] px-5 py-[18px]"
+                style={{
+                  bottom: "calc(100% + 14px)",
+                  background: "#161311",
+                  border: "1px solid rgba(200,121,65,.5)",
+                  boxShadow: "0 16px 40px rgba(0,0,0,.6)",
+                }}
+              >
+                <p className="font-mono text-[10px] tracking-[0.14em]" style={{ color: "var(--accent)" }}>
+                  MISSION
+                </p>
+                <p className="mt-2 text-[15px] font-medium leading-[1.4]">
+                  Link this card to Channel{" "}
+                  {mission?.channel ? String(mission.channel.number).padStart(2, "0") : "…"}
+                </p>
+                <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
+                  Press Link and choose "{mission?.channel?.title}". Esc leaves the mission.
+                </p>
+              </div>
+            )}
             <span
               className="flex h-[34px] w-[52px] flex-none items-center justify-center rounded-md font-mono text-[9px] text-fg-faint"
               style={{

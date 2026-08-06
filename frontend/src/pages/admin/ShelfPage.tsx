@@ -4,11 +4,7 @@ import { Search } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useChannels, useNfcCards, useScreenState } from "@/hooks/useAdminData";
 import { ShelfCard, NewChannelCard, type ScreenBadge } from "@/components/admin/ShelfCard";
-import { SuccessScreen } from "@/components/admin/SuccessScreen";
-import {
-  ChannelActionOverlay,
-  type OverlayChannel,
-} from "@/components/admin/ChannelActionOverlay";
+import { useNavigate } from "react-router-dom";
 
 type Filter = "all" | "albums" | "videos" | "no-nfc";
 
@@ -26,10 +22,9 @@ export function ShelfPage() {
   const { data: cards } = useNfcCards();
   const { data: screen } = useScreenState();
 
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [selected, setSelected] = useState<OverlayChannel | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const carded = useMemo(
     () => new Set((cards ?? []).map((c) => c.channel_id).filter(Boolean) as string[]),
@@ -49,8 +44,6 @@ export function ShelfPage() {
       );
     });
   }, [channels, search, filter, carded]);
-
-  if (success) return <SuccessScreen title={success} to="/admin/shelf" />;
 
   const badgeFor = (number: number): ScreenBadge => {
     if (screen?.current_channel_number === number) return "live";
@@ -114,14 +107,20 @@ export function ShelfPage() {
       {isLoading && <p className="mt-8 text-fg-muted">Loading…</p>}
 
       {!isLoading && (
-        <div className="scroll-thin mt-6 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(186px,1fr))] gap-6 overflow-y-auto pb-8 pr-1" style={{ alignContent: "start" }}>
+        <div className="scroll-thin ring-room mt-6 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(186px,1fr))] gap-6 overflow-y-auto pb-8 pr-1" style={{ alignContent: "start" }}>
           {rows.map((channel) => (
             <ShelfCard
               key={channel.id}
               channel={channel}
               badge={badgeFor(channel.number)}
               canEdit={isAdmin || channel.created_by === profile?.id}
-              onOpen={() => setSelected(channel)}
+              onOpen={() =>
+                isAdmin || channel.created_by === profile?.id
+                  ? navigate(`/admin/edit-channel/${channel.id}`)
+                  : navigate(`/channel/${String(channel.number).padStart(2, "0")}`, {
+                      state: { entry: "direct" },
+                    })
+              }
             />
           ))}
           {filter === "all" && !search && <NewChannelCard />}
@@ -132,19 +131,6 @@ export function ShelfPage() {
         <p className="mt-8 text-fg-muted">Nothing matches that.</p>
       )}
 
-      {selected && (
-        <ChannelActionOverlay
-          channel={selected}
-          mode="active"
-          canEdit={isAdmin || selected.created_by === profile?.id}
-          isAdmin={isAdmin}
-          onClose={() => setSelected(null)}
-          onDone={(message) => {
-            setSelected(null);
-            setSuccess(message);
-          }}
-        />
-      )}
     </div>
   );
 }

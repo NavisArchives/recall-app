@@ -252,7 +252,55 @@
   }
   .pressable:hover,
   .pressable:focus-visible {
-    box-shadow: 0 0 0 2px var(--accent);
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+
+  /* Rings live just outside their card. A container that clips must give
+     them this much room, or "the item I'm on" arrives with a side shaved. */
+  .ring-room {
+    margin: -3px;
+    padding: 3px;
+  }
+
+  /* What her screen is showing right now — green, alive, distinct from
+     every amber "you are here". */
+  :root {
+    --live: oklch(0.72 0.15 150);
+  }
+
+  /*
+   * Mission mode. The row the mission wants you at wears a solid orange
+   * fill and a border that breathes — opacity, never movement — while
+   * everything not part of the mission rests at low opacity.
+   */
+  @keyframes missionPulse {
+    0%,
+    100% {
+      border-color: rgba(200, 121, 65, 0.7);
+      background: rgba(200, 121, 65, 0.2);
+    }
+    50% {
+      border-color: rgba(200, 121, 65, 0.4);
+      background: rgba(200, 121, 65, 0.1);
+    }
+  }
+  .mission-target {
+    border: 2px solid rgba(200, 121, 65, 0.7) !important;
+    background: rgba(200, 121, 65, 0.2);
+    animation: missionPulse 2.4s ease-in-out infinite;
+  }
+  .mission-next {
+    border: 2px solid rgba(200, 121, 65, 0.35) !important;
+    background: rgba(200, 121, 65, 0.08);
+  }
+  .mission-rest {
+    opacity: 0.35;
+  }
+  body.mission-mode aside,
+  body.mission-mode nav,
+  body.mission-mode header {
+    opacity: 0.4;
+    pointer-events: none;
   }
   .admin-contrast .t-hint {
     color: rgba(255, 255, 255, 0.72);

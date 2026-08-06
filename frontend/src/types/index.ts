@@ -31,6 +31,8 @@ export interface Channel {
   media_count?: number;
   photo_count?: number;
   video_count?: number;
+  /** Photos with no words yet — what a describe mission counts down. */
+  undescribed_count?: number;
   /** First photo of the channel, used as its cover on the overview shelf. */
   cover_url?: string | null;
 }
