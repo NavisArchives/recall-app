@@ -69,8 +69,32 @@ function FrontDoor() {
   );
 }
 
+/**
+ * `/profiles` — and the one route that had no guard at all (M79).
+ *
+ * Two different sessions legitimately arrive here: a **device** session on
+ * the family screen, which gets the kiosk chooser, and a **family** session
+ * on a phone, which gets the plain list. `AuthGuard` cannot express "either
+ * of these" — wrapping the route in it unchanged would bounce every family
+ * session, since a family session has no device — so the rule lives here.
+ *
+ * With *neither*, this used to fall through to the kiosk chooser and answer
+ * "here is your family" to a browser it had never met: an orphaned session,
+ * or anyone typing the path into a fresh window, got the clock and the
+ * sign-out line above nothing to choose.
+ *
+ * Reading live auth state also closes the case where a session dies *while*
+ * the chooser is open — `useAuth` updates, this re-renders, and the same
+ * rule carries the person out. No special handling anywhere else.
+ */
 function Chooser() {
-  const { hasFamily } = useAuth();
+  const { hasDevice, hasFamily, loading } = useAuth();
+
+  // Never flash a chooser before the session has answered. An empty room
+  // shown for a moment is still an empty room shown.
+  if (loading) return null;
+  if (!hasDevice && !hasFamily) return <Navigate to="/login" replace />;
+
   return hasFamily ? <FamilyProfilesPage /> : <ProfilesPage />;
 }
 
