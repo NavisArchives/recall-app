@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
+import { supabase } from "../config/supabase.js";
 
 export type Role = "user" | "admin" | "co_author";
 
@@ -113,17 +114,52 @@ export function clearSessions(res: Response, { device = true } = {}) {
 /**
  * Requires a signed-in profile whose role is allowed. The frontend also hides
  * what a role cannot do, but this is the check that actually decides.
+ *
+ * The cookie says who someone was when it was issued, which is not the same
+ * as who they are now: it is signed for hours, and in that time an admin can
+ * be demoted, a contributor deactivated, a person removed. So the role in the
+ * token is treated as a claim and the database as the truth — one read per
+ * protected request buys immediate revocation.
+ *
+ * The installation cookie is required too. Management is something people do
+ * from a machine the family has trusted; a profile cookie on its own, lifted
+ * from somewhere else, should not be enough.
  */
 export function requireRole(allowed: Role[]) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const profile = readProfile(req);
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const claim = readProfile(req);
+    if (!claim) return res.status(401).json({ error: "Authentification requise." });
 
-    if (!profile) return res.status(401).json({ error: "Authentification requise." });
-    if (!allowed.includes(profile.role)) {
+    const device = readDevice(req);
+    if (!device) return res.status(401).json({ error: "Appareil non autorisé." });
+
+    const { data, error } = await supabase
+      .from("people")
+      .select("id, name, role, status, archived_at")
+      .eq("id", claim.personId)
+      .maybeSingle();
+
+    // Management fails closed when the database cannot be reached. Christine's
+    // display does not come through here, so her screen is unaffected.
+    if (error) {
+      console.error("[auth] could not verify session:", error.message);
+      return res.status(503).json({ error: "Vérification impossible pour le moment." });
+    }
+
+    if (!data || data.archived_at) {
+      clearSessions(res, { device: false });
+      return res.status(401).json({ error: "Session expirée." });
+    }
+    if (data.status === "deactivated") {
+      clearSessions(res, { device: false });
+      return res.status(403).json({ error: "Ce profil est désactivé." });
+    }
+    if (!allowed.includes(data.role as Role)) {
       return res.status(403).json({ error: "Vous n'avez pas les droits pour cette action." });
     }
 
-    req.profile = profile;
+    req.device = device;
+    req.profile = { personId: data.id, name: data.name as string, role: data.role as Role };
     next();
   };
 }

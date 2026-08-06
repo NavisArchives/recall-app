@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { requireRole } from "../middleware/auth.js";
-import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
+import { CAN_MANAGE_PEOPLE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { evaluateChannel } from "../services/suggestions.js";
@@ -17,7 +17,7 @@ const CARD_SELECT = `${CARD_COLUMNS}, channel:channels!nfc_cards_channel_id_fkey
  * shows which channels have a card — but only an admin changes what a
  * card means, because a mislinked card confuses Christine at her screen.
  */
-nfcRouter.get("/", async (_req, res) => {
+nfcRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
   const { data, error } = await supabase
     .from("nfc_cards")
     .select(CARD_SELECT)

@@ -42,12 +42,19 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
 
   const { data: channel, error: channelError } = await supabase
     .from("channels")
-    .select("id")
+    .select("id, created_by")
     .eq("id", channel_id)
+    .is("archived_at", null)
     .maybeSingle();
 
   if (channelError) return fail(res, 500, "Impossible de vérifier le canal.", channelError);
   if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+
+  // The same rule the delete and reorder paths apply: knowing a channel's id
+  // is not permission to put photographs in it.
+  if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
 
   const verified = [];
   for (const file of files) {

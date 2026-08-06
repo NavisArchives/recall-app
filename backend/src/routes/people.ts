@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { upload } from "../middleware/upload.js";
-import { requireRole, readProfile } from "../middleware/auth.js";
+import { requireRole, readProfile, requireDevice } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -27,7 +27,7 @@ export const peopleRouter = Router();
 // display never receives an email or phone number.
 // Public: the Social page lists family for Christine. Contact details and
 // account state are only added for someone who can manage people.
-peopleRouter.get("/", async (req, res) => {
+peopleRouter.get("/", requireDevice, async (req, res) => {
   const profile = readProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;
@@ -42,7 +42,7 @@ peopleRouter.get("/", async (req, res) => {
   res.json(await toPublicPeople(data as unknown as Record<string, unknown>[]));
 });
 
-peopleRouter.get("/:id", async (req, res) => {
+peopleRouter.get("/:id", requireDevice, async (req, res) => {
   const profile = readProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;

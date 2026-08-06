@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { requireRole } from "../middleware/auth.js";
+import { requireRole, requireDevice } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import {
   PROFILE_PICTURES_BUCKET,
@@ -20,7 +20,7 @@ const COLUMNS =
   "display_name, full_name, birth_date, residence, preferred_language, care_since, important_anchors, note, photo_path";
 
 /** The person the archive is for. Shown at the top of every admin view. */
-settingsRouter.get("/", async (_req, res) => {
+settingsRouter.get("/", requireDevice, async (_req, res) => {
   const { data, error } = await supabase.from("settings").select(COLUMNS).maybeSingle();
 
   if (error) return fail(res, 500, "Impossible de charger le profil.", error);

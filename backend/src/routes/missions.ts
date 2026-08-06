@@ -17,7 +17,7 @@ const MISSION_SELECT = `${MISSION_COLUMNS}, assignee:people!missions_assigned_to
  * — what the data itself is missing lives in `suggestions`, which resolves
  * on its own and never lands in anybody's list of work.
  */
-missionsRouter.get("/", async (_req, res) => {
+missionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
   const { data, error } = await supabase
     .from("missions")
     .select(MISSION_SELECT)
