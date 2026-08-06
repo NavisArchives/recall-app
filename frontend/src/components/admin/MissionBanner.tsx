@@ -51,11 +51,14 @@ export function MissionBubble({
   label,
   title,
   body,
+  onExit,
 }: {
   anchorId: string;
   label: string;
   title: string;
   body: string;
+  /** Pressable exit — the phone has no Escape key. */
+  onExit?: () => void;
 }) {
   const [box, setBox] = useState<{ top: number; left: number; below: boolean } | null>(null);
 
@@ -111,7 +114,17 @@ export function MissionBubble({
           <span className="font-mono text-[10px] tracking-[0.16em]" style={{ color: "var(--accent)" }}>
             {label}
           </span>
-          <span className="font-mono text-[9px] tracking-[0.1em] text-fg-faint">EXIT · ESC</span>
+          {onExit ? (
+            <button
+              type="button"
+              onClick={onExit}
+              className="-m-2 p-2 font-mono text-[10px] tracking-[0.1em] text-fg-muted"
+            >
+              EXIT ✕
+            </button>
+          ) : (
+            <span className="font-mono text-[9px] tracking-[0.1em] text-fg-faint">EXIT · ESC</span>
+          )}
         </div>
         <p className="mt-1 text-[14px] font-semibold leading-[1.3]">{title}</p>
         <p className="mt-0.5 text-[12px] leading-[1.5] text-fg-muted">{body}</p>

@@ -57,13 +57,23 @@ export function CardsPage() {
   useEffect(() => {
     if (!missionMode) return;
     document.body.classList.add("mission-mode");
+    const exit = () => navigate(location.pathname, { replace: true, state: {} });
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") navigate(location.pathname, { replace: true, state: {} });
+      if (e.key === "Escape") exit();
+    };
+    // A press outside the mission's own work ends the mission — the phone's
+    // Escape. `click`, so a scroll-drag never counts as leaving.
+    const press = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-mission-anchor], .mission-lift, .mission-next, .mission-target, [role='status']")) return;
+      exit();
     };
     document.addEventListener("keydown", key);
+    document.addEventListener("click", press);
     return () => {
       document.body.classList.remove("mission-mode");
       document.removeEventListener("keydown", key);
+      document.removeEventListener("click", press);
     };
   }, [missionMode, navigate, location.pathname]);
 

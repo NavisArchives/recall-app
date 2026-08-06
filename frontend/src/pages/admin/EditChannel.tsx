@@ -145,15 +145,40 @@ export function EditChannel() {
   useEffect(() => {
     if (!guided) return;
     document.body.classList.add("mission-mode");
+    const exit = () => navigate(location.pathname, { replace: true, state: {} });
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") navigate(location.pathname, { replace: true, state: {} });
+      if (e.key === "Escape") exit();
+    };
+    /*
+     * A press outside the mission's own work ends it — the phone's Escape,
+     * and the owner's rule: "if we press outside of the desired or required
+     * action, it stops the mission."
+     *
+     * Only where there *is* an outside. `veiled` is what draws that line: a
+     * describe/add/description mission dims the rest of the page, so
+     * everything beyond the lit part is plainly not the work. A **custom**
+     * mission is deliberately unveiled because the whole editor is the work
+     * — and there only Save carries `mission-lift`, so this listener would
+     * have ended the mission the moment somebody clicked the title field
+     * they were asked to change. Honouring the rule means applying it where
+     * the rule's own premise holds.
+     *
+     * `click`, not pointerdown, so a scroll-drag starting on the veil never
+     * counts as leaving.
+     */
+    const press = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-mission-anchor], .mission-lift, .mission-next, .mission-target, [role='status']")) return;
+      exit();
     };
     document.addEventListener("keydown", key);
+    if (veiled) document.addEventListener("click", press);
     return () => {
       document.body.classList.remove("mission-mode");
       document.removeEventListener("keydown", key);
+      document.removeEventListener("click", press);
     };
-  }, [guided, navigate, location.pathname]);
+  }, [guided, veiled, navigate, location.pathname]);
 
   useEffect(() => {
     setStatus({ hint: "EDIT" });
@@ -688,6 +713,7 @@ export function EditChannel() {
     <div className="flex min-h-0 flex-col px-[22px] pb-8 md:h-full md:overflow-hidden md:px-0 md:pb-0">
       {missionMode && mission && (
         <MissionBubble
+          onExit={() => navigate(location.pathname, { replace: true, state: {} })}
           anchorId={currentTarget ?? "mission-save"}
           label={
             emptyIds.length > 0 ? `MISSION STEP ${missionStep} OF ${missionTotal}` : "MISSION"
@@ -712,6 +738,7 @@ export function EditChannel() {
           always beside the thing it is about. */}
       {!missionMode && guided && mission && (
         <MissionBubble
+          onExit={() => navigate(location.pathname, { replace: true, state: {} })}
           anchorId={
             uploadMission
               ? describing
@@ -980,7 +1007,9 @@ export function EditChannel() {
             </div>
           )}
 
-          <div className="mt-auto pb-6">
+          {/* The phone's way back is the nav's Shelf tab — a second door
+              here would just be furniture. Desktop keeps it. */}
+          <div className="mt-auto hidden pb-6 md:block">
             {confirmDiscard ? (
               <div className="flex items-center gap-4 text-sm">
                 <span className="text-fg-muted">Discard unsaved changes?</span>
@@ -1318,9 +1347,14 @@ export function EditChannel() {
             );
           })}
 
+          {/* The phone's way to add is the big amber + — this zone would be
+              a second, dimmer door. It stays on the phone only while an
+              upload mission is pointing at it. Desktop keeps it always. */}
           <label
             data-mission-anchor="mission-add"
             className={`cursor-pointer rounded-[14px] p-5 text-center text-sm text-fg-muted transition-colors hover:border-accent ${
+              uploadMission ? "block" : "hidden"
+            } md:block ${
               // Once the descriptions have the floor the drop zone is still
               // usable — more may be added — but it stops being the thing
               // the mission is pointing at.
