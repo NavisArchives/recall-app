@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Select } from "@/components/admin/Select";
@@ -81,7 +81,31 @@ interface InviteResult {
 
 export function SignUpPage() {
   const navigate = useNavigate();
+  // `location` is already this page's residence field; the router's is its own.
+  const arrivedFrom = useLocation();
   const { refresh } = useAuth();
+
+  /*
+   * The founding invitation this signup is spending (M44).
+   *
+   * Carried in router state from `/invite/<token>`, and mirrored into
+   * sessionStorage so a reload part-way through the form does not throw
+   * somebody back to the email they opened three steps ago. It is a
+   * single-use token, not a credential for anything else, and it dies with
+   * the tab.
+   *
+   * Whether it is real is not decided here or even by the sign-up route: it
+   * is spent inside the same transaction that creates the family, so two
+   * browsers holding one link cannot both win.
+   */
+  const founderToken =
+    (arrivedFrom.state as { founderToken?: string } | null)?.founderToken ??
+    sessionStorage.getItem("recall:founder") ??
+    "";
+
+  useEffect(() => {
+    if (founderToken) sessionStorage.setItem("recall:founder", founderToken);
+  }, [founderToken]);
 
   const [step, setStep] = useState<Step>("who");
   const [about, setAbout] = useState<About>("me");
@@ -162,6 +186,7 @@ export function SignUpPage() {
     try {
       await api.post("/onboarding/sign-up", {
         about,
+        founder_token: founderToken,
         your_name: signerName.trim(),
         email: email.trim(),
         receipt,
@@ -217,6 +242,38 @@ export function SignUpPage() {
       : step === "pin"
         ? "STEP 2 OF 3 · YOUR PROFILE"
         : "STEP 3 OF 3 · CONTRIBUTORS";
+
+  /*
+   * No invitation, no form (M44).
+   *
+   * The route refuses without one anyway — this is so somebody who bookmarked
+   * `/signup` is told why on the first screen, rather than filling everything
+   * in and being refused in a way that cannot explain itself. The refusal is
+   * deliberately shaped like the front door rather than like an error: this
+   * is not a mistake they made.
+   */
+  if (!founderToken) {
+    return (
+      <OnboardingChrome>
+        <div className="w-[460px] max-w-full text-center">
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.01em]">
+            Recall is invitation only
+          </h1>
+          <p className="mt-3 text-[15px] leading-[1.6] text-fg-muted">
+            Archives are started from an invitation, so that every family arrives with someone who
+            knows what this is for.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/welcome")}
+            className="mt-7 rounded-[12px] bg-accent px-8 py-[15px] text-[15px] font-medium leading-none text-accent-foreground transition-opacity hover:opacity-90"
+          >
+            Ask for an invitation
+          </button>
+        </div>
+      </OnboardingChrome>
+    );
+  }
 
   return (
     <OnboardingChrome step={stepLabel}>

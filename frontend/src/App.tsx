@@ -8,6 +8,8 @@ import { LoginPage } from "@/pages/LoginPage";
 import { SignUpPage } from "@/pages/onboarding/SignUpPage";
 import { JoinPage } from "@/pages/onboarding/JoinPage";
 import { LandingPage } from "@/pages/onboarding/LandingPage";
+import { RequestInvitePage } from "@/pages/onboarding/RequestInvitePage";
+import { FoundingInvitePage } from "@/pages/onboarding/FoundingInvitePage";
 import { ProfilesPage } from "@/pages/ProfilesPage";
 import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
@@ -39,6 +41,32 @@ function Display({ children }: { children: React.ReactNode }) {
   return <AuthGuard requireProfile={false}>{children}</AuthGuard>;
 }
 
+/**
+ * The bare domain, answered by who is asking (M44).
+ *
+ * Christine's screen boots to `/` and must find her display there, untouched
+ * — it is the whole product from where she sits, and a marketing page in its
+ * place would be a stranger's website appearing in her living room. Every
+ * other visitor is a stranger, and used to be sent to a login form for an
+ * installation they have never heard of.
+ *
+ * So the device session decides. Not the profile: the machine is trusted or
+ * it is not, and that question is already answered before anyone signs in.
+ */
+function FrontDoor() {
+  const { hasDevice, loading } = useAuth();
+
+  // Nothing at all while it is being decided. A landing page that flashes
+  // before her display resolves would be the same intrusion, briefly.
+  if (loading) return null;
+  if (!hasDevice) return <LandingPage />;
+  return (
+    <Display>
+      <Home />
+    </Display>
+  );
+}
+
 function Admin({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
   return <AuthGuard allow={adminOnly ? ["admin"] : ["admin", "co_author"]}>{children}</AuthGuard>;
 }
@@ -57,6 +85,8 @@ function App() {
     pathname === "/welcome" ||
     pathname === "/signup" ||
     pathname === "/join" ||
+    pathname === "/request" ||
+    pathname.startsWith("/invite/") ||
     // The platform surface is not a family's screen and wears none of its
     // furniture — no subject's name in a header that is not about her.
     pathname === "/owner" ||
@@ -99,8 +129,10 @@ function App() {
            */}
           <Route path="/owner" element={<OwnerDashboard />} />
 
-          {/* Public display — unchanged behaviour */}
-          <Route path="/" element={<Display><Home /></Display>} />
+          {/* The front door, or her display — decided by the device session. */}
+          <Route path="/" element={<FrontDoor />} />
+          <Route path="/request" element={<RequestInvitePage />} />
+          <Route path="/invite/:token" element={<FoundingInvitePage />} />
           <Route path="/channel/:number" element={<Display><Channel /></Display>} />
           <Route path="/overview" element={<Display><Overview /></Display>} />
           <Route path="/social" element={<Display><Social /></Display>} />

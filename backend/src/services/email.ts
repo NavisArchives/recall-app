@@ -141,6 +141,33 @@ The Recall Team`
 }
 
 /**
+ * The founding invitation (M44) — the platform owner opening the door.
+ *
+ * Sent before any archive exists, to somebody who has usually been spoken to
+ * first, so it names nothing and nobody: no family, no subject, no other
+ * member. Just what this is and the one link.
+ */
+export function sendFoundingInviteEmail(email: string, link: string): Promise<EmailResult> {
+  return send(
+    email,
+    "Your invitation to Recall",
+    `Recall is a memory archive for a family caring for someone with dementia.
+Photographs, voices and films, on a screen in their home, opened by touching
+an everyday object.
+
+You have been invited to start one:
+${link}
+
+The link works once and expires in 30 days. It takes a few minutes, and you
+choose who else can help once you are in.
+
+If you were not expecting this, you can ignore it — nothing has been created.
+
+The Recall Team`
+  );
+}
+
+/**
  * Sent when somebody tries to sign up with an address that already belongs to
  * a family.
  *

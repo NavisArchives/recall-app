@@ -17,7 +17,9 @@ vi.mock("../services/email.js", () => ({
 }));
 
 const { createApp } = await import("../app.js");
-const { hashReceipt, generateReceipt } = await import("../services/inviteCodes.js");
+const { hashReceipt, generateReceipt, generateFounderToken, hashFounderToken, hashInviteToken } = await import(
+  "../services/inviteCodes.js"
+);
 const email = await import("../services/email.js");
 const app = createApp();
 
@@ -35,6 +37,15 @@ const ARCHIVE = "aaaaaaaa-0000-0000-0000-00000000000a";
 const PERSON = "aaaaaaaa-0000-0000-0000-0000000000ad";
 const INSTALL = "aaaaaaaa-0000-0000-0000-0000000000f1";
 
+/**
+ * A founding invitation, in the shape the route accepts (M44).
+ *
+ * Whether it is *real* is decided inside `create_household`, so every test
+ * below that expects to reach the transaction carries a well-formed one; the
+ * ones that prove the gate deliberately do not.
+ */
+const FOUNDER = generateFounderToken();
+
 function signupBody(over: Record<string, unknown> = {}) {
   return {
     about: "someone",
@@ -42,6 +53,7 @@ function signupBody(over: Record<string, unknown> = {}) {
     email: "founder@example.com",
     pin: "314159",
     receipt: RECEIPT,
+    founder_token: FOUNDER,
     subject: { full_name: "Christine de Graeve", birth_date: "1955-11-23" },
     relationship: "Son",
     ...over,
@@ -242,6 +254,100 @@ describe("M19 — public endpoints do not confirm who has an account", () => {
 
     expect(duplicate.status).toBe(noReceipt.status);
     expect(duplicate.body).toEqual(noReceipt.body);
+  });
+});
+
+/**
+ * M44 — the front door is not open.
+ *
+ * `POST /sign-up` used to be reachable by whoever found it: anyone could
+ * create a family on this platform. Creating one now requires a founding
+ * invitation the platform owner minted, and — the part that matters — the
+ * token is spent inside the same transaction that creates the family, not
+ * checked by the route and consumed a moment later. A token verified here
+ * and spent there is a token two browsers can both verify.
+ */
+describe("M44 — a family cannot be created without an invitation", () => {
+  it("refuses a signup carrying no founding token", async () => {
+    householdCreated();
+
+    const res = await request(app)
+      .post("/api/onboarding/sign-up")
+      .send(signupBody({ founder_token: undefined }));
+
+    // The same 403 every other provokable signup refusal gives (M19): a
+    // stranger cannot tell a missing invitation from a taken address.
+    expect(res.status).toBe(403);
+    // It never reached the transaction: nothing was created and no receipt
+    // was spent by the attempt.
+    expect(recorder.forTable("rpc:create_household")).toHaveLength(0);
+  });
+
+  it("refuses a malformed token the same way", async () => {
+    householdCreated();
+
+    const res = await request(app)
+      .post("/api/onboarding/sign-up")
+      .send(signupBody({ founder_token: "../../etc/passwd" }));
+
+    expect(res.status).toBe(403);
+    expect(recorder.forTable("rpc:create_household")).toHaveLength(0);
+  });
+
+  it("hands the token to the transaction, hashed, never in the clear", async () => {
+    householdCreated();
+
+    await request(app).post("/api/onboarding/sign-up").send(signupBody());
+
+    const [call] = recorder.forTable("rpc:create_household");
+    const args = call.payload as Record<string, unknown>;
+
+    expect(args.p_founder_hash).toBe(hashFounderToken(FOUNDER));
+    // The secret itself never travels to the database.
+    expect(JSON.stringify(args)).not.toContain(FOUNDER);
+  });
+
+  it("gives a founder token a different hash than a member invitation", () => {
+    /*
+     * Domain separation, which is the whole reason the two cannot be
+     * swapped. A member invitation joins a family; a founding one creates
+     * a family. If they shared a domain, anyone ever invited to help with
+     * an archive could found their own — and this is a hash mismatch
+     * rather than a check some route has to remember.
+     */
+    const secret = "the-same-string-in-both-domains";
+    expect(hashFounderToken(secret)).not.toBe(hashInviteToken(secret));
+  });
+
+  it("answers a request for an invitation identically however it lands", async () => {
+    // New address, address that already asked, address that already has a
+    // family — one answer, because anything else is a membership oracle.
+    for (const rows of [{}, { invitation_requests: [{ id: "r1", email: "x@example.com" }] }]) {
+      recorder.reset(rows);
+      const res = await request(app)
+        .post("/api/onboarding/founding/request")
+        .send({ email: "x@example.com", name: "Someone", note: "For my mother." });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ ok: true });
+    }
+  });
+
+  it("gives a dead founding link the same gentle end as a fabricated one", async () => {
+    for (const rows of [
+      {},
+      { founding_invitations: [{ id: "f1", email: "a@b.c", expires_at: new Date(Date.now() - 1000).toISOString() }] },
+      { founding_invitations: [{ id: "f1", email: "a@b.c", expires_at: new Date(Date.now() + 1000).toISOString(), accepted_at: new Date().toISOString() }] },
+      { founding_invitations: [{ id: "f1", email: "a@b.c", expires_at: new Date(Date.now() + 1000).toISOString(), revoked_at: new Date().toISOString() }] },
+    ]) {
+      recorder.reset(rows);
+      const res = await request(app)
+        .post("/api/onboarding/founding/check")
+        .send({ token: generateFounderToken() });
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: "This invitation is not valid any more." });
+    }
   });
 });
 

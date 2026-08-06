@@ -14,12 +14,14 @@ import {
   generateInviteCode,
   generateInviteToken,
   generateReceipt,
+  hashFounderToken,
   hashInviteCode,
   hashInviteToken,
   hashReceipt,
   hashVerificationCode,
   inviteCodeExpiry,
   inviteTokenExpiry,
+  normaliseFounderToken,
   normaliseInviteCode,
   normaliseInviteToken,
   normaliseReceipt,
@@ -117,6 +119,74 @@ async function createWebInstallation(archiveId: string, label: string): Promise<
   }
   return data.id;
 }
+
+// ─────────────────────────────────────────────────────── the front door (M44)
+
+/**
+ * Is this founding invitation real?
+ *
+ * Answered before the form is shown, so somebody holding a dead link is told
+ * so on the first screen rather than after filling everything in. It reveals
+ * one bit and the address it was sent to — which whoever holds the link
+ * already knows, because it was emailed to them.
+ *
+ * Invalid, expired, revoked, already-spent and fabricated all give the same
+ * gentle dead end. No oracle: a stranger guessing tokens learns nothing from
+ * the difference between "never existed" and "used last week".
+ */
+onboardingRouter.post("/founding/check", publicLimiter, async (req, res) => {
+  const token = normaliseFounderToken(req.body?.token);
+  const dead = () => res.status(404).json({ error: "This invitation is not valid any more." });
+  if (!token) return dead();
+
+  const { data, error } = await supabase
+    .from("founding_invitations")
+    .select("id, email, expires_at, accepted_at, revoked_at")
+    .eq("token_hash", hashFounderToken(token))
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "That could not be checked right now.", error);
+  if (!data || data.accepted_at || data.revoked_at) return dead();
+  if (new Date(data.expires_at).getTime() < Date.now()) return dead();
+
+  res.json({ ok: true, email: data.email });
+});
+
+/**
+ * Somebody asking to be let in.
+ *
+ * Public, so it is written to by strangers, and it answers identically
+ * whether the address is new, has already asked, or already belongs to a
+ * family (M19). Anything else turns the form into a membership oracle:
+ * iterate a list of addresses and learn which of them belong to a family
+ * caring for someone with dementia, which is precisely the targeting signal
+ * a scam aimed at carers wants.
+ *
+ * Asking twice updates the first request rather than stacking a second, and
+ * that is invisible from out here.
+ */
+onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
+  const { email, name, note } = req.body ?? {};
+  const ALWAYS = { ok: true } as const;
+
+  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
+    return res.status(400).json({ error: "A valid email address is required." });
+  }
+
+  await supabase.from("invitation_requests").upsert(
+    {
+      email: email.trim().toLowerCase(),
+      name: typeof name === "string" ? name.trim().slice(0, 120) || null : null,
+      note: typeof note === "string" ? note.trim().slice(0, 1000) || null : null,
+      status: "pending",
+    },
+    { onConflict: "email" }
+  );
+
+  // The same answer either way, including when the write failed: a stranger
+  // learns nothing about this platform's internals from a form.
+  res.json(ALWAYS);
+});
 
 /*
  * Email verification — the founder proves their address the same way an
@@ -232,7 +302,8 @@ onboardingRouter.post("/verify-email/check", publicLimiter, async (req, res) => 
  * manages it — your rule: the first contributor is the admin.
  */
 onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
-  const { about, your_name, email, subject, relationship, receipt, pin } = req.body ?? {};
+  const { about, your_name, email, subject, relationship, receipt, pin, founder_token } =
+    req.body ?? {};
 
   if (about !== "me" && about !== "someone") {
     return res.status(400).json({ error: "Say whose archive this is." });
@@ -260,6 +331,24 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   if (!presentedReceipt) return refuseSignup(res);
 
   /*
+   * The front door is not open (M44).
+   *
+   * Creating a family needs a founding invitation the platform owner minted.
+   * The token is only *shaped* here; whether it is real, unspent, unexpired
+   * and unrevoked is decided inside `create_household`, in the same
+   * transaction that spends it — a token checked by this route and consumed
+   * a moment later is a token two browsers can both pass.
+   *
+   * Checked after the field validation above, not before it. Which fields a
+   * public form requires is not a secret and a legitimate signer deserves to
+   * be told; *which addresses already have a family* is the secret, and that
+   * answer is identical here whether the token was missing, malformed,
+   * fabricated, spent or expired (M19).
+   */
+  const presentedFounder = normaliseFounderToken(founder_token);
+  if (!presentedFounder) return refuseSignup(res);
+
+  /*
    * One call, one transaction (M15).
    *
    * This used to be seven inserts with a hand-written rollback, which is not
@@ -285,6 +374,7 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
     p_install_secret: await argon2.hash(randomBytes(32).toString("hex"), {
       type: argon2.argon2id,
     }),
+    p_founder_hash: hashFounderToken(presentedFounder),
   });
 
   if (error) {

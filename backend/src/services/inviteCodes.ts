@@ -28,8 +28,18 @@ export const INVITE_CODE_LENGTH = 6;
 export const INVITE_TOKEN_TTL_DAYS = 14;
 export const INVITE_CODE_TTL_DAYS = 2;
 
-/** Domain separation: one secret, one purpose, enforced by the key itself. */
-type Domain = "invite-token" | "invite-code" | "verify" | "receipt";
+/**
+ * Domain separation: one secret, one purpose, enforced by the key itself.
+ *
+ * `founder` is the front door's own kind (M44) and it is deliberately not
+ * interchangeable with `invite-token`. A member invitation joins a family
+ * that already exists; a founding invitation *creates* one. If the two shared
+ * a domain, a member invitation could be spent to found a family — and every
+ * family on the platform would be creatable by anyone who was ever invited to
+ * help with one. The HMAC key makes that a hash mismatch rather than a
+ * question of whether some route remembered to check.
+ */
+type Domain = "invite-token" | "invite-code" | "verify" | "receipt" | "founder";
 
 function digest(domain: Domain, secret: string): string {
   return createHmac("sha256", env.codePepper).update(`${domain}:${secret}`).digest("hex");
@@ -86,6 +96,43 @@ export function inviteTokenExpiry(): string {
 
 export function inviteCodeExpiry(): string {
   return new Date(Date.now() + INVITE_CODE_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}
+
+// ---------------------------------------------------- founding invitations
+
+/**
+ * The front door's own secret (M44).
+ *
+ * A founding invitation creates a family; a member invitation joins one. They
+ * are never the same token, and the `founder` domain is what makes that true
+ * by construction rather than by remembering to check.
+ *
+ * Longer-lived than a member invitation because it travels differently: the
+ * platform owner sends one to somebody they have spoken to, who may take a
+ * week to sit down with it. It is single-use and revocable, which is what
+ * actually bounds it.
+ */
+export const FOUNDER_TOKEN_TTL_DAYS = 30;
+
+export function generateFounderToken(): string {
+  return highEntropySecret();
+}
+
+export function hashFounderToken(token: string): string {
+  return digest("founder", token);
+}
+
+export function founderTokenExpiry(): string {
+  return new Date(Date.now() + FOUNDER_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/** Same shape rules as an invite token: 128 bits, url-safe, nothing else. */
+export function normaliseFounderToken(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const token = raw.trim();
+  if (token.length < 32 || token.length > 128) return null;
+  if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
+  return token;
 }
 
 // ------------------------------------------------- email verification codes
