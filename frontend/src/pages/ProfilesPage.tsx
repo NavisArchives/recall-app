@@ -176,7 +176,6 @@ export function ProfilesPage() {
         setState("error");
         setMessage(text);
         setPin("");
-        setTimeout(() => setState("idle"), 600);
       } finally {
         setBusy(false);
       }
@@ -230,7 +229,25 @@ export function ProfilesPage() {
         <Avatar profile={selected} size={160} ring={selected.role === "admin"} />
         <p className="text-3xl font-medium">{selected.name}</p>
 
-        <PinInput value={pin} onChange={setPin} state={state} disabled={busy} />
+        <PinInput
+          value={pin}
+          onChange={(next) => {
+            /*
+             * The verdict clears on the person's own action, not on a clock
+             * (M72). It used to clear on a 600ms timer, so fresh digits
+             * painted solid red under a stale "Wrong code" — telling someone
+             * who had just fumbled that they were still wrong while they
+             * typed a code that might be perfectly right.
+             */
+            if (state === "error") {
+              setState("idle");
+              setMessage(null);
+            }
+            setPin(next);
+          }}
+          state={state}
+          disabled={busy}
+        />
 
         {/* Always present: text appearing must never re-centre the column. */}
         <p

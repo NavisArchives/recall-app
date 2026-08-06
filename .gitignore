@@ -17,3 +17,6 @@ dist/
 *.rar
 *.bak
 .claude/worktrees/
+
+# A working password for the shared verification fixture — never committed.
+backend/.scratch-family.json

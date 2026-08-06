@@ -102,7 +102,12 @@ export function FamilyProfilesPage() {
             everywhere — and they now wear the chooser's warmth (M66). */}
         <PinInput
           value={pin}
-          onChange={setPin}
+          onChange={(next) => {
+            // The verdict was about the code they just tried; typing a new
+            // one makes it history (M72).
+            if (error) setError(null);
+            setPin(next);
+          }}
           onComplete={(code) => {
             if (!busy) void enter(selected, code);
           }}
@@ -156,8 +161,10 @@ export function FamilyProfilesPage() {
           </button>
         )}
         <p className="text-[22px] font-bold tracking-tight">Who is this?</p>
+        {/* It is a PIN, and the family password is the other credential —
+            calling this one a "code" blurs the two (M72/F8). */}
         <p className="mt-1 text-[13px] text-fg-muted">
-          Your code says which of you is here.
+          Your PIN says which of you is here.
         </p>
       </div>
 
@@ -172,6 +179,11 @@ export function FamilyProfilesPage() {
               key={p.id}
               type="button"
               disabled={p.locked}
+              aria-label={
+                pending
+                  ? `${p.name} — invited, not joined yet. Invite again`
+                  : `${p.name} — ${p.role === "admin" ? "administrator" : "co-author"}`
+              }
               onClick={() => {
                 /*
                  * A pending member is not a dead row (M67).

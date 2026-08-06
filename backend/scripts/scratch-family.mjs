@@ -15,6 +15,7 @@
  * The password is generated here and printed once; it is never stored in a
  * file. Scratch families are named so `remove` can find every one of them.
  */
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, randomBytes } from "node:crypto";
 import argon2 from "argon2";
@@ -26,6 +27,20 @@ config();
 
 const MARK = "scratch-ux";
 const EMAIL = `${MARK}@example.invalid`;
+
+/*
+ * Where the credentials live between runs.
+ *
+ * Two sessions share this fixture — the builder verifies a screen, the
+ * advisor verifies it again — and each `create` used to mint a fresh
+ * password, silently locking the other one out mid-pass. So `create` now
+ * reuses the standing family and its password when one is already there, and
+ * `--fresh` is how you say you actually want a new one.
+ *
+ * Gitignored: it holds a working password, and a scratch password in the
+ * history is still a password in the history.
+ */
+const CREDENTIALS = new URL("../.scratch-family.json", import.meta.url).pathname;
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
@@ -53,10 +68,30 @@ async function remove() {
   await supabase.from("email_verifications").delete().ilike("email", `%${MARK}%`);
   await supabase.from("invitation_requests").delete().ilike("email", `%${MARK}%`);
 
+  if (existsSync(CREDENTIALS)) unlinkSync(CREDENTIALS);
   console.log(`Removed ${families?.length ?? 0} scratch famil${families?.length === 1 ? "y" : "ies"}.`);
 }
 
-async function create() {
+async function create({ fresh = false } = {}) {
+  if (!fresh && existsSync(CREDENTIALS)) {
+    const saved = JSON.parse(readFileSync(CREDENTIALS, "utf8"));
+    const { data: alive } = await supabase
+      .from("families")
+      .select("id, archive_id")
+      .ilike("email", EMAIL)
+      .maybeSingle();
+
+    if (alive?.archive_id) {
+      console.log("Scratch family already standing — reusing it.");
+      console.log(`  email    ${EMAIL}`);
+      console.log(`  password ${saved.password}`);
+      console.log(`  PIN      123456   (Scratch Admin) · 010101 (Marie, co-author)`);
+      console.log(`  archive  ${alive.archive_id}`);
+      console.log("Rebuild it from scratch with: node scripts/scratch-family.mjs create --fresh");
+      return;
+    }
+  }
+
   await remove();
 
   const password = `scratch-${randomBytes(9).toString("base64url")}`;
@@ -177,17 +212,22 @@ async function create() {
     { archive_id: row.archive_id, title: "Add photos to The wedding film", status: "suggested", task_kind: "add_photos", task_count: 4, origin: "recall" },
   ]);
 
+  writeFileSync(CREDENTIALS, JSON.stringify({ email: EMAIL, password }, null, 2) + "\n", {
+    mode: 0o600,
+  });
+
   console.log("Scratch family ready — sign in at /login");
   console.log(`  email    ${EMAIL}`);
   console.log(`  password ${password}`);
   console.log(`  PIN      123456   (Scratch Admin) · 010101 (Marie, co-author)`);
   console.log(`  archive  ${row.archive_id}`);
   console.log("Remove it with: node scripts/scratch-family.mjs remove");
+  console.log(`Credentials saved to ${CREDENTIALS} so a second session can read them.`);
 }
 
 const command = process.argv[2];
 if (command === "remove") await remove();
-else if (command === "create") await create();
+else if (command === "create") await create({ fresh: process.argv.includes("--fresh") });
 else {
   console.error("Usage: node scripts/scratch-family.mjs create|remove");
   process.exit(1);
