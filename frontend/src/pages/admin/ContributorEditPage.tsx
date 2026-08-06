@@ -13,6 +13,15 @@ const FIELD =
 
 /** Edits a contributor's own details — attribution and roles live elsewhere. */
 export function ContributorEditPage() {
+  /*
+   * Whose archive this is. "Christine" was written into these sentences when
+   * there was only ever one family; every other family read somebody else's
+   * mother's name on their own screens. Falls back to a neutral word rather
+   * than a wrong one.
+   */
+  const { subjectName } = useDisplay();
+  const who = subjectName ?? "she";
+
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const { setStatus } = useDisplay();
@@ -178,7 +187,7 @@ export function ContributorEditPage() {
               className={`${FIELD} mt-1.5 resize-none`}
               value={form.description}
               onChange={set("description")}
-              placeholder="A line Christine's screen can show about them."
+              placeholder={`A line ${who}'s screen can show about them.`}
             />
           </div>
 

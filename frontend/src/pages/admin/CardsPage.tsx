@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { Select } from "@/components/admin/Select";
+import { useDisplay } from "@/lib/DisplayContext";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
@@ -30,6 +31,15 @@ function StatusPill({ linked }: { linked: boolean }) {
  * what — and the one place to correct a card that opens the wrong memory.
  */
 export function CardsPage() {
+  /*
+   * Whose archive this is. "Christine" was written into these sentences when
+   * there was only ever one family; every other family read somebody else's
+   * mother's name on their own screens. Falls back to a neutral word rather
+   * than a wrong one.
+   */
+  const { subjectName } = useDisplay();
+  const who = subjectName ?? "she";
+
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -274,7 +284,7 @@ export function CardsPage() {
       {rows.length > 0 && (
         <p className="mt-6 text-[13px] leading-relaxed text-fg-muted">
           A card's tag carries the channel's number, so linking here is what decides which memory
-          an object opens on Christine's screen.
+          an object opens on {who}'s screen.
         </p>
       )}
     </div>
