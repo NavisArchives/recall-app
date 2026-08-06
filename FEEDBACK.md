@@ -38,7 +38,7 @@ reviews it fresh, so the loop feeds itself.
 
 ## 2026-08-06 · F1 — The profile switcher becomes a doorway to the chooser
 
-**Status:** MISSIONED → M61 (supersedes M58)
+**Status:** DONE — commit 4574d69 (M61; M58 retired, superseded)
 **Owner decision (verbatim intent):** the dropdown "is not part of the app…
 it feels like a different design, and the top corner is over the actual
 border. Let's redesign this." Owner weighed full-page vs sidebar; advisor
