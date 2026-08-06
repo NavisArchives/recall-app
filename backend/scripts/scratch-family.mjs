@@ -123,10 +123,49 @@ async function create() {
     }))
   );
 
-  await supabase.from("people").insert([
-    { archive_id: row.archive_id, name: "Marie Scratch", role: "co_author", status: "active", relationship: "Daughter" },
-    { archive_id: row.archive_id, name: "Paul Scratch", role: "co_author", status: "pending", relationship: "Son" },
-  ]);
+  /*
+   * Marie carries a PIN and Paul does not, on purpose.
+   *
+   * A co-author who can actually be signed in as is the only way to see the
+   * screens a co-author sees — the locks on channels they did not create
+   * (M49/M59), the read-only surfaces, the missions scoped to them. Without
+   * one, every verification pass runs as an admin, for whom nothing is ever
+   * locked, and the locked states ship unlooked-at. Paul stays unclaimed so
+   * the "has not joined yet" state has a subject too.
+   */
+  const mariePin = await argon2.hash("010101", { type: argon2.argon2id });
+  const { data: marie } = await supabase
+    .from("people")
+    .insert([
+      {
+        archive_id: row.archive_id,
+        name: "Marie Scratch",
+        role: "co_author",
+        status: "active",
+        relationship: "Daughter",
+        pin_hash: mariePin,
+        pin_set_at: new Date().toISOString(),
+        joined_at: new Date().toISOString(),
+      },
+      { archive_id: row.archive_id, name: "Paul Scratch", role: "co_author", status: "pending", relationship: "Son" },
+    ])
+    .select("id")
+    .limit(1);
+
+  // A channel Marie made, so an admin also has one they did not create — the
+  // lock is a two-sided fact and needs both sides present to be seen.
+  if (marie?.[0]?.id) {
+    await supabase.from("channels").insert({
+      number: 4,
+      title: "Marie's own album",
+      content_type: "album",
+      archive_id: row.archive_id,
+      created_by: marie[0].id,
+      author_id: marie[0].id,
+      date: "2001-09-08",
+      privacy_level: 3,
+    });
+  }
 
   await supabase.from("missions").insert([
     { archive_id: row.archive_id, title: "Describe the photos in Sunday lunches", status: "suggested", task_kind: "describe_photos", origin: "recall" },
@@ -136,7 +175,7 @@ async function create() {
   console.log("Scratch family ready — sign in at /login");
   console.log(`  email    ${EMAIL}`);
   console.log(`  password ${password}`);
-  console.log(`  PIN      123456   (Scratch Admin)`);
+  console.log(`  PIN      123456   (Scratch Admin) · 010101 (Marie, co-author)`);
   console.log(`  archive  ${row.archive_id}`);
   console.log("Remove it with: node scripts/scratch-family.mjs remove");
 }
