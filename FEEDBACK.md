@@ -844,3 +844,42 @@ or every sign-out affordance says exactly which door it closes.
 answers false on all three (device, family, profile) and `/profiles` lands
 on `/login`; the chooser-foot sign-out behaves identically; the repro
 above no longer recognises anybody.
+
+---
+
+## 2026-08-07 · M80 — verified DONE (completing the earlier partial)
+
+With F18 fixed, the device-only state finally renders the kiosk halo
+chooser: subject hero in the double ring with "THIS IS THEIR ARCHIVE — TAP
+TO ENTER", contributors in a row beneath, sign-out at the foot, wordmark
+and clock in the header, and correctly **no** Back on direct arrival.
+Together with the CSSOM check (`.profile-pick:hover .profile-face` bloom;
+`.halo-outer`/`.halo-inner` escalation; `:focus-visible` parity) and the
+builder's held-hover-across-a-clock-tick walk, M80 is **DONE**.
+
+---
+
+## 2026-08-07 · F19 — "Switch profile" leaves the server naming the old person
+
+**Status:** MISSIONED → M90 (fix on the switch side — de-elevate the family session; the /session fallback stays, it is load-bearing)
+**Reported by the builder while testing M89 (auth.ts:229-252), advisor
+concurs it is a real finding, not intended behaviour.**
+
+On a remote family session, entering a profile stamps the person onto the
+family session (`elevateSession`). `POST /profiles/sign-out` then clears
+only the profile cookie — and `/auth/session` falls back to the person
+named on the family session, so **after switching away, the server still
+answers with the previous person**. Nothing visibly breaks today (the
+chooser renders regardless), but any consumer trusting `/session.profile`
+as *current* is wrong — including future audit trails, greetings, or
+role-gated UI that reads it before a new profile is chosen.
+
+**Fix shape:** the profile switch must also clear the person stamped on
+the family session (or `/session` must stop falling back to it once the
+profile cookie is gone — whichever the identity spec intends; the
+distinction between "who is signed in to the family" and "who is at the
+keyboard right now" should never blur).
+
+**Acceptance sketch:** family session, enter a profile, switch away →
+`/auth/session` answers `profile: null` while `family: true`; entering a
+second profile then answers with that person only; a test pins it.
