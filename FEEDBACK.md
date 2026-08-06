@@ -75,7 +75,7 @@ the corner overlap is gone by construction.
 
 ## 2026-08-06 · F2 — The activity feed repeats itself
 
-**Status:** MISSIONED → M62
+**Status:** DONE — commit 03bc39b (M62)
 
 Seen on the live overview (seeded family): "Anne updated Anne Fournier's
 profile" three times in a row, filling all three visible slots of RECENT
@@ -89,7 +89,7 @@ currently the least informative thing on the page.
 
 ## 2026-08-06 · F3 — Archive health reads as a grade
 
-**Status:** MISSIONED → M63 (owner picks framing: drop % or reframe positive)
+**Status:** DONE — commit 765a5e7 (M63; builder took the recommended framing — drop the score — with the owner's choice logged in docs/missions/QUESTIONS.md Q1)
 
 "ARCHIVE HEALTH 32%" with an amber bar, above "10 channels without an NFC
 card · 7 channels with fewer than 10 photos". For a family two days in, a
@@ -104,7 +104,13 @@ territory (the same rule engine feeds both).
 
 ## 2026-08-06 · F4 — The mobile Missions page is the desktop board in a phone-sized box
 
-**Status:** DONE — commit 9b24abb (M60, owner priority)
+**Status:** DONE — commit 9b24abb (M60), **verified by advisor on the running
+app, 2026-08-06 22:0x**: screenshots at 375×812 confirm gutters everywhere,
+all 10 open missions reachable by scrolling the page itself, comfortable
+clearance above the bottom nav, and "+ New" opening a proper Sheet (WHAT /
+KIND / WHO / Save / Cancel). One minor note for a future sweep, not rework:
+the phone DOM now has two `<main>` landmarks (shell + page) — screen readers
+prefer one.
 **Owner report (verbatim intent):** "the mobile version mission page looks
 kind of fucked up — really messy, elements all over the place."
 **Verified:** yes — screenshot at 375×812, signed in as Anne Fournier
