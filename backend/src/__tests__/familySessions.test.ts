@@ -1,0 +1,236 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import jwt from "jsonwebtoken";
+import { recorder } from "./support/supabaseRecorder.js";
+
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => recorder.client,
+}));
+
+const { createApp } = await import("../app.js");
+const app = createApp();
+
+/**
+ * M40 — a family session signed in from anywhere can actually manage.
+ *
+ * The old rule was "profile cookie AND device cookie, or nothing", which is
+ * right for the kitchen screen and wrong for a daughter on her phone: she
+ * signs in perfectly — password, face, PIN — and every management route
+ * refuses her. The login flow was a well-built corridor into a locked room.
+ *
+ * The trap on the other side is worse. Deleting the device check would let a
+ * bare profile JWT, lifted from anywhere, manage the archive. So there are
+ * exactly two accepted shapes and nothing else, and these tests hold that
+ * line from both directions.
+ */
+
+const SECRET = "test-session-secret-that-is-long-enough-32";
+const PEPPER = "test-code-pepper-that-is-long-enough-32ch";
+
+const ARCHIVE_A = "aaaaaaaa-0000-0000-0000-00000000000a";
+const ARCHIVE_B = "bbbbbbbb-0000-0000-0000-00000000000b";
+const ADMIN_A = "aaaaaaaa-0000-0000-0000-0000000000ad";
+const FAMILY_A = "aaaaaaaa-0000-0000-0000-0000000000fa";
+const INSTALL_A = "aaaaaaaa-0000-0000-0000-0000000000f1";
+
+/** What `readFamilySession` expects to find behind a cookie. */
+function sessionRow(over: Record<string, unknown> = {}) {
+  return {
+    id: "sess-1",
+    family_id: FAMILY_A,
+    archive_id: ARCHIVE_A,
+    person_id: ADMIN_A,
+    role: "admin",
+    session_version: 1,
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    revoked_at: null,
+    ...over,
+  };
+}
+
+function familyRow(over: Record<string, unknown> = {}) {
+  return { id: FAMILY_A, archive_id: ARCHIVE_A, session_version: 1, status: "active", ...over };
+}
+
+function personRow(over: Record<string, unknown> = {}) {
+  return {
+    id: ADMIN_A,
+    name: "Andy",
+    role: "admin",
+    status: "active",
+    archive_id: ARCHIVE_A,
+    archived_at: null,
+    ...over,
+  };
+}
+
+/**
+ * The recorder answers per table, and this route reads three in sequence:
+ * the session, the family, then the person. Each test says what each holds.
+ */
+function world(over: { session?: unknown; family?: unknown; person?: unknown } = {}) {
+  recorder.reset({
+    family_sessions: over.session === null ? [] : [over.session ?? sessionRow()],
+    families: over.family === null ? [] : [over.family ?? familyRow()],
+    people: over.person === null ? [] : [over.person ?? personRow()],
+    channels: [],
+  });
+}
+
+const remoteCookie = ["recall_family=any-opaque-token"];
+
+/** The kitchen screen's shape, unchanged by any of this. */
+function householdCookies(archiveId = ARCHIVE_A) {
+  const device = jwt.sign({ installationId: INSTALL_A, archiveId }, SECRET, { expiresIn: 3600 });
+  const profile = jwt.sign(
+    { personId: ADMIN_A, name: "Andy", role: "admin", archiveId },
+    SECRET,
+    { expiresIn: 3600 }
+  );
+  return [`recall_device=${device}`, `recall_profile=${profile}`];
+}
+
+beforeEach(() => {
+  process.env.CODE_PEPPER = PEPPER;
+  recorder.reset({});
+});
+
+describe("the remote shape is accepted", () => {
+  it("lets a member with only a family session manage", async () => {
+    world();
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(200);
+  });
+
+  it("carries the archive, so downstream queries stay scoped", async () => {
+    world();
+    await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    // Every archive-scoped read must still name the family it means.
+    const channelReads = recorder.forTable("channels").filter((q) => q.op === "select");
+    expect(channelReads.length).toBeGreaterThan(0);
+    for (const query of channelReads) {
+      expect(query.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE_A)).toBe(
+        true
+      );
+    }
+  });
+});
+
+describe("the household shape still works", () => {
+  it("accepts the kitchen screen exactly as before", async () => {
+    recorder.reset({ people: [personRow()], channels: [] });
+    const res = await request(app).get("/api/channels").set("Cookie", householdCookies());
+
+    expect(res.status).toBe(200);
+    // No family session was consulted: the display's path is untouched.
+    expect(recorder.forTable("family_sessions")).toHaveLength(0);
+  });
+});
+
+describe("everything else is refused", () => {
+  it("refuses a bare profile cookie with no device and no family session", async () => {
+    recorder.reset({ people: [personRow()], channels: [] });
+    const profile = jwt.sign(
+      { personId: ADMIN_A, name: "Andy", role: "admin", archiveId: ARCHIVE_A },
+      SECRET,
+      { expiresIn: 3600 }
+    );
+
+    const res = await request(app)
+      .get("/api/channels")
+      .set("Cookie", [`recall_profile=${profile}`]);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses the very next request after the session is revoked", async () => {
+    world();
+    expect((await request(app).get("/api/channels").set("Cookie", remoteCookie)).status).toBe(200);
+
+    world({ session: sessionRow({ revoked_at: new Date().toISOString() }) });
+    const after = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(after.status).toBe(401);
+  });
+
+  it("refuses an expired session", async () => {
+    world({ session: sessionRow({ expires_at: new Date(Date.now() - 1000).toISOString() }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses every outstanding session when the family password is rotated", async () => {
+    // The session was minted under version 1; the family is now on 2.
+    world({ family: familyRow({ session_version: 2 }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses a suspended family", async () => {
+    world({ family: familyRow({ status: "suspended" }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses a deactivated member, however valid their session row", async () => {
+    world({ person: personRow({ status: "deactivated" }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses a member archived since the session was opened", async () => {
+    world({ person: personRow({ archived_at: new Date().toISOString() }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("one family's session cannot reach another's", () => {
+  it("refuses when the person has moved to a different archive", async () => {
+    // The session says Archive A; the person now belongs to Archive B.
+    world({ person: personRow({ archive_id: ARCHIVE_B }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses when the family's archive no longer matches the session's", async () => {
+    world({ family: familyRow({ archive_id: ARCHIVE_B }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("never lets a remote session read outside its own archive", async () => {
+    world();
+    await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    // Not one query names the other family.
+    const namedB = recorder.queries.some((q) =>
+      q.filters.some((f) => f.value === ARCHIVE_B)
+    );
+    expect(namedB).toBe(false);
+  });
+});
+
+describe("the role on the row is the truth, not the one in the cookie", () => {
+  it("refuses an action above the member's current role", async () => {
+    // The session says admin; the person has since become a co-author, and
+    // managing people is admin-only.
+    world({ person: personRow({ role: "co_author" }) });
+    // Registering an NFC card is admin-only.
+    const res = await request(app)
+      .post("/api/nfc-cards")
+      .set("Cookie", remoteCookie)
+      .send({ label: "Seashell" });
+
+    expect(res.status).toBe(403);
+  });
+});
