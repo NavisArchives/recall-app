@@ -21,7 +21,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
 }
 
 /**
- * One contributor, and everything an admin can do about their account:
+ * One contributor, and everything an admin can do about their membership:
  * edit the profile, hand out a fresh PIN, change their level, or block
  * sign-in without touching a single memory they added.
  */
@@ -173,7 +173,7 @@ export function ContributorProfilePage() {
           )}
 
           <div className="mt-8 border-t border-line-soft pt-6">
-            <p className="label-caps">Account</p>
+            <p className="label-caps">Membership</p>
 
             {/* Reserved feedback lines: PIN result and errors never move the page. */}
             <p
@@ -317,7 +317,7 @@ export function ContributorProfilePage() {
                         person.status === "deactivated" ? "var(--fg)" : "var(--destructive)",
                     }}
                   >
-                    {person.status === "deactivated" ? "Reactivate account" : "Deactivate account"}
+                    {person.status === "deactivated" ? "Reactivate profile" : "Deactivate profile"}
                   </span>
                   <span className="block text-sm text-fg-faint">
                     {isSelf

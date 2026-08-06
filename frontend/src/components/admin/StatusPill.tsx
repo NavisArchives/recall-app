@@ -1,4 +1,4 @@
-/** Account state as a small colored pill: active, pending, or inactive. */
+/** A member's state as a small colored pill: active, pending, or inactive. */
 export function StatusPill({ status }: { status?: string }) {
   if (!status) return null;
   const styles: Record<string, { background: string; color: string }> = {

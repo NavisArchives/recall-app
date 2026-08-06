@@ -109,7 +109,7 @@ The Recall Team`
 
 /**
  * The invitation. The code inside it is the whole credential — no password,
- * no account form — so the email says little else and never names the
+ * no sign-up form — so the email says little else and never names the
  * archive's contents.
  */
 export function sendInviteEmail(
@@ -134,15 +134,15 @@ If the link will not open, you can type this code on ${env.frontendOrigin}/join
 instead: ${secrets.code}
 The typed code is shorter, so it expires sooner — within 2 days.
 
-Either way you choose a PIN and you are in. No password, no account form.
+Either way you choose a PIN and you are in. No password, no sign-up form.
 
 The Recall Team`
   );
 }
 
 /**
- * Sent when somebody tries to sign up with an address that already has an
- * account.
+ * Sent when somebody tries to sign up with an address that already belongs to
+ * a family.
  *
  * The signup form itself must not say so — that would let anyone test
  * addresses and learn which families use Recall (M19). This mail tells the
@@ -155,7 +155,7 @@ export function sendAccountExistsEmail(email: string, name: string): Promise<Ema
     `Hi ${name},
 
 Somebody just tried to start a new Recall archive using this email address,
-which already has an account.
+which already belongs to a family on Recall.
 
 If that was you: you do not need a new archive — open ${env.frontendOrigin}
 and sign in to the one you already have.
