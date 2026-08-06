@@ -112,37 +112,13 @@ Migration shape: memberships already exist and are written by signup and join.
 The work is (a) backfilling memberships for archives that predate them,
 (b) switching the middleware, (c) making `people.role` advisory for display.
 
-**Known gap, now partly closed.** Christine's archive predated the accounts
-table: no owner, no memberships. `backend/scripts/adopt-archive.mjs` has since
-given it an owner account and an admin membership for Andy, so the founder
-would survive the switch. Two contributors would not:
-
-| Person | Role | Account | Membership |
-|---|---|---|---|
-| Andy | admin | yes | **yes** |
-| Géraldine | co_author | no — no email on file | **no** |
-| Suzanne | co_author | no — no email on file | **no** |
-| Christine | user | no, by design | no, by design |
-
-`archive_memberships.account_id` is `not null` and `accounts.email` is
-`not null`, so neither co-author can have a membership until somebody supplies
-a real address. **This is the decision M12 must make before it switches the
-middleware**, and it is a product question, not a technical one:
-
-- **(a) Invite them properly.** Andy sends each an invitation; joining creates
-  the account and the membership. Correct, and it costs two emails — but it
-  means a contributor cannot exist without an inbox, which is a real constraint
-  for an elderly neighbour who helps at the kitchen screen.
-- **(b) Allow profile-only members.** Make `account_id` nullable so a
-  membership can describe someone who only ever appears at the family's
-  screen, authenticated by device + PIN and never remotely. This keeps the
-  kiosk model honest, and is the option that matches how Géraldine and Suzanne
-  actually use Recall today.
-
-**Recommendation: (b), with (a) available.** The product's whole premise is a
-screen in a living room; requiring an email address to be a contributor
-quietly excludes the people closest to the subject. Until this is decided, do
-not switch `requireRole()` to read memberships.
+**Superseded.** The product owner has since decided the shape: one account
+per family, containing its profiles — see
+[identity-model-question.md](identity-model-question.md). Under that model
+`archive_memberships` answers a question nobody asks, and a contributor with
+no email address is simply somebody who has not been invited yet, not a gap to
+engineer around. Do not build M12 against memberships until that decision is
+confirmed in review.
 
 ## Acceptance
 
