@@ -280,7 +280,7 @@ data; the page has an exit.
 
 ## 2026-08-06 · F8 — The landing page promises "no password" while the family login is a password
 
-**Status:** MISSIONED → M69
+**Status:** BUILT — commit c77bee5 (M69; the same false clause also fixed in the signup invite step and the invitation email) — awaiting advisor verification
 
 The `/welcome` footer says "Use the code from your email — **no password,
 no sign-up form**." The identity spec and the shipped `signInFamily` are
@@ -295,7 +295,7 @@ the spec is the authority.
 
 ## 2026-08-06 · F9 — Mobile polish batch: small things between good and production
 
-**Status:** MISSIONED → M70
+**Status:** PARTLY BUILT — commit df2c481 (M70 items 1-2: one `main` landmark, strip's first card whole). Item 3, the charter walk-throughs, is NOT verified and M70 stays open.
 
 Verified on screen at 375×812 (Overview, Shelf, Missions — all now solidly
 structured; this is the residue):
@@ -359,7 +359,13 @@ chooser row announces its person's name. Subtitle matches the credential.
 
 ## 2026-08-06 · F10 — grant-platform-owner silently dethrones the incumbent
 
-**Status:** BUILT — commit c47a43a (M73) — awaiting advisor verification
+**Status:** DONE — commit c47a43a (M73), **verified by advisor against the
+live database 2026-08-06 23:3x**: running the script for a different email
+exits non-zero, names the incumbent ("recallbyandy@gmail.com already holds
+platform ownership"), offers `OWNER_FORCE=1` for a deliberate transfer, adds
+the just-want-a-look guidance — and changes nothing: no row created, owner
+intact. The builder's force/idempotent/split-crown walks against the live
+project are accepted alongside this independent refuse-path check.
 **Found the hard way:** while verifying M68 the advisor ran
 `backend/scripts/grant-platform-owner.mjs` to mint a throwaway owner account
 — and the script **quietly stripped `platform_owner` from the real owner's
