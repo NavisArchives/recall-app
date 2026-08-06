@@ -58,11 +58,11 @@ function Avatar({
 function Halo({ children }: { children: React.ReactNode }) {
   return (
     <span
-      className="rounded-full p-[14px]"
+      className="halo-outer rounded-full p-[14px]"
       style={{ border: "1px solid var(--accent-tint)" }}
     >
       <span
-        className="block rounded-full p-[10px]"
+        className="halo-inner block rounded-full p-[10px]"
         style={{
           border: "1px solid oklch(0.68 0.13 55 / 0.5)",
           boxShadow: "0 0 70px var(--accent-tint)",
@@ -289,13 +289,19 @@ export function ProfilesPage() {
         }}
       />
 
-      <header className="relative flex h-[84px] flex-none items-start justify-between px-12 pt-8">
-        <div className="flex items-baseline gap-3.5">
-          <span className="text-[17px] font-medium">Recall</span>
-          <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
+      {/* `min-h` rather than a fixed height: with no Back the header is the
+          84px it always was, and with one it grows just enough to seat it. */}
+      <header className="relative flex min-h-[84px] flex-none items-start justify-between px-12 pt-8 pb-3">
+        <div>
+          <div className="flex items-baseline gap-3.5">
+            <span className="text-[17px] font-medium">Recall</span>
+            <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
+          </div>
           {/*
-            A way back, only when there is one (M61).
-            
+            A way back, only when there is one (M61) — and under the
+            wordmark rather than beside it (M80), so the logo reads as one
+            thing and the way out is its own line.
+
             The chip carries the path it was pressed from, so coming here to
             look at the faces and changing your mind costs nothing. Arriving
             by typing 99, or because a session expired, shows no Back —
@@ -305,7 +311,7 @@ export function ProfilesPage() {
             <button
               type="button"
               onClick={() => navigate(cameFrom)}
-              className="ml-4 font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+              className="mt-2.5 block font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
             >
               ← BACK
             </button>
@@ -322,7 +328,7 @@ export function ProfilesPage() {
           <button
             type="button"
             onClick={() => choose(subject)}
-            className="flex shrink-0 flex-col items-center gap-6 transition-opacity hover:opacity-90"
+            className="profile-pick flex shrink-0 flex-col items-center gap-6"
           >
             <Halo>
               <Avatar profile={subject} size={168} />
@@ -345,9 +351,11 @@ export function ProfilesPage() {
                 key={profile.id}
                 type="button"
                 onClick={() => choose(profile)}
-                className="flex flex-none flex-col items-center gap-4 transition-opacity hover:opacity-80"
+                className="profile-pick flex flex-none flex-col items-center gap-4"
               >
-                <Avatar profile={profile} size={100} ring={profile.role === "admin"} />
+                <span className="profile-face">
+                  <Avatar profile={profile} size={100} ring={profile.role === "admin"} />
+                </span>
                 <span className="flex shrink-0 flex-col items-center gap-1.5">
                   <span className="text-[19px] font-medium leading-none">{profile.name}</span>
                   <RoleLine profile={profile} />

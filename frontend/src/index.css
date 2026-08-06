@@ -255,6 +255,41 @@
     outline-offset: -1px;
   }
 
+  /*
+   * Pointing at a face in the kiosk selector (M80).
+   *
+   * Hovering used to *dim* the card (`hover:opacity-80`), so the face you
+   * reached for got quieter — which reads as the state fading out rather
+   * than lighting up. Now the face gains the page's own halo, and holds it
+   * for exactly as long as the pointer rests on it. No transition and no
+   * keyframe: the charter defers motion, and a kiosk should answer at once
+   * rather than ease into it.
+   *
+   * The glow spreads *outside* the avatar, so it composes with the admin's
+   * hard 4px ring instead of competing with it — the role stays legible
+   * underneath the hover.
+   */
+  .profile-pick .profile-face {
+    display: flex;
+    border-radius: 9999px;
+  }
+  .profile-pick:hover .profile-face,
+  .profile-pick:focus-visible .profile-face {
+    box-shadow: 0 0 44px var(--accent-tint);
+  }
+
+  /* The subject already wears the halo, so hovering brings the rings it
+     has up one step each — never a second glow around the first. */
+  .profile-pick:hover .halo-outer,
+  .profile-pick:focus-visible .halo-outer {
+    border-color: oklch(0.68 0.13 55 / 0.5);
+  }
+  .profile-pick:hover .halo-inner,
+  .profile-pick:focus-visible .halo-inner {
+    border-color: var(--accent);
+    box-shadow: 0 0 90px var(--accent-tint);
+  }
+
   /* Rings live just outside their card. A container that clips must give
      them this much room, or "the item I'm on" arrives with a side shaved. */
   .ring-room {
