@@ -442,9 +442,17 @@ export function AddFlow({
 
         {items.length > 0 && (
           <>
-            <div className="mt-5 flex items-baseline justify-between">
-              <span className={LABEL}>PHOTOS — {items.length}</span>
-              <span className="font-mono text-[10px] tracking-[0.1em] text-accent-soft">
+            {/*
+              Two counts on one line, and neither may wrap. They are mono
+              and tracked, so they are wider than they look and the em dash
+              is a break opportunity the browser will take at 375px — which
+              turns "PHOTOS — 3" into two lines and makes a tidy row look
+              broken. `whitespace-nowrap` on both, and a gap so they cannot
+              collide instead.
+            */}
+            <div className="mt-5 flex items-baseline justify-between gap-3">
+              <span className={`${LABEL} whitespace-nowrap`}>PHOTOS — {items.length}</span>
+              <span className="whitespace-nowrap font-mono text-[10px] tracking-[0.1em] text-accent-soft">
                 {described} DESCRIBED
               </span>
             </div>
