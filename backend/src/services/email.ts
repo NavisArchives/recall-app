@@ -138,6 +138,31 @@ The Recall Team`
   );
 }
 
+/**
+ * The founder's proof of address. Sent before an archive exists, so it
+ * names nobody and nothing — just the code and how long it lives.
+ */
+export function sendVerificationEmail(
+  email: string,
+  name: string,
+  code: string
+): Promise<EmailResult> {
+  return send(
+    email,
+    "Your Recall verification code",
+    `Hi ${name},
+
+Your verification code: ${code}
+
+Enter it on the sign-up page to confirm this address is yours.
+The code expires in 15 minutes.
+
+If you did not try to create a Recall archive, ignore this email.
+
+The Recall Team`
+  );
+}
+
 export function sendTestEmail(to: string): Promise<EmailResult> {
   return send(
     to,

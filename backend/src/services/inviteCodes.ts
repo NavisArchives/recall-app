@@ -42,3 +42,17 @@ export function hashInviteCode(code: string): string {
 export function inviteExpiry(): string {
   return new Date(Date.now() + INVITE_CODE_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
 }
+
+// ------------------------------------------------- email verification codes
+// Same mechanics, separate domain: a verification code must never be usable
+// as an invitation, so the two are hashed under different prefixes.
+
+export const VERIFY_CODE_TTL_MINUTES = 15;
+
+export function hashVerificationCode(code: string): string {
+  return createHash("sha256").update(`recall-verify:${code}`).digest("hex");
+}
+
+export function verificationExpiry(): string {
+  return new Date(Date.now() + VERIFY_CODE_TTL_MINUTES * 60 * 1000).toISOString();
+}

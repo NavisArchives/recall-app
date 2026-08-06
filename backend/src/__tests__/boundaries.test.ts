@@ -131,3 +131,21 @@ describe("health is the only public door", () => {
     expect(JSON.stringify(res.body)).not.toMatch(/christine|archive|channel/i);
   });
 });
+
+describe("the founder's email is proven, not typed", () => {
+  // The unverified-address 403 needs the database and is checked live
+  // instead — these two refusals happen before any row is read.
+  it("refuses to send a code to a malformed address", async () => {
+    const res = await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "not-an-address" });
+    expect(res.status).toBe(400);
+  });
+
+  it("refuses a malformed verification code", async () => {
+    const res = await request(app)
+      .post("/api/onboarding/verify-email/check")
+      .send({ email: "a@b.co", code: "!" });
+    expect(res.status).toBe(400);
+  });
+});
