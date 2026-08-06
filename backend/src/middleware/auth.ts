@@ -62,6 +62,11 @@ declare global {
       device?: DeviceSession;
       profile?: ProfileSession;
       archiveId?: string;
+      /**
+       * Set only by `requirePlatformOwner`. Whoever runs Recall itself — not
+       * the family owner, who is `archives.owner_account_id`.
+       */
+      platformOwner?: true;
     }
   }
 }
@@ -350,6 +355,64 @@ export function requireRole(allowed: Role[]) {
     req.device = device;
     req.profile = { personId: data.id, name: data.name as string, role: data.role as Role, archiveId };
     req.archiveId = archiveId ?? device.archiveId;
+    next();
+  };
+}
+
+// -------------------------------------------------------- the platform owner
+
+/**
+ * Whoever runs Recall itself — not a family owner (M55).
+ *
+ * The two are deliberately different words for deliberately different powers.
+ * A **family owner** administers one archive and can read every memory in it.
+ * The **platform owner** sees information about every family — counts, dates,
+ * sizes, whether anyone is using it — and by rule reaches none of their
+ * content. This guard is what makes that boundary real, and it is the only
+ * place in the codebase where a caller is allowed to look across families.
+ *
+ * Two properties matter more than the check itself:
+ *
+ * **The database is the truth, on every request.** Same discipline as
+ * `requireRole`: the session says who somebody is, and the `families` row
+ * says what they are. A flag revoked in SQL takes effect on the next call
+ * rather than whenever a cookie happens to expire.
+ *
+ * **Every refusal is the same 404.** Not 401, not 403 — the same body a
+ * missing route gives. A 403 would confirm that `/api/owner` exists and is
+ * worth attacking; 404 says only that there is nothing here, which is what a
+ * family admin who wandered in should conclude, and what an attacker
+ * enumerating paths should learn nothing from. A database outage answers 404
+ * too: "I could not confirm you are the platform owner" and "you are not"
+ * lead to the same place, and the failure mode of guessing is worse.
+ */
+export function requirePlatformOwner() {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const nothingHere = () => res.status(404).json({ error: "Not found." });
+
+    /*
+     * Resolved by family id where there is one, because the platform owner's
+     * row owns no archive — it is not a household. Looking them up by
+     * archive, as an earlier draft did, would have made the one row this
+     * guard exists for the one row it could never find.
+     */
+    const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+    const archiveId = family?.archiveId ?? readProfile(req)?.archiveId;
+    if (!family?.familyId && !archiveId) return nothingHere();
+
+    const query = supabase.from("families").select("id, platform_owner");
+    const { data, error } = await (family?.familyId
+      ? query.eq("id", family.familyId)
+      : query.eq("archive_id", archiveId!)
+    ).maybeSingle();
+
+    if (error) {
+      console.error("[auth] could not verify the platform owner:", error.message);
+      return nothingHere();
+    }
+    if (!data || data.platform_owner !== true) return nothingHere();
+
+    req.platformOwner = true;
     next();
   };
 }

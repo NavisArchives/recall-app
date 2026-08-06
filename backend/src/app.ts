@@ -20,6 +20,7 @@ import { screenStateRouter } from "./routes/screenState.js";
 import { suggestionsRouter } from "./routes/suggestions.js";
 import { onboardingRouter } from "./routes/onboarding.js";
 import { familyRouter } from "./routes/family.js";
+import { ownerRouter } from "./routes/owner.js";
 import { sessionsRouter } from "./routes/sessions.js";
 import { insightsRouter } from "./routes/insights.js";
 
@@ -88,6 +89,9 @@ export function createApp() {
   app.use("/api/insights", insightsRouter);
   app.use("/api/onboarding", onboardingRouter);
   app.use("/api/family", familyRouter);
+  // The platform owner's surface, not a family's. Every refusal inside is
+  // 404-shaped, so mounting it here reveals nothing to anyone else (M55).
+  app.use("/api/owner", ownerRouter);
 
   app.use(uploadErrorHandler);
 
