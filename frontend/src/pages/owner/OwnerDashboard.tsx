@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
 /**
@@ -39,6 +40,24 @@ interface Health {
   storage: number | null;
 }
 
+interface DoorRequest {
+  id: string;
+  email: string;
+  name: string | null;
+  note: string | null;
+  status: "pending" | "invited" | "dismissed";
+  created_at: string;
+}
+
+interface FoundingInvitation {
+  id: string;
+  email: string;
+  note: string | null;
+  created_at: string;
+  state: "waiting" | "accepted" | "expired" | "revoked";
+  expires_at: string;
+}
+
 const HEAD = "px-3 py-2 text-left font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 const CELL = "px-3 py-3 text-sm";
 
@@ -66,6 +85,208 @@ function Status({ label, state, value }: { label: string; state: "ok" | "warn" |
         />
         {value}
       </p>
+    </div>
+  );
+}
+
+/**
+ * The doorstep (M44): who is asking, and who has been let in.
+ *
+ * The only writes on this surface, and deliberately so — minting an
+ * invitation is what the platform owner is actually *for*. They touch
+ * `founding_invitations` and `invitation_requests`, which hold an address and
+ * a note and belong to no family, so the information-never-content boundary
+ * the rest of this page keeps is not bent to make room for them.
+ */
+function Doorstep() {
+  const queryClient = useQueryClient();
+  const [email, setEmail] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [minted, setMinted] = useState<{ email: string; link: string; sent: boolean } | null>(null);
+
+  const { data } = useQuery({
+    queryKey: ["owner", "door"],
+    queryFn: () => api.get<{ requests: DoorRequest[]; invitations: FoundingInvitation[] }>("/owner/door"),
+  });
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["owner", "door"] });
+    void queryClient.invalidateQueries({ queryKey: ["owner", "families"] });
+  };
+
+  const invite = useMutation({
+    mutationFn: (body: { email: string; note?: string }) =>
+      api.post<{ email: string; link: string; sent: boolean }>("/owner/door/invitations", body),
+    onSuccess: (res) => {
+      setMinted(res);
+      setEmail("");
+      setNote("");
+      setError(null);
+      refresh();
+    },
+    onError: (err: unknown) =>
+      setError(err instanceof Error ? err.message : "That could not be sent."),
+  });
+
+  const revoke = useMutation({
+    mutationFn: (id: string) => api.post(`/owner/door/invitations/${id}/revoke`, {}),
+    onSuccess: refresh,
+  });
+
+  const dismiss = useMutation({
+    mutationFn: (id: string) => api.post(`/owner/door/requests/${id}/dismiss`, {}),
+    onSuccess: refresh,
+  });
+
+  function send(event: FormEvent) {
+    event.preventDefault();
+    invite.mutate({ email: email.trim(), note: note.trim() || undefined });
+  }
+
+  const waiting = (data?.requests ?? []).filter((r) => r.status === "pending");
+  const live = (data?.invitations ?? []).filter((i) => i.state === "waiting");
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="rounded-[12px] border border-line-soft p-5">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">INVITE SOMEBODY</p>
+
+        <form onSubmit={send} className="mt-3 flex flex-col gap-3">
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="their@email.com"
+            className="h-[44px] w-full rounded-[10px] border bg-transparent px-3.5 text-sm outline-none focus:border-accent"
+            style={{ borderColor: "rgba(255,255,255,.22)" }}
+          />
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="A note to yourself — who they are, where you met"
+            className="h-[44px] w-full rounded-[10px] border bg-transparent px-3.5 text-sm outline-none focus:border-accent"
+            style={{ borderColor: "rgba(255,255,255,.22)" }}
+          />
+          <button
+            type="submit"
+            disabled={invite.isPending}
+            className="pressable self-start rounded-full px-[22px] py-[11px] text-sm font-medium text-white disabled:opacity-40"
+            style={{ background: "var(--accent)" }}
+          >
+            {invite.isPending ? "Sending…" : "Send an invitation"}
+          </button>
+        </form>
+
+        <p
+          role="alert"
+          className="mt-2 h-5 text-sm text-destructive"
+          style={{ visibility: error ? "visible" : "hidden" }}
+        >
+          {error || " "}
+        </p>
+
+        {/*
+          The link exists in readable form exactly once — here and in the
+          email. The row keeps only its hash, so this is the only chance to
+          hand it over by another route if mail does not arrive.
+        */}
+        {minted && (
+          <div
+            className="mt-2 rounded-[10px] p-3"
+            style={{ background: "rgba(200,121,65,.10)", border: "1px solid rgba(200,121,65,.35)" }}
+          >
+            <p className="text-sm">
+              {minted.sent ? `Sent to ${minted.email}.` : `Mail failed — hand this to ${minted.email}.`}
+            </p>
+            <p className="mt-1.5 break-all font-mono text-[11px] text-fg-muted">{minted.link}</p>
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard.writeText(minted.link)}
+              className="mt-2 text-xs text-accent underline underline-offset-2"
+            >
+              Copy the link
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-[12px] border border-line-soft p-5">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
+          ASKING · {waiting.length}
+        </p>
+        <div className="scroll-thin mt-3 max-h-[220px] overflow-y-auto pr-1">
+          {waiting.length === 0 && (
+            <p className="py-6 text-center text-sm text-fg-muted">
+              People who ask for an invitation appear here, with what they wrote.
+            </p>
+          )}
+          {waiting.map((r) => (
+            <div key={r.id} className="border-t border-line-soft py-3 first:border-t-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm">{r.name || r.email}</span>
+                <span className="flex-none text-xs text-fg-faint">{when(r.created_at)}</span>
+              </div>
+              {r.name && <p className="text-xs text-fg-faint">{r.email}</p>}
+              {r.note && <p className="mt-1 text-[13px] leading-[1.5] text-fg-muted">{r.note}</p>}
+              <div className="mt-2 flex gap-4">
+                <button
+                  type="button"
+                  onClick={() => invite.mutate({ email: r.email, note: r.note ?? undefined })}
+                  className="text-xs text-accent"
+                >
+                  Invite
+                </button>
+                <button
+                  type="button"
+                  onClick={() => dismiss.mutate(r.id)}
+                  className="text-xs text-fg-faint hover:text-fg"
+                >
+                  Set aside
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-[12px] border border-line-soft p-5 lg:col-span-2">
+        <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
+          INVITATIONS OUT · {live.length}
+        </p>
+        <div className="scroll-thin mt-3 max-h-[200px] overflow-y-auto pr-1">
+          {(data?.invitations ?? []).length === 0 && (
+            <p className="py-6 text-center text-sm text-fg-muted">
+              Invitations you send appear here until they are used.
+            </p>
+          )}
+          {(data?.invitations ?? []).map((i) => (
+            <div
+              key={i.id}
+              className="flex items-center gap-4 border-t border-line-soft py-2.5 first:border-t-0"
+            >
+              <span className="min-w-0 flex-1 truncate text-sm">{i.email}</span>
+              <span className="flex-none text-xs text-fg-faint">
+                {i.state === "waiting"
+                  ? `expires ${when(i.expires_at)}`
+                  : i.state === "accepted"
+                    ? "accepted"
+                    : i.state}
+              </span>
+              {i.state === "waiting" && (
+                <button
+                  type="button"
+                  onClick={() => revoke.mutate(i.id)}
+                  className="flex-none text-xs text-fg-faint hover:text-destructive"
+                >
+                  Revoke
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -128,8 +349,14 @@ export function OwnerDashboard() {
         />
       </div>
 
-      {/* The page does not scroll; the table scrolls inside its own edges. */}
-      <div className="scroll-thin mt-7 min-h-0 flex-1 overflow-y-auto rounded-[12px] border border-line-soft">
+      {/*
+        The page itself does not scroll; the region below it does, and each
+        list inside that scrolls within its own edges.
+      */}
+      <div className="scroll-thin mt-7 min-h-0 flex-1 overflow-y-auto pr-1">
+        <Doorstep />
+
+        <div className="mt-7 rounded-[12px] border border-line-soft">
         <table className="w-full border-collapse">
           <thead className="sticky top-0" style={{ background: "#161311" }}>
             <tr>
@@ -196,6 +423,7 @@ export function OwnerDashboard() {
           </p>
         )}
         {isLoading && <p className="px-4 py-10 text-center text-sm text-fg-muted">Loading…</p>}
+        </div>
       </div>
 
       <p className="flex-none py-4 text-xs text-fg-faint">

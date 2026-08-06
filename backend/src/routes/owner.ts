@@ -2,6 +2,13 @@ import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { requirePlatformOwner } from "../middleware/auth.js";
 import {
+  founderTokenExpiry,
+  generateFounderToken,
+  hashFounderToken,
+} from "../services/inviteCodes.js";
+import { sendFoundingInviteEmail } from "../services/email.js";
+import { env } from "../config/env.js";
+import {
   OWNER_ACTIVITY_COLUMNS,
   OWNER_CHANNEL_COLUMNS,
   OWNER_FAMILY_COLUMNS,
@@ -30,6 +37,10 @@ import {
  * There is also no owner override anywhere else: `platform_owner` satisfies
  * none of the media routes' checks, so the owner's own session is refused
  * another family's pictures exactly like any other stranger's would be.
+ *
+ * The dashboard reads are strictly `GET`. The doorstep below writes, because
+ * minting and revoking an invitation is the one thing this surface is *for*
+ * — and it writes only to tables that hold no family's content.
  */
 export const ownerRouter = Router();
 
@@ -210,4 +221,140 @@ ownerRouter.get("/events", async (_req, res) => {
     .slice(0, 50);
 
   res.json({ events, database: "up" });
+});
+
+// ──────────────────────────────────────────── the doorstep: who gets in (M44)
+
+/**
+ * Everything waiting at the door: people who asked, and invitations already
+ * out.
+ *
+ * Both are about strangers and prospects, not about families — no archive is
+ * named here and none could be, so this stays inside the boundary the rest of
+ * the surface keeps.
+ */
+ownerRouter.get("/door", async (_req, res) => {
+  const [requests, invitations] = await Promise.all([
+    supabase
+      .from("invitation_requests")
+      .select("id, email, name, note, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("founding_invitations")
+      .select("id, email, note, created_at, expires_at, accepted_at, revoked_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+
+  if (requests.error || invitations.error) {
+    return res.json({ requests: [], invitations: [], database: "down" });
+  }
+
+  const now = Date.now();
+  res.json({
+    requests: requests.data ?? [],
+    invitations: (invitations.data ?? []).map((i) => ({
+      id: i.id,
+      email: i.email,
+      note: i.note,
+      created_at: i.created_at,
+      // One word for the state, computed here so the page never has to
+      // work out what an unexpired-unaccepted-unrevoked row means.
+      state: i.revoked_at
+        ? "revoked"
+        : i.accepted_at
+          ? "accepted"
+          : new Date(i.expires_at).getTime() < now
+            ? "expired"
+            : "waiting",
+      expires_at: i.expires_at,
+    })),
+    database: "up",
+  });
+});
+
+/**
+ * Mint a founding invitation and send it.
+ *
+ * The token exists in readable form exactly once, in the email and in this
+ * response — the row keeps only its HMAC. That is deliberate: the audit trail
+ * records that an invitation was created and to whom, never the secret, so a
+ * leaked `founding_invitations` table cannot be used to found anything.
+ *
+ * The response carries the link so the platform owner can hand it over
+ * themselves when mail does not arrive, which is the same accommodation
+ * member invitations already make.
+ */
+ownerRouter.post("/door/invitations", async (req, res) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 1000) : null;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return res.status(400).json({ error: "A valid email address is required." });
+  }
+
+  // Somebody who already has a family does not need a founding invitation,
+  // and minting one would create a second family under the same address.
+  const { data: already } = await supabase
+    .from("families")
+    .select("id")
+    .ilike("email", email)
+    .maybeSingle();
+  if (already) return res.status(409).json({ error: "That address already has a family." });
+
+  const token = generateFounderToken();
+  const { data, error } = await supabase
+    .from("founding_invitations")
+    .insert({ email, note, token_hash: hashFounderToken(token), expires_at: founderTokenExpiry() })
+    .select("id, expires_at")
+    .single();
+
+  if (error) {
+    // The partial unique index: one live invitation per address.
+    const duplicate = (error as { code?: string }).code === "23505";
+    return res.status(duplicate ? 409 : 500).json({
+      error: duplicate
+        ? "That address already has an invitation waiting. Revoke it first."
+        : "The invitation could not be created.",
+    });
+  }
+
+  const link = `${env.frontendOrigin}/invite/${token}`;
+  const sent = await sendFoundingInviteEmail(email, link);
+
+  // The request that produced this is answered.
+  await supabase
+    .from("invitation_requests")
+    .update({ status: "invited", handled_at: new Date().toISOString() })
+    .ilike("email", email);
+
+  res.status(201).json({ id: data.id, email, link, sent: sent.success, expires_at: data.expires_at });
+});
+
+/** Take an invitation back. Spent ones are history and cannot be revoked. */
+ownerRouter.post("/door/invitations/:id/revoke", async (req, res) => {
+  const { data, error } = await supabase
+    .from("founding_invitations")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return res.status(500).json({ error: "That could not be revoked." });
+  if (!data) return res.status(404).json({ error: "Nothing to revoke." });
+  res.json({ ok: true });
+});
+
+/** Set a request aside without inviting. It stays on the list, marked. */
+ownerRouter.post("/door/requests/:id/dismiss", async (req, res) => {
+  const { error } = await supabase
+    .from("invitation_requests")
+    .update({ status: "dismissed", handled_at: new Date().toISOString() })
+    .eq("id", req.params.id);
+
+  if (error) return res.status(500).json({ error: "That could not be dismissed." });
+  res.json({ ok: true });
 });

@@ -104,13 +104,21 @@ export function LandingPage() {
             living with memory loss.
           </p>
 
+          {/*
+            Three doors, and none of them is "create an archive" (M44).
+
+            Family creation is invitation-only now, so a button promising it
+            to anyone who presses would be a promise the transaction refuses
+            to keep. Asking is what a stranger can actually do here, and it
+            is stated as such rather than dressed up as sign-up.
+          */}
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
-              onClick={() => navigate("/signup")}
+              onClick={() => navigate("/request")}
               className="rounded-[12px] bg-accent px-8 py-[17px] text-[15px] font-medium leading-none text-accent-foreground transition-opacity hover:opacity-90"
             >
-              Create an archive
+              Request an invitation
             </button>
             <button
               type="button"
@@ -118,13 +126,21 @@ export function LandingPage() {
               className="rounded-[12px] px-8 py-[17px] text-[15px] leading-none transition-colors hover:border-fg"
               style={{ border: "1px solid rgba(255,255,255,.3)" }}
             >
-              I have a login code
+              I have an invitation
             </button>
           </div>
 
           <p className="text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.4)" }}>
-            Invited by a family member? Use the code from your email — no password, no sign-up
-            form.
+            Recall is invitation only while it is small. Invited by a family member? Use the code
+            from your email — no password, no sign-up form.{" "}
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="underline underline-offset-2 transition-colors hover:text-fg"
+            >
+              Sign in
+            </button>
+            .
           </p>
         </div>
 
