@@ -38,7 +38,7 @@ reviews it fresh, so the loop feeds itself.
 
 ## 2026-08-06 · F1 — The profile switcher becomes a doorway to the chooser
 
-**Status:** DONE — commit 4574d69 (M61; M58 retired, superseded)
+**Status:** BUILT — commit 4574d69 (M61; M58 retired, superseded) — awaiting advisor verification
 **Owner decision (verbatim intent):** the dropdown "is not part of the app…
 it feels like a different design, and the top corner is over the actual
 border. Let's redesign this." Owner weighed full-page vs sidebar; advisor
@@ -75,7 +75,7 @@ the corner overlap is gone by construction.
 
 ## 2026-08-06 · F2 — The activity feed repeats itself
 
-**Status:** DONE — commit 03bc39b (M62)
+**Status:** BUILT — commit 03bc39b (M62) — awaiting advisor verification
 
 Seen on the live overview (seeded family): "Anne updated Anne Fournier's
 profile" three times in a row, filling all three visible slots of RECENT
@@ -89,7 +89,7 @@ currently the least informative thing on the page.
 
 ## 2026-08-06 · F3 — Archive health reads as a grade
 
-**Status:** DONE — commit 765a5e7 (M63; builder took the recommended framing — drop the score — with the owner's choice logged in docs/missions/QUESTIONS.md Q1)
+**Status:** BUILT — commit 765a5e7 (M63; builder took the recommended framing — drop the score — with the owner's choice logged in docs/missions/QUESTIONS.md Q1) — awaiting advisor verification
 
 "ARCHIVE HEALTH 32%" with an amber bar, above "10 channels without an NFC
 card · 7 channels with fewer than 10 photos". For a family two days in, a
@@ -151,3 +151,25 @@ inline five-field grid. The desktop board stays exactly as it is.
 scrolling the page itself; nothing sits flush to a screen edge; the New
 mission action is fully visible and opens a usable form; nothing hides
 behind the bottom nav.
+
+---
+
+## 2026-08-06 · F5 — The halo ring travels: PIN entry wears the chooser's warmth
+
+**Status:** NEW
+**Owner decision (verbatim intent):** "the low-opacity orange circle around
+the profile is really nice. You can also have it for the pin that is
+inserted. Maybe we can have also a nice transition — but transitions will be
+for tomorrow."
+
+The profile chooser's subject halo (`--accent-tint` at low alpha, the double
+ring) is the design the owner wants echoed at PIN entry: as digits are
+typed, the filled dots (or the selected avatar during PIN entry) carry the
+same low-opacity accent ring language instead of the current plain
+accent-filled dots. Design intent, not a bug report — the builder has taste
+latitude within the token (`--accent-tint`, never a new orange).
+**Explicitly deferred by the owner: animated transitions. Do not add them in
+this mission; they are tomorrow's decision.**
+
+**Acceptance sketch:** the PIN screen visually rhymes with the chooser —
+same tint family on the entered state; no new colors; no transitions yet.
