@@ -114,7 +114,7 @@ The Recall Team`
  */
 export function sendInviteEmail(
   invite: { name: string; email: string },
-  code: string,
+  secrets: { token: string; code: string },
   context: { subjectName: string; inviterName: string }
 ): Promise<EmailResult> {
   return send(
@@ -125,14 +125,43 @@ export function sendInviteEmail(
 ${context.inviterName} is building a memory archive for ${context.subjectName} on Recall,
 and would like your help filling it with photos and stories.
 
-Your personal login code: ${code}
+Open this link to join:
+${env.frontendOrigin}/join?t=${secrets.token}
 
-To join:
-1. Open ${env.frontendOrigin}/join
-2. Enter the code above
-3. Choose a PIN — that's it. No password, no account form.
+It works once, and expires in 14 days.
 
-The code works once and expires in 14 days.
+If the link will not open, you can type this code on ${env.frontendOrigin}/join
+instead: ${secrets.code}
+The typed code is shorter, so it expires sooner — within 2 days.
+
+Either way you choose a PIN and you are in. No password, no account form.
+
+The Recall Team`
+  );
+}
+
+/**
+ * Sent when somebody tries to sign up with an address that already has an
+ * account.
+ *
+ * The signup form itself must not say so — that would let anyone test
+ * addresses and learn which families use Recall (M19). This mail tells the
+ * one person entitled to know: whoever reads that inbox.
+ */
+export function sendAccountExistsEmail(email: string, name: string): Promise<EmailResult> {
+  return send(
+    email,
+    "Someone tried to create a Recall archive with your address",
+    `Hi ${name},
+
+Somebody just tried to start a new Recall archive using this email address,
+which already has an account.
+
+If that was you: you do not need a new archive — open ${env.frontendOrigin}
+and sign in to the one you already have.
+
+If it was not you: nothing has happened and no archive was created. You can
+ignore this message.
 
 The Recall Team`
   );

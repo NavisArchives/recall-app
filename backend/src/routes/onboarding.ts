@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { randomBytes } from "node:crypto";
 import { supabase } from "../config/supabase.js";
@@ -12,13 +12,25 @@ import { CAN_MANAGE_PEOPLE, LANDING_PATH } from "../services/accessCodes.js";
 import { hashPin, isValidPinFormat } from "../services/pins.js";
 import {
   generateInviteCode,
+  generateInviteToken,
+  generateReceipt,
   hashInviteCode,
-  inviteExpiry,
-  normaliseInviteCode,
+  hashInviteToken,
+  hashReceipt,
   hashVerificationCode,
+  inviteCodeExpiry,
+  inviteTokenExpiry,
+  normaliseInviteCode,
+  normaliseInviteToken,
+  normaliseReceipt,
+  receiptExpiry,
   verificationExpiry,
 } from "../services/inviteCodes.js";
-import { sendInviteEmail, sendVerificationEmail } from "../services/email.js";
+import {
+  sendAccountExistsEmail,
+  sendInviteEmail,
+  sendVerificationEmail,
+} from "../services/email.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { fail } from "../lib/errors.js";
 import argon2 from "argon2";
@@ -43,6 +55,23 @@ const publicLimiter = rateLimit({
 });
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * One answer for every address, taken or free (M19). The body is identical
+ * because any difference — wording, status, even a field order — is enough to
+ * turn this endpoint into a roster of families using Recall.
+ */
+const VERIFICATION_SENT = { ok: true, message: "If this address can be used, we have sent the next step." };
+
+/**
+ * One refusal for every way signup can be turned away: a missing receipt, one
+ * already spent, one minted for a different address, one that expired, and an
+ * address already in use. The caller learns that it did not work, and nothing
+ * else. The server logs know which it was.
+ */
+function refuseSignup(res: Response) {
+  return res.status(403).json({ error: "That did not work. Start again from your email address." });
+}
 
 function firstName(name: string): string {
   return name.trim().split(/\s+/)[0];
@@ -74,17 +103,14 @@ async function createWebInstallation(archiveId: string, label: string): Promise<
     .select("id")
     .single();
 
-  if (error) {
-    console.error("[onboarding] could not record the web installation:", error.message);
+  if (error || !data?.id) {
+    console.error(
+      "[onboarding] could not record the web installation:",
+      error?.message ?? "no row returned"
+    );
     return null;
   }
   return data.id;
-}
-
-/** Undo a half-finished sign-up so a retry does not trip over its debris. */
-async function rollback(ids: { account?: string; archive?: string }) {
-  if (ids.archive) await supabase.from("archives").delete().eq("id", ids.archive);
-  if (ids.account) await supabase.from("accounts").delete().eq("id", ids.account);
 }
 
 /*
@@ -101,14 +127,29 @@ onboardingRouter.post("/verify-email/send", publicLimiter, async (req, res) => {
     return res.status(400).json({ error: "A valid email address is required." });
   }
   const normalisedEmail = email.trim().toLowerCase();
+  const greeting = typeof name === "string" && name.trim() ? firstName(name) : "there";
 
   const { data: existing } = await supabase
     .from("accounts")
     .select("id")
     .ilike("email", normalisedEmail)
     .maybeSingle();
+
+  /*
+   * An address already in use gets the same answer as a free one (M19).
+   *
+   * Saying "an account already exists" to an anonymous caller turns this form
+   * into a membership oracle: iterate a list of addresses and you learn which
+   * of them belong to a family caring for someone with dementia — precisely
+   * the targeting signal a scam aimed at carers wants.
+   *
+   * The person who genuinely owns the address is not left stranded: they are
+   * mailed instead, at the address in question, which tells the right human
+   * being and nobody else.
+   */
   if (existing) {
-    return res.status(409).json({ error: "An account with this email already exists." });
+    await sendAccountExistsEmail(normalisedEmail, greeting);
+    return res.json(VERIFICATION_SENT);
   }
 
   const code = generateInviteCode();
@@ -120,23 +161,29 @@ onboardingRouter.post("/verify-email/send", publicLimiter, async (req, res) => {
     email: normalisedEmail,
     code_hash: hashVerificationCode(code),
     expires_at: verificationExpiry(),
+    purpose: "signup",
   });
   if (error) return fail(res, 500, "The code could not be prepared.", error);
 
-  const emailed = await sendVerificationEmail(
-    normalisedEmail,
-    typeof name === "string" && name.trim() ? firstName(name) : "there",
-    code
-  );
+  const emailed = await sendVerificationEmail(normalisedEmail, greeting, code);
 
   if (!emailed.success) {
     return res.status(502).json({
       error: "The code could not be emailed. Check the address and try again.",
     });
   }
-  res.json({ ok: true });
+  res.json(VERIFICATION_SENT);
 });
 
+/*
+ * Answering the code mints a receipt: a 128-bit secret handed to the browser
+ * that answered, and stored only as a hash.
+ *
+ * Before this, verification stamped the row and signup asked a much weaker
+ * question — "has anyone verified this address lately?" — which any caller
+ * could answer yes to for the next half hour, from any browser, using only
+ * the address. The receipt is what makes the proof belong to its holder.
+ */
 onboardingRouter.post("/verify-email/check", publicLimiter, async (req, res) => {
   const code = normaliseInviteCode(req.body?.code);
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
@@ -156,26 +203,20 @@ onboardingRouter.post("/verify-email/check", publicLimiter, async (req, res) => 
     return res.status(404).json({ error: "This code is not valid any more." });
   }
 
-  await supabase
+  const receipt = generateReceipt();
+  const { error } = await supabase
     .from("email_verifications")
-    .update({ verified_at: new Date().toISOString() })
+    .update({
+      verified_at: new Date().toISOString(),
+      receipt_hash: hashReceipt(receipt),
+      receipt_expires_at: receiptExpiry(),
+      purpose: "signup",
+    })
     .eq("id", row.id);
+  if (error) return fail(res, 500, "The code could not be confirmed.", error);
 
-  res.json({ ok: true });
+  res.json({ ok: true, receipt });
 });
-
-/** True when this address echoed a code back within the last half hour. */
-async function isEmailVerified(email: string): Promise<boolean> {
-  const { data } = await supabase
-    .from("email_verifications")
-    .select("id")
-    .eq("email", email)
-    .not("verified_at", "is", null)
-    .gte("verified_at", new Date(Date.now() - 30 * 60 * 1000).toISOString())
-    .limit(1)
-    .maybeSingle();
-  return !!data;
-}
 
 /*
  * Sign up — one call creates the whole household.
@@ -186,7 +227,7 @@ async function isEmailVerified(email: string): Promise<boolean> {
  * manages it — your rule: the first contributor is the admin.
  */
 onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
-  const { about, your_name, email, subject, relationship } = req.body ?? {};
+  const { about, your_name, email, subject, relationship, receipt, pin } = req.body ?? {};
 
   if (about !== "me" && about !== "someone") {
     return res.status(400).json({ error: "Say whose archive this is." });
@@ -196,6 +237,9 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   }
   if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
     return res.status(400).json({ error: "A valid email address is required." });
+  }
+  if (!isValidPinFormat(pin)) {
+    return res.status(400).json({ error: "Choose a 6-digit PIN." });
   }
 
   const subjectName =
@@ -207,121 +251,78 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   const location = typeof subject?.location === "string" ? subject.location.trim() : "";
 
   const normalisedEmail = email.trim().toLowerCase();
+  const presentedReceipt = normaliseReceipt(receipt);
+  if (!presentedReceipt) return refuseSignup(res);
 
-  const { data: existing } = await supabase
-    .from("accounts")
-    .select("id")
-    .ilike("email", normalisedEmail)
-    .maybeSingle();
-  if (existing) {
-    return res.status(409).json({ error: "An account with this email already exists." });
-  }
+  /*
+   * One call, one transaction (M15).
+   *
+   * This used to be seven inserts with a hand-written rollback, which is not
+   * a transaction: a killed process or a failure inside the rollback left an
+   * archive with no owner behind it. `create_household` spends the receipt
+   * and writes the whole family in one statement, so the outcome is all of it
+   * or none of it — including the installation, which used to be optional and
+   * could leave someone "welcomed" and then refused on their next request.
+   */
+  const { data, error } = await supabase.rpc("create_household", {
+    p_receipt_hash: hashReceipt(presentedReceipt),
+    p_email: normalisedEmail,
+    p_display_name: your_name.trim(),
+    p_admin_name: your_name.trim(),
+    p_admin_pin_hash: await hashPin(pin),
+    p_relationship: typeof relationship === "string" ? relationship : null,
+    p_about: about,
+    p_subject_name: subjectName,
+    p_birth_date: birthDate,
+    p_residence: location || null,
+    p_install_name: `${firstName(your_name)}'s browser`,
+    p_install_username: `web-${randomBytes(6).toString("hex")}`,
+    p_install_secret: await argon2.hash(randomBytes(32).toString("hex"), {
+      type: argon2.argon2id,
+    }),
+  });
 
-  // The founder proves their address like everyone else does.
-  if (!(await isEmailVerified(normalisedEmail))) {
-    return res.status(403).json({ error: "Verify your email address first." });
-  }
-
-  const ids: { account?: string; archive?: string } = {};
-  try {
-    const { data: account, error: accountError } = await supabase
-      .from("accounts")
-      .insert({
-        email: normalisedEmail,
-        display_name: your_name.trim(),
-        email_verified_at: new Date().toISOString(),
-      })
-      .select("id")
-      .single();
-    if (accountError) throw accountError;
-    ids.account = account.id;
-
-    const { data: archive, error: archiveError } = await supabase
-      .from("archives")
-      .insert({ name: `${firstName(subjectName)}'s archive`, owner_account_id: account.id })
-      .select("id")
-      .single();
-    if (archiveError) throw archiveError;
-    ids.archive = archive.id;
-
-    const { error: settingsError } = await supabase.from("settings").insert({
-      archive_id: archive.id,
-      display_name: firstName(subjectName),
-      full_name: subjectName,
-      birth_date: birthDate,
-      residence: location || null,
-      // The column default is a relic of the first, French-speaking archive;
-      // a new family states their language themselves, in Settings.
-      preferred_language: null,
-    });
-    if (settingsError) throw settingsError;
-
-    // The signer's own profile on the shelf. About-me signers are the subject
-    // and the manager at once; their profile opens without a PIN, like
-    // Christine's, until they choose one.
-    const { data: adminPerson, error: adminError } = await supabase
-      .from("people")
-      .insert({
-        archive_id: archive.id,
-        name: your_name.trim(),
-        email: normalisedEmail,
-        role: "admin",
-        status: "active",
-        relationship: about === "someone" ? (relationship ?? null) : null,
-      })
-      .select("id, name, role")
-      .single();
-    if (adminError) throw adminError;
-
-    // A separate profile for the subject when the signer is not them, so the
-    // profile chooser at their screen has their face on it from day one.
-    if (about === "someone") {
-      const { error: subjectError } = await supabase.from("people").insert({
-        archive_id: archive.id,
-        name: subjectName,
-        role: "user",
-        status: "active",
-        birthday: birthDate,
-      });
-      if (subjectError) throw subjectError;
+  if (error) {
+    // Everything a stranger could provoke — spent receipt, wrong address,
+    // expired receipt, taken email — arrives here as the same refusal, and
+    // leaves with the same answer (M19).
+    if ((error as { message?: string }).message?.includes("signup_refused")) {
+      return refuseSignup(res);
     }
-
-    const { error: membershipError } = await supabase.from("archive_memberships").insert({
-      archive_id: archive.id,
-      account_id: account.id,
-      person_id: adminPerson.id,
-      role: "admin",
-      status: "active",
-    });
-    if (membershipError) throw membershipError;
-
-    const installationId = await createWebInstallation(
-      archive.id,
-      `${firstName(your_name)}'s browser`
-    );
-
-    if (installationId) issueDeviceCookie(res, { installationId, archiveId: archive.id });
-    issueProfileCookie(res, {
-      personId: adminPerson.id,
-      name: adminPerson.name,
-      role: "admin",
-      archiveId: archive.id,
-    });
-
-    logActivity(
-      { personId: adminPerson.id, name: adminPerson.name, role: "admin", archiveId: archive.id },
-      "contributor_added",
-      `${firstName(your_name)} created this archive`
-    );
-
-    // The verification did its one job.
-    await supabase.from("email_verifications").delete().eq("email", normalisedEmail);
-
-    res.status(201).json({ ok: true, redirect_to: LANDING_PATH.admin });
-  } catch (err) {
-    await rollback(ids).catch(() => {});
-    return fail(res, 500, "The archive could not be created.", err);
+    return fail(res, 500, "The archive could not be created.", error);
   }
+
+  const household = Array.isArray(data) ? data[0] : data;
+  if (!household?.archive_id || !household?.person_id || !household?.installation_id) {
+    return fail(res, 500, "The archive could not be created.", { message: "empty rpc result" });
+  }
+
+  issueDeviceCookie(res, {
+    installationId: household.installation_id,
+    archiveId: household.archive_id,
+  });
+  issueProfileCookie(res, {
+    personId: household.person_id,
+    name: your_name.trim(),
+    role: "admin",
+    archiveId: household.archive_id,
+  });
+
+  logActivity(
+    {
+      personId: household.person_id,
+      name: your_name.trim(),
+      role: "admin",
+      archiveId: household.archive_id,
+    },
+    "contributor_added",
+    `${firstName(your_name)} created this archive`
+  );
+
+  // The verification did its one job.
+  await supabase.from("email_verifications").delete().eq("email", normalisedEmail);
+
+  res.status(201).json({ ok: true, redirect_to: LANDING_PATH.admin });
 });
 
 /*
@@ -357,6 +358,9 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
       continue;
     }
 
+    // The link carries the real secret; the code is the fallback for someone
+    // reading it aloud, and it expires much sooner because it is much smaller.
+    const token = generateInviteToken();
     const code = generateInviteCode();
     const { error } = await supabase.from("invitations").insert({
       archive_id: archive,
@@ -364,8 +368,10 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
       name,
       relationship: rel,
       role: "co_author",
+      token_hash: hashInviteToken(token),
       code_hash: hashInviteCode(code),
-      expires_at: inviteExpiry(),
+      expires_at: inviteTokenExpiry(),
+      code_expires_at: inviteCodeExpiry(),
       invited_by: req.profile!.personId,
     });
 
@@ -380,7 +386,7 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
       continue;
     }
 
-    const emailed = await sendInviteEmail({ name, email }, code, {
+    const emailed = await sendInviteEmail({ name, email }, { token, code }, {
       subjectName,
       inviterName: actorName(req.profile),
     });
@@ -397,26 +403,78 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
   res.status(201).json({ results });
 });
 
-/** Everything the join screen needs to say whose archive this is. */
-async function findLiveInvitation(code: string) {
+/**
+ * Finds the invitation a caller is holding, by link token or by spoken code.
+ *
+ * The token is the primary path and lives for a fortnight; the code is 30
+ * bits, so it has its own, much shorter expiry and is checked against that.
+ * Every attempt is recorded against a fingerprint of the secret and the
+ * address, because a distributed guess is invisible in per-IP counts and
+ * plain in these.
+ */
+async function findLiveInvitation(secret: { token?: string; code?: string }) {
+  const byToken = !!secret.token;
+  const hash = byToken ? hashInviteToken(secret.token!) : hashInviteCode(secret.code!);
+
   const { data } = await supabase
     .from("invitations")
-    .select("id, archive_id, email, name, relationship, role, expires_at, invited_by")
-    .eq("code_hash", hashInviteCode(code))
+    .select(
+      "id, archive_id, email, name, relationship, role, expires_at, code_expires_at, invited_by"
+    )
+    .eq(byToken ? "token_hash" : "code_hash", hash)
     .is("accepted_at", null)
     .is("revoked_at", null)
     .maybeSingle();
 
-  if (!data) return null;
-  if (new Date(data.expires_at).getTime() < Date.now()) return null;
-  return data;
+  const deadline = byToken ? data?.expires_at : (data?.code_expires_at ?? data?.expires_at);
+  const live = !!data && !!deadline && new Date(deadline).getTime() >= Date.now();
+
+  // The fingerprint identifies the attempt without storing the secret.
+  await supabase.from("invitation_attempts").insert({
+    email: live ? data!.email : null,
+    code_fingerprint: hash.slice(0, 16),
+    succeeded: live,
+  });
+
+  if (!live) return null;
+
+  await supabase
+    .from("invitations")
+    .update({
+      lookup_attempts: ((data as { lookup_attempts?: number }).lookup_attempts ?? 0) + 1,
+      last_attempt_at: new Date().toISOString(),
+    })
+    .eq("id", data!.id);
+
+  return data!;
 }
 
-onboardingRouter.post("/join/lookup", publicLimiter, async (req, res) => {
-  const code = normaliseInviteCode(req.body?.code);
-  if (!code) return res.status(400).json({ error: "That is not a valid code." });
+/** A link token if one was sent, otherwise the typed code. */
+function presentedSecret(body: Record<string, unknown> | undefined) {
+  const token = normaliseInviteToken(body?.token);
+  if (token) return { token };
+  const code = normaliseInviteCode(body?.code);
+  if (code) return { code };
+  return null;
+}
 
-  const invitation = await findLiveInvitation(code);
+/*
+ * What the join screen is told (M18).
+ *
+ * This is a public endpoint answering an unauthenticated caller, so it says
+ * only what lets a genuine invitee recognise the family: the name they are
+ * called by at home, who invited them, and the name the invitation was
+ * addressed to. The subject's legal name, date of birth and address are not
+ * merely withheld from the response — they are never selected. Name, birth
+ * date and address is the identity-theft triple, and this is a population
+ * already targeted for it. A member can read those after joining, through
+ * routes that require a session.
+ */
+onboardingRouter.post("/join/lookup", publicLimiter, async (req, res) => {
+  const secret = presentedSecret(req.body);
+  if (!secret) return res.status(400).json({ error: "That is not a valid code." });
+
+  const invitation = await findLiveInvitation(secret);
   if (!invitation) {
     return res.status(404).json({ error: "This code is not valid any more." });
   }
@@ -424,7 +482,7 @@ onboardingRouter.post("/join/lookup", publicLimiter, async (req, res) => {
   const [{ data: subjectRow }, { data: inviter }] = await Promise.all([
     supabase
       .from("settings")
-      .select("display_name, full_name, birth_date, residence")
+      .select("display_name")
       .eq("archive_id", invitation.archive_id)
       .maybeSingle(),
     invitation.invited_by
@@ -435,13 +493,8 @@ onboardingRouter.post("/join/lookup", publicLimiter, async (req, res) => {
   res.json({
     invitee_name: invitation.name,
     relationship: invitation.relationship,
-    subject: {
-      display_name: subjectRow?.display_name ?? "",
-      full_name: subjectRow?.full_name ?? subjectRow?.display_name ?? "",
-      birth_date: subjectRow?.birth_date ?? null,
-      residence: subjectRow?.residence ?? null,
-    },
-    inviter_name: inviter?.name ?? null,
+    subject: { display_name: subjectRow?.display_name ?? "" },
+    inviter_name: inviter?.name ? firstName(inviter.name) : null,
   });
 });
 
@@ -450,8 +503,8 @@ onboardingRouter.post("/join/lookup", publicLimiter, async (req, res) => {
  * screens, and the name is theirs to correct — the inviter only guessed it.
  */
 onboardingRouter.post("/join/complete", publicLimiter, async (req, res) => {
-  const code = normaliseInviteCode(req.body?.code);
-  if (!code) return res.status(400).json({ error: "That is not a valid code." });
+  const secret = presentedSecret(req.body);
+  if (!secret) return res.status(400).json({ error: "That is not a valid code." });
 
   const { pin, name, address } = req.body ?? {};
   if (!isValidPinFormat(pin)) {
@@ -461,100 +514,78 @@ onboardingRouter.post("/join/complete", publicLimiter, async (req, res) => {
     return res.status(400).json({ error: "Your name is required." });
   }
 
-  const invitation = await findLiveInvitation(code);
+  const invitation = await findLiveInvitation(secret);
   if (!invitation) {
     return res.status(404).json({ error: "This code is not valid any more." });
   }
 
-  try {
-    // One account per email, across every archive they will ever help with.
-    const { data: existingAccount } = await supabase
-      .from("accounts")
-      .select("id")
-      .ilike("email", invitation.email)
-      .maybeSingle();
+  /*
+   * Acceptance is one transaction (M16).
+   *
+   * The lookup above is advisory: by the time we write, the invitation may
+   * have been spent by a second tab or revoked by an admin. `accept_invitation`
+   * consumes it with a conditional update that re-asserts unused, unrevoked
+   * and unexpired, and only then creates the person and the membership — so
+   * the request that loses the race leaves no half-built contributor behind.
+   */
+  const { data, error } = await supabase.rpc("accept_invitation", {
+    p_invitation_id: invitation.id,
+    p_account_id: null,
+    p_email: invitation.email,
+    p_display_name: name.trim(),
+    p_name: name.trim(),
+    p_address: typeof address === "string" ? address : null,
+    p_pin_hash: await hashPin(pin),
+    // The browser joining becomes the contributor's trusted device in the
+    // same breath: a joiner handed a profile cookie and no device cookie is
+    // welcomed and then turned away on their next request.
+    p_install_name: `${firstName(name)}'s browser`,
+    p_install_username: `web-${randomBytes(6).toString("hex")}`,
+    p_install_secret: await argon2.hash(randomBytes(32).toString("hex"), {
+      type: argon2.argon2id,
+    }),
+  });
 
-    let accountId = existingAccount?.id as string | undefined;
-    if (!accountId) {
-      const { data: account, error } = await supabase
-        .from("accounts")
-        .insert({
-          email: invitation.email,
-          display_name: name.trim(),
-          // Possession of the emailed code is the verification.
-          email_verified_at: new Date().toISOString(),
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-      accountId = account.id;
-    }
-
-    const { data: member } = await supabase
-      .from("archive_memberships")
-      .select("id")
-      .eq("archive_id", invitation.archive_id)
-      .eq("account_id", accountId)
-      .maybeSingle();
-    if (member) {
+  if (error) {
+    const message = (error as { message?: string }).message ?? "";
+    if (message.includes("already_member")) {
       return res.status(409).json({ error: "You have already joined this archive." });
     }
-
-    const { data: person, error: personError } = await supabase
-      .from("people")
-      .insert({
-        archive_id: invitation.archive_id,
-        name: name.trim(),
-        email: invitation.email,
-        relationship: invitation.relationship,
-        address: typeof address === "string" && address.trim() ? address.trim() : null,
-        role: invitation.role === "admin" ? "admin" : "co_author",
-        status: "active",
-        pin_hash: await hashPin(pin),
-        pin_set_at: new Date().toISOString(),
-      })
-      .select("id, name, role")
-      .single();
-    if (personError) throw personError;
-
-    const { error: membershipError } = await supabase.from("archive_memberships").insert({
-      archive_id: invitation.archive_id,
-      account_id: accountId,
-      person_id: person.id,
-      role: person.role,
-      status: "active",
-    });
-    if (membershipError) throw membershipError;
-
-    await supabase
-      .from("invitations")
-      .update({ accepted_at: new Date().toISOString(), accepted_account_id: accountId })
-      .eq("id", invitation.id);
-
-    const installationId = await createWebInstallation(
-      invitation.archive_id,
-      `${firstName(name)}'s browser`
-    );
-
-    const role = person.role as "admin" | "co_author";
-    if (installationId) {
-      issueDeviceCookie(res, { installationId, archiveId: invitation.archive_id });
+    if (message.includes("invitation_unavailable")) {
+      return res.status(404).json({ error: "This code is not valid any more." });
     }
-    issueProfileCookie(res, {
-      personId: person.id,
-      name: person.name,
-      role,
-      archiveId: invitation.archive_id,
-    });
-
-    logActivity(
-      { personId: person.id, name: person.name, role, archiveId: invitation.archive_id },
-      "contributor_added",
-      `${firstName(person.name)} joined the archive`
-    );
-
-    res.status(201).json({ ok: true, redirect_to: LANDING_PATH[role] });
-  } catch (err) {
-    return fail(res, 500, "Joining did not work. Try the code again.", err);
+    return fail(res, 500, "Joining did not work. Try the code again.", error);
   }
+
+  const joined = Array.isArray(data) ? data[0] : data;
+  if (!joined?.person_id) {
+    return fail(res, 500, "Joining did not work. Try the code again.", {
+      message: "empty rpc result",
+    });
+  }
+
+  const role = (joined.role === "admin" ? "admin" : "co_author") as "admin" | "co_author";
+  if (!joined.installation_id) {
+    return fail(res, 500, "Joining did not work. Try the code again.", {
+      message: "join produced no installation",
+    });
+  }
+  issueDeviceCookie(res, {
+    installationId: joined.installation_id,
+    archiveId: joined.archive_id,
+  });
+  issueProfileCookie(res, {
+    personId: joined.person_id,
+    name: name.trim(),
+    role,
+    archiveId: joined.archive_id,
+  });
+
+  logActivity(
+    { personId: joined.person_id, name: name.trim(), role, archiveId: joined.archive_id },
+    "contributor_added",
+    `${firstName(name)} joined the archive`
+  );
+
+  res.status(201).json({ ok: true, redirect_to: LANDING_PATH[role] });
 });

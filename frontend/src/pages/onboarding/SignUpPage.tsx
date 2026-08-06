@@ -20,7 +20,7 @@ import {
  */
 
 type About = "me" | "someone";
-type Step = "who" | "verify" | "subject" | "invites";
+type Step = "who" | "verify" | "subject" | "pin" | "invites";
 
 // "She is my Mother" describes the subject; what the shelf shows under the
 // signer's own name is the other direction of the same fact.
@@ -88,6 +88,10 @@ export function SignUpPage() {
   const [error, setError] = useState<string | null>(null);
   const [verifyCode, setVerifyCode] = useState("");
   const [checking, setChecking] = useState(false);
+  // The proof that *this* browser answered the code. Held in memory only: it
+  // is spent once, by the sign-up call, and never written anywhere.
+  const [receipt, setReceipt] = useState("");
+  const [pin, setPin] = useState("");
 
   const subjectFirst = (about === "me" ? yourName : subjectName).trim().split(/\s+/)[0] || "";
 
@@ -114,9 +118,12 @@ export function SignUpPage() {
     setChecking(true);
     setError(null);
     try {
-      await api.post("/onboarding/verify-email/check", { email: email.trim(), code });
-      if (about === "me") await createArchive();
-      else setStep("subject");
+      const proof = await api.post<{ receipt: string }>("/onboarding/verify-email/check", {
+        email: email.trim(),
+        code,
+      });
+      setReceipt(proof.receipt);
+      setStep(about === "me" ? "pin" : "subject");
     } catch (err) {
       setError(err instanceof Error ? err.message : "This code is not valid any more.");
       setVerifyCode("");
@@ -133,6 +140,8 @@ export function SignUpPage() {
         about,
         your_name: yourName.trim(),
         email: email.trim(),
+        receipt,
+        pin,
         subject: {
           full_name: (about === "me" ? yourName : subjectName).trim(),
           birth_date: birthDate || null,
@@ -295,7 +304,7 @@ export function SignUpPage() {
               </PrimaryButton>
               <p className="text-center text-xs leading-[1.5] text-fg-faint">
                 We'll email you a code to confirm the address, then
-                {about === "me" ? " create your archive." : " ask about them."}
+                {about === "me" ? " ask for an admin PIN." : " ask about them."}
               </p>
             </div>
           </form>
@@ -344,6 +353,68 @@ export function SignUpPage() {
         </div>
       )}
 
+      {/*
+        The founder's PIN.
+
+        Passwordless is for the subject alone — the app exists because she
+        cannot reliably recall things. An administrator has no such excuse,
+        and their profile can delete every memory in the archive. On the
+        family screen that stays signed in so her display is never
+        interrupted, this PIN is what stands between a visitor and admin.
+      */}
+      {step === "pin" && (
+        <div className="flex w-[560px] flex-col items-center gap-8 text-center">
+          <div>
+            <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.01em]">
+              Choose your admin PIN
+            </h1>
+            <p className="mt-2.5 text-[15px] leading-[1.5] text-fg-muted">
+              Six digits, entered when you manage the archive from the family screen.
+              {about === "me" && " Your own display profile stays open without one."}
+            </p>
+          </div>
+
+          <CodeBoxes
+            length={6}
+            value={pin}
+            onValue={setPin}
+            masked
+            digitsOnly
+            boxWidth={56}
+            boxHeight={70}
+          />
+
+          <p
+            role="alert"
+            className="h-5 text-sm"
+            style={{
+              visibility: error || busy ? "visible" : "hidden",
+              color: error ? "var(--destructive)" : "var(--fg-faint)",
+            }}
+          >
+            {busy ? "Creating…" : error || " "}
+          </p>
+
+          <div className="w-[320px]">
+            <PrimaryButton
+              type="button"
+              disabled={busy || pin.length !== 6}
+              onClick={() => void createArchive()}
+            >
+              {busy ? "Creating…" : `Create ${subjectFirst || "the"}'s archive`}
+            </PrimaryButton>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStep(about === "me" ? "verify" : "subject")}
+            className="text-[13px] text-fg-muted hover:text-fg"
+          >
+            ← Back
+          </button>
+        </div>
+      )}
+
       {step === "subject" && (
         <div className="flex w-[520px] flex-col gap-7">
           <div className="text-center">
@@ -359,7 +430,8 @@ export function SignUpPage() {
             className="flex flex-col gap-[18px]"
             onSubmit={(e) => {
               e.preventDefault();
-              void createArchive();
+              setError(null);
+              setStep("pin");
             }}
           >
             <label>
@@ -422,8 +494,8 @@ export function SignUpPage() {
               {error || " "}
             </p>
 
-            <PrimaryButton type="submit" disabled={busy || !subjectName.trim()}>
-              {busy ? "Creating…" : `Create ${subjectFirst || "their"}'s archive`}
+            <PrimaryButton type="submit" disabled={!subjectName.trim()}>
+              Continue
             </PrimaryButton>
           </form>
         </div>
