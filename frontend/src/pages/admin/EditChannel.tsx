@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
+import { fileProblem, IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/mediaTypes";
 import type { Author, ChannelWithMedia, MediaFile } from "@/types";
 
 /**
@@ -26,7 +27,6 @@ const TITLE_MAX = 80;
 const DESCRIPTION_MAX = 500;
 const CAPTION_MAX = 200;
 const IMAGE_MAX_BYTES = 20 * 1024 * 1024;
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const PRIVACY = [
   { value: 1, label: "Private", hint: "Subject and administrators" },
@@ -41,16 +41,16 @@ interface PendingFile {
   error: string | null;
 }
 
-/** Client-side gate matching the server's rules, so mistakes fail instantly. */
+/**
+ * A quick client-side check so an obvious mistake fails instantly. It does not
+ * decide — the server reads the magic bytes and has the final say — so a file
+ * the browser cannot label is passed along rather than turned away.
+ */
 function validateNewFile(file: File, isVideoChannel: boolean): string | null {
-  if (isVideoChannel) {
-    if (!file.type.startsWith("video/")) return `${file.name} is not a video.`;
-    return null;
-  }
-  if (!IMAGE_TYPES.includes(file.type)) {
-    return `${file.name} is not an accepted format (JPG, PNG or WEBP).`;
-  }
-  if (file.size > IMAGE_MAX_BYTES) {
+  const problem = fileProblem(file, isVideoChannel ? "video" : "image");
+  if (problem) return problem;
+
+  if (!isVideoChannel && file.size > IMAGE_MAX_BYTES) {
     return `${file.name} is too large (${(file.size / 1024 / 1024).toFixed(0)} MB — 20 MB max).`;
   }
   return null;
@@ -987,7 +987,7 @@ export function EditChannel() {
             <input
               type="file"
               multiple={!isVideoChannel}
-              accept={isVideoChannel ? "video/*" : IMAGE_TYPES.join(",")}
+              accept={isVideoChannel ? VIDEO_ACCEPT : IMAGE_ACCEPT}
               className="hidden"
               onChange={(e) => {
                 addFiles(e.target.files);
