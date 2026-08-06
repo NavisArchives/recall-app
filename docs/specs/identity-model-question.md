@@ -1,8 +1,8 @@
-# Question for the advisor — what is an "account" in Recall?
+# The identity model — decided shape, and the one question left
 
-**Status:** open question, nothing decided. No code has been written for this.
+**Status:** the shape is decided by the product owner. One question remains,
+and it is the one worth the advisor's time.
 **Audience:** a fresh conversation with no context on this codebase.
-**Asked by:** Andy, who owns the product decision.
 
 ---
 
@@ -13,165 +13,138 @@ sees a French, kiosk-style display on a screen in her living room; she taps a
 physical object with an NFC tag and the memory it belongs to appears. Her
 family and carers manage the archive from an English web workspace.
 
-Concretely, today, there is one family: Christine (the subject), her son Andy
-(admin), and two co-authors, Géraldine and Suzanne.
+Today there is one family: Christine (the subject), her son Andy (admin), and
+two co-authors, Géraldine and Suzanne. It goes to an EU accelerator in ~2
+months and needs a few real families on it before then.
 
-The product is going to an EU accelerator in ~2 months and needs to onboard a
-few real families before then. It should run online — "like Netflix", log in
-from anywhere.
+## The model, as decided
 
-## The question in one line
+**One account per family. Like Netflix.** The account is the thing that is
+paid for. Inside it live the profiles — the subject, plus the family members
+who contribute — capped at around five, and the cap is the pricing tier.
 
-**Should one family share a single account with a handful of profiles inside
-it (the Netflix model), or should every contributor have their own account?**
+```
+Account  (one per family — the subscription, the login, the bill)
+   │
+   ├── Christine   · subject   · no PIN, by design
+   ├── Andy        · admin     · PIN
+   ├── Géraldine   · co-author · PIN
+   └── Suzanne     · co-author · PIN
+```
 
-The code currently assumes the second. The product owner wants the first.
+**How someone becomes a profile:** the admin sends them an invitation link by
+email. They open it, choose a PIN, and they are in. That is the only path.
 
-## What Andy wants
+**Therefore a contributor with no email address is simply not signed up yet.**
+This was previously written down as a constraint to solve. It is not a
+problem — it is the normal state of someone who has not been invited. Géraldine
+and Suzanne are exactly this today: faces on the family's shelf, not yet
+joined. When Andy has their addresses, he invites them.
 
-In his words, cleaned up:
+**Once in, work is approved with the PIN.** Not a password per person.
 
-> I don't want people to have a thousand different accounts. One profile, like
-> Netflix — you sign up, you have one account, and then you have different
-> segments. The account is what's paid for. We can cap them at, say, five.
-> Those are the contributors, the creators. They accept, and then they do
-> what's needed just by approving with their PIN code.
+## What this deletes
 
-So:
+The code was built assuming one account *per person*, with a join table —
+`archive_memberships` — deciding which account may act in which archive. That
+exists to let one carer help two families, and to revoke access without
+deleting someone from a family's history.
 
-- **One account per family.** One signup, one thing that gets billed.
-- **Up to ~5 profiles inside it** — the subject plus the family members who
-  contribute.
-- **A profile is entered with a 6-digit PIN**, not a password.
-- **The profile count is the pricing tier.**
+Under one-account-per-family, that table answers a question nobody asks.
 
-## What is actually running today (this matters)
+Deleting it is nearly free **right now**, and the reason is worth stating
+plainly: `archive_memberships` is referenced **zero** times in the backend
+source outside tests, and `accounts` is touched in exactly one file, only
+during signup. Authorization reads the profile cookie and `people.role`.
+The account layer is write-only bookkeeping that nothing consults.
 
-This is the part worth reading carefully, because the gap is smaller than it
-looks.
+It will not stay free. The M12 mission was going to wire authorization into
+that table; after that, removing it is surgery.
 
-Authentication is already two cookies and a PIN:
+## What survives, whatever happens
 
-| | What it proves | Lifetime |
-|---|---|---|
-| `recall_device` | this machine is a trusted installation of one archive | 30 days |
-| `recall_profile` | which person at that machine, and their role | 8h admin/co-author, 1 year subject |
+None of the recent security work depends on the identity model — it is all
+about the front door:
 
-A person picks their face from a profile chooser and types a 6-digit PIN
-(argon2-hashed, 5 attempts then a 15-minute lockout). The subject's profile is
-deliberately passwordless — the app exists because she cannot reliably recall
-things.
+- signup verification bound to the browser that verified (the receipt)
+- the whole household created in one database transaction
+- invitation links carrying a 128-bit token, hashed under a server-side pepper
+- the founder's admin profile requiring a PIN
+- public endpoints refusing to confirm who has an account
 
-**That is already the Netflix model.** One trusted household, profiles inside
-it, a PIN per profile.
+## The one real question
 
-On top of that sits an account layer added when public signup was built:
+**What does someone type to get in from a phone in another city?**
 
-- `accounts` — one row per email address
-- `archives` — one per family
-- `archive_memberships` — a join table: *which account may act in which
-  archive, with what role*
+Netflix profiles are a *convenience* layer. Anyone with the account password
+can enter any profile; the PIN on a kids' profile stops a child, not an
+adversary.
 
-**Nothing reads them.** Verified by grep: `archive_memberships` has **zero**
-references in the backend source outside tests, and `accounts` is touched in
-exactly one file, only during signup. Authorization reads `people.role` and
-the two cookies. The account layer is write-only bookkeeping.
-
-So the question is not "should we migrate from one model to another". It is
-**"should we finish building the account layer, or delete it?"**
-
-## Why the account layer was built that way
-
-Not arbitrarily. It buys three things:
-
-1. **A carer who helps two families.** A professional carer, or a daughter
-   caring for both parents in separate archives, is one human with one login
-   and two memberships. Under one-account-per-family she needs two separate
-   family passwords.
-2. **Revocation without erasure.** Removing someone's *access* without
-   deleting them from the family's history — their face stays on the shelf,
-   their contributions keep their name, but they cannot sign in.
-3. **A way back in.** This is the sharp one, below.
-
-## The problem that forced the question
-
-There is **no remote login at all** today. Signup authenticates the browser by
-turning it into a household installation and setting the two cookies. It works
-exactly once. When they expire — 30 days for the device, 8 hours for an admin
-profile — or the person clears cookies, switches laptop, or opens their phone,
-**there is nothing to log in with.** They also cannot sign up again, because
-the email is taken.
-
-The archive is real, their memories are in it, and they are locked out. That
-is worse than any security bug on the list.
-
-Whatever identity model is chosen has to answer this.
-
-## The genuine tension with the Netflix model
-
-Netflix profiles are a **convenience** layer, not a security boundary. Anyone
-holding the account password can enter any profile; the PIN on a kids' profile
-stops a child, not an adversary.
-
-Recall's profiles are currently a **security** boundary: a co-author's PIN is
-what separates them from an admin profile that can delete every memory in the
+Recall's profiles are currently a *security* layer: a co-author's PIN is what
+separates them from an admin profile that can delete every memory in the
 archive.
 
-That is fine in a living room, where the realistic threat is a visitor
-guessing a few times at a screen you can see. It is a different proposition
+Six digits is a fine door in a living room, where the realistic threat is a
+visitor guessing a few times at a screen someone can see, and five wrong
+attempts lock the profile for fifteen minutes. It is a different proposition
 over the open internet, where an attacker gets unlimited parallel attempts
-against a 6-digit space from anywhere in the world.
+from anywhere.
 
-**So the real question underneath is:** what is the credential for getting
-into the family's archive *from a phone in another city*? If the answer is
-"the same 6-digit PIN", that is a meaningfully weaker door than the one on the
-living-room device, protecting the same data.
+So: one family account, one credential to open it — and then PINs to say who
+you are inside. What is that credential?
 
-Options, roughly:
+- **A family password.** Truest to Netflix. Simple, familiar. Cost: it is
+  shared, so removing one person's access means changing it for everyone.
+- **A magic link to the family's address.** Nothing to leak or share, and the
+  machinery already exists here — email verification and single-use codes are
+  built. Cost: every remote login needs mail to work.
+- **A magic link per contributor, one family account behind it.** Each person's
+  own inbox opens the same family archive as their own profile. Keeps
+  individual revocation *and* one account, one bill. Cost: a contributor needs
+  an email address — which the model already requires, since that is how
+  invitations arrive.
 
-- **One family password + PIN per profile.** True Netflix. The password is the
-  internet-facing credential; the PIN picks who you are once inside. Cost: the
-  password is shared, so removing one person means changing it for everyone.
-- **Magic link to the family address + PIN per profile.** No password to
-  share or leak; the family's inbox is the door. Cost: every remote login
-  needs mail to work.
-- **Per-person magic link, one family account behind it.** Each contributor's
-  own email opens the same family archive as their own profile. Keeps
-  individual revocation *and* one account, one bill. Cost: contributors need
-  an email address — which is exactly the constraint that just bit us
-  (Géraldine and Suzanne have no email on file, so they currently cannot have
-  accounts at all).
+The third option looks closest to what is described: contributors already
+receive an emailed link to join, so re-sending one to *return* is the same
+mechanism, and nobody has to remember a password.
 
-## The concrete decisions needed
+### The urgent part
 
-1. **One account per family, or one per person?** Everything else follows.
-2. **Can a contributor exist without an email address?** Géraldine and Suzanne
-   do today. They use the kitchen screen and have PINs. Requiring an inbox to
-   be a contributor quietly excludes the people closest to the subject.
-3. **What is the remote credential** — family password, magic link, passkey,
-   or PIN-only? Given the 6-digit answer above.
-4. **Does the carer-with-two-families case need to work at launch?** If not,
-   the join table can go and come back later if the market demands it.
-5. **Is the profile cap (~5) a billing tier or a hard limit?**
-6. **Should remote access be allowed to do destructive things at all** —
-   deleting a channel from a café laptop — or should destruction require being
-   on a trusted household device?
+There is **no remote login at all** today. Signup authenticates the browser by
+turning it into a household installation and setting two cookies. It works
+exactly once. When they expire — 30 days for the device, 8 hours for an admin
+profile — or the person clears cookies, switches laptop, or opens their phone,
+there is nothing to log in with. They cannot sign up again either: the email is
+taken.
 
-## What we would delete if the Netflix model wins
+The archive is real, their memories are in it, and they are locked out. That is
+worse than any security bug on the list, and it is what makes this decision
+urgent rather than academic.
 
-Cheap, because nothing depends on it yet:
+## A consequence found while writing this
 
-- `archive_memberships` — the join table, and the M12 mission that was going
-  to make authorization read it
-- the per-person `accounts` notion; one account row per *archive* instead
-- the M20 spec's "archive selection" step (an account would have exactly one)
+Under this model the admin puts a face on the shelf first and invites that
+person afterwards. The code does not connect the two.
 
-What survives regardless, because it is about the front door and not the
-identity model: the signup verification receipt, the single-transaction
-household creation, the invitation token hardening, the admin PIN requirement,
-and the anti-enumeration work. None of that is wasted.
+An invitation carries a name and an email, but **no reference to the profile
+already on the shelf**, and accepting one always inserts a *new* `people` row.
+So inviting Géraldine — who already exists as a contributor with a PIN — would
+give her a second profile, and the family would see two Géraldines.
 
-## What we are not asking
+The fix is small and belongs with this decision rather than before it: an
+invitation should optionally carry the profile it is for, and accepting it
+should claim that profile rather than create another.
 
-Billing mechanics, plan pricing, or the accelerator pitch. Just: **what is an
-account, who holds one, and what do they type to get in from a phone?**
+## Secondary questions
+
+1. Is the ~5 profile cap a billing tier or a hard limit?
+2. Should remote access be able to do destructive things — deleting a channel
+   from a café laptop — or should destruction require a trusted household
+   device?
+3. Does the carer-who-helps-two-families case need to work at launch? If not,
+   the join table goes now and can return if the market asks for it.
+
+## What is not being asked
+
+Billing mechanics, pricing, or the accelerator pitch. Just: **one family
+account containing profiles — what opens it from a phone?**
