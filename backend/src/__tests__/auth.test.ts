@@ -68,7 +68,12 @@ describe("level 2 — profiles", () => {
 
   it("reports no session when nothing is signed in", async () => {
     const res = await request(app).get("/api/auth/session");
-    expect(res.body).toEqual({ device: false, profile: null });
+    // `family` joined the two cookie tiers when the frontend finally learned
+    // that signing in with the family password is a way of being somebody
+    // here. Its own field, never folded into `device`: a device is a machine
+    // the family trusts and may show the subject; a family session is a
+    // person elsewhere and never may.
+    expect(res.body).toEqual({ device: false, family: false, profile: null });
   });
 
   it("ignores a forged device cookie", async () => {
