@@ -113,14 +113,28 @@ export function ContributorProfilePage() {
     "rounded-md border border-line px-5 py-2.5 text-left transition-colors hover:border-accent disabled:opacity-40";
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-6">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="flex-none">
         <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
           ← All contributors
         </Link>
       </div>
 
-      <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(260px,1fr)_2fr] gap-[4vw]">
+      {/*
+        The row has to be bounded, or the scroll never engages (M76).
+
+        The workspace box is fixed-height and `overflow-hidden`, and the
+        details column below already asks to scroll — but a grid's implicit
+        row sizes to its *content*, so the column was handed an unbounded
+        height, never became scrollable, and simply grew past the box. The
+        casualty was the bottom of the list: "Deactivate profile" sat 91px
+        below the container's edge, unreachable by any means.
+
+        `grid-rows-[minmax(0,1fr)]` bounds the row to the box, which is what
+        lets the child's `overflow-y-auto` do its job. `min-h-0` on the child
+        alone is not enough when the parent is a grid.
+      */}
+      <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(260px,1fr)_2fr] grid-rows-[minmax(0,1fr)] gap-[4vw]">
         {/* Who they are */}
         <div className="flex flex-col items-center gap-4 text-center">
           {person.profile_picture_url ? (

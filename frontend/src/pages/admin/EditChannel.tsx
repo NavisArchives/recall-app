@@ -791,8 +791,16 @@ export function EditChannel() {
         />
       )}
       {veiled && <div className="mission-veil" aria-hidden="true" />}
-      {/* Identity and the three verbs, on one line. */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-[18px]">
+      {/*
+        Identity and the three verbs, on one line — and anchored (M76).
+
+        The workspace box is a fixed height, and a flex child shrinks by
+        default. Without `flex-none` this row could be squeezed by a growing
+        photo list or a short laptop, which is how VIEW / Archive / Save ended
+        up pushed into the box's cut zone. The list below owns the overflow;
+        this row owns none of it.
+      */}
+      <div className="flex flex-none flex-wrap items-center justify-between gap-4 pb-[18px]">
         <div className="flex items-center gap-3.5">
           <span className={LABEL}>CHANNEL</span>
           <span className="text-2xl font-bold italic leading-none">{number}</span>
@@ -874,7 +882,7 @@ export function EditChannel() {
       {/* One reserved line of feedback for the whole page. */}
       <p
         role="alert"
-        className="h-5 text-sm text-destructive"
+        className="h-5 flex-none text-sm text-destructive"
         style={{ visibility: error ? "visible" : "hidden" }}
       >
         {error || " "}
