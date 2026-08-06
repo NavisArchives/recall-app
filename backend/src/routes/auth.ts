@@ -51,7 +51,7 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
     .ilike("username", username.trim())
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Connexion impossible.", error);
+  if (error) return fail(res, 500, "Could not sign in.", error);
   if (!data || data.revoked_at) return reject();
   if (!(await verifySecret(data.secret_hash, normalised))) return reject();
 
