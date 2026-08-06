@@ -50,6 +50,34 @@ missionsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     return res.status(400).json({ error: "A new mission starts suggested or in progress." });
   }
 
+  // What a mission points at has to be this family's. The row would carry this
+  // archive either way, so an unchecked id writes a false claim of ownership —
+  // and the mission list joins the channel back in, which would hand another
+  // household's channel number and title straight to whoever asked.
+  const media_id = req.body?.media_id;
+
+  if (channel_id) {
+    const { data: channel } = await supabase
+      .from("channels")
+      .select("id")
+      .eq("id", channel_id)
+      .eq("archive_id", archive)
+      .maybeSingle();
+
+    if (!channel) return res.status(404).json({ error: "Channel not found." });
+  }
+
+  if (media_id) {
+    const { data: media } = await supabase
+      .from("media_files")
+      .select("id")
+      .eq("id", media_id)
+      .eq("archive_id", archive)
+      .maybeSingle();
+
+    if (!media) return res.status(404).json({ error: "Media not found." });
+  }
+
   const { data, error } = await supabase
     .from("missions")
     .insert({
@@ -61,7 +89,7 @@ missionsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
       created_by: req.profile!.personId,
       archive_id: archive,
       channel_id: channel_id || null,
-      media_id: req.body?.media_id || null,
+      media_id: media_id || null,
       task_kind: task_kind || null,
       task_count: Number.isInteger(task_count) && task_count > 0 ? task_count : null,
     })
