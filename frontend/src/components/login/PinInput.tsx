@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Six dots that fill as digits are typed. A single hidden input holds the
@@ -19,6 +19,32 @@ export function PinInput({
   disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+
+  /*
+   * A wrong code is judged once, not worn for the next attempt (M72).
+   *
+   * The parents cleared the error on a *timer*, so for the window afterwards
+   * every fresh digit painted solid red under a stale "That PIN is not
+   * right." — telling the person who had just fumbled that they were still
+   * wrong while they typed a code that might be perfectly good. The halo M66
+   * built to reassure exactly that person was unreachable to them.
+   *
+   * Guarding it here rather than only in the parents is deliberate: both
+   * choosers own their own `state`, and a rule that lives in two places is a
+   * rule that will hold in one of them. The component remembers the value
+   * the error was about, and the moment the value differs the error is
+   * somebody else's history.
+   */
+  const [judged, setJudged] = useState<string | null>(null);
+  useEffect(() => {
+    if (state === "error") setJudged(value);
+    else if (state === "idle") setJudged(null);
+    // Only when the verdict changes; a keystroke must not re-arm it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  const stale = state === "error" && judged !== null && value !== judged;
+  const shown = stale ? "idle" : state;
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -59,11 +85,11 @@ export function PinInput({
       border: "2px solid oklch(0.72 0.16 150)",
       boxShadow: "none",
     },
-  }[state];
+  }[shown];
 
   return (
     <div
-      className={state === "error" ? "animate-[shake_0.4s]" : undefined}
+      className={shown === "error" ? "animate-[shake_0.4s]" : undefined}
       onClick={() => inputRef.current?.focus()}
     >
       <input
