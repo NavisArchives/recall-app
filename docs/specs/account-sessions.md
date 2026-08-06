@@ -1,7 +1,9 @@
 # Spec — Account login and membership authorization
 
 **Covers:** M20 (a real account login) and M12 (membership-based authorization)
-**Status:** proposed, not agreed. Nothing here is built.
+**Status:** SUPERSEDED by [identity-model.md](identity-model.md)
+(2026-08-06). The credential is a family password + member PIN; there is no
+archive selection and no membership authorization. Kept for the reasoning.
 **Written because:** M20 says explicitly that it is a project, not a fix, and
 must not be executed from its brief. M12 decides what a session may do; M20
 decides how a session begins. They are one design.
