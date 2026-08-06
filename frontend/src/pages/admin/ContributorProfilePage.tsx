@@ -206,6 +206,26 @@ export function ContributorProfilePage() {
                 <span className="block text-sm text-fg-faint">Name, photo, contact details</span>
               </button>
 
+              {/*
+               * A face on the shelf who has never signed in. The invitation
+               * claims this profile rather than making a second one (M41), so
+               * everything already written here survives the join.
+               */}
+              {!person.joined_at && person.role !== "user" && (
+                <button
+                  type="button"
+                  className={ACTION}
+                  onClick={() =>
+                    navigate("/admin/contributors/invite", { state: { personId: person.id } })
+                  }
+                >
+                  Invite them by email
+                  <span className="block text-sm text-fg-faint">
+                    They pick their own PIN — this profile is waiting for them
+                  </span>
+                </button>
+              )}
+
               {confirming === "pin" ? (
                 <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
                   <span className="flex-1 text-sm">

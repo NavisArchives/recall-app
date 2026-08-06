@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import jwt from "jsonwebtoken";
 import { recorder } from "./support/supabaseRecorder.js";
 
 vi.mock("@supabase/supabase-js", () => ({
@@ -242,6 +243,122 @@ describe("M19 — public endpoints do not confirm who has an account", () => {
     expect(duplicate.status).toBe(noReceipt.status);
     expect(duplicate.body).toEqual(noReceipt.body);
   });
+});
+
+/**
+ * M41 — the invitation carries the face it means.
+ *
+ * The transaction is where the real refusals live, and those are proven
+ * against a real database in the staging suite. What is testable here is the
+ * half the route owns: that a chosen profile actually travels with the
+ * invitation, and that the obvious mistakes are answered in words instead of
+ * being posted to somebody's inbox and failing at the far end.
+ */
+describe("M41 — an invitation names a profile", () => {
+  const SECRET = "test-session-secret-that-is-long-enough-32";
+  const SHELF = "aaaaaaaa-0000-0000-0000-0000000000e1";
+  const SUBJECT = "aaaaaaaa-0000-0000-0000-0000000000c1";
+
+  const cookies = [
+    `recall_device=${jwt.sign({ installationId: INSTALL, archiveId: ARCHIVE }, SECRET, { expiresIn: 3600 })}`,
+    `recall_profile=${jwt.sign({ personId: PERSON, name: "Admin", role: "admin", archiveId: ARCHIVE }, SECRET, { expiresIn: 3600 })}`,
+  ];
+
+  function family(people: Record<string, unknown>[]) {
+    recorder.reset({
+      installations: [{ id: INSTALL, archive_id: ARCHIVE, revoked_at: null, is_trusted: true }],
+      settings: [{ archive_id: ARCHIVE, display_name: "Christine" }],
+      people: [
+        {
+          id: PERSON,
+          name: "Admin",
+          role: "admin",
+          status: "active",
+          archived_at: null,
+          archive_id: ARCHIVE,
+        },
+        ...people,
+      ],
+      invitations: [],
+    });
+  }
+
+  const shelfProfile = {
+    id: SHELF,
+    name: "Géraldine",
+    role: "co_author",
+    status: "pending",
+    archived_at: null,
+    archive_id: ARCHIVE,
+    joined_at: null,
+  };
+
+  function invite(over: Record<string, unknown> = {}) {
+    return request(app)
+      .post("/api/onboarding/invites")
+      .set("Cookie", cookies)
+      .send({
+        invites: [
+          { name: "Géraldine", email: "gera@example.com", person_id: SHELF, ...over },
+        ],
+      });
+  }
+
+  it("stores the chosen profile on the invitation", async () => {
+    family([shelfProfile]);
+
+    const res = await invite();
+
+    expect(res.status).toBe(201);
+    const [written] = recorder.forTable("invitations").filter((q) => q.op === "insert");
+    expect((written.payload as Record<string, unknown>).person_id).toBe(SHELF);
+    // And it is still this family's invitation.
+    expect((written.payload as Record<string, unknown>).archive_id).toBe(ARCHIVE);
+  });
+
+  it("sends no profile at all for somebody genuinely new", async () => {
+    family([]);
+
+    const res = await invite({ person_id: undefined });
+
+    expect(res.status).toBe(201);
+    const [written] = recorder.forTable("invitations").filter((q) => q.op === "insert");
+    expect((written.payload as Record<string, unknown>).person_id).toBeNull();
+  });
+
+  it("reads the profile only within the caller's archive", async () => {
+    family([shelfProfile]);
+    await invite();
+
+    // Not requireRole's own reload of the caller, which is the one legitimately
+    // unscoped read — the invite route's lookup, identified by its columns.
+    const [lookup] = recorder
+      .forTable("people")
+      .filter((q) => q.op === "select" && q.select === "id, role, joined_at");
+
+    expect(lookup).toBeDefined();
+    expect(lookup.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE)).toBe(true);
+    expect(lookup.filters.some((f) => f.column === "id" && f.value === SHELF)).toBe(true);
+  });
+
+  /*
+   * The three refusals — the subject, an already-joined profile, a face from
+   * another family — are proven in the staging suite instead, and that is not
+   * a gap being papered over.
+   *
+   * This double records the questions the routes ask; it does not answer them.
+   * `maybeSingle()` hands back the first row of whatever the test provided,
+   * whatever the filters said, which is exactly right for proving a query
+   * named its archive and exactly useless for proving what happens when the
+   * row that comes back is the subject's. Writing those here would mean
+   * asserting against a fixture the route cannot actually have received —
+   * the same shape of false confidence that let M22 and M45B ship broken
+   * functions past a dozen green tests.
+   *
+   * So they live in `staging/staging.test.ts`, where a real database decides,
+   * along with the transaction-level refusals they back onto.
+   */
+  void SUBJECT;
 });
 
 describe("M16 — invitations", () => {

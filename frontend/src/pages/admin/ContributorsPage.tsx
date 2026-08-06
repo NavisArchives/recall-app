@@ -44,13 +44,26 @@ export function ContributorsPage() {
           <LockedNotice what="Everyone helping with this archive. Adding or changing a person is an administrator's to do." />
         )}
         {isAdmin && (
-          <Link
-            to="/admin/create-author"
-            className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
-            style={{ background: "var(--accent)" }}
-          >
-            + Add a contributor
-          </Link>
+          <div className="flex items-center gap-3">
+            {/*
+             * Two doors onto the same shelf: add a face now and hand over a
+             * code in person, or ask somebody to come and fill one in. The
+             * second is the one that used to make a duplicate (M41).
+             */}
+            <Link
+              to="/admin/contributors/invite"
+              className="pressable rounded-full border border-line px-[22px] py-[11px] text-sm font-medium"
+            >
+              Invite by email
+            </Link>
+            <Link
+              to="/admin/create-author"
+              className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
+              style={{ background: "var(--accent)" }}
+            >
+              + Add a contributor
+            </Link>
+          </div>
         )}
       </div>
 
