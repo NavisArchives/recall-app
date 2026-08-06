@@ -52,6 +52,11 @@ const publicLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many attempts. Try again later." },
+  // The suite drives dozens of requests from one address on purpose, and a
+  // per-IP counter would refuse them. The limits that actually protect
+  // invitations are counted in the database (M23) and are exercised by the
+  // tests below; this one is a blunt instrument for the open internet.
+  skip: () => process.env.NODE_ENV === "test",
 });
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -412,14 +417,42 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
  * address, because a distributed guess is invisible in per-IP counts and
  * plain in these.
  */
+/**
+ * How much failed guessing earns a rest, and how long that rest lasts.
+ *
+ * A six-character code is about thirty bits. Rate limiting by IP slows one
+ * attacker and does nothing about a distributed one, so the counting happens
+ * against the thing being attacked — the secret, and the invitee — and it
+ * happens in the database, because a process-local counter is wrong the
+ * moment this runs on a second machine.
+ */
+const ATTEMPT_WINDOW_MINUTES = 15;
+const MAX_FAILURES_PER_SECRET = 8;
+const MAX_FAILURES_PER_EMAIL = 15;
+const INVITATION_LOCKOUT_MINUTES = 15;
+
 async function findLiveInvitation(secret: { token?: string; code?: string }) {
   const byToken = !!secret.token;
   const hash = byToken ? hashInviteToken(secret.token!) : hashInviteCode(secret.code!);
+  const fingerprint = hash.slice(0, 16);
+
+  // Refuse before doing any work. A guess that arrives during a lockout is
+  // answered exactly like a wrong one: the attacker learns nothing from
+  // being throttled.
+  const { data: pressure } = await supabase.rpc("invitation_attempt_pressure", {
+    p_fingerprint: fingerprint,
+    p_email: null,
+    p_window: `${ATTEMPT_WINDOW_MINUTES} minutes`,
+  });
+  const recent = (Array.isArray(pressure) ? pressure[0] : pressure) as
+    | { by_fingerprint?: number }
+    | undefined;
+  if ((recent?.by_fingerprint ?? 0) >= MAX_FAILURES_PER_SECRET) return null;
 
   const { data } = await supabase
     .from("invitations")
     .select(
-      "id, archive_id, email, name, relationship, role, expires_at, code_expires_at, invited_by"
+      "id, archive_id, email, name, relationship, role, expires_at, code_expires_at, locked_until, lookup_attempts, invited_by"
     )
     .eq(byToken ? "token_hash" : "code_hash", hash)
     .is("accepted_at", null)
@@ -427,24 +460,48 @@ async function findLiveInvitation(secret: { token?: string; code?: string }) {
     .maybeSingle();
 
   const deadline = byToken ? data?.expires_at : (data?.code_expires_at ?? data?.expires_at);
-  const live = !!data && !!deadline && new Date(deadline).getTime() >= Date.now();
+  const locked =
+    !!data?.locked_until && new Date(data.locked_until as string).getTime() > Date.now();
+  const live = !!data && !locked && !!deadline && new Date(deadline).getTime() >= Date.now();
 
-  // The fingerprint identifies the attempt without storing the secret.
-  await supabase.from("invitation_attempts").insert({
-    email: live ? data!.email : null,
-    code_fingerprint: hash.slice(0, 16),
-    succeeded: live,
+  // Recording is one atomic call: the row for the audit trail, and the
+  // counter on the invitation itself. It used to read a column it had not
+  // selected, so it wrote 1 forever however often a code was tried.
+  await supabase.rpc("record_invitation_attempt", {
+    p_fingerprint: fingerprint,
+    p_email: live ? data!.email : null,
+    p_succeeded: live,
+    p_invitation: data?.id ?? null,
   });
 
   if (!live) return null;
 
-  await supabase
-    .from("invitations")
-    .update({
-      lookup_attempts: ((data as { lookup_attempts?: number }).lookup_attempts ?? 0) + 1,
-      last_attempt_at: new Date().toISOString(),
-    })
-    .eq("id", data!.id);
+  // The invitee is a target too: one address hammered across several
+  // invitations is the distributed shape of the same attack.
+  const { data: emailPressure } = await supabase.rpc("invitation_attempt_pressure", {
+    p_fingerprint: fingerprint,
+    p_email: data!.email,
+    p_window: `${ATTEMPT_WINDOW_MINUTES} minutes`,
+  });
+  const byEmail =
+    (Array.isArray(emailPressure) ? emailPressure[0] : emailPressure)?.by_email ?? 0;
+
+  if (
+    byEmail >= MAX_FAILURES_PER_EMAIL ||
+    ((data!.lookup_attempts as number) ?? 0) >= MAX_FAILURES_PER_SECRET
+  ) {
+    await supabase
+      .from("invitations")
+      .update({
+        locked_until: new Date(Date.now() + INVITATION_LOCKOUT_MINUTES * 60_000).toISOString(),
+      })
+      .eq("id", data!.id);
+    console.warn(
+      `[onboarding] invitation ${data!.id} locked for ${INVITATION_LOCKOUT_MINUTES}m — ` +
+        `${byEmail} recent failures against this address`
+    );
+    return null;
+  }
 
   return data!;
 }
@@ -544,6 +601,9 @@ onboardingRouter.post("/join/complete", publicLimiter, async (req, res) => {
     p_install_secret: await argon2.hash(randomBytes(32).toString("hex"), {
       type: argon2.argon2id,
     }),
+    // Which deadline the transaction should enforce: the link's fortnight,
+    // or the spoken code's two days.
+    p_secret_kind: secret.token ? "token" : "code",
   });
 
   if (error) {
