@@ -3,10 +3,12 @@ import { supabase } from "../config/supabase.js";
 /**
  * Rule-based checks on how complete the archive is.
  *
- * These are not missions and never become missions: a mission is a task a
- * person chose to take on, a suggestion is an observation about the data
- * that resolves itself the moment the data changes. Nobody writes these by
- * hand — every one is recomputed from the channel it describes.
+ * Every open finding is also one individual mission: not "4 channels
+ * without an NFC card" as commentary, but "Link a card to Channel 04" as
+ * work someone can press and do. The engine writes these missions itself
+ * (origin 'recall'), and completes them the way every mission concludes —
+ * when the work actually happens and the finding disappears. It never
+ * touches a mission a person wrote.
  */
 
 export type RuleKey =
@@ -22,6 +24,8 @@ interface Finding {
   rule_key: RuleKey;
   message: string;
   severity: "info" | "warning";
+  /** How much work the matching mission asks for, when countable. */
+  task_count?: number;
 }
 
 const MIN_PHOTOS = 10;
@@ -76,6 +80,7 @@ function evaluate(
       rule_key: "min_photos",
       severity: "info",
       message: `${label} has only ${photos} photo${photos === 1 ? "" : "s"}. Aim for at least ${MIN_PHOTOS}.`,
+      task_count: MIN_PHOTOS - photos,
     });
   }
 
@@ -104,6 +109,7 @@ function evaluate(
       rule_key: "missing_photo_description",
       severity: "info",
       message: `${label} has ${wordless} photo${wordless === 1 ? "" : "s"} without a description.`,
+      task_count: wordless,
     });
   }
 
@@ -118,8 +124,82 @@ function evaluate(
   return findings;
 }
 
-async function persist(channelId: string, findings: Finding[], archive?: string | null): Promise<void> {
+/** Which kind of mission each finding asks for, and how to word it. */
+const RULE_KIND: Record<RuleKey, "add_photos" | "describe_photos" | "link_nfc" | "custom"> = {
+  empty_channel: "add_photos",
+  min_photos: "add_photos",
+  missing_thumbnail: "add_photos",
+  missing_photo_description: "describe_photos",
+  no_nfc_card: "link_nfc",
+  missing_description: "custom",
+  short_description: "custom",
+};
+
+const MISSION_TITLE: Record<RuleKey, (label: string, n?: number) => string> = {
+  empty_channel: (l) => `Add the first memories to ${l}`,
+  min_photos: (l, n) => `Add ${n ?? "more"} photo${n === 1 ? "" : "s"} to ${l}`,
+  missing_thumbnail: (l) => `Add a photo to ${l}`,
+  missing_photo_description: (l, n) =>
+    `Describe ${n === 1 ? "the photo" : `the ${n ?? ""} photos`.replace("  ", " ")} in ${l}`,
+  no_nfc_card: (l) => `Link a card to ${l}`,
+  missing_description: (l) => `Write a description for ${l}`,
+  short_description: (l) => `Lengthen the description of ${l}`,
+};
+
+/**
+ * Keeps Recall's own missions in step with the findings: one open mission
+ * per open finding, completed the moment the finding resolves. Missions
+ * people wrote (origin 'human') are never read, closed, or duplicated over.
+ */
+async function syncMissions(
+  channel: ChannelForRules,
+  findings: Finding[],
+  archive: string
+): Promise<void> {
   const now = new Date().toISOString();
+  const { data: existing } = await supabase
+    .from("missions")
+    .select("id, rule_key")
+    .eq("channel_id", channel.id)
+    .eq("origin", "recall")
+    .neq("status", "completed");
+
+  const openRules = new Set<string>(findings.map((f) => f.rule_key));
+  const stale = (existing ?? []).filter((m) => m.rule_key && !openRules.has(m.rule_key));
+  if (stale.length > 0) {
+    await supabase
+      .from("missions")
+      .update({ status: "completed", completed_at: now })
+      .in("id", stale.map((m) => m.id));
+  }
+
+  const have = new Set((existing ?? []).map((m) => m.rule_key));
+  const fresh = findings.filter((f) => !have.has(f.rule_key));
+  if (fresh.length > 0) {
+    const label = `Channel ${String(channel.number).padStart(2, "0")} — ${channel.title}`;
+    await supabase.from("missions").insert(
+      fresh.map((f) => ({
+        archive_id: archive,
+        channel_id: channel.id,
+        origin: "recall",
+        rule_key: f.rule_key,
+        title: MISSION_TITLE[f.rule_key](label, f.task_count),
+        detail: f.message,
+        status: "suggested",
+        task_kind: RULE_KIND[f.rule_key],
+        task_count: f.task_count ?? null,
+      }))
+    );
+  }
+}
+
+async function persist(
+  channel: ChannelForRules,
+  findings: Finding[],
+  archive?: string | null
+): Promise<void> {
+  const now = new Date().toISOString();
+  const channelId = channel.id;
 
   if (findings.length > 0) {
     await supabase.from("suggestions").upsert(
@@ -147,6 +227,8 @@ async function persist(channelId: string, findings: Finding[], archive?: string 
 
   if (open.length > 0) query = query.not("rule_key", "in", `(${open.join(",")})`);
   await query;
+
+  if (archive) await syncMissions(channel, findings, archive);
 }
 
 /** Re-checks one channel. Called after anything that changes its content. */
@@ -157,13 +239,21 @@ export async function evaluateChannel(channelId: string): Promise<void> {
     .eq("id", channelId)
     .maybeSingle();
 
-  // An archived channel is nobody's homework: close everything open on it.
+  // An archived channel is nobody's homework: close everything open on it,
+  // including the missions Recall itself wrote about it.
   if (!channel || channel.archived_at) {
+    const now = new Date().toISOString();
     await supabase
       .from("suggestions")
-      .update({ resolved: true, updated_at: new Date().toISOString() })
+      .update({ resolved: true, updated_at: now })
       .eq("channel_id", channelId)
       .eq("resolved", false);
+    await supabase
+      .from("missions")
+      .update({ status: "completed", completed_at: now })
+      .eq("channel_id", channelId)
+      .eq("origin", "recall")
+      .neq("status", "completed");
     return;
   }
 
@@ -173,7 +263,7 @@ export async function evaluateChannel(channelId: string): Promise<void> {
   ]);
 
   await persist(
-    channelId,
+    channel as ChannelForRules,
     evaluate(channel as ChannelForRules, media ?? [], (cards ?? []).length > 0),
     (channel as { archive_id?: string }).archive_id
   );
@@ -205,7 +295,7 @@ export async function evaluateAll(archive: string): Promise<number> {
 
   for (const channel of channels ?? []) {
     await persist(
-      channel.id,
+      channel as ChannelForRules,
       evaluate(channel as ChannelForRules, mediaByChannel.get(channel.id) ?? [], carded.has(channel.id)),
       archive
     );

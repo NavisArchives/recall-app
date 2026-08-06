@@ -33,14 +33,10 @@ export function missionDestination(mission: Mission): { path: string; state: obj
 export function MissionBanner({
   title,
   instruction,
-  action,
-  onAction,
   onExit,
 }: {
   title: string;
   instruction: string;
-  action?: string;
-  onAction?: () => void;
   onExit: () => void;
 }) {
   return (
@@ -59,16 +55,6 @@ export function MissionBanner({
         <span className="block truncate text-sm font-medium">{title}</span>
         <span className="block text-xs leading-[1.5] text-fg-muted">{instruction}</span>
       </span>
-      {action && onAction && (
-        <button
-          type="button"
-          onClick={onAction}
-          className="pressable flex-none rounded-md px-3.5 py-2 text-xs font-medium text-white"
-          style={{ background: "var(--accent)" }}
-        >
-          {action}
-        </button>
-      )}
       <button
         type="button"
         onClick={onExit}

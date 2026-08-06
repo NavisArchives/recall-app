@@ -27,6 +27,9 @@ export interface Mission {
   media_id: string | null;
   task_kind: "describe_photos" | "link_nfc" | "add_photos" | "record" | "custom" | null;
   task_count: number | null;
+  /** Who wrote it: a person, or the rule engine mirroring a finding. */
+  origin: "human" | "recall";
+  rule_key: string | null;
   channel?: { id: string; number: number; title: string } | null;
 }
 

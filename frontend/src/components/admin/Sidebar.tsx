@@ -49,6 +49,9 @@ export function Sidebar() {
   const contributors = (people ?? []).filter((p) => p.role !== "user");
   const name = subject?.full_name || subject?.display_name || "—";
   const health = suggestions?.health ?? 100;
+  // A summary, deliberately: "4 channels without an NFC card", never the
+  // individual items — those live as missions on the board, where each
+  // finding is one card. Four lines, no scrolling.
   const groups = suggestions?.groups ?? [];
 
   const born = subject?.birth_date
@@ -114,7 +117,7 @@ export function Sidebar() {
             {groups.slice(0, 4).map((group) => (
               <li key={group.rule_key}>
                 <Link
-                  to="/admin/shelf"
+                  to="/admin/missions"
                   className="text-xs leading-[1.7] text-fg-muted hover:text-fg"
                 >
                   • {group.label}

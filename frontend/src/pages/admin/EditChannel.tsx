@@ -103,10 +103,15 @@ export function EditChannel() {
     ? (allMissions ?? []).find((m) => m.id === missionId && m.status !== "completed")
     : undefined;
   const missionMode = !!mission && mission.task_kind === "describe_photos";
+  // A mission asking for new material in this channel: the whole editor is
+  // the workspace (no veil), and the save that adds the files concludes it.
+  const uploadMission =
+    !!mission && (mission.task_kind === "add_photos" || mission.task_kind === "record");
+  const guided = missionMode || uploadMission;
   const missionTargets = useRef<string[] | null>(null);
 
   useEffect(() => {
-    if (!missionMode) return;
+    if (!guided) return;
     document.body.classList.add("mission-mode");
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") navigate(location.pathname, { replace: true, state: {} });
@@ -116,7 +121,7 @@ export function EditChannel() {
       document.body.classList.remove("mission-mode");
       document.removeEventListener("keydown", key);
     };
-  }, [missionMode, navigate, location.pathname]);
+  }, [guided, navigate, location.pathname]);
 
   useEffect(() => {
     setStatus({ hint: "EDIT" });
@@ -143,7 +148,7 @@ export function EditChannel() {
   });
 
   // The server said this channel belongs to someone else: say so and leave.
-  const forbidden = loadError instanceof Error && /appartient/.test(loadError.message);
+  const forbidden = loadError instanceof Error && /not yours/.test(loadError.message);
   useEffect(() => {
     if (!forbidden) return;
     const t = setTimeout(() => navigate("/admin", { replace: true }), 2500);
@@ -207,6 +212,29 @@ export function EditChannel() {
       })
     );
   }, [channel, title, date, description, privacy, mediaOrder, captions, grantedIds, pending]);
+
+  // A mission finishes the moment its work is actually done — and arriving
+  // to find every photo already described counts. Nobody presses "finish":
+  // the banner says so, then the board shows the card in Done.
+  useEffect(() => {
+    if (!missionMode || !mission || !channel || dirty || mediaOrder.length === 0) return;
+    const remaining = mediaOrder.filter(
+      (m) =>
+        (mission.media_id ? m.id === mission.media_id : m.file_type === "image") &&
+        !(captions[m.id] ?? "").trim()
+    ).length;
+    if (remaining > 0) return;
+    const t = setTimeout(async () => {
+      try {
+        await api.patch(`/missions/${mission.id}`, { status: "completed" });
+        await queryClient.invalidateQueries({ queryKey: ["missions"] });
+      } catch {
+        /* returning either way */
+      }
+      navigate("/admin/missions", { state: { focusId: mission.id } });
+    }, 2200);
+    return () => clearTimeout(t);
+  }, [missionMode, mission, channel, dirty, mediaOrder, captions, navigate, queryClient]);
 
   // Leaving with unsaved work should never be silent — unless it was saved.
   useEffect(() => {
@@ -298,6 +326,7 @@ export function EditChannel() {
 
     setSaving(true);
     setError(null);
+    const uploadedCount = pending.length;
 
     // Metadata first; media afterwards — so a failed upload never loses the
     // text changes, and the error can say exactly which half went wrong.
@@ -366,6 +395,19 @@ export function EditChannel() {
     ]);
 
     setSaving(false);
+
+    // A mission asking for new material concludes when the save that adds
+    // it lands — no button, the save itself is the finish line.
+    if (uploadMission && mission && uploadedCount > 0) {
+      try {
+        await api.patch(`/missions/${mission.id}`, { status: "completed" });
+        await queryClient.invalidateQueries({ queryKey: ["missions"] });
+      } catch {
+        /* the work is saved either way */
+      }
+      navigate("/admin/missions", { state: { focusId: mission.id } });
+      return;
+    }
 
     // Finishing the last step of a mission returns to the board, with the
     // card already in Done.
@@ -470,19 +512,19 @@ export function EditChannel() {
             emptyIds.length > 0
               ? `Step ${missionStep} of ${missionTotal} — press the glowing row and write a sentence: where it was, who is in it.`
               : dirty
-                ? "All described ✓ — press Save to finish the mission."
-                : "The work is already done."
+                ? "All described ✓ — press Save and the mission finishes itself."
+                : "Already described ✓ — nothing left to do here."
           }
-          action={emptyIds.length === 0 && !dirty ? "Finish mission" : undefined}
-          onAction={async () => {
-            try {
-              await api.patch(`/missions/${mission.id}`, { status: "completed" });
-              await queryClient.invalidateQueries({ queryKey: ["missions"] });
-            } catch {
-              /* returning either way */
-            }
-            navigate("/admin/missions", { state: { focusId: mission.id } });
-          }}
+          onExit={() => navigate(location.pathname, { replace: true, state: {} })}
+        />
+      )}
+      {missionMode && <div className="mission-veil" aria-hidden="true" />}
+      {uploadMission && mission && (
+        <MissionBanner
+          title={mission.title}
+          instruction={`Add the ${
+            mission.task_kind === "record" ? "recording" : "photos"
+          } below and press Save — saving finishes the mission.`}
           onExit={() => navigate(location.pathname, { replace: true, state: {} })}
         />
       )}
@@ -549,7 +591,7 @@ export function EditChannel() {
               onClick={() => void handleSave()}
               disabled={saving || !dirty}
               className={`rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40 ${
-                missionMode && emptyIds.length === 0 ? "mission-target" : ""
+                missionMode && emptyIds.length === 0 ? "mission-target mission-lift" : ""
               }`}
               style={{ background: "var(--accent)" }}
             >
@@ -751,9 +793,9 @@ export function EditChannel() {
                 className={`relative flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4 ${
                   missionMode
                     ? item.id === currentTarget
-                      ? "mission-target"
+                      ? "mission-target mission-lift"
                       : emptyIds.includes(item.id)
-                        ? "mission-next"
+                        ? "mission-next mission-lift"
                         : "mission-rest"
                     : ""
                 }`}
