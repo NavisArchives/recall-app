@@ -83,6 +83,15 @@ export interface InsightsPayload {
 export const useChannels = () =>
   useQuery({ queryKey: ["channels"], queryFn: () => api.get<Channel[]>("/channels") });
 
+/**
+ * Everyone in the family, for anyone in the family.
+ *
+ * This used to be called as `usePeople(isAdmin)`, so a co-author's Overview
+ * rendered the Contributors heading above nothing at all — the faces of the
+ * people she works alongside, withheld from her. The API has always allowed
+ * the read; only the fetch was gated. What a helper may *change* about a
+ * person is still the server's business, and still admin-only.
+ */
 export const usePeople = (enabled = true) =>
   useQuery({ queryKey: ["people"], queryFn: () => api.get<Author[]>("/people"), enabled });
 

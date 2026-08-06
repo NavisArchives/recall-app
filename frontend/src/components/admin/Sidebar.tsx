@@ -41,7 +41,7 @@ export function Sidebar() {
     queryFn: () => api.get<SubjectProfile | null>("/settings"),
   });
   const { data: channels } = useChannels();
-  const { data: people } = usePeople(isAdmin);
+  const { data: people } = usePeople();
   const { data: cards } = useNfcCards();
   const { data: suggestions } = useSuggestions();
   const { data: activity } = useActivity(3);

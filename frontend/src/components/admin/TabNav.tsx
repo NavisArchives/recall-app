@@ -6,14 +6,22 @@ import { useAuth } from "@/context/AuthContext";
  * absent — a co-author has no business knowing the contributors' contact
  * details exist, and a greyed tab is still an invitation to ask why.
  */
+/*
+ * Every helper sees the whole workspace.
+ *
+ * The owner's rule: a co-author can see everything and simply cannot change
+ * or delete it — the lock says so where it applies. Hiding half the tabs
+ * told a caretaker the product was smaller than it is, and left them unable
+ * to look up the things they were invited to help with.
+ */
 const TABS: { to: string; label: string; adminOnly?: boolean; end?: boolean }[] = [
   { to: "/admin", label: "Overview", end: true },
   { to: "/admin/shelf", label: "Memory Shelf" },
-  { to: "/admin/contributors", label: "Contributors", adminOnly: true },
-  { to: "/admin/cards", label: "NFC Cards", adminOnly: true },
+  { to: "/admin/contributors", label: "Contributors" },
+  { to: "/admin/cards", label: "NFC Cards" },
   { to: "/admin/missions", label: "Missions" },
-  { to: "/admin/insights", label: "Insights", adminOnly: true },
-  { to: "/admin/settings", label: "Settings", adminOnly: true },
+  { to: "/admin/insights", label: "Insights" },
+  { to: "/admin/settings", label: "Settings" },
 ];
 
 export function TabNav() {

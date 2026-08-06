@@ -22,7 +22,7 @@ export function OverviewPage() {
 
   const { data: channels } = useChannels();
   const { data: missions } = useMissions();
-  const { data: people } = usePeople(isAdmin);
+  const { data: people } = usePeople();
   const { data: screen } = useScreenState();
 
   const all = channels ?? [];

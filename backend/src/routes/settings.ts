@@ -2,7 +2,7 @@ import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
 import { requireRole, requireDevice, requireArchive } from "../middleware/auth.js";
-import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
+import { CAN_MANAGE_PEOPLE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import {
   PROFILE_PICTURES_BUCKET,
   buildStoragePath,
@@ -78,7 +78,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
  * How the app sends mail, for the settings page to show. The address only —
  * the App Password never leaves the server.
  */
-settingsRouter.get("/email", requireRole(CAN_MANAGE_PEOPLE), (_req, res) => {
+settingsRouter.get("/email", requireRole(CAN_WRITE_CONTENT), (_req, res) => {
   res.json({ from: env.emailFrom || null, configured: !!(env.emailUser && env.emailPass) });
 });
 

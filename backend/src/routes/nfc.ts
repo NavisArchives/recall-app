@@ -31,7 +31,7 @@ nfcRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   res.json(data);
 });
 
-nfcRouter.post("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+nfcRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
   const { label, tag_code, channel_id, linked_object } = req.body;
@@ -65,7 +65,7 @@ nfcRouter.post("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   res.status(201).json(data);
 });
 
-nfcRouter.patch("/:id", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+nfcRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const { label, tag_code, channel_id, linked_object } = req.body;
 
   const archive = requireArchive(req, res);
