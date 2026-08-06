@@ -7,6 +7,8 @@ import { useChannels, useMissions, usePeople, type Mission } from "@/hooks/useAd
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { Select } from "@/components/admin/Select";
 import { missionDestination } from "@/components/admin/MissionBanner";
+import { MobileMissions } from "@/mobile/MobileMissions";
+import { useIsMobile } from "@/mobile/useIsMobile";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em]";
 const CHIP = "rounded-full px-3 py-1.5 font-mono text-[11px] leading-none";
@@ -67,6 +69,20 @@ function guessTaskFromTitle(title: string): string | null {
  * created, a card linked), or when somebody dismisses it.
  */
 export function MissionsPage() {
+  /*
+   * The branch, and nothing above it (M60).
+   *
+   * `useIsMobile` is the only hook this component may call. Everything the
+   * desktop board needs lives in `MissionsDesktop`, so crossing the
+   * breakpoint swaps one child for another instead of changing how many
+   * hooks this function ran — which is what blanks a page with a hooks-order
+   * error. The siblings hit this once already.
+   */
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileMissions /> : <MissionsDesktop />;
+}
+
+function MissionsDesktop() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
