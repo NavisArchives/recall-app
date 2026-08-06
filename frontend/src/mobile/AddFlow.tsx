@@ -472,9 +472,21 @@ export function AddFlow({
                         return prev.filter((_, j) => j !== i);
                       })
                     }
-                    className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60"
+                    /*
+                      A 44px target wearing a 20px badge (M70).
+                      
+                      This was 20×20 — a thumb-sized miss on the one control
+                      that undoes a mistake. The charter asks that a wrong
+                      upload be recoverable, and a control you cannot reliably
+                      hit is a weak kind of recoverable. The dark circle stays
+                      the size it was; the button around it grew, with the
+                      padding pulled back by the offset so nothing moves.
+                    */
+                    className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center"
                   >
-                    <X className="h-3 w-3" />
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/60">
+                      <X className="h-3 w-3" />
+                    </span>
                   </button>
                 </div>
               ))}
