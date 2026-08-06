@@ -800,24 +800,36 @@ export function EditChannel() {
         up pushed into the box's cut zone. The list below owns the overflow;
         this row owns none of it.
       */}
-      <div className="flex flex-none flex-wrap items-center justify-between gap-4 pb-[18px]">
-        <div className="flex items-center gap-3.5">
+      <div className="flex flex-none flex-wrap items-center justify-between gap-4 pb-[18px] md:flex-nowrap">
+        {/*
+          The identity block is what gives way when the window narrows (M81).
+
+          On desktop the row must not wrap: `flex-wrap` used to let the verb
+          group drop to a second line, where — being the only item on it —
+          `justify-between` seated it at the left, and the row read as a
+          floating cluster under the header rather than "identity left,
+          actions right". `md:flex-nowrap` holds the line, and this block
+          shrinks (`min-w-0`) so the low-priority hint truncates instead of
+          pushing the verbs off their corner. Below `md` the wrap stays: it
+          is how the phone editor gets its full-width verb row (M74).
+        */}
+        <div className="flex min-w-0 items-center gap-3.5">
           <span className={LABEL}>CHANNEL</span>
           <span className="text-2xl font-bold italic leading-none">{number}</span>
           <span
-            className="rounded-full px-3.5 py-1.5 text-xs"
+            className="shrink-0 rounded-full px-3.5 py-1.5 text-xs"
             style={{ border: "1px solid rgba(255,255,255,.25)", color: "rgba(255,255,255,.75)" }}
           >
             {channel.content_type}
           </span>
-          <span className="hidden text-[13px] text-fg-faint md:inline">
+          <span className="hidden truncate text-[13px] text-fg-faint md:inline">
             Number, type and author cannot be changed.
           </span>
         </div>
 
         {/* On a phone the verbs take the full width as one even row; on the
-            desktop they keep their corner. */}
-        <div className="flex w-full items-center gap-2.5 md:w-auto md:gap-3">
+            desktop they keep their corner, and never compress to make room. */}
+        <div className="flex w-full items-center gap-2.5 md:w-auto md:shrink-0 md:gap-3">
           <button
             type="button"
             onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
