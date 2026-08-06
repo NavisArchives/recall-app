@@ -111,7 +111,7 @@ export function ContributorEditPage() {
   const currentPhoto = preview ?? person?.profile_picture_url ?? null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-6">
+    <div className="flex min-h-0 flex-col md:h-full">
       <div className="flex-none">
         <Link to={`/admin/contributors/${id}`} className="font-mono text-xs text-fg-faint hover:text-fg">
           ← {person?.name ?? "Profile"}
@@ -121,7 +121,7 @@ export function ContributorEditPage() {
 
       <form
         onSubmit={save}
-        className="scroll-thin mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(220px,1fr)_2fr] gap-[4vw] overflow-y-auto pr-2"
+        className="scroll-thin mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(220px,1fr)_2fr] gap-[4vw] md:overflow-y-auto pr-2"
       >
         {/* Photo */}
         <div className="flex flex-col items-center gap-4">

@@ -44,7 +44,7 @@ export function ChristineProfilePage() {
   const name = subject.full_name || subject.display_name;
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-6">
+    <div className="flex min-h-0 flex-col md:h-full">
       <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(260px,1fr)_2fr] gap-[4vw]">
         <div className="flex flex-col items-center gap-4 text-center">
           {subject.photo_url ? (
@@ -73,7 +73,7 @@ export function ChristineProfilePage() {
           )}
         </div>
 
-        <div className="scroll-thin min-h-0 overflow-y-auto pr-2">
+        <div className="scroll-thin min-h-0 md:overflow-y-auto pr-2">
           <div className="grid max-w-2xl grid-cols-2 gap-x-8 gap-y-5">
             <Detail
               label="Born"

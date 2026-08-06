@@ -42,7 +42,7 @@ export function DeletedChannelsPage() {
   const rows = channels ?? [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-6">
+    <div className="flex min-h-0 flex-col md:h-full">
       <div className="flex-none">
         <Link to="/admin/shelf" className="font-mono text-xs text-fg-faint hover:text-fg">
           ← Memory Shelf
@@ -62,7 +62,7 @@ export function DeletedChannelsPage() {
       )}
 
       {rows.length > 0 && (
-        <div className="scroll-thin mt-[2.5vh] min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="scroll-thin mt-[2.5vh] min-h-0 flex-1 md:overflow-y-auto pr-1">
           <div className="grid grid-cols-3 gap-5 xl:grid-cols-4">
             {rows.map((channel) => (
               <button

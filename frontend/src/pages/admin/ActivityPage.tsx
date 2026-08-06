@@ -27,7 +27,7 @@ export function ActivityPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col md:h-full">
       <Link to="/admin" className="font-mono text-xs text-fg-faint hover:text-fg">
         ← Overview
       </Link>
@@ -40,7 +40,7 @@ export function ActivityPage() {
         <p className="mt-10 text-center text-fg-muted">Nothing has happened yet.</p>
       )}
 
-      <div className="scroll-thin mt-7 flex min-h-0 max-w-2xl flex-1 flex-col gap-7 overflow-y-auto pb-8 pr-2">
+      <div className="scroll-thin mt-7 flex min-h-0 max-w-2xl flex-1 flex-col gap-7 md:overflow-y-auto pb-8 pr-2">
         {groups.map((group) => (
           <section key={group.day}>
             <p className={LABEL}>{group.day.toUpperCase()}</p>

@@ -127,7 +127,7 @@ export function CardsPage() {
   const linked = rows.filter((c) => c.channel_id).length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col md:h-full">
       {missionMode && mission && (
         <MissionBanner
           title={mission.title}
@@ -206,7 +206,7 @@ export function CardsPage() {
         <p className="mt-10 text-center text-fg-muted">No NFC cards registered yet.</p>
       )}
 
-      <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-8 pr-1">
+      <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 md:overflow-y-auto pb-8 pr-1">
         {rows.map((card: NfcCard) => (
           <div
             key={card.id}
