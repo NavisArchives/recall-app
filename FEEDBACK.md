@@ -11,14 +11,28 @@ The overnight pipeline's handoff file. Three sessions, one loop:
    or cannot place becomes `QUESTION` with a sentence saying why — the
    advisor answers in place on its next pass.
 3. **BUILDER** works from `docs/missions/README.md` as always. When a
-   mission born here lands, Missions (or the builder) flips the item to
-   `DONE — commit <sha>`.
+   mission born here lands, the builder flips the item to
+   `BUILT — commit <sha>` and **messages the "UX research" session** that it
+   is ready for verification (session tools, by title). Built is a claim,
+   not a conclusion.
+4. **The advisor verifies before anything is DONE.** On its next pass the
+   advisor opens the running app and checks the finding's acceptance sketch
+   against the actual screen. If it holds: `DONE — verified <date>`. If it
+   does not: the item becomes `REWORK → F##b` and a new finding `F##b` is
+   appended as `NEW`, saying precisely what still fails — and the loop goes
+   round again. Nothing reaches DONE on the strength of a commit message.
 
 Rules of the file: append, never rewrite history; one `##` block per finding;
-statuses only move forward (`NEW → MISSIONED → DONE`, or `NEW → QUESTION →
-NEW`). Owner decisions quoted in a finding are binding; everything else is
-the advisor's judgment and Missions may push back. The owner reads this file
-in the morning — keep it in plain sentences.
+statuses only move forward (`NEW → MISSIONED → BUILT → DONE`, with the two
+detours `NEW → QUESTION → NEW` and `BUILT → REWORK → F##b`). Owner decisions
+quoted in a finding are binding; everything else is the advisor's judgment
+and Missions may push back. The owner reads this file in the morning — keep
+it in plain sentences.
+
+**When the file goes quiet** — every finding DONE, no missions open from it —
+the advisor does not idle: it picks the next unreviewed surface (the mobile
+pages, the front door, the family login, the display after new content) and
+reviews it fresh, so the loop feeds itself.
 
 ---
 
@@ -90,7 +104,7 @@ territory (the same rule engine feeds both).
 
 ## 2026-08-06 · F4 — The mobile Missions page is the desktop board in a phone-sized box
 
-**Status:** MISSIONED → M60 (owner priority)
+**Status:** DONE — commit 9b24abb (M60, owner priority)
 **Owner report (verbatim intent):** "the mobile version mission page looks
 kind of fucked up — really messy, elements all over the place."
 **Verified:** yes — screenshot at 375×812, signed in as Anne Fournier
