@@ -48,7 +48,6 @@ export function Sidebar() {
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
   const name = subject?.full_name || subject?.display_name || "—";
-  const health = suggestions?.health ?? 100;
   // A summary, deliberately: "4 channels without an NFC card", never the
   // individual items — those live as missions on the board, where each
   // finding is one card. Four lines, no scrolling.
@@ -94,22 +93,18 @@ export function Sidebar() {
 
       <Divider />
 
+      {/*
+        No score (M63).
+        
+        This was "ARCHIVE HEALTH 32%" over an amber-to-red bar, which greets a
+        family two days in with a failing mark on their mother's archive. A
+        percentage is a verdict, and it invites optimising the archive instead
+        of filling it with what matters — the same reasoning that keeps the
+        rule engine from nagging (M30). The observations below already say
+        everything useful, and they say it without grading anyone's grief.
+      */}
       <div>
-        <div className="flex items-baseline justify-between">
-          <p className={LABEL}>ARCHIVE HEALTH</p>
-          <p className="text-xl font-bold leading-none">{health}%</p>
-        </div>
-        <div className="mt-2.5 h-1 rounded-sm" style={{ background: "rgba(255,255,255,.12)" }}>
-          <div
-            className="h-full rounded-sm transition-[width] duration-500"
-            style={{
-              width: `${health}%`,
-              background: health < 60 ? "var(--accent)" : "rgba(255,255,255,.65)",
-            }}
-          />
-        </div>
-
-        <p className={`${LABEL} mt-4`}>NEEDS ATTENTION</p>
+        <p className={LABEL}>NEEDS ATTENTION</p>
         {groups.length === 0 ? (
           <p className="mt-2 text-xs leading-[1.7] text-fg-muted">Everything looks good ✓</p>
         ) : (
