@@ -240,3 +240,60 @@ describe("the role on the row is the truth, not the one in the cookie", () => {
     expect(res.status).toBe(403);
   });
 });
+
+/**
+ * M89 — the full sign-out closes every door it names.
+ *
+ * `clearSessions` predates the family cookie (M20) and never learned it, so
+ * "Sign this screen out of the archive" — whose own copy promises the access
+ * code will be needed again — left a family session standing on the machine.
+ * The switch must stay narrow, though: it ends the person and keeps both the
+ * trusted machine and the family, or a remote member switching profile is
+ * thrown back to the password screen. So the two paths are asserted against
+ * each other, not just individually.
+ */
+describe("signing out closes exactly the doors it names", () => {
+  /** A `Set-Cookie` that empties `name` — the browser's instruction to forget. */
+  function clears(res: { headers: Record<string, unknown> }, name: string): boolean {
+    const header = res.headers["set-cookie"];
+    const all = Array.isArray(header) ? header : header ? [String(header)] : [];
+    return all.some((c) => new RegExp(`^${name}=;`).test(c));
+  }
+
+  it("the full sign-out clears the profile, the device and the family", async () => {
+    world();
+    const res = await request(app).post("/api/auth/sign-out").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(200);
+    expect(clears(res, "recall_profile")).toBe(true);
+    expect(clears(res, "recall_device")).toBe(true);
+    expect(clears(res, "recall_family")).toBe(true);
+  });
+
+  it("and revokes the family session server-side, not just in this browser", async () => {
+    // The family session is opaque and lives in the database: forgetting the
+    // cookie leaves the row usable to anyone holding the value.
+    world();
+    await request(app).post("/api/auth/sign-out").set("Cookie", remoteCookie);
+
+    const revokes = recorder
+      .forTable("family_sessions")
+      .filter((q) => q.op === "update" && "revoked_at" in (q.payload ?? {}));
+    expect(revokes).toHaveLength(1);
+    expect(revokes[0].filters.some((f) => f.column === "id" && f.value === "sess-1")).toBe(true);
+  });
+
+  it("the profile switch ends the person and keeps the machine and the family", async () => {
+    world();
+    const res = await request(app).post("/api/auth/profiles/sign-out").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(200);
+    expect(clears(res, "recall_profile")).toBe(true);
+    expect(clears(res, "recall_device")).toBe(false);
+    expect(clears(res, "recall_family")).toBe(false);
+    // And nothing was revoked: the session is still the one to come back to.
+    expect(
+      recorder.forTable("family_sessions").filter((q) => q.op === "update")
+    ).toHaveLength(0);
+  });
+});

@@ -20,7 +20,7 @@ import {
   MAX_FAILED_ATTEMPTS,
 } from "../services/pins.js";
 import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
-import { readFamilySession, FAMILY_COOKIE } from "../services/familyAuth.js";
+import { readFamilySession, revokeSession, FAMILY_COOKIE } from "../services/familyAuth.js";
 import { fail } from "../lib/errors.js";
 
 export const authRouter = Router();
@@ -265,8 +265,19 @@ authRouter.post("/profiles/sign-out", (_req, res) => {
   res.json({ ok: true });
 });
 
-/** Signs the whole installation out; the next use needs level 1 again. */
-authRouter.post("/sign-out", (_req, res) => {
+/**
+ * Signs the whole installation out; the next use needs level 1 again.
+ *
+ * The family session is opaque and lives server-side, so clearing its cookie
+ * only makes *this* browser forget it — the row stays usable to anyone
+ * holding the value. A screen that has just promised to need the access code
+ * again should not leave a live session behind it, so this revokes the row as
+ * well, exactly as `/family/logout` does. Cookie-clearing is `clearSessions`'
+ * job; the revocation needs a database round trip and belongs here.
+ */
+authRouter.post("/sign-out", async (req, res) => {
+  const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+  if (family) await revokeSession(family.id);
   clearSessions(res);
   res.json({ ok: true });
 });

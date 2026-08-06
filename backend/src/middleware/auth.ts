@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { supabase } from "../config/supabase.js";
-import { readFamilySession, FAMILY_COOKIE } from "../services/familyAuth.js";
+import { readFamilySession, clearFamilyCookie, FAMILY_COOKIE } from "../services/familyAuth.js";
 
 export type Role = "user" | "admin" | "co_author";
 
@@ -258,9 +258,29 @@ export function readProfile(req: Request): ProfileSession | null {
   return read<ProfileSession>(req, PROFILE_COOKIE, ["personId", "name", "role"]);
 }
 
+/**
+ * Ends the sessions held on this machine.
+ *
+ * The full form closes all three doors — profile, device, and family. The
+ * family cookie was added later (M20) and this helper never learned it, so
+ * "Sign this screen out of the archive" left a family session standing on a
+ * machine whose screen had just promised it would need the access code again
+ * (M89). It is cleared through `clearFamilyCookie` rather than a raw
+ * `clearCookie`, because a cookie only clears when the attributes match the
+ * ones it was set with — a mismatch fails silently, which is the worst way
+ * for a sign-out to fail.
+ *
+ * `{ device: false }` is the profile *switch*: it ends the person and keeps
+ * the machine and the family, so the next person needs only their PIN and a
+ * remote family session returns to its own chooser. It closes the one door
+ * it names.
+ */
 export function clearSessions(res: Response, { device = true } = {}) {
   res.clearCookie(PROFILE_COOKIE, { path: "/" });
-  if (device) res.clearCookie(DEVICE_COOKIE, { path: "/" });
+  if (device) {
+    res.clearCookie(DEVICE_COOKIE, { path: "/" });
+    clearFamilyCookie(res);
+  }
 }
 
 /**
