@@ -47,7 +47,21 @@ export function Home() {
         <p className="t-body">Where would you like to start?</p>
       </div>
 
-      <div className="grid w-full max-w-4xl gap-6 sm:grid-cols-2">
+      <div className="relative grid w-full max-w-4xl gap-6 sm:grid-cols-2">
+        {/*
+          A short rule standing in the gap between the two options (M85):
+          two-thirds of the row's height, centered top-to-bottom, so it
+          separates them without drawing an edge down the whole screen.
+
+          Only where there are two columns to separate — once the options
+          stack, the line would be an orphan lying across them, so it goes.
+        */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-1/2 hidden h-2/3 w-px -translate-x-1/2 -translate-y-1/2 sm:block"
+          style={{ background: "var(--line)" }}
+        />
+
         <div className="surface-card flex items-start gap-4 p-7 text-left">
           <ScanLine className="mt-1 h-8 w-8 flex-shrink-0 text-accent" aria-hidden />
           <div>
