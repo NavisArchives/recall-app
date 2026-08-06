@@ -108,9 +108,12 @@ The Recall Team`
 }
 
 /**
- * The invitation. The code inside it is the whole credential — no password,
- * no sign-up form — so the email says little else and never names the
- * archive's contents.
+ * The invitation. The code inside it is the whole credential for *joining* —
+ * so the email says little else and never names the archive's contents.
+ *
+ * It does not promise "no password" (M69): the family has one, and returning
+ * later uses it. What is true is that joining costs a code and a PIN rather
+ * than a form, and that is what it says.
  */
 export function sendInviteEmail(
   invite: { name: string; email: string },
@@ -134,7 +137,7 @@ If the link will not open, you can type this code on ${env.frontendOrigin}/join
 instead: ${secrets.code}
 The typed code is shorter, so it expires sooner — within 2 days.
 
-Either way you choose a PIN and you are in. No password, no sign-up form.
+Either way you choose a PIN and you are in — no sign-up form to fill in.
 
 The Recall Team`
   );

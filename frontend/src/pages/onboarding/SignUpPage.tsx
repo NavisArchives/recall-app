@@ -565,7 +565,7 @@ export function SignUpPage() {
               Who will help build {subjectFirst}'s archive?
             </h1>
             <p className="mt-2 text-[15px] leading-[1.5] text-fg-muted">
-              They'll get an email with a personal login code — no password to remember.
+              They'll get an email with a personal code, and choose a PIN when they arrive.
             </p>
           </div>
 

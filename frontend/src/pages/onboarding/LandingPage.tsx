@@ -131,8 +131,15 @@ export function LandingPage() {
           </div>
 
           <p className="text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.4)" }}>
-            Recall is invitation only while it is small. Invited by a family member? Use the code
-            from your email — no password, no sign-up form.{" "}
+            {/*
+              It said "no password", which is not true (M69). The family
+              credential *is* a password — it opens the chooser, and a PIN
+              says which of you is here. What is true, and is the actual
+              promise worth making, is that joining costs you a code and a
+              PIN rather than a form.
+            */}
+            Recall is invitation only while it is small. Invited by a family member? Open your
+            email, enter your code and choose a PIN — no sign-up form to fill in.{" "}
             <button
               type="button"
               onClick={() => navigate("/login")}
