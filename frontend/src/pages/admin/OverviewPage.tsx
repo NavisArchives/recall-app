@@ -61,7 +61,7 @@ export function OverviewPage() {
     all.filter((c) => c.author_id === personId || c.created_by === personId).length;
 
   return (
-    <div className="pt-5">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden pt-5">
       <p className={LABEL}>MEMORY SHELF</p>
 
       {/* Small enough that the missions and the people fit under them without
@@ -91,7 +91,8 @@ export function OverviewPage() {
           <MissionCard
             key={mission.id}
             mission={mission}
-            onClick={() => navigate("/admin/missions")}
+            // Pressing a mission lands on that mission, not merely the page.
+            onClick={() => navigate("/admin/missions", { state: { focusId: mission.id } })}
           />
         ))}
         {openMissions.length === 0 && (
@@ -125,7 +126,7 @@ export function OverviewPage() {
               key={person.id}
               type="button"
               onClick={() => isAdmin && navigate(`/admin/contributors/${person.id}`)}
-              className="flex items-center gap-3.5 rounded-2xl p-3 text-left transition-colors hover:brightness-125"
+              className={`flex items-center gap-3.5 rounded-2xl p-3 text-left ${isAdmin ? "pressable" : ""}`}
               style={{ background: "rgba(255,255,255,.08)", cursor: isAdmin ? "pointer" : "default" }}
             >
               {person.profile_picture_url ? (

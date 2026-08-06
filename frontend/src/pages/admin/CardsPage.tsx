@@ -70,7 +70,7 @@ export function CardsPage() {
   const linked = rows.filter((c) => c.channel_id).length;
 
   return (
-    <div className="pt-5">
+    <div className="flex h-full min-h-0 flex-col pt-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className={LABEL}>
           {linked} LINKED · {rows.length - linked} UNASSIGNED
@@ -141,7 +141,7 @@ export function CardsPage() {
         <p className="mt-10 text-center text-fg-muted">No NFC cards registered yet.</p>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-8 pr-1">
         {rows.map((card: NfcCard) => (
           <div
             key={card.id}

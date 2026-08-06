@@ -56,8 +56,9 @@ export function AdminLayout() {
 
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden px-14">
           <TabNav />
-          {/* The workspace scrolls; the shell around it does not. */}
-          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-10">
+          {/* The frame never scrolls — a page that has more to show than
+              fits scrolls one of its own regions, never itself. */}
+          <div className="min-h-0 flex-1 overflow-hidden">
             <Outlet />
           </div>
         </main>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -15,6 +16,11 @@ const LABEL = "font-mono text-[11px] tracking-[0.16em]";
  */
 export function MissionsPage() {
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const cardRefs = useRef(new Map<string, HTMLDivElement>());
+  const [focusId, setFocusId] = useState<string | null>(
+    (location.state as { focusId?: string } | null)?.focusId ?? null
+  );
   const { profile, isAdmin } = useAuth();
   const { data: missions, isLoading } = useMissions();
   const { data: people } = usePeople(isAdmin);
@@ -64,6 +70,16 @@ export function MissionsPage() {
     onError: (err: Error) => setError(err.message),
   });
 
+  // The mission somebody pressed on the overview announces itself, then
+  // settles back into the board.
+  useEffect(() => {
+    if (!focusId || !missions) return;
+    const el = cardRefs.current.get(focusId);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const t = setTimeout(() => setFocusId(null), 2500);
+    return () => clearTimeout(t);
+  }, [focusId, missions]);
+
   const rows = missions ?? [];
   const columns: { key: Mission["status"]; title: string; tint: string }[] = [
     { key: "in_progress", title: "IN PROGRESS", tint: "var(--accent)" },
@@ -72,7 +88,7 @@ export function MissionsPage() {
   ];
 
   return (
-    <div className="pt-5">
+    <div className="flex h-full min-h-0 flex-col pt-5">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-xl font-semibold">Missions</h1>
         <button
@@ -161,17 +177,31 @@ export function MissionsPage() {
       )}
 
       {rows.length > 0 && (
-        <div className="grid gap-7 md:grid-cols-3">
+        <div className="grid min-h-0 flex-1 gap-7 pb-6 md:grid-cols-3">
           {columns.map((column) => {
             const items = rows.filter((m) => m.status === column.key);
             return (
-              <div key={column.key} className="flex flex-col gap-3">
-                <p className={LABEL} style={{ color: column.tint }}>
+              <div key={column.key} className="flex min-h-0 flex-col gap-3">
+                <p className={`${LABEL} flex-none`} style={{ color: column.tint }}>
                   {column.title} · {items.length}
                 </p>
+                <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 pr-1">
 
                 {items.map((mission) => (
-                  <MissionCard key={mission.id} mission={mission}>
+                  <div
+                    key={mission.id}
+                    ref={(el) => {
+                      if (el) cardRefs.current.set(mission.id, el);
+                      else cardRefs.current.delete(mission.id);
+                    }}
+                    className="rounded-xl transition-shadow"
+                    style={
+                      focusId === mission.id
+                        ? { boxShadow: "0 0 0 2px var(--accent)" }
+                        : undefined
+                    }
+                  >
+                  <MissionCard mission={mission}>
                     <div className="mt-3 flex items-center gap-4 text-[13px]">
                       {mission.status === "suggested" && (
                         <button
@@ -214,11 +244,13 @@ export function MissionsPage() {
                       )}
                     </div>
                   </MissionCard>
+                  </div>
                 ))}
 
                 {items.length === 0 && (
                   <p className="text-[13px] text-fg-faint">Nothing here.</p>
                 )}
+                </div>
               </div>
             );
           })}

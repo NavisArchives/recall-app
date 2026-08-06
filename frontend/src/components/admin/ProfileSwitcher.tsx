@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -35,17 +35,18 @@ function Face({ profile, size }: { profile: ProfileRow; size: number }) {
 /**
  * Top-right of every management page: who is signed in, and the way out.
  *
- * Hovering reveals the panel from the design's 3a frame: the current person
- * pinned at the top with an amber tint, every other profile beneath, and
- * Sign out at the bottom. Choosing a profile opens the profile screen with
- * that person pre-selected — the PIN is asked there, never here, so exactly
- * one place in the app asks for codes.
+ * Pressed, not hovered — nothing in this app is revealed by a pointer
+ * resting somewhere, because its screens are touched and its pointers are
+ * sometimes a remote. Pressing the face opens the panel; pressing anywhere
+ * else, or Escape, closes it. Choosing a profile opens the profile screen
+ * with that person pre-selected — the PIN is asked there, never here, so
+ * exactly one place in the app asks for codes.
  */
 export function ProfileSwitcher() {
   const navigate = useNavigate();
   const { profile, signOut } = useAuth();
   const [open, setOpen] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout>>();
+  const root = useRef<HTMLDivElement>(null);
 
   const { data: profiles } = useQuery({
     queryKey: ["profiles"],
@@ -55,14 +56,21 @@ export function ProfileSwitcher() {
   const me = profiles?.find((p) => p.id === profile?.id);
   const others = (profiles ?? []).filter((p) => p.id !== profile?.id);
 
-  function enter() {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setOpen(true);
-  }
-
-  function leave() {
-    closeTimer.current = setTimeout(() => setOpen(false), 250);
-  }
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
 
   async function handleSignOut() {
     await signOut();
@@ -72,23 +80,17 @@ export function ProfileSwitcher() {
   if (!profile) return null;
 
   return (
-    <div className="relative flex items-center" onMouseEnter={enter} onMouseLeave={leave}>
+    <div ref={root} className="relative flex items-center">
       {/*
-       * The chip is the panel's first row, closed: same width, same padding,
-       * same photo. Opening the panel adds the tint and the amber ring around
-       * a picture and a name that never move.
-       *
-       * There is no sign-out button beside it — leaving is something people
-       * look for by going to their own face, and it waits inside the panel.
+       * The chip is the panel's first row, closed: same padding, same photo.
+       * Pressing it opens the panel in place.
        */}
       <button
         type="button"
-        onClick={() => navigate("/profiles")}
+        onClick={() => setOpen((v) => !v)}
         aria-haspopup="true"
         aria-expanded={open}
-        // The face sits in the corner and the name reads back towards it, so
-        // the chip needs no fixed width and nothing trails off to its right.
-        className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-right"
+        className="pressable flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-right"
       >
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{profile.name}</span>
@@ -109,26 +111,29 @@ export function ProfileSwitcher() {
       {open && (
         <div
           role="menu"
-          className="absolute z-50 rounded-[14px] p-2 text-right shadow-2xl"
+          className="absolute z-50 rounded-[14px] p-2 shadow-2xl"
           style={{
             background: "#161311",
             border: "1px solid rgba(255,255,255,.18)",
             // Anchored by its right edge so the faces stack in one column
             // exactly where the chip's face already is; the panel grows
-            // leftward instead, which is where the room is.
+            // leftward, which is where the room is.
             top: "-9px",
             right: "-9px",
-            minWidth: 208,
+            minWidth: 216,
           }}
         >
-          {/* The person at the keyboard, in place — not a button. The amber
-              ring says which one they are; no label needs to repeat it. */}
+          {/*
+           * One grid for every name: the faces keep their right-hand column,
+           * and all the names — the signed-in one included — start on the
+           * same left edge, with Sign out on that edge too.
+           */}
           {me && (
             <div
               className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2"
               style={{ background: "rgba(200,121,65,.12)" }}
             >
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 text-left">
                 <span className="block truncate text-sm font-medium">{me.name}</span>
                 <span
                   className="block font-mono text-[9px] tracking-[0.14em]"
@@ -152,9 +157,9 @@ export function ProfileSwitcher() {
               type="button"
               role="menuitem"
               onClick={() => navigate("/profiles", { state: { selectId: p.id } })}
-              className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-white/[0.06]"
+              className="pressable flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2"
             >
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 text-left">
                 <span className="block truncate text-sm">{p.name}</span>
                 <span
                   className="block font-mono text-[9px] tracking-[0.14em]"
@@ -173,7 +178,7 @@ export function ProfileSwitcher() {
             type="button"
             role="menuitem"
             onClick={handleSignOut}
-            className="w-full rounded-[10px] px-2.5 py-2 text-sm text-fg-muted hover:bg-white/[0.06] hover:text-fg"
+            className="pressable w-full rounded-[10px] px-2.5 py-2 text-left text-sm text-fg-muted"
           >
             Sign out
           </button>
