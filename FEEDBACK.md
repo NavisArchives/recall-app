@@ -236,7 +236,7 @@ foot.
 
 ## 2026-08-06 · F7 — The owner dashboard says the database is unreachable, and misses the numbers the owner asked for
 
-**Status:** MISSIONED → M68 (⛔ subscription contents)
+**Status:** BUILT — commit bb98ecf (M68; subscription contents left to the owner, logged as QUESTIONS.md Q4) — awaiting advisor verification
 **Owner asks (verbatim intent):** "I want the dashboard for the owner to be
 actually working and logic. I want to see the active families, how many
 memories are created, how many subscriptions."
