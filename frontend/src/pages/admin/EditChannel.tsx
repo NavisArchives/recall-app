@@ -1055,12 +1055,24 @@ export function EditChannel() {
         {/* Every photograph, as a row with its own words. The list scrolls;
             nothing else on the page does. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <span className={LABEL}>
+          {/*
+            The count never wraps (M78).
+
+            Mono, tracked type is wider than it looks, and the em dash is a
+            break opportunity the browser takes when the row is tight — so
+            "PHOTOS — 12" split across two lines at 375px and the row read
+            broken. The same fix landed next door in the Add flow and on the
+            owner dashboard and missed *this* row, which is where it was
+            reported. A gap keeps the two spans from meeting in the middle;
+            the sentence on the right may still wrap, which is fine, because
+            it can no longer push the count.
+          */}
+          <div className="flex items-baseline justify-between gap-3">
+            <span className={`${LABEL} whitespace-nowrap`}>
               {isVideoChannel ? "FILES" : "PHOTOS"} — {mediaOrder.length}
             </span>
             {missionMode ? (
-              <span className="font-mono text-[11px] tracking-[0.14em]" style={{ color: "var(--accent)" }}>
+              <span className="whitespace-nowrap font-mono text-[11px] tracking-[0.14em]" style={{ color: "var(--accent)" }}>
                 {emptyIds.length === 0
                   ? "ALL DESCRIBED ✓"
                   : `${emptyIds.length} NEED${emptyIds.length === 1 ? "S" : ""} A DESCRIPTION`}
