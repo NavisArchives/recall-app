@@ -14,7 +14,9 @@ import { useAuth } from "@/context/AuthContext";
  * told a caretaker the product was smaller than it is, and left them unable
  * to look up the things they were invited to help with.
  */
-const TABS: { to: string; label: string; adminOnly?: boolean; end?: boolean }[] = [
+// Exported so the mobile More sheet consumes the same definition — the
+// wireframe's rule: the two surfaces must be unable to drift apart.
+export const TABS: { to: string; label: string; adminOnly?: boolean; end?: boolean }[] = [
   { to: "/admin", label: "Overview", end: true },
   { to: "/admin/shelf", label: "Memory Shelf" },
   { to: "/admin/contributors", label: "Contributors" },

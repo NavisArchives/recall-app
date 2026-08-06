@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
+import { MobileShell } from "@/mobile/MobileShell";
+import { useIsMobile } from "@/mobile/useIsMobile";
 import { Sidebar } from "@/components/admin/Sidebar";
 import { TabNav } from "@/components/admin/TabNav";
 import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
@@ -22,6 +24,15 @@ function useClock() {
  * scrolls. The kiosk's no-scroll rule stays where it belongs.
  */
 export function AdminLayout() {
+  // Below 1024px the desktop frame — fixed sidebar, tab row, never-scrolling
+  // workspace — hands over to the phone shell (wireframes-mobile.md, Part 1).
+  // The branch calls no hooks after it, and neither branch's body runs the
+  // other's hooks: crossing the breakpoint must not change the hook count.
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileShell /> : <AdminLayoutDesktop />;
+}
+
+function AdminLayoutDesktop() {
   const now = useClock();
   const time = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
