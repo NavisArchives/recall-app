@@ -4,7 +4,21 @@ import { env } from "../config/env.js";
 // column added later.
 export const PERSON_COLUMNS =
   "id, name, relationship, description, birthday, profile_picture_path, created_at";
-export const PERSON_ADMIN_COLUMNS = `${PERSON_COLUMNS}, email, contact_number, role, status, last_seen_at`;
+
+/**
+ * What one member of the family may know about another.
+ *
+ * A helper sees the whole workspace, so the Contributors page has to say who
+ * is an admin and who is still to accept — otherwise it renders a column of
+ * names above nothing, which is what a co-author saw. Role and status are
+ * facts about the *archive*, not about the person.
+ *
+ * `email` and `contact_number` stay out, deliberately and permanently:
+ * contact details reach an authenticated admin only, and never the display.
+ */
+export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status`;
+
+export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, last_seen_at`;
 export const CHANNEL_COLUMNS =
   "id, number, title, description, content_type, date, author_id, created_by, privacy_level, created_at";
 export const MEDIA_FILE_COLUMNS =

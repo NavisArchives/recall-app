@@ -5,6 +5,7 @@ import { requireRole, readProfile, requireDevice, requireArchive } from "../midd
 import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
+  PERSON_MEMBER_COLUMNS,
   PERSON_ADMIN_COLUMNS,
   toPublicPerson,
   toPublicPeople,
@@ -32,7 +33,11 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
   if (!archive) return;
   const profile = readProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
-  const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;
+  const columns = canManage
+    ? PERSON_ADMIN_COLUMNS
+    : profile
+      ? PERSON_MEMBER_COLUMNS
+      : PERSON_COLUMNS;
 
   const { data, error } = await supabase
     .from("people")
@@ -50,7 +55,11 @@ peopleRouter.get("/:id", requireDevice, async (req, res) => {
   if (!archive) return;
   const profile = readProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
-  const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;
+  const columns = canManage
+    ? PERSON_ADMIN_COLUMNS
+    : profile
+      ? PERSON_MEMBER_COLUMNS
+      : PERSON_COLUMNS;
 
   const { data, error } = await supabase
     .from("people")

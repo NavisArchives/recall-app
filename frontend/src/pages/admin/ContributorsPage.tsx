@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { LockedNotice } from "@/components/admin/LockedNotice";
 import { useDisplay } from "@/lib/DisplayContext";
 import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
@@ -38,6 +39,9 @@ export function ContributorsPage() {
     <div className="flex h-full min-h-0 flex-col pt-6">
       <div className="flex flex-none items-baseline justify-between gap-4">
         <h1 className="text-[26px] font-bold tracking-[-0.01em]">Contributors</h1>
+        {!isAdmin && (
+          <LockedNotice what="Everyone helping with this archive. Adding or changing a person is an administrator's to do." />
+        )}
         {isAdmin && (
           <Link
             to="/admin/create-author"

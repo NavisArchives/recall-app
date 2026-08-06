@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { requireRole, requireArchive } from "../middleware/auth.js";
-import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
+import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import { fail } from "../lib/errors.js";
 
 export const insightsRouter = Router();
@@ -33,7 +33,7 @@ function elapsed(row: { started_at: string; ended_at?: string | null; duration_s
  * is inferred beyond what was measured — a channel nobody opened is quiet,
  * not forgotten.
  */
-insightsRouter.get("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+insightsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
   const week = daysAgo(7);
@@ -118,7 +118,7 @@ insightsRouter.get("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
 });
 
 /** Kept separate from the read above so a failure there is obvious. */
-insightsRouter.get("/health", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
+insightsRouter.get("/health", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
   const { error } = await supabase.from("device_sessions").select("id").limit(1);
   if (error) return fail(res, 500, "Usage data is unavailable.", error);
   res.json({ ok: true });

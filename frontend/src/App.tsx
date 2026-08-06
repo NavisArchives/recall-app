@@ -105,17 +105,17 @@ function App() {
             <Route path="edit-channel/:id" element={<EditChannel />} />
             <Route path="create-channel" element={<AdminUpload />} />
 
-            <Route path="cards" element={<Admin adminOnly><CardsPage /></Admin>} />
-            <Route path="insights" element={<Admin adminOnly><InsightsPage /></Admin>} />
-            <Route path="settings" element={<Admin adminOnly><SettingsPage /></Admin>} />
+            <Route path="cards" element={<Admin><CardsPage /></Admin>} />
+            <Route path="insights" element={<Admin><InsightsPage /></Admin>} />
+            <Route path="settings" element={<Admin><SettingsPage /></Admin>} />
             <Route
               path="channels/deleted"
               element={<Admin adminOnly><DeletedChannelsPage /></Admin>}
             />
-            <Route path="contributors" element={<Admin adminOnly><ContributorsPage /></Admin>} />
+            <Route path="contributors" element={<Admin><ContributorsPage /></Admin>} />
             <Route
               path="contributors/:id"
-              element={<Admin adminOnly><ContributorProfilePage /></Admin>}
+              element={<Admin><ContributorProfilePage /></Admin>}
             />
             <Route
               path="contributors/:id/edit"

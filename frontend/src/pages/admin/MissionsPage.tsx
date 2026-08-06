@@ -72,7 +72,7 @@ export function MissionsPage() {
   const queryClient = useQueryClient();
   const { isAdmin } = useAuth();
   const { data: missions, isLoading } = useMissions();
-  const { data: people } = usePeople(isAdmin);
+  const { data: people } = usePeople();
   const { data: channels } = useChannels();
 
   const cardRefs = useRef(new Map<string, HTMLDivElement>());

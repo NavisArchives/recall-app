@@ -225,11 +225,12 @@ describe("the role on the row is the truth, not the one in the cookie", () => {
     // The session says admin; the person has since become a co-author, and
     // managing people is admin-only.
     world({ person: personRow({ role: "co_author" }) });
-    // Registering an NFC card is admin-only.
+    // Adding a person to the family is admin-only, and stays that way: a
+    // helper sees everyone and changes no one.
     const res = await request(app)
-      .post("/api/nfc-cards")
+      .post("/api/people")
       .set("Cookie", remoteCookie)
-      .send({ label: "Seashell" });
+      .send({ name: "A newcomer" });
 
     expect(res.status).toBe(403);
   });

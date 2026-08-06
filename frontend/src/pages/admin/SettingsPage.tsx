@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { LockedNotice } from "@/components/admin/LockedNotice";
+import { useAuth } from "@/context/AuthContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { SubjectProfile } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
@@ -17,6 +19,7 @@ const BORDER = { border: "1px solid var(--input)" };
  */
 export function SettingsPage() {
   const queryClient = useQueryClient();
+  const { isAdmin } = useAuth();
 
   const [form, setForm] = useState({
     display_name: "",
@@ -119,6 +122,61 @@ export function SettingsPage() {
       <section className="mt-7">
         <p className={LABEL}>SUBJECT PROFILE</p>
 
+        {!isAdmin && (
+          <div className="mt-4">
+            <LockedNotice what="You can read everything here. Changing the family's details is an administrator's to do." />
+          </div>
+        )}
+
+        {/*
+          A helper reads this as content, not as a form with its controls
+          switched off — greyed inputs say "broken" where the truth is
+          "somebody else's" (the same reasoning as the locked shelf, M49).
+        */}
+        {!isAdmin ? (
+          <div className="mt-4 flex flex-col gap-6 md:flex-row">
+            <div className="flex flex-none flex-col items-center gap-3">
+              {currentPhoto ? (
+                <img src={currentPhoto} alt="" className="h-32 w-32 rounded-full object-cover" />
+              ) : (
+                <InitialsAvatar name={form.full_name || form.display_name || "?"} size={128} />
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  ["DISPLAY NAME", form.display_name],
+                  ["FULL NAME", form.full_name],
+                  [
+                    "BORN",
+                    form.birth_date
+                      ? new Date(form.birth_date).toLocaleDateString("en-GB", { dateStyle: "long" })
+                      : "",
+                  ],
+                  ["LIVING PLACE", form.residence],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <span className={LABEL}>{label}</span>
+                    <p className="mt-1.5 text-[15px]" style={{ color: value ? "var(--fg)" : "var(--fg-faint)" }}>
+                      {value || "—"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4">
+                <span className={LABEL}>NOTES FOR CONTRIBUTORS</span>
+                <p
+                  className="mt-1.5 text-[15px] leading-[1.6]"
+                  style={{ color: form.note ? "var(--fg)" : "var(--fg-faint)" }}
+                >
+                  {form.note || "Nothing noted yet."}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={save} className="mt-4 flex flex-col gap-6 md:flex-row">
           <div className="flex flex-none flex-col items-center gap-3">
             {currentPhoto ? (
@@ -200,6 +258,7 @@ export function SettingsPage() {
             </button>
           </div>
         </form>
+        )}
       </section>
 
       <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
