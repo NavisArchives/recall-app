@@ -225,10 +225,97 @@ async function create({ fresh = false } = {}) {
   console.log(`Credentials saved to ${CREDENTIALS} so a second session can read them.`);
 }
 
+/**
+ * Pairs a trusted screen for the standing scratch family.
+ *
+ * The kiosk half of the product — the display at `/`, her profile on the
+ * chooser, the pairing rules — is only reachable with a *device* session, and
+ * `create` mints an installation whose secret it immediately throws away. So
+ * neither session could ever look at those screens. This adds one with a
+ * known secret and writes it beside the password, without disturbing the
+ * family that is already standing.
+ */
+async function device() {
+  const { data: family } = await supabase
+    .from("families")
+    .select("archive_id")
+    .ilike("email", EMAIL)
+    .maybeSingle();
+
+  if (!family?.archive_id) {
+    console.error("No scratch family standing — run `create` first.");
+    process.exit(1);
+  }
+
+  /*
+   * The shape the sign-in route actually accepts.
+   *
+   * `normaliseSecret` uppercases, strips the dash and demands exactly
+   * `AAAA-BBBBBBBB` — so a random base64url string is rejected before the
+   * hash is ever compared, and the screen would look mis-paired when the
+   * fixture was simply speaking the wrong language. Generated in the
+   * product's own alphabet, hashed in its normalised form, printed with the
+   * dash a person would type.
+   */
+  const ALPHABET = "ABCDEFGHJKLMNPQRTUVWXYZ2346789";
+  const pick = (n) =>
+    Array.from({ length: n }, () => ALPHABET[randomBytes(1)[0] % ALPHABET.length]).join("");
+
+  const username = `scratch-screen-${randomBytes(3).toString("hex")}`;
+  const secret = `${pick(4)}-${pick(8)}`;
+  const stored = secret.replace("-", "");
+
+  /*
+   * The family already has its one trusted screen — `create_household` pairs
+   * the signing-up browser and 030's partial unique index allows no second
+   * (M42). So this re-credentials *that* screen rather than adding another:
+   * inserting one is refused, correctly, and working around the invariant to
+   * make a fixture convenient would be the wrong trade.
+   */
+  const { data: screen } = await supabase
+    .from("installations")
+    .select("id")
+    .eq("archive_id", family.archive_id)
+    .eq("is_trusted", true)
+    .maybeSingle();
+
+  if (!screen) {
+    console.error("That family has no trusted screen to re-credential.");
+    process.exit(1);
+  }
+
+  const { error } = await supabase
+    .from("installations")
+    .update({
+      name: "Scratch living-room screen",
+      username,
+      secret_hash: await argon2.hash(stored, { type: argon2.argon2id }),
+      revoked_at: null,
+    })
+    .eq("id", screen.id);
+
+  if (error) {
+    console.error(`Could not pair it: ${error.message}`);
+    process.exit(1);
+  }
+
+  const saved = existsSync(CREDENTIALS) ? JSON.parse(readFileSync(CREDENTIALS, "utf8")) : {};
+  writeFileSync(
+    CREDENTIALS,
+    JSON.stringify({ ...saved, install_username: username, install_secret: secret }, null, 2) + "\n",
+    { mode: 0o600 }
+  );
+
+  console.log("Trusted screen paired — sign in at /login/device");
+  console.log(`  installation ${username}`);
+  console.log(`  access code  ${secret}`);
+}
+
 const command = process.argv[2];
 if (command === "remove") await remove();
+else if (command === "device") await device();
 else if (command === "create") await create({ fresh: process.argv.includes("--fresh") });
 else {
-  console.error("Usage: node scripts/scratch-family.mjs create|remove");
+  console.error("Usage: node scripts/scratch-family.mjs create|remove|device");
   process.exit(1);
 }

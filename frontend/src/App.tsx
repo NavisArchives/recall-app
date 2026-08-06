@@ -104,12 +104,30 @@ function Admin({ children, adminOnly = false }: { children: React.ReactNode; adm
 
 function App() {
   const { pathname } = useLocation();
-  const { role, loading } = useAuth();
+  const { role, loading, hasDevice } = useAuth();
 
   // Level 1 and level 2 are deliberately bare: no clock, no channel number,
   // nothing about who lives here before the machine is trusted. The
   // management area brings its own frame.
   const onAdmin = pathname.startsWith("/admin");
+
+  /*
+   * `/` is two products, so the header has to fork where the body already
+   * does (M84).
+   *
+   * `FrontDoor` gives a device-less visitor the public landing and a paired
+   * kiosk its display. The header was decided by a static path list that
+   * treated `/` as one thing, so the kiosk's chrome — channel label, room
+   * clock, digit hints — rendered on top of the marketing page for every
+   * stranger who found the domain. Two products stacked on one screen.
+   *
+   * While the session is still resolving, `/` is chromeless too: `FrontDoor`
+   * renders nothing during `loading`, and a header floating above an empty
+   * body is the flash that gives the collision away.
+   */
+  const onFrontDoor = pathname === "/";
+  const frontDoorIsDisplay = onFrontDoor && !loading && hasDevice;
+
   const chromeless =
     pathname.startsWith("/login") ||
     pathname === "/profiles" ||
@@ -121,6 +139,8 @@ function App() {
     // The platform surface is not a family's screen and wears none of its
     // furniture — no subject's name in a header that is not about her.
     pathname === "/owner" ||
+    // The landing stands alone; the kiosk keeps its chrome.
+    (onFrontDoor && !frontDoorIsDisplay) ||
     onAdmin;
 
   // Only Christine's own use of her screen is measured. Someone signed in to
