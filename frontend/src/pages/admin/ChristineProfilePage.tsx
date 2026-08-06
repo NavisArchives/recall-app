@@ -86,32 +86,8 @@ export function ChristineProfilePage() {
               }
             />
             <Detail label="Living place" value={subject.residence} />
-            <Detail label="Preferred language" value={subject.preferred_language} />
-            <Detail
-              label="In care since"
-              value={
-                subject.care_since
-                  ? new Date(subject.care_since).toLocaleDateString("en-GB", {
-                      month: "long",
-                      year: "numeric",
-                    })
-                  : null
-              }
-            />
           </div>
 
-          <div className="mt-6 max-w-2xl">
-            <p className="label-caps">Loves</p>
-            <p
-              className="mt-1"
-              style={{ color: subject.important_anchors ? "var(--fg)" : "var(--fg-faint)" }}
-            >
-              {subject.important_anchors || "—"}
-            </p>
-            <p className="mt-1 text-sm text-fg-faint">
-              The things that reliably reach her — shown to every contributor.
-            </p>
-          </div>
 
           {subject.note && (
             <div className="mt-6 max-w-2xl">

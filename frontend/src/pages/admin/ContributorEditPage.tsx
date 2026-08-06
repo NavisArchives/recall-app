@@ -6,6 +6,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import type { Author } from "@/types";
+import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 
 const FIELD =
   "w-full rounded-md border border-input bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
@@ -124,7 +125,7 @@ export function ContributorEditPage() {
             Change photo
             <input
               type="file"
-              accept="image/*"
+              accept={IMAGE_ACCEPT}
               className="hidden"
               onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
             />

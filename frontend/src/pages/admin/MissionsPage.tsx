@@ -37,6 +37,30 @@ const TASK_CHOICES: { label: string; kind: Mission["task_kind"]; needsChannel: b
 ];
 
 /**
+ * What a typed title is probably asking for.
+ *
+ * Somebody writing "Record a message from Marc" under Custom task has
+ * described a task Recall can detect the completion of — they just did not
+ * reach for the dropdown. Recognising the verb and preselecting the kind
+ * turns a mission that could only end by being dismissed into one that ends
+ * by being done. A dumb keyword pass, at typing time, always overridable.
+ */
+const TITLE_HINTS: [RegExp, string][] = [
+  [/\b(record|voice|message|audio|say|tell)\b/i, "Record a message"],
+  [/\b(describe|caption|description|words)\b/i, "Describe photos"],
+  [/\b(card|nfc|tag|link)\b/i, "Link a card"],
+  [/\b(new channel|create a channel|make a channel)\b/i, "Create a channel"],
+  [/\b(add|upload|photos|pictures|images|scan)\b/i, "Add photos"],
+];
+
+function guessTaskFromTitle(title: string): string | null {
+  for (const [pattern, label] of TITLE_HINTS) {
+    if (pattern.test(title)) return label;
+  }
+  return null;
+}
+
+/**
  * Missions: one list of things the family is doing, and a quieter column of
  * things it has done. No "mark done" anywhere — a mission concludes when the
  * save it asked for actually happens (a description saved, a channel
@@ -59,6 +83,7 @@ export function MissionsPage() {
   const [changing, setChanging] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [taskChoice, setTaskChoice] = useState("Custom task");
+  const [taskChosenByHand, setTaskChosenByHand] = useState(false);
   const [assignee, setAssignee] = useState("");
   const [targetChannel, setTargetChannel] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +126,7 @@ export function MissionsPage() {
     onSuccess: () => {
       setTitle("");
       setTaskChoice("Custom task");
+      setTaskChosenByHand(false);
       setAssignee("");
       setTargetChannel("");
       setAdding(false);
@@ -143,6 +169,10 @@ export function MissionsPage() {
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
 
+  /** No task kind and no channel: nothing Recall can watch for. */
+  const freeForm = (m: Mission) =>
+    m.origin === "human" && !m.channel_id && (!m.task_kind || m.task_kind === "custom");
+
   return (
     <div className="flex h-full min-h-0 flex-col pt-5">
       <div className="flex flex-none items-center justify-between gap-4">
@@ -175,7 +205,14 @@ export function MissionsPage() {
             <input
               autoFocus
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                // Steer toward something concludable — until they overrule it.
+                if (!taskChosenByHand) {
+                  const guess = guessTaskFromTitle(e.target.value);
+                  if (guess) setTaskChoice(guess);
+                }
+              }}
               placeholder="Record a message from Marc"
               className="mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent"
               style={{ borderColor: "rgba(255,255,255,.22)" }}
@@ -186,7 +223,10 @@ export function MissionsPage() {
             <Select
               value={taskChoice}
               options={TASK_CHOICES.map((c) => c.label)}
-              onChange={setTaskChoice}
+              onChange={(v) => {
+                setTaskChoice(v);
+                setTaskChosenByHand(true);
+              }}
             />
           </div>
           <div>
@@ -236,7 +276,7 @@ export function MissionsPage() {
           {/* ── Everything the family is doing, whoever it belongs to ── */}
           <div className="flex h-full min-h-0 flex-col gap-3.5">
             <p className={`${LABEL} flex-none`} style={{ color: "var(--accent)" }}>
-              MY MISSIONS · {open.length}
+              OPEN · {open.length}
             </p>
             <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-4 pr-1">
               {open.map((mission) => {
@@ -359,6 +399,27 @@ export function MissionsPage() {
                       >
                         {active ? "Continue mission" : "Start mission"}
                       </button>
+                      {/*
+                        The one place a "Done" button is honest.
+
+                        Every other mission concludes on the save it asked
+                        for — a description written, a channel created, a card
+                        linked. A free-form task has no such save to speak for
+                        it, so somebody has to say when it happened: whoever
+                        it was given to, whoever wrote it, or an admin.
+                      */}
+                      {freeForm(mission) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            update.mutate({ id: mission.id, body: { status: "completed" } })
+                          }
+                          className="pressable rounded-md px-2.5 py-1 text-[13px]"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          Mark done
+                        </button>
+                      )}
                       {isAdmin && (
                         <button
                           type="button"

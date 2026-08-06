@@ -120,7 +120,16 @@ function App() {
             <Route path="create-entry" element={<Navigate to="/admin/create-channel" replace />} />
             <Route path="christine/edit" element={<Navigate to="/admin/settings" replace />} />
             <Route path="observations" element={<Navigate to="/admin/insights" replace />} />
+
+            {/* A mistyped management URL goes to the dashboard, not to a
+                blank page explaining URLs to somebody. */}
+            <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
+
+          {/* And anything else goes home — the display's own front door. It
+              is a kiosk: an error page there is a dead screen in a living
+              room, and nobody in that room can read a stack trace. */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
     </div>
