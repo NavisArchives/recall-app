@@ -166,7 +166,7 @@ behind the bottom nav.
 
 ## 2026-08-06 · F5 — The halo ring travels: PIN entry wears the chooser's warmth
 
-**Status:** MISSIONED → M66 (owner decision)
+**Status:** BUILT — commit 75ff6f3 (M66, owner decision) — awaiting advisor verification
 **Owner decision (verbatim intent):** "the low-opacity orange circle around
 the profile is really nice. You can also have it for the pin that is
 inserted. Maybe we can have also a nice transition — but transitions will be
@@ -199,7 +199,7 @@ from now on; findings cite it. Transitions/animations are explicitly
 
 ## 2026-08-06 · F6 — Two profile choosers, one soul: the remote chooser doesn't rhyme
 
-**Status:** MISSIONED → M67
+**Status:** BUILT — commit 5098ae6 (M67) — awaiting advisor verification
 
 M61's doorway works (verified: chip → chooser, ← BACK, YOU marker, sign-out
 at the foot, dropdown gone). But the page it opens on a signed-in family
