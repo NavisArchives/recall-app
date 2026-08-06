@@ -106,11 +106,33 @@ export function AdminUpload() {
   const [creating, setCreating] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // Percent of the media upload that has left the device, or null outside one.
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
 
   useEffect(() => {
     setStatus({ hint: "NEW CHANNEL" });
     return () => setStatus(null);
   }, [setStatus]);
+
+  // Anything already typed or chosen deserves the same care the editor gives
+  // it: Cancel asks first, and closing the tab warns.
+  const dirty =
+    !!title.trim() || !!description.trim() || !!monthDate || items.length > 0;
+
+  useEffect(() => {
+    if (!dirty || success || creating) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, success, creating]);
+
+  function requestCancel() {
+    if (dirty) setConfirmDiscard(true);
+    else navigate("/admin/shelf");
+  }
 
   const { data: channels } = useQuery({
     queryKey: ["channels"],
@@ -182,7 +204,8 @@ export function AdminUpload() {
           form.append("captions", item.caption);
           form.append("taken_on", type !== "instruction" && item.taken_on ? `${item.taken_on}-01` : "");
         });
-        await api.post("/media-files", form);
+        await api.upload("/media-files", form, setUploadPercent);
+        setUploadPercent(null);
         items.forEach((item) => URL.revokeObjectURL(item.preview));
       }
 
@@ -203,6 +226,7 @@ export function AdminUpload() {
       setSuccess("Channel created");
     } catch (err) {
       setCreating(false);
+      setUploadPercent(null);
       setError(err instanceof Error ? err.message : "The channel could not be created.");
     }
   }
@@ -365,13 +389,29 @@ export function AdminUpload() {
             </p>
 
             <div className="flex flex-none items-center justify-end gap-[18px]">
-              <button
-                type="button"
-                onClick={() => navigate("/admin/shelf")}
-                className="text-sm text-fg-muted"
-              >
-                Cancel
-              </button>
+              {confirmDiscard ? (
+                <span className="flex items-center gap-4 text-sm">
+                  <span className="text-fg-muted">Discard this channel?</span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDiscard(false)}
+                    className="text-fg-faint hover:text-fg"
+                  >
+                    Keep working
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin/shelf")}
+                    style={{ color: "var(--destructive)" }}
+                  >
+                    Discard
+                  </button>
+                </span>
+              ) : (
+                <button type="button" onClick={requestCancel} className="text-sm text-fg-muted">
+                  Cancel
+                </button>
+              )}
               <button
                 type="button"
                 disabled={!title.trim() || !monthDate}
@@ -589,7 +629,11 @@ export function AdminUpload() {
                 style={{ background: "var(--accent)" }}
               >
                 {creating
-                  ? "Creating…"
+                  ? uploadPercent !== null
+                    ? uploadPercent < 100
+                      ? `Uploading… ${uploadPercent}%`
+                      : "Almost there…"
+                    : "Creating…"
                   : items.length > 0
                     ? `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`
                     : "Create channel"}

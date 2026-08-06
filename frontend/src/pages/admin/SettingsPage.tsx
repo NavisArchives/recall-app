@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { LockedNotice } from "@/components/admin/LockedNotice";
-import { useAuth } from "@/context/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { useAuth, isSubjectDevice } from "@/context/AuthContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { SubjectProfile } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
@@ -19,7 +20,8 @@ const BORDER = { border: "1px solid var(--input)" };
  */
 export function SettingsPage() {
   const queryClient = useQueryClient();
-  const { isAdmin } = useAuth();
+  const navigate = useNavigate();
+  const { isAdmin, signOut } = useAuth();
 
   const [form, setForm] = useState({
     display_name: "",
@@ -34,7 +36,13 @@ export function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mailResult, setMailResult] = useState<string | null>(null);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const loaded = useRef(false);
+
+  async function handleInstallationSignOut() {
+    await signOut();
+    navigate("/login", { replace: true });
+  }
 
   const { data: subject } = useQuery({
     queryKey: ["settings"],
@@ -289,6 +297,48 @@ export function SettingsPage() {
             {mailResult}
           </span>
         </div>
+      </section>
+
+      {/* The one deliberate way to untrust this machine. The switcher never
+          signs the installation out on her screen — decommissioning a device
+          is a Settings decision, named for exactly what it does. */}
+      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
+        <p className={LABEL}>THIS SCREEN</p>
+        {confirmingSignOut ? (
+          <div className="mt-3 flex items-center gap-4 text-sm">
+            <span className="text-fg-muted">
+              Sign this screen out of the archive? It will need the access code
+              to come back{isSubjectDevice() ? " — Christine's display stops until then" : ""}.
+            </span>
+            <button
+              type="button"
+              onClick={() => setConfirmingSignOut(false)}
+              className="text-fg-faint hover:text-fg"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleInstallationSignOut()}
+              style={{ color: "var(--destructive)" }}
+            >
+              Sign out this screen
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmingSignOut(true)}
+            className="mt-3 rounded-md px-5 py-2.5 text-sm transition-colors hover:border-accent"
+            style={{ border: "1px solid var(--line)" }}
+          >
+            Sign this screen out of the archive
+          </button>
+        )}
+        <p className="mt-2 text-xs text-fg-faint">
+          It will ask for the installation name and access code the next time
+          anyone uses it.
+        </p>
       </section>
     </div>
   );

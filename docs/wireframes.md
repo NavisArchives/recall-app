@@ -18,7 +18,7 @@ carers add memories remotely from their own devices.
 |---|---|---|
 | Where | A TV or PC in her living room, always on | Their own phones and laptops |
 | Language | English | English |
-| Input | An NFC reader and a number pad. No mouse assumed. | Normal keyboard and mouse |
+| Input | An NFC reader and a remote — numbers, arrows, OK. No mouse assumed. | Normal keyboard and mouse |
 | Skill | Cannot be expected to learn or remember anything | Ordinary adults |
 
 The display half must be legible from a sofa, several metres away. The
@@ -205,8 +205,9 @@ The most important screen in the product.
 ```
 
 - **The date and caption change with each photograph**, not per channel.
-- Mouse wheel moves between photos and **wraps** at either end. Thumbnails and
-  dots also work. Active thumbnail carries a 3px amber ring.
+- The remote's arrows move between photos and **wrap** at either end; OK plays
+  or pauses a film. The wheel, thumbnails and dots also work, unadvertised.
+  Active thumbnail carries a 3px amber ring.
 - The blurred background follows whichever photo is showing.
 - The thumbnail strip scrolls horizontally when there are more than fit.
 

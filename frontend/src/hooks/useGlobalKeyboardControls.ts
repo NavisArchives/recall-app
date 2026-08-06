@@ -5,6 +5,64 @@ import { resolveChannelPath } from "@/lib/channelRouting";
 const INPUT_RESET_DELAY_MS = 2500;
 const NAVIGATE_DELAY_MS = 400;
 
+/** True while the key press belongs to a form field, not the remote. */
+function isTypingInField(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return !!el && (["INPUT", "TEXTAREA", "SELECT", "OPTION"].includes(el.tagName) || el.isContentEditable);
+}
+
+export interface RemoteHandlers {
+  /** ← and → — previous / next. */
+  onPrev?: () => void;
+  onNext?: () => void;
+  /** Enter — the remote's OK button. */
+  onSelect?: () => void;
+}
+
+/**
+ * The remote's arrow and OK keys, for whichever display screen is open.
+ *
+ * The product ships as a screen plus a remote: number keys, arrows, OK. The
+ * digits are handled globally above; arrows and OK mean something different on
+ * every screen (next photo, next step, open this channel), so each screen
+ * subscribes here with its own meaning. ↑/↓ mirror ←/→ — on a remote held in
+ * the dark, any arrow should do the obvious thing, never nothing.
+ *
+ * This lives in the same file as the digit handling on purpose: one place owns
+ * the keyboard, and a scanner keystroke can never meet two competing listeners.
+ */
+export function useRemoteKeys({ onPrev, onNext, onSelect }: RemoteHandlers) {
+  const handlers = useRef({ onPrev, onNext, onSelect });
+  handlers.current = { onPrev, onNext, onSelect };
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (isTypingInField(event.target)) return;
+
+      const { onPrev, onNext, onSelect } = handlers.current;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        if (onPrev) {
+          event.preventDefault();
+          onPrev();
+        }
+      } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        if (onNext) {
+          event.preventDefault();
+          onNext();
+        }
+      } else if (event.key === "Enter") {
+        if (onSelect) {
+          event.preventDefault();
+          onSelect();
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+}
+
 /**
  * Two-digit channel entry. The NFC reader is a keyboard-emulating (HID) device,
  * so a scanned tag arrives here as ordinary keystrokes — the same path as the
@@ -27,12 +85,7 @@ export function useGlobalKeyboardControls() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-      const isTypingInField =
-        target &&
-        (["INPUT", "TEXTAREA", "SELECT", "OPTION"].includes(target.tagName) ||
-          target.isContentEditable);
-      if (isTypingInField) return;
+      if (isTypingInField(event.target)) return;
 
       if (!/^[0-9]$/.test(event.key)) return;
 

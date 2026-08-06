@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
+import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
 import type { Author } from "@/types";
 
 /**
@@ -12,7 +13,9 @@ import type { Author } from "@/types";
  * contact details, so there is nothing here to leak.
  */
 export function Social() {
-  const { setBackdrop } = useDisplay();
+  const { setBackdrop, setStatus } = useDisplay();
+  const [focused, setFocused] = useState(0);
+  const row = useRef<HTMLDivElement>(null);
 
   const { data: people, isLoading, isError } = useQuery({
     queryKey: ["people"],
@@ -21,13 +24,39 @@ export function Social() {
 
   // Skip the subject herself: this screen is about the people around her.
   const others = (people ?? []).filter((p) => p.role !== "user");
+  const current = others[focused];
 
-  // A warm face behind the row rather than a black void.
+  // The focused face warms the backdrop, so browsing the row feels like
+  // turning towards each person in the room.
   useEffect(() => {
-    const first = others.find((p) => p.profile_picture_url);
-    if (first?.profile_picture_url) setBackdrop(first.profile_picture_url);
+    const face = current?.profile_picture_url ?? others.find((p) => p.profile_picture_url)?.profile_picture_url;
+    if (face) setBackdrop(face);
     return () => setBackdrop(null);
-  }, [others, setBackdrop]);
+  }, [current, others, setBackdrop]);
+
+  useEffect(() => {
+    if (others.length < 2) return;
+    setStatus({ hint: "Use the arrows to see everyone" });
+    return () => setStatus(null);
+  }, [others.length, setStatus]);
+
+  // The remote: arrows move along the row, and the row follows — nobody is
+  // ever out of reach beyond the edge of the screen.
+  function go(target: number) {
+    if (!others.length) return;
+    const next = Math.min(Math.max(target, 0), others.length - 1);
+    setFocused(next);
+    row.current?.children[next]?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }
+
+  useRemoteKeys({
+    onPrev: others.length > 1 ? () => go(focused - 1) : undefined,
+    onNext: others.length > 1 ? () => go(focused + 1) : undefined,
+  });
 
   if (isLoading) {
     return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
@@ -54,20 +83,30 @@ export function Social() {
     <div className="flex h-full min-h-0 flex-col items-center justify-center gap-[6vh] px-[4vw] pb-[3vh]">
       <h1 className="t-title uppercase">The people in your life</h1>
 
-      <div className="thumb-strip flex max-w-full items-start gap-[4vw] overflow-x-auto px-4 py-2">
-        {others.map((person) => (
+      <div ref={row} className="thumb-strip flex max-w-full items-start gap-[4vw] overflow-x-auto px-4 py-2">
+        {others.map((person, i) => (
           <div key={person.id} className="flex w-[24vh] flex-none flex-col items-center gap-[2vh] text-center">
             {person.profile_picture_url ? (
               <img
                 src={person.profile_picture_url}
-                alt={`Photo de ${person.name}`}
+                alt={`Photo of ${person.name}`}
                 className="h-[24vh] w-[24vh] rounded-full border border-line-soft object-cover"
-                style={{ boxShadow: "0 18px 50px rgba(0,0,0,.45)" }}
+                style={{
+                  boxShadow:
+                    i === focused && others.length > 1
+                      ? "0 18px 50px rgba(0,0,0,.45), 0 0 0 3px var(--accent)"
+                      : "0 18px 50px rgba(0,0,0,.45)",
+                }}
               />
             ) : (
               <span
                 aria-hidden
                 className="flex h-[24vh] w-[24vh] items-center justify-center rounded-full border border-dashed border-line bg-white/[0.04] text-4xl font-medium"
+                style={
+                  i === focused && others.length > 1
+                    ? { boxShadow: "0 0 0 3px var(--accent)" }
+                    : undefined
+                }
               >
                 {person.name.charAt(0)}
               </span>

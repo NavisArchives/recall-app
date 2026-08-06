@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, isSubjectDevice } from "@/context/AuthContext";
 import { roleLabel } from "@/lib/labels";
 
 interface ProfileRow {
@@ -44,7 +44,7 @@ function Face({ profile, size }: { profile: ProfileRow; size: number }) {
  */
 export function ProfileSwitcher() {
   const navigate = useNavigate();
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, switchProfile, unlockProfile } = useAuth();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -55,6 +55,12 @@ export function ProfileSwitcher() {
 
   const me = profiles?.find((p) => p.id === profile?.id);
   const others = (profiles ?? []).filter((p) => p.id !== profile?.id);
+  const subject = profiles?.find((p) => !p.requires_pin);
+
+  // On her screen, a management session is a visit: the way out leads back to
+  // her display, and the installation is never signed out from here. On a
+  // device she has never used, signing out means what it says.
+  const onHerScreen = isSubjectDevice();
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +81,22 @@ export function ProfileSwitcher() {
   async function handleSignOut() {
     await signOut();
     navigate("/login", { replace: true });
+  }
+
+  async function handleBackToHerScreen() {
+    await switchProfile();
+    // Her profile opens without a PIN; if it somehow cannot, the chooser is
+    // the honest fallback rather than a dead screen.
+    if (subject) {
+      try {
+        await unlockProfile(subject.id);
+        navigate("/", { replace: true });
+        return;
+      } catch {
+        /* fall through to the chooser */
+      }
+    }
+    navigate("/profiles", { replace: true });
   }
 
   if (!profile) return null;
@@ -174,14 +196,25 @@ export function ProfileSwitcher() {
 
           <div className="mx-1.5 my-1 border-t" style={{ borderColor: "rgba(255,255,255,.12)" }} />
 
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handleSignOut}
-            className="pressable w-full rounded-[10px] px-2.5 py-2 text-left text-sm text-fg-muted"
-          >
-            Sign out
-          </button>
+          {onHerScreen ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleBackToHerScreen}
+              className="pressable w-full rounded-[10px] px-2.5 py-2 text-left text-sm text-fg-muted"
+            >
+              ▶ Back to Christine's screen
+            </button>
+          ) : (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleSignOut}
+              className="pressable w-full rounded-[10px] px-2.5 py-2 text-left text-sm text-fg-muted"
+            >
+              Sign out
+            </button>
+          )}
         </div>
       )}
     </div>

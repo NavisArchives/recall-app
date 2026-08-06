@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
+import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
 import type { Channel } from "@/types";
 
 /**
@@ -10,10 +11,12 @@ import type { Channel } from "@/types";
  *
  * Choosing a memory should feel like taking a record off a shelf, so the
  * channels run horizontally at a size worth looking at, one of them focused.
- * The wheel moves along the shelf and the focused cover fills the backdrop,
+ * The arrows move along the shelf and the focused cover fills the backdrop,
  * which makes browsing feel like handling something rather than reading a list.
+ * OK takes the focused record off the shelf.
  */
 export function Overview() {
+  const navigate = useNavigate();
   const { setBackdrop, setStatus } = useDisplay();
   const [focused, setFocused] = useState(0);
   const wheelCooldown = useRef(false);
@@ -34,9 +37,21 @@ export function Overview() {
 
   useEffect(() => {
     if (!items.length) return;
-    setStatus({ hint: "Tournez la molette pour parcourir" });
+    setStatus({ hint: "Arrows to browse · OK to open" });
     return () => setStatus(null);
   }, [items.length, setStatus]);
+
+  // The remote: arrows slide along the shelf, OK opens the focused channel.
+  useRemoteKeys({
+    onPrev: items.length > 1 ? () => go(focused - 1) : undefined,
+    onNext: items.length > 1 ? () => go(focused + 1) : undefined,
+    onSelect: current
+      ? () =>
+          navigate(`/channel/${String(current.number).padStart(2, "0")}`, {
+            state: { entry: "overview" },
+          })
+      : undefined,
+  });
 
   function go(target: number) {
     if (!items.length) return;
