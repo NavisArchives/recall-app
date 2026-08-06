@@ -48,18 +48,26 @@ export function MobileProfileChip() {
   const initial = (profile.name || "?").charAt(0).toUpperCase();
 
   return (
+    // First name only, sans, and a face that fills its pill — the compact
+    // weight of a shipped product's account chip. The touch target stays
+    // 44px through padding; the visible pill is smaller than it feels.
     <button
       type="button"
       onClick={() => navigate("/profiles")}
       aria-label="Switch profile"
-      className="flex min-h-[44px] items-center gap-2 rounded-full py-1.5 pl-3 pr-1.5"
-      style={{ border: "1px solid rgba(255,255,255,.2)" }}
+      className="-mr-1.5 flex min-h-[44px] items-center gap-2 rounded-full py-1 pl-3 pr-1"
+      style={{ border: "1px solid rgba(255,255,255,.14)" }}
     >
-      <span className="max-w-[120px] truncate font-mono text-[12px]">{profile.name || "Signed in"}</span>
+      <span className="max-w-[110px] truncate text-[13px] font-medium">
+        {(profile.name || "Signed in").split(/\s+/)[0]}
+      </span>
       {me?.photo_url ? (
-        <img src={me.photo_url} alt="" className="h-6 w-6 flex-none rounded-full object-cover" />
+        <img src={me.photo_url} alt="" className="h-7 w-7 flex-none rounded-full object-cover" />
       ) : (
-        <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-white/10 text-[11px] font-medium">
+        <span
+          className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-white/10 text-[12px] font-medium"
+          style={{ boxShadow: "0 0 0 1px rgba(255,255,255,.1)" }}
+        >
           {initial}
         </span>
       )}

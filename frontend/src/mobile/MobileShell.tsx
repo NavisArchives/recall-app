@@ -77,16 +77,18 @@ export function MobileShell() {
         className="admin-contrast flex h-screen flex-col"
         style={{ background: "#0a0a0a" }}
       >
+        {/* Centred vertically, quiet, and no taller than it needs to be —
+            a product's masthead, not a prototype's banner. */}
         <header
-          className="flex flex-none items-end justify-between px-[22px] pb-3"
+          className="flex flex-none items-center justify-between px-[22px] pb-2.5"
           style={{
-            paddingTop: "calc(12px + env(safe-area-inset-top))",
-            minHeight: 56,
+            paddingTop: "calc(10px + env(safe-area-inset-top))",
+            minHeight: 52,
           }}
         >
           <div className="flex items-baseline gap-2">
-            <span className="text-[16px] font-medium">Recall</span>
-            <span className="text-[11px] font-light italic text-fg-faint">
+            <span className="text-[16px] font-semibold tracking-[-0.01em]">Recall</span>
+            <span className="hidden text-[11px] font-light italic text-fg-faint min-[360px]:inline">
               A living archive
             </span>
           </div>
