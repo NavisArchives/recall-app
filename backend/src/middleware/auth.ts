@@ -101,7 +101,36 @@ export function readDevice(req: Request): DeviceSession | null {
 
 export async function requireDevice(req: Request, res: Response, next: NextFunction) {
   const device = readDevice(req);
-  if (!device) return res.status(401).json({ error: "This device is not authorised." });
+
+  /*
+   * A signed-in family reaches these routes too (M40).
+   *
+   * This guard was written for one caller — the screen in the living room —
+   * and it asks "is this a trusted machine?". But the family's own shelf is
+   * read through the same routes, so a daughter signed in from her phone
+   * would be turned away from the very list she came to work on. A family
+   * session answers a different question ("who is this, and whose archive?")
+   * and answering it is enough to read the archive it names.
+   *
+   * Christine's screen never comes through here with one, so her path is
+   * exactly as it was.
+   */
+  if (!device) {
+    const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+    if (family) {
+      req.archiveId = family.archiveId;
+      if (family.personId && family.role) {
+        req.profile = {
+          personId: family.personId,
+          name: "",
+          role: family.role as Role,
+          archiveId: family.archiveId,
+        };
+      }
+      return next();
+    }
+    return res.status(401).json({ error: "This device is not authorised." });
+  }
 
   // Tokens issued before archives existed carry no archive. Rather than
   // signing every household out, ask the installation which family it belongs

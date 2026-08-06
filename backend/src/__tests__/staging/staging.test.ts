@@ -107,6 +107,36 @@ probes("staging probes — every function body executes", () => {
     });
   });
 
+/**
+ * The guard for the next rename.
+ *
+ * 027 renamed `accounts` to `families` and every caller kept the old name:
+ * plpgsql resolves table names when a statement runs, so both functions were
+ * fine until a real signup reached their first insert. The probes below could
+ * not see it either — each calls its function with arguments that fail the
+ * *first* check, which is before any table is touched.
+ *
+ * This asks the database directly whether every table the backend names still
+ * exists. It is a read, it is fast, and it fails on a rename instead of a
+ * family failing to sign up.
+ */
+describe("every table the code names still exists", () => {
+  const TABLES = [
+    "families", "archives", "settings", "people", "channels", "media_files",
+    "installations", "invitations", "email_verifications", "nfc_cards",
+    "missions", "suggestions", "activity_log", "channel_visits",
+    "device_sessions", "channel_access", "steps", "step_items",
+    "access_codes", "family_sessions", "family_recovery_tokens",
+    "invitation_attempts",
+  ];
+
+  it.each(TABLES)("%s", async (table) => {
+    const { error } = await supabase.from(table).select("id", { head: true, count: "exact" });
+    // PGRST205 is "no such table" — the exact shape the rename produced.
+    expect(error?.code).not.toBe("PGRST205");
+  });
+});
+
 describe("the bodies actually run", () => {
   it("create_household reaches its own refusal, not a resolution error", async () => {
     const { error } = await supabase.rpc("create_household", {

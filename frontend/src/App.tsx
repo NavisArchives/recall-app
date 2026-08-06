@@ -7,6 +7,7 @@ import { configureTracking } from "@/lib/sessionTracker";
 import { LoginPage } from "@/pages/LoginPage";
 import { SignUpPage } from "@/pages/onboarding/SignUpPage";
 import { JoinPage } from "@/pages/onboarding/JoinPage";
+import { LandingPage } from "@/pages/onboarding/LandingPage";
 import { ProfilesPage } from "@/pages/ProfilesPage";
 import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
@@ -50,6 +51,7 @@ function App() {
   const chromeless =
     pathname === "/login" ||
     pathname === "/profiles" ||
+    pathname === "/welcome" ||
     pathname === "/signup" ||
     pathname === "/join" ||
     onAdmin;
@@ -68,6 +70,13 @@ function App() {
       <main className="min-h-0 flex-1 overflow-hidden">
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          {/*
+           * The public front door, frame 15a. It lives at /welcome rather than
+           * / because / is Christine's display and she is using it: M44 moves
+           * it once the session routing exists to tell a trusted device from a
+           * stranger, and not before.
+           */}
+          <Route path="/welcome" element={<LandingPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/join" element={<JoinPage />} />
           <Route path="/profiles" element={<ProfilesPage />} />
