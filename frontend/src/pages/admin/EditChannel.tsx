@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMissions } from "@/hooks/useAdminData";
 import { X, GripVertical, ImageIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -58,6 +59,7 @@ function validateNewFile(file: File, isVideoChannel: boolean): string | null {
 export function EditChannel() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { isAdmin } = useAuth();
   const { setStatus } = useDisplay();
@@ -89,6 +91,31 @@ export function EditChannel() {
 
   const baseline = useRef<string>("");
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+  // ── Mission mode (frame 13b) ─────────────────────────────────────────
+  // Arriving from a mission, the page becomes the mission: everything not
+  // part of it rests, the rows still waiting pulse, and a popup names the
+  // step. Escape hands the page back.
+  const missionId = (location.state as { missionId?: string } | null)?.missionId ?? null;
+  const { data: allMissions } = useMissions();
+  const mission = missionId
+    ? (allMissions ?? []).find((m) => m.id === missionId && m.status !== "completed")
+    : undefined;
+  const missionMode = !!mission && mission.task_kind === "describe_photos";
+  const missionTargets = useRef<string[] | null>(null);
+
+  useEffect(() => {
+    if (!missionMode) return;
+    document.body.classList.add("mission-mode");
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") navigate(location.pathname, { replace: true, state: {} });
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.body.classList.remove("mission-mode");
+      document.removeEventListener("keydown", key);
+    };
+  }, [missionMode, navigate, location.pathname]);
 
   useEffect(() => {
     setStatus({ hint: "EDIT" });
@@ -134,6 +161,15 @@ export function EditChannel() {
       channel.media.map((m) => [m.id, m.caption ?? ""])
     );
     setCaptions(seededCaptions);
+    if (missionTargets.current === null) {
+      // A mission naming one photograph is about that photograph alone;
+      // otherwise every wordless photo is a step.
+      missionTargets.current = mission?.media_id
+        ? channel.media.filter((m) => m.id === mission.media_id).map((m) => m.id)
+        : channel.media
+            .filter((m) => m.file_type === "image" && !(m.caption ?? "").trim())
+            .map((m) => m.id);
+    }
     baseline.current = JSON.stringify({
       title: channel.title,
       date: channel.date ?? "",
@@ -327,6 +363,27 @@ export function EditChannel() {
     ]);
 
     setSaving(false);
+
+    // Finishing the last step of a mission returns to the board, with the
+    // card already in Done.
+    if (missionMode && mission) {
+      const remaining = mediaOrder.filter(
+        (m) =>
+          (mission.media_id ? m.id === mission.media_id : m.file_type === "image") &&
+          !(captions[m.id] ?? "").trim()
+      ).length;
+      if (remaining === 0) {
+        try {
+          await api.patch(`/missions/${mission.id}`, { status: "completed" });
+          await queryClient.invalidateQueries({ queryKey: ["missions"] });
+        } catch {
+          /* the work is saved either way */
+        }
+        navigate("/admin/missions", { state: { focusId: mission.id } });
+        return;
+      }
+    }
+
     setSuccess("Channel updated");
   }
 
@@ -387,6 +444,20 @@ export function EditChannel() {
   const number = String(channel.number).padStart(2, "0");
   const co_authors = (people ?? []).filter((p) => p.role === "co_author");
 
+  // Which rows the mission still wants, in shelf order.
+  const emptyIds = missionMode
+    ? mediaOrder
+        .filter(
+          (m) =>
+            (mission?.media_id ? m.id === mission.media_id : m.file_type === "image") &&
+            !(captions[m.id] ?? "").trim()
+        )
+        .map((m) => m.id)
+    : [];
+  const currentTarget = emptyIds[0] ?? null;
+  const missionTotal = missionTargets.current?.length ?? 0;
+  const missionStep = missionTotal - emptyIds.length + 1;
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* Identity and the three verbs, on one line. */}
@@ -406,16 +477,14 @@ export function EditChannel() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span
-            className="flex items-center gap-2 rounded-full px-4 py-2 font-mono text-xs tracking-[0.08em]"
+          <button
+            type="button"
+            onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
+            className="pressable flex items-center gap-2 rounded-full px-4 py-2 font-mono text-xs tracking-[0.08em]"
             style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
           >
-            <span
-              className="rounded-full"
-              style={{ width: 7, height: 7, background: "var(--accent)" }}
-            />
-            CHANNEL LIVE
-          </span>
+            ▶ VIEW CHANNEL
+          </button>
 
           {isAdmin &&
             (confirmArchive ? (
@@ -448,15 +517,53 @@ export function EditChannel() {
               </button>
             ))}
 
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            disabled={saving || !dirty}
-            className="rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40"
-            style={{ background: "var(--accent)" }}
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
+          <span className="relative">
+            {missionMode && emptyIds.length === 0 && (
+              <span
+                className="absolute right-0 z-10 w-60 rounded-xl px-4 py-3 text-left"
+                style={{
+                  bottom: "calc(100% + 12px)",
+                  background: "#161311",
+                  border: "1px solid rgba(200,121,65,.5)",
+                  boxShadow: "0 16px 40px rgba(0,0,0,.6)",
+                }}
+              >
+                <span className="block text-[13px] font-medium">All described ✓</span>
+                <span className="mt-1 block text-xs text-fg-muted">
+                  {dirty ? "Save to finish the mission." : "The work is already done."}
+                </span>
+                {!dirty && mission && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await api.patch(`/missions/${mission.id}`, { status: "completed" });
+                        await queryClient.invalidateQueries({ queryKey: ["missions"] });
+                      } catch {
+                        /* returning either way */
+                      }
+                      navigate("/admin/missions", { state: { focusId: mission.id } });
+                    }}
+                    className="pressable mt-2 block rounded-md px-3 py-1.5 text-xs font-medium text-white"
+                    style={{ background: "var(--accent)" }}
+                  >
+                    Finish mission
+                  </button>
+                )}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={saving || !dirty}
+              className={`rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40 ${
+                missionMode && emptyIds.length === 0 ? "mission-target" : ""
+              }`}
+              style={{ background: "var(--accent)" }}
+            >
+              {saving ? "Saving…" : "Save"}
+            </button>
+          </span>
         </div>
       </div>
 
@@ -470,8 +577,10 @@ export function EditChannel() {
       </p>
 
       <div className="mt-2 flex min-h-0 flex-1 gap-10">
-        {/* The channel itself */}
-        <div className="flex w-[400px] flex-none flex-col gap-[18px]">
+        {/* The channel itself — resting while a mission is on. */}
+        <div
+          className={`flex w-[400px] flex-none flex-col gap-[18px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
+        >
           <label>
             <span className="flex justify-between">
               <span className={LABEL}>TITLE *</span>
@@ -647,13 +756,56 @@ export function EditChannel() {
               <div
                 key={item.id}
                 onDragOver={(e) => handleDragOver(e, index)}
-                className="flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4"
+                className={`relative flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4 ${
+                  missionMode
+                    ? item.id === currentTarget
+                      ? "mission-target"
+                      : emptyIds.includes(item.id)
+                        ? "mission-next"
+                        : "mission-rest"
+                    : ""
+                }`}
                 style={
-                  editing
-                    ? { border: "2px solid var(--accent)", background: "rgba(200,121,65,.06)" }
-                    : { border: "1px solid rgba(255,255,255,.16)" }
+                  missionMode
+                    ? undefined
+                    : editing
+                      ? { border: "2px solid var(--accent)", background: "rgba(200,121,65,.06)" }
+                      : { border: "1px solid rgba(255,255,255,.16)" }
                 }
               >
+                {/* The popup that names the step, sitting above its row. */}
+                {missionMode && item.id === currentTarget && (
+                  <div
+                    className="absolute right-5 z-10 w-[280px] rounded-[14px] px-5 py-[18px]"
+                    style={{
+                      bottom: "calc(100% + 14px)",
+                      background: "#161311",
+                      border: "1px solid rgba(200,121,65,.5)",
+                      boxShadow: "0 16px 40px rgba(0,0,0,.6)",
+                    }}
+                  >
+                    <p className="font-mono text-[10px] tracking-[0.14em]" style={{ color: "var(--accent)" }}>
+                      MISSION STEP {missionStep} OF {missionTotal}
+                    </p>
+                    <p className="mt-2 text-[15px] font-medium leading-[1.4]">Describe this photo</p>
+                    <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
+                      A sentence is enough — where it was taken, who is in it, what was
+                      happening. Esc leaves the mission.
+                    </p>
+                    <span
+                      aria-hidden
+                      className="absolute h-3 w-3"
+                      style={{
+                        right: 32,
+                        bottom: -7,
+                        transform: "rotate(-45deg)",
+                        background: "#161311",
+                        borderLeft: "1px solid rgba(200,121,65,.5)",
+                        borderBottom: "1px solid rgba(200,121,65,.5)",
+                      }}
+                    />
+                  </div>
+                )}
                 {/* Only the handle drags. A draggable row swallows the click
                     that would put the cursor in the description. */}
                 <span
@@ -711,9 +863,22 @@ export function EditChannel() {
                       <div className="flex justify-between">
                         <span
                           className="font-mono text-[9px] tracking-[0.14em]"
-                          style={{ color: editing ? "var(--accent)" : "rgba(255,255,255,.4)" }}
+                          style={{
+                            color:
+                              missionMode || editing ? "var(--accent)" : "rgba(255,255,255,.4)",
+                          }}
                         >
-                          {editing ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
+                          {missionMode
+                            ? item.id === currentTarget
+                              ? "YOUR TURN — ADD A DESCRIPTION"
+                              : emptyIds.includes(item.id)
+                                ? "UP NEXT"
+                                : missionTargets.current?.includes(item.id)
+                                  ? "DONE ✓"
+                                  : "DESCRIPTION"
+                            : editing
+                              ? "DESCRIPTION — EDITING"
+                              : "DESCRIPTION"}
                         </span>
                         <span className="font-mono text-[9px] text-white/30">
                           {caption.length}/{CAPTION_MAX}
