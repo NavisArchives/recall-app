@@ -25,11 +25,20 @@ export interface Mission {
   /** Where the mission happens, and what counts as done. */
   channel_id: string | null;
   media_id: string | null;
-  task_kind: "describe_photos" | "link_nfc" | "add_photos" | "record" | "custom" | null;
+  task_kind:
+    | "describe_photos"
+    | "link_nfc"
+    | "add_photos"
+    | "record"
+    | "custom"
+    | "create_channel"
+    | null;
   task_count: number | null;
   /** Who wrote it: a person, or the rule engine mirroring a finding. */
   origin: "human" | "recall";
   rule_key: string | null;
+  assigned_by: string | null;
+  assigner?: { id: string; name: string } | null;
   channel?: { id: string; number: number; title: string } | null;
 }
 

@@ -18,6 +18,7 @@ const TASK_LABEL: Record<string, (m: Mission) => string> = {
   link_nfc: () => "TASK · Link a card",
   add_photos: (m) => `TASK · ${m.task_count ? `${m.task_count} photos` : "Add photos"}`,
   record: () => "TASK · 1 recording",
+  create_channel: () => "TASK · New channel",
   custom: () => "TASK",
 };
 
@@ -30,6 +31,7 @@ const TASK_CHOICES: { label: string; kind: Mission["task_kind"]; needsChannel: b
   { label: "Describe photos", kind: "describe_photos", needsChannel: true },
   { label: "Add photos", kind: "add_photos", needsChannel: false },
   { label: "Record a message", kind: "record", needsChannel: false },
+  { label: "Create a channel", kind: "create_channel", needsChannel: false },
   { label: "Link a card", kind: "link_nfc", needsChannel: true },
   { label: "Custom task", kind: "custom", needsChannel: false },
 ];
@@ -88,7 +90,9 @@ export function MissionsPage() {
         detail: null,
         status: assignee ? "in_progress" : "suggested",
         assigned_to: (people ?? []).find((p) => p.name === assignee)?.id ?? null,
-        channel_id: chosenChannel?.id ?? null,
+        // A create-a-channel mission is about a channel that does not exist
+        // yet — it never points at one.
+        channel_id: chosen.kind === "create_channel" ? null : (chosenChannel?.id ?? null),
         task_kind: chosen.kind === "custom" && !chosenChannel ? null : chosen.kind,
         task_count:
           chosen.kind === "describe_photos" ? (chosenChannel?.undescribed_count ?? null) : null,
@@ -301,6 +305,11 @@ export function MissionsPage() {
                         {mission.assignee?.name ?? "Unassigned"}{" "}
                         <span className="text-fg-faint">
                           {mission.assignee ? (active ? "· in progress" : "· suggested") : ""}
+                          {mission.assigner &&
+                          mission.assignee &&
+                          mission.assigner.id !== mission.assignee.id
+                            ? ` · assigned by ${mission.assigner.name}`
+                            : ""}
                         </span>
                       </span>
                       {isAdmin &&

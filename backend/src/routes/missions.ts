@@ -8,10 +8,10 @@ import { logActivity, actorName } from "../services/activityLog.js";
 export const missionsRouter = Router();
 
 const MISSION_COLUMNS =
-  "id, title, detail, status, assigned_to, source, origin, rule_key, channel_id, media_id, task_kind, task_count, created_at, updated_at, completed_at";
-const MISSION_SELECT = `${MISSION_COLUMNS}, assignee:people!missions_assigned_to_fkey(id, name), channel:channels!missions_channel_id_fkey(id, number, title)`;
+  "id, title, detail, status, assigned_to, assigned_by, source, origin, rule_key, channel_id, media_id, task_kind, task_count, created_at, updated_at, completed_at";
+const MISSION_SELECT = `${MISSION_COLUMNS}, assignee:people!missions_assigned_to_fkey(id, name), assigner:people!missions_assigned_by_fkey(id, name), channel:channels!missions_channel_id_fkey(id, number, title)`;
 
-const TASK_KINDS = ["describe_photos", "link_nfc", "add_photos", "record", "custom"];
+const TASK_KINDS = ["describe_photos", "link_nfc", "add_photos", "record", "custom", "create_channel"];
 
 /**
  * Missions are tasks people take on: someone decided this should happen and
@@ -58,6 +58,9 @@ missionsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
       source: source || null,
       status: status || "suggested",
       assigned_to: assigned_to || (status === "in_progress" ? req.profile!.personId : null),
+      // A task given to someone remembers who gave it.
+      assigned_by:
+        assigned_to || status === "in_progress" ? req.profile!.personId : null,
       created_by: req.profile!.personId,
       archive_id: archive,
       channel_id: channel_id || null,
@@ -78,6 +81,8 @@ missionsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
 });
 
 missionsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { status, assigned_to } = req.body;
 
   if (status !== undefined && !["suggested", "in_progress", "completed"].includes(status)) {
@@ -92,13 +97,17 @@ missionsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
         completed_at: status === "completed" ? new Date().toISOString() : null,
         // Taking a mission in hand assigns it to whoever pressed Start.
         ...(status === "in_progress" && assigned_to === undefined
-          ? { assigned_to: req.profile!.personId }
+          ? { assigned_to: req.profile!.personId, assigned_by: req.profile!.personId }
           : {}),
       }),
-      ...(assigned_to !== undefined && { assigned_to: assigned_to || null }),
+      ...(assigned_to !== undefined && {
+        assigned_to: assigned_to || null,
+        assigned_by: assigned_to ? req.profile!.personId : null,
+      }),
       updated_at: new Date().toISOString(),
     })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select(MISSION_SELECT)
     .maybeSingle();
@@ -117,10 +126,13 @@ missionsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
 });
 
 missionsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { error } = await supabase
     .from("missions")
     .update({ archived_at: new Date().toISOString() })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null);
 
   if (error) return fail(res, 500, "The mission could not be removed.", error);

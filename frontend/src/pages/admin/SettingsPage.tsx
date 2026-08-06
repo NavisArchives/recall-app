@@ -170,41 +170,7 @@ export function SettingsPage() {
                 <span className={LABEL}>LIVING PLACE</span>
                 <input className={FIELD} style={BORDER} value={form.residence} onChange={set("residence")} />
               </label>
-              <label>
-                <span className={LABEL}>PREFERRED LANGUAGE</span>
-                <input
-                  className={FIELD}
-                  style={BORDER}
-                  value={form.preferred_language}
-                  onChange={set("preferred_language")}
-                />
-              </label>
-              <label>
-                <span className={LABEL}>IN CARE SINCE</span>
-                <input
-                  type="date"
-                  max={new Date().toISOString().slice(0, 10)}
-                  className={FIELD}
-                  style={BORDER}
-                  value={form.care_since}
-                  onChange={set("care_since")}
-                />
-              </label>
             </div>
-
-            <label className="mt-4 block">
-              <span className={LABEL}>LOVES</span>
-              <input
-                className={FIELD}
-                style={BORDER}
-                value={form.important_anchors}
-                onChange={set("important_anchors")}
-                placeholder="Coffee on the balcony, Jacques Brel, walks in the park"
-              />
-              <span className="mt-1 block text-xs text-fg-faint">
-                The things that reliably reach her, separated by commas.
-              </span>
-            </label>
 
             <label className="mt-4 block">
               <span className={LABEL}>NOTES FOR CONTRIBUTORS</span>
