@@ -17,7 +17,7 @@ import { logActivity, actorName } from "../services/activityLog.js";
 export const settingsRouter = Router();
 
 const COLUMNS =
-  "display_name, full_name, birth_date, residence, preferred_language, care_since, important_anchors, note, photo_path";
+  "display_name, full_name, birth_date, residence, note, photo_path";
 
 /** The person the archive is for. Shown at the top of every admin view. */
 settingsRouter.get("/", requireDevice, async (req, res) => {
@@ -45,9 +45,6 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
     full_name,
     birth_date,
     residence,
-    preferred_language,
-    care_since,
-    important_anchors,
     note,
   } = req.body;
 
@@ -62,9 +59,6 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
       ...(full_name !== undefined && { full_name: full_name || null }),
       ...(birth_date !== undefined && { birth_date: birth_date || null }),
       ...(residence !== undefined && { residence: residence || null }),
-      ...(preferred_language !== undefined && { preferred_language: preferred_language || null }),
-      ...(care_since !== undefined && { care_since: care_since || null }),
-      ...(important_anchors !== undefined && { important_anchors: important_anchors || null }),
       ...(note !== undefined && { note: note || null }),
       updated_at: new Date().toISOString(),
     })

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { SubjectProfile } from "@/types";
+import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 
 const FIELD =
   "mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
@@ -22,9 +23,6 @@ export function SettingsPage() {
     full_name: "",
     birth_date: "",
     residence: "",
-    preferred_language: "",
-    care_since: "",
-    important_anchors: "",
     note: "",
   });
   const [photo, setPhoto] = useState<File | null>(null);
@@ -53,9 +51,6 @@ export function SettingsPage() {
         full_name: subject.full_name ?? "",
         birth_date: subject.birth_date ?? "",
         residence: subject.residence ?? "",
-        preferred_language: subject.preferred_language ?? "",
-        care_since: subject.care_since ?? "",
-        important_anchors: subject.important_anchors ?? "",
         note: subject.note ?? "",
       });
     }
@@ -138,7 +133,7 @@ export function SettingsPage() {
               Change photo
               <input
                 type="file"
-                accept="image/*"
+                accept={IMAGE_ACCEPT}
                 className="hidden"
                 onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
               />

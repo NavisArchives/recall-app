@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Camera, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { fileProblem, IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/mediaTypes";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
@@ -151,9 +152,7 @@ export function AdminUpload() {
     const incoming = Array.from(list ?? []).map((file) => {
       let problem: string | null = null;
       if (isVideo && !file.type.startsWith("video/")) problem = `${file.name} is not a video.`;
-      if (!isVideo && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        problem = `${file.name} is not an accepted format (JPG, PNG or WEBP).`;
-      }
+      if (!isVideo) problem = fileProblem(file, "image");
       return {
         file,
         preview: URL.createObjectURL(file),
@@ -432,7 +431,7 @@ export function AdminUpload() {
               <input
                 type="file"
                 multiple={!isVideo}
-                accept={isVideo ? "video/*" : "image/jpeg,image/png,image/webp"}
+                accept={isVideo ? VIDEO_ACCEPT : IMAGE_ACCEPT}
                 className="hidden"
                 onChange={(e) => {
                   acceptFiles(e.target.files);

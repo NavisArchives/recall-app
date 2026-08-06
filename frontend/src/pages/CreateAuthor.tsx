@@ -4,6 +4,7 @@ import { Camera } from "lucide-react";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
 import { Select } from "@/components/admin/Select";
+import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 
 /**
  * Add a contributor, frame 13c: no native control anywhere. The relation is
@@ -252,7 +253,7 @@ export function CreateAuthor() {
               </span>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={IMAGE_ACCEPT}
                 className="hidden"
                 onChange={(e) => {
                   acceptPhoto(e.target.files?.[0]);

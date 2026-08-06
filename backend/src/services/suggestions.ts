@@ -79,7 +79,7 @@ function evaluate(
     findings.push({
       rule_key: "min_photos",
       severity: "info",
-      message: `${label} has only ${photos} photo${photos === 1 ? "" : "s"}. Aim for at least ${MIN_PHOTOS}.`,
+      message: `${label} has ${photos} photo${photos === 1 ? "" : "s"}. More would give her more to find.`,
       task_count: MIN_PHOTOS - photos,
     });
   }
@@ -137,7 +137,7 @@ const RULE_KIND: Record<RuleKey, "add_photos" | "describe_photos" | "link_nfc" |
 
 const MISSION_TITLE: Record<RuleKey, (label: string, n?: number) => string> = {
   empty_channel: (l) => `Add the first memories to ${l}`,
-  min_photos: (l, n) => `Add ${n ?? "more"} photo${n === 1 ? "" : "s"} to ${l}`,
+  min_photos: (l) => `Add more photos to ${l}`,
   missing_thumbnail: (l) => `Add a photo to ${l}`,
   missing_photo_description: (l, n) =>
     `Describe ${n === 1 ? "the photo" : `the ${n ?? ""} photos`.replace("  ", " ")} in ${l}`,
@@ -145,6 +145,17 @@ const MISSION_TITLE: Record<RuleKey, (label: string, n?: number) => string> = {
   missing_description: (l) => `Write a description for ${l}`,
   short_description: (l) => `Lengthen the description of ${l}`,
 };
+
+/**
+ * At most this many Recall-generated missions are open at once, archive-wide.
+ *
+ * The engine can detect a great deal — six rules across every channel — and
+ * materialising all of it turns the board into a wall of homework nobody
+ * reads. The sidebar's grouped summary is the right place for the long tail;
+ * the board is for what somebody might actually do next. Missions a person
+ * wrote are never counted here and never displaced.
+ */
+export const MAX_GENERATED_MISSIONS = 10;
 
 /**
  * Keeps Recall's own missions in step with the findings: one open mission
@@ -176,7 +187,38 @@ async function syncMissions(
   }
 
   const have = new Set((existing ?? []).map((m) => m.rule_key));
-  const fresh = findings.filter((f) => !have.has(f.rule_key));
+  let fresh = findings.filter((f) => !have.has(f.rule_key));
+
+  if (fresh.length > 0) {
+    /*
+     * The cap, counted across the whole archive rather than this channel.
+     *
+     * Two preferences when there is room for only some: a channel that has
+     * no mission yet comes before a second mission for a channel that
+     * already has one, and a warning comes before an observation. So a
+     * family with twelve thin channels sees one prompt for each of ten
+     * rather than six prompts about the first two.
+     */
+    const { count: openGenerated } = await supabase
+      .from("missions")
+      .select("id", { count: "exact", head: true })
+      .eq("archive_id", archive)
+      .eq("origin", "recall")
+      .neq("status", "completed")
+      .is("archived_at", null);
+
+    const room = MAX_GENERATED_MISSIONS - (openGenerated ?? 0);
+    if (room <= 0) return;
+
+    const alreadyHere = (existing ?? []).length;
+    const severityFirst = [...fresh].sort((a, b) =>
+      a.severity === b.severity ? 0 : a.severity === "warning" ? -1 : 1
+    );
+    // A channel with nothing on the board earns one before anyone gets two.
+    fresh = severityFirst.slice(0, alreadyHere === 0 ? Math.min(room, 1) : room);
+    if (fresh.length === 0) return;
+  }
+
   if (fresh.length > 0) {
     const label = `Channel ${String(channel.number).padStart(2, "0")} — ${channel.title}`;
     await supabase.from("missions").insert(

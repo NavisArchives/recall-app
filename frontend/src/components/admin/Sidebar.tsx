@@ -57,7 +57,7 @@ export function Sidebar() {
   const born = subject?.birth_date
     ? new Date(subject.birth_date).toLocaleDateString("en-GB", { dateStyle: "long" })
     : null;
-  const identity = [born, subject?.residence, subject?.preferred_language]
+  const identity = [born, subject?.residence]
     .filter(Boolean)
     .join(" · ");
 
