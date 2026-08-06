@@ -11,7 +11,7 @@ import { useNavigate } from "react-router-dom";
  *
  * Two doors, deliberately: people arrive here either to start an archive or
  * because someone already invited them, and the second group has a code in an
- * email and no account.
+ * email and nothing else to fill in.
  */
 
 const EYEBROW = "font-mono text-[11px] leading-none tracking-[0.18em] text-accent";
@@ -123,7 +123,7 @@ export function LandingPage() {
           </div>
 
           <p className="text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.4)" }}>
-            Invited by a family member? Use the code from your email — no password, no account
+            Invited by a family member? Use the code from your email — no password, no sign-up
             form.
           </p>
         </div>

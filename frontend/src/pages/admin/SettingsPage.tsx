@@ -288,7 +288,7 @@ export function SettingsPage() {
             </>
           ) : (
             <span className="text-fg-muted">
-              No mail account is configured — PINs are shown on screen only.
+              No mail service is configured — PINs are shown on screen only.
             </span>
           )}
         </p>
