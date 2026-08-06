@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { useAuth, type Role } from "@/context/AuthContext";
+import { useAuth, isSubjectDevice, type Role } from "@/context/AuthContext";
 import { PinInput } from "@/components/login/PinInput";
 
 interface Profile {
@@ -115,7 +115,13 @@ function useClock() {
 export function ProfilesPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { unlockProfile } = useAuth();
+  const { unlockProfile, profile: signedIn, signOut } = useAuth();
+  const signedInId = signedIn?.id ?? null;
+  // Where the chip was pressed, so the chooser can hand you back (M61).
+  const cameFrom = (location.state as { from?: string } | null)?.from ?? null;
+  // Her screen's sign-out lives in Settings, deliberately (M29) — a display
+  // that signs itself out is a display somebody has to rescue.
+  const onHerScreen = isSubjectDevice();
   const clock = useClock();
   // The header's switcher can arrive asking for one person's PIN directly.
   const preselected = useRef(false);
@@ -270,6 +276,23 @@ export function ProfilesPage() {
         <div className="flex items-baseline gap-3.5">
           <span className="text-[17px] font-medium">Recall</span>
           <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
+          {/*
+            A way back, only when there is one (M61).
+            
+            The chip carries the path it was pressed from, so coming here to
+            look at the faces and changing your mind costs nothing. Arriving
+            by typing 99, or because a session expired, shows no Back —
+            there is nowhere to return to, and offering one would lie.
+          */}
+          {cameFrom && (
+            <button
+              type="button"
+              onClick={() => navigate(cameFrom)}
+              className="ml-4 font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+            >
+              ← BACK
+            </button>
+          )}
         </div>
         <div className="text-right">
           <p className="font-mono text-[26px] leading-none">{clock.time}</p>
@@ -311,6 +334,17 @@ export function ProfilesPage() {
                 <span className="flex shrink-0 flex-col items-center gap-1.5">
                   <span className="text-[19px] font-medium leading-none">{profile.name}</span>
                   <RoleLine profile={profile} />
+                  {/* So the page reads "you are here, tap someone else to
+                      switch" rather than as a list of strangers. The admin
+                      ring is a different fact and stays. */}
+                  {profile.id === signedInId && (
+                    <span
+                      className="font-mono text-[9px] tracking-[0.2em]"
+                      style={{ color: "var(--accent)" }}
+                    >
+                      YOU
+                    </span>
+                  )}
                 </span>
               </button>
             ))}
@@ -324,6 +358,27 @@ export function ProfilesPage() {
         >
           {message || " "}
         </p>
+
+        {/*
+          The old dropdown's Sign out, rehoused (M61).
+          
+          Absent on her screen. Christine's display signs itself out of
+          nothing — the machine stays trusted so her screen is never
+          interrupted, and the installation's own sign-out lives in Settings
+          where an admin is already looking (M29). Offering it here would put
+          the one irreversible thing on the page she taps every day.
+        */}
+        {!onHerScreen && (
+          <button
+            type="button"
+            onClick={() => {
+              void signOut().then(() => navigate("/login", { replace: true }));
+            }}
+            className="font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+          >
+            SIGN OUT OF RECALL ON THIS DEVICE
+          </button>
+        )}
       </div>
     </div>
   );

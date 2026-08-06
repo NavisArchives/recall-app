@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -32,7 +32,10 @@ interface FamilyProfile {
 
 export function FamilyProfilesPage() {
   const navigate = useNavigate();
-  const { refresh } = useAuth();
+  const location = useLocation();
+  const { refresh, profile: signedIn, signOut } = useAuth();
+  // The chip carries where it was pressed, so changing your mind is free (M61).
+  const cameFrom = (location.state as { from?: string } | null)?.from ?? null;
 
   const [selected, setSelected] = useState<FamilyProfile | null>(null);
   const [pin, setPin] = useState("");
@@ -112,8 +115,24 @@ export function FamilyProfilesPage() {
   const profiles = data?.profiles ?? [];
 
   return (
+    /*
+     * One column, centred, at any width.
+     *
+     * A family session is a person somewhere else — usually a phone, but a
+     * laptop in a kitchen is the same situation, and this used to render as
+     * a small box wedged into the top-left corner of a desktop window.
+     */
     <div className="mx-auto flex h-full w-full max-w-[420px] flex-col px-6">
       <div className="flex-none pb-6 pt-10">
+        {cameFrom && (
+          <button
+            type="button"
+            onClick={() => navigate(cameFrom)}
+            className="mb-4 font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+          >
+            ← BACK
+          </button>
+        )}
         <p className="text-2xl font-bold tracking-tight">Recall</p>
         <p className="mt-1 text-sm text-fg-muted">Who is this?</p>
       </div>
@@ -147,6 +166,15 @@ export function FamilyProfilesPage() {
                       ? "Administrator"
                       : "Co-author"}
               </span>
+              {/* "You are here, tap someone else to switch" (M61). */}
+              {p.id === signedIn?.id && (
+                <span
+                  className="mt-0.5 block font-mono text-[9px] tracking-[0.2em]"
+                  style={{ color: "var(--accent)" }}
+                >
+                  YOU
+                </span>
+              )}
             </span>
           </button>
         ))}
@@ -156,6 +184,18 @@ export function FamilyProfilesPage() {
             Nobody in this family has a PIN yet.
           </p>
         )}
+
+        {/* Signing out is always available here: this is somebody's own
+            device, never the display in her living room. */}
+        <button
+          type="button"
+          onClick={() => {
+            void signOut().then(() => navigate("/login", { replace: true }));
+          }}
+          className="mt-8 w-full py-3 text-center font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+        >
+          SIGN OUT OF RECALL ON THIS DEVICE
+        </button>
       </div>
     </div>
   );
