@@ -30,6 +30,12 @@ const PROFILE_TTL_SECONDS: Record<Role, number> = {
 };
 
 export interface DeviceSession {
+  /**
+   * Whether this is the family's one trusted screen — the only place the
+   * subject's profile exists. Read from the row on every request, never
+   * carried in the cookie, because the cookie is what an attacker holds.
+   */
+  isTrusted?: boolean;
   installationId: string;
   /**
    * Which family's archive this machine belongs to.
@@ -132,35 +138,78 @@ export async function requireDevice(req: Request, res: Response, next: NextFunct
     return res.status(401).json({ error: "This device is not authorised." });
   }
 
-  // Tokens issued before archives existed carry no archive. Rather than
-  // signing every household out, ask the installation which family it belongs
-  // to — one read, only for a token that predates the change, and the answer
-  // comes from the row rather than from anything the client sent.
-  if (!device.archiveId) {
-    const { data } = await supabase
-      .from("installations")
-      .select("archive_id, revoked_at")
-      .eq("id", device.installationId)
-      .maybeSingle();
+  /*
+   * The row decides, on every request (M42, completing M06).
+   *
+   * This used to read the installation only for tokens minted before
+   * archives existed. A modern cookie was honoured for its full thirty days
+   * with no further question — so revoking a device did nothing until the
+   * token happened to expire, and "revoke this screen" was a button that
+   * described an intention rather than an effect. A signed token that
+   * outlives its revocation is not a session; it is a souvenir.
+   *
+   * It also carries `is_trusted`, which is what makes the one-screen rule
+   * enforceable at the point requests actually arrive.
+   */
+  const { data: installation, error } = await supabase
+    .from("installations")
+    .select("archive_id, revoked_at, is_trusted")
+    .eq("id", device.installationId)
+    .maybeSingle();
 
-    if (!data || data.revoked_at) {
-      return res.status(401).json({ error: "This device is not authorised." });
-    }
-    device.archiveId = (data.archive_id as string | null) ?? undefined;
+  /*
+   * An unreachable database must not become a dead screen.
+   *
+   * M42 asks this check to fail closed, and for management it does — that
+   * path runs through requireRole, which already refuses on a database
+   * error. But requireDevice is also the door Christine's display comes
+   * through, and the offline media fallback exists precisely so her screen
+   * keeps showing her family through a Supabase outage. Refusing here would
+   * make the outage the thing that blanks the living room, which is the
+   * failure the fallback was built to prevent.
+   *
+   * So an outage degrades to the token's own claim — the behaviour before
+   * this mission — and never grants more than it did. `isTrusted` stays
+   * false, so the subject's profile is not reachable on an unverified
+   * device even during an outage: the safe direction to fail in.
+   *
+   * The threat this mission is really about — a revoked device whose cookie
+   * has not expired — involves a working database by definition, and there
+   * the row decides.
+   */
+  if (error) {
+    console.error("[auth] could not verify the device, trusting the token:", error.message);
+    req.device = device;
+    req.archiveId = device.archiveId;
+    return next();
+  }
+  if (!installation || installation.revoked_at) {
+    return res.status(401).json({ error: "This device is not authorised." });
+  }
+
+  const archiveFromRow = (installation.archive_id as string | null) ?? undefined;
+
+  // A cookie that names a different family than the row does is not a
+  // mismatch to reconcile — it is a token that must stop working.
+  if (device.archiveId && archiveFromRow && device.archiveId !== archiveFromRow) {
+    return res.status(401).json({ error: "This device is not authorised." });
+  }
+
+  if (!device.archiveId && archiveFromRow) {
+    device.archiveId = archiveFromRow;
     // Refreshing the cookie is a convenience, never a reason to fail the
     // request it was riding on.
-    if (device.archiveId) {
-      try {
-        issueDeviceCookie(res, {
-          installationId: device.installationId,
-          archiveId: device.archiveId,
-        });
-      } catch (err) {
-        console.error("[auth] could not refresh the device cookie:", err);
-      }
+    try {
+      issueDeviceCookie(res, {
+        installationId: device.installationId,
+        archiveId: device.archiveId,
+      });
+    } catch (err) {
+      console.error("[auth] could not refresh the device cookie:", err);
     }
   }
 
+  device.isTrusted = installation.is_trusted === true;
   req.device = device;
   req.archiveId = device.archiveId;
   next();

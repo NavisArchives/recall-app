@@ -92,8 +92,19 @@ authRouter.get("/profiles", requireDevice, async (req, res) => {
 
   if (error) return fail(res, 500, "The profiles could not be loaded.", error);
 
+  /*
+   * Her face lives in one place (M42).
+   *
+   * The subject's whole world is one screen in one room; everyone else's is
+   * anywhere. So her profile appears only on the family's trusted device —
+   * and not greyed or disabled elsewhere, simply absent, because a face you
+   * cannot open is an invitation to try.
+   */
+  const trusted = req.device?.isTrusted === true;
+  const visible = trusted ? (data ?? []) : (data ?? []).filter((p) => p.role !== "user");
+
   const profiles = await Promise.all(
-    data.map(async (p) => ({
+    visible.map(async (p) => ({
       id: p.id,
       name: p.name,
       relationship: p.relationship,
@@ -127,8 +138,22 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
     .is("archived_at", null)
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Connexion impossible.", error);
+  if (error) return fail(res, 500, "Could not sign in.", error);
   if (!person || person.status === "deactivated") {
+    return res.status(404).json({ error: "Profile not found." });
+  }
+
+  /*
+   * The rule, not merely its appearance (M42).
+   *
+   * Hiding the subject's face on other devices is presentation; this is the
+   * part that holds. Her profile opens on the family's trusted screen and
+   * nowhere else — so somebody who knows her PIN and reaches this endpoint
+   * from a phone gets the same answer as somebody asking after a person who
+   * does not exist, which is also the honest one: on this device, she does
+   * not.
+   */
+  if (person.role === "user" && req.device?.isTrusted !== true) {
     return res.status(404).json({ error: "Profile not found." });
   }
 
