@@ -100,7 +100,7 @@ export function readDevice(req: Request): DeviceSession | null {
 
 export async function requireDevice(req: Request, res: Response, next: NextFunction) {
   const device = readDevice(req);
-  if (!device) return res.status(401).json({ error: "Appareil non autorisé." });
+  if (!device) return res.status(401).json({ error: "This device is not authorised." });
 
   // Tokens issued before archives existed carry no archive. Rather than
   // signing every household out, ask the installation which family it belongs
@@ -114,7 +114,7 @@ export async function requireDevice(req: Request, res: Response, next: NextFunct
       .maybeSingle();
 
     if (!data || data.revoked_at) {
-      return res.status(401).json({ error: "Appareil non autorisé." });
+      return res.status(401).json({ error: "This device is not authorised." });
     }
     device.archiveId = (data.archive_id as string | null) ?? undefined;
     // Refreshing the cookie is a convenience, never a reason to fail the
@@ -151,7 +151,7 @@ export function archiveOf(req: Request): string | null {
 export function requireArchive(req: Request, res: Response): string | null {
   const id = archiveOf(req);
   if (!id) {
-    res.status(401).json({ error: "Session sans archive. Reconnectez-vous." });
+    res.status(401).json({ error: "Your session has no archive. Please sign in again." });
     return null;
   }
   return id;
@@ -196,10 +196,10 @@ export function clearSessions(res: Response, { device = true } = {}) {
 export function requireRole(allowed: Role[]) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const claim = readProfile(req);
-    if (!claim) return res.status(401).json({ error: "Authentification requise." });
+    if (!claim) return res.status(401).json({ error: "Authentication required." });
 
     const device = readDevice(req);
-    if (!device) return res.status(401).json({ error: "Appareil non autorisé." });
+    if (!device) return res.status(401).json({ error: "This device is not authorised." });
 
     const { data, error } = await supabase
       .from("people")
@@ -211,16 +211,16 @@ export function requireRole(allowed: Role[]) {
     // display does not come through here, so her screen is unaffected.
     if (error) {
       console.error("[auth] could not verify session:", error.message);
-      return res.status(503).json({ error: "Vérification impossible pour le moment." });
+      return res.status(503).json({ error: "Verification is not possible right now." });
     }
 
     if (!data || data.archived_at) {
       clearSessions(res, { device: false });
-      return res.status(401).json({ error: "Session expirée." });
+      return res.status(401).json({ error: "Your session has expired." });
     }
     if (data.status === "deactivated") {
       clearSessions(res, { device: false });
-      return res.status(403).json({ error: "Ce profil est désactivé." });
+      return res.status(403).json({ error: "This profile is deactivated." });
     }
     if (!allowed.includes(data.role as Role)) {
       return res.status(403).json({ error: "Vous n'avez pas les droits pour cette action." });
@@ -231,7 +231,7 @@ export function requireRole(allowed: Role[]) {
     // disagree are not a session at all.
     const archiveId = (data.archive_id as string | null) ?? undefined;
     if (device.archiveId && archiveId && device.archiveId !== archiveId) {
-      return res.status(403).json({ error: "Cet appareil appartient à une autre archive." });
+      return res.status(403).json({ error: "This device belongs to another archive." });
     }
 
     req.device = device;

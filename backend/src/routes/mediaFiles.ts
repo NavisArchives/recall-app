@@ -36,10 +36,10 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
   const takenOn = asList(req.body.taken_on);
 
   if (typeof channel_id !== "string" || !channel_id) {
-    return res.status(400).json({ error: "Canal manquant." });
+    return res.status(400).json({ error: "Missing channel." });
   }
   if (!files?.length) {
-    return res.status(400).json({ error: "Aucun fichier fourni." });
+    return res.status(400).json({ error: "No files were provided." });
   }
 
   const { data: channel, error: channelError } = await supabase
@@ -50,13 +50,13 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
     .is("archived_at", null)
     .maybeSingle();
 
-  if (channelError) return fail(res, 500, "Impossible de vérifier le canal.", channelError);
-  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+  if (channelError) return fail(res, 500, "The channel could not be verified.", channelError);
+  if (!channel) return res.status(404).json({ error: "Channel not found." });
 
   // The same rule the delete and reorder paths apply: knowing a channel's id
   // is not permission to put photographs in it.
   if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
-    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+    return res.status(403).json({ error: "This channel is not yours." });
   }
 
   const verified = [];
@@ -91,25 +91,29 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
       uploadedPaths.push(storagePath);
 
       rows.push({
+        // The family the row belongs to travels with it — the media route
+        // refuses to serve a file whose archive does not match the viewer.
+        archive_id: archive,
         channel_id,
         storage_path: storagePath,
         file_type: file.kind,
         caption: captions[i] ?? null,
-        taken_on: takenOn[i] ?? null,
+        // A malformed date is dropped rather than sinking the whole upload.
+        taken_on: /^\d{4}-\d{2}-\d{2}$/.test(takenOn[i] ?? "") ? takenOn[i] : null,
         display_order: nextOrder++,
         created_by: req.profile?.personId ?? null,
       });
     }
   } catch (err) {
     await removeFromBucket(CHANNEL_MEDIA_BUCKET, uploadedPaths).catch(() => {});
-    return fail(res, 500, "Échec du téléversement.", err);
+    return fail(res, 500, "The upload failed.", err);
   }
 
   const { data, error } = await supabase.from("media_files").insert(rows).select("id");
 
   if (error) {
     await removeFromBucket(CHANNEL_MEDIA_BUCKET, uploadedPaths).catch(() => {});
-    return fail(res, 500, "Impossible d'enregistrer les médias.", error);
+    return fail(res, 500, "The media could not be saved.", error);
   }
 
   const count = data.length;
@@ -125,6 +129,68 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
 });
 
 /**
+ * Saves a new display order for a channel's photos in one call. The list is
+ * the whole truth: every live media id of the channel, in the order to keep.
+ *
+ * Registered before "/:id" — Express matches in order, and a literal
+ * "reorder" must never be read as a media id.
+ */
+mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+  const { channel_id, ordered_ids } = req.body ?? {};
+
+  if (typeof channel_id !== "string" || !channel_id) {
+    return res.status(400).json({ error: "Missing channel." });
+  }
+  if (!Array.isArray(ordered_ids) || ordered_ids.some((v) => typeof v !== "string")) {
+    return res.status(400).json({ error: "Invalid order." });
+  }
+
+  const { data: channel, error: chanError } = await supabase
+    .from("channels")
+    .select("id, created_by")
+    .eq("id", channel_id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (chanError) return fail(res, 500, "The order could not be saved.", chanError);
+  if (!channel) return res.status(404).json({ error: "Channel not found." });
+
+  if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
+    return res.status(403).json({ error: "This channel is not yours." });
+  }
+
+  const { data: existing, error: listError } = await supabase
+    .from("media_files")
+    .select("id")
+    .eq("channel_id", channel_id)
+    .is("archived_at", null);
+
+  if (listError) return fail(res, 500, "The order could not be saved.", listError);
+
+  const live = new Set((existing ?? []).map((m) => m.id));
+  const sameSet =
+    live.size === ordered_ids.length && ordered_ids.every((id: string) => live.has(id));
+  if (!sameSet) {
+    return res.status(409).json({
+      error: "The list no longer matches the channel. Reload the page.",
+    });
+  }
+
+  for (const [index, id] of ordered_ids.entries()) {
+    const { error } = await supabase
+      .from("media_files")
+      .update({ display_order: index })
+      .eq("id", id);
+    if (error) return fail(res, 500, "The order could not be saved.", error);
+  }
+
+  res.json({ count: ordered_ids.length });
+});
+
+/**
  * A photo's own words. Follows the channel's edit rights, like every other
  * change to its contents.
  */
@@ -132,10 +198,10 @@ mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) 
   const { caption, taken_on } = req.body ?? {};
 
   if (caption !== undefined && typeof caption !== "string" && caption !== null) {
-    return res.status(400).json({ error: "Description invalide." });
+    return res.status(400).json({ error: "Invalid description." });
   }
   if (typeof caption === "string" && caption.length > 200) {
-    return res.status(400).json({ error: "La description est limitée à 200 caractères." });
+    return res.status(400).json({ error: "Descriptions are limited to 200 characters." });
   }
 
   const { data: row, error: findError } = await supabase
@@ -145,24 +211,26 @@ mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) 
     .is("archived_at", null)
     .maybeSingle();
 
-  if (findError) return fail(res, 500, "Impossible d'enregistrer la description.", findError);
-  if (!row) return res.status(404).json({ error: "Média introuvable." });
+  if (findError) return fail(res, 500, "The description could not be saved.", findError);
+  if (!row) return res.status(404).json({ error: "Media not found." });
 
   const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
     ?.created_by;
   if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
-    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+    return res.status(403).json({ error: "This channel is not yours." });
   }
 
   const { error } = await supabase
     .from("media_files")
     .update({
       ...(caption !== undefined && { caption: caption?.trim() || null }),
-      ...(taken_on !== undefined && { taken_on: taken_on || null }),
+      ...(taken_on !== undefined && {
+        taken_on: /^\d{4}-\d{2}-\d{2}$/.test(String(taken_on ?? "")) ? taken_on : null,
+      }),
     })
     .eq("id", req.params.id);
 
-  if (error) return fail(res, 500, "Impossible d'enregistrer la description.", error);
+  if (error) return fail(res, 500, "The description could not be saved.", error);
 
   void evaluateChannel(row.channel_id);
   res.status(204).end();
@@ -181,13 +249,13 @@ mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res)
     .is("archived_at", null)
     .maybeSingle();
 
-  if (findError) return fail(res, 500, "Impossible d'archiver le média.", findError);
-  if (!row) return res.status(404).json({ error: "Média introuvable." });
+  if (findError) return fail(res, 500, "The media could not be archived.", findError);
+  if (!row) return res.status(404).json({ error: "Media not found." });
 
   const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
     ?.created_by;
   if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
-    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+    return res.status(403).json({ error: "This channel is not yours." });
   }
 
   const { error } = await supabase
@@ -195,65 +263,10 @@ mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res)
     .update({ archived_at: new Date().toISOString() })
     .eq("id", req.params.id);
 
-  if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
+  if (error) return fail(res, 500, "The media could not be archived.", error);
 
   logActivity(req.profile, "media_removed", `${actorName(req.profile)} removed a file`, row.channel_id);
   void evaluateChannel(row.channel_id);
   res.status(204).end();
 });
 
-/**
- * Saves a new display order for a channel's photos in one call. The list is
- * the whole truth: every live media id of the channel, in the order to keep.
- */
-mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
-  const { channel_id, ordered_ids } = req.body ?? {};
-
-  if (typeof channel_id !== "string" || !channel_id) {
-    return res.status(400).json({ error: "Canal manquant." });
-  }
-  if (!Array.isArray(ordered_ids) || ordered_ids.some((v) => typeof v !== "string")) {
-    return res.status(400).json({ error: "Ordre invalide." });
-  }
-
-  const { data: channel, error: chanError } = await supabase
-    .from("channels")
-    .select("id, created_by")
-    .eq("id", channel_id)
-    .is("archived_at", null)
-    .maybeSingle();
-
-  if (chanError) return fail(res, 500, "Impossible d'enregistrer l'ordre.", chanError);
-  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
-
-  if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
-    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
-  }
-
-  const { data: existing, error: listError } = await supabase
-    .from("media_files")
-    .select("id")
-    .eq("channel_id", channel_id)
-    .is("archived_at", null);
-
-  if (listError) return fail(res, 500, "Impossible d'enregistrer l'ordre.", listError);
-
-  const live = new Set((existing ?? []).map((m) => m.id));
-  const sameSet =
-    live.size === ordered_ids.length && ordered_ids.every((id: string) => live.has(id));
-  if (!sameSet) {
-    return res.status(409).json({
-      error: "La liste ne correspond plus au canal. Rechargez la page.",
-    });
-  }
-
-  for (const [index, id] of ordered_ids.entries()) {
-    const { error } = await supabase
-      .from("media_files")
-      .update({ display_order: index })
-      .eq("id", id);
-    if (error) return fail(res, 500, "Impossible d'enregistrer l'ordre.", error);
-  }
-
-  res.json({ count: ordered_ids.length });
-});

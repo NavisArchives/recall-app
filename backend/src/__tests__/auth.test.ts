@@ -28,7 +28,7 @@ describe("level 1 — installation", () => {
       .send({ username: "recall", secret: "nope" });
 
     expect(res.status).toBe(401);
-    expect(res.body.error).toBe("Identifiants invalides.");
+    expect(res.body.error).toBe("Invalid credentials.");
   });
 
   it("rejects a missing username", async () => {
