@@ -120,7 +120,12 @@ describe("the remote shape is accepted", () => {
 
 describe("the household shape still works", () => {
   it("accepts the kitchen screen exactly as before", async () => {
-    recorder.reset({ people: [personRow()], channels: [] });
+    recorder.reset({
+      // The kitchen screen's own row — verified on every request now (M42).
+      installations: [{ id: INSTALL_A, archive_id: ARCHIVE_A, revoked_at: null, is_trusted: true }],
+      people: [personRow()],
+      channels: [],
+    });
     const res = await request(app).get("/api/channels").set("Cookie", householdCookies());
 
     expect(res.status).toBe(200);

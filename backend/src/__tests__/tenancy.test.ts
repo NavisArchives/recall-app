@@ -81,6 +81,18 @@ function cookies(archiveId = ARCHIVE_A) {
 /** Rows the routes read while doing their work. All belong to Archive A. */
 function archiveARows() {
   return {
+    /*
+     * The device's own row.
+     *
+     * requireDevice reads it on every request now (M42), so revoking a
+     * screen takes effect immediately rather than whenever its cookie
+     * happens to expire. Every fixture that carries a device cookie has to
+     * carry the installation behind it, which is the point: a token whose
+     * row is gone is a token that stops working.
+     */
+    installations: [
+      { id: INSTALL_A, archive_id: ARCHIVE_A, revoked_at: null, is_trusted: true },
+    ],
     people: [
       {
         id: ADMIN_A,
