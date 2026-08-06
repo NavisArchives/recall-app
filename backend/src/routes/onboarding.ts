@@ -557,32 +557,35 @@ onboardingRouter.post("/join/complete", publicLimiter, async (req, res) => {
     return fail(res, 500, "Joining did not work. Try the code again.", error);
   }
 
+  // The OUT columns carry an `out_` prefix so they cannot collide with the
+  // table columns the function writes — see migration 024, where that
+  // collision made every acceptance fail.
   const joined = Array.isArray(data) ? data[0] : data;
-  if (!joined?.person_id) {
+  if (!joined?.out_person_id) {
     return fail(res, 500, "Joining did not work. Try the code again.", {
       message: "empty rpc result",
     });
   }
-
-  const role = (joined.role === "admin" ? "admin" : "co_author") as "admin" | "co_author";
-  if (!joined.installation_id) {
+  if (!joined.out_installation_id) {
     return fail(res, 500, "Joining did not work. Try the code again.", {
       message: "join produced no installation",
     });
   }
+
+  const role = (joined.out_role === "admin" ? "admin" : "co_author") as "admin" | "co_author";
   issueDeviceCookie(res, {
-    installationId: joined.installation_id,
-    archiveId: joined.archive_id,
+    installationId: joined.out_installation_id,
+    archiveId: joined.out_archive_id,
   });
   issueProfileCookie(res, {
-    personId: joined.person_id,
+    personId: joined.out_person_id,
     name: name.trim(),
     role,
-    archiveId: joined.archive_id,
+    archiveId: joined.out_archive_id,
   });
 
   logActivity(
-    { personId: joined.person_id, name: name.trim(), role, archiveId: joined.archive_id },
+    { personId: joined.out_person_id, name: name.trim(), role, archiveId: joined.out_archive_id },
     "contributor_added",
     `${firstName(name)} joined the archive`
   );

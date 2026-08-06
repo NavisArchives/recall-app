@@ -263,11 +263,11 @@ describe("M16 — invitations", () => {
       ],
       "rpc:accept_invitation": [
         {
-          person_id: "p1",
-          archive_id: ARCHIVE,
-          role: "co_author",
-          account_id: "acc",
-          installation_id: INSTALL,
+          out_person_id: "p1",
+          out_archive_id: ARCHIVE,
+          out_role: "co_author",
+          out_account_id: "acc",
+          out_installation_id: INSTALL,
         },
       ],
     });
