@@ -654,7 +654,7 @@ channel.
 
 ## 2026-08-07 · F13b — Signed out, but still standing in the empty room
 
-**Status:** MISSIONED → M79 (rework of F13, commit 65274fa)
+**Status:** BUILT — commit c94f017 (M79) — awaiting advisor verification
 **Verified by live reproduction:** orphaned session → reload `/profiles` →
 `/api/auth/session` answers `{device:false, family:false, profile:null}`
 and `/api/auth/profiles` 401s (F13's fix working) — yet the page stays on
