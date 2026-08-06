@@ -21,7 +21,19 @@ import {
  */
 
 type About = "me" | "someone";
-type Step = "who" | "verify" | "subject" | "pin" | "invites";
+
+/*
+ * `subject` is gone (M46).
+ *
+ * It existed to ask the archive's person about themselves after the fact,
+ * which is what made the first screen lurch: "about me" showed four fields
+ * and "for someone" showed two, because two of them had been deferred to
+ * here. Pulling them forward is what actually removes the jump — and once
+ * they are forward this step had one question left, so it is folded into
+ * the PIN step, where the signer's own profile is being made anyway, rather
+ * than left as a screen with a single field on it.
+ */
+type Step = "who" | "verify" | "pin" | "invites";
 
 // "She is my Mother" describes the subject; what the shelf shows under the
 // signer's own name is the other direction of the same fact.
@@ -94,7 +106,15 @@ export function SignUpPage() {
   const [receipt, setReceipt] = useState("");
   const [pin, setPin] = useState("");
 
-  const subjectFirst = (about === "me" ? yourName : subjectName).trim().split(/\s+/)[0] || "";
+  /*
+   * One name field, one meaning: `subjectName` is always the person the
+   * archive is about, in both branches. When the signer is also the subject
+   * the same slot is simply theirs, and `signerName` says so — which is why
+   * toggling loses nothing typed. The signer's own name is asked separately
+   * only in the branch where it is a different person.
+   */
+  const signerName = about === "me" ? subjectName : yourName;
+  const subjectFirst = subjectName.trim().split(/\s+/)[0] || "";
 
   // The founder proves the address before anything is created: a code goes
   // to the inbox, and only the inbox knows it.
@@ -104,7 +124,10 @@ export function SignUpPage() {
     try {
       await api.post("/onboarding/verify-email/send", {
         email: email.trim(),
-        name: yourName.trim(),
+        // In the "for someone" branch their own name has not been asked yet,
+        // and the subject's would greet the founder by their mother's name.
+        // The mail falls back to a neutral hello rather than a wrong one.
+        name: about === "me" ? subjectName.trim() : "",
       });
       setVerifyCode("");
       setStep("verify");
@@ -124,7 +147,7 @@ export function SignUpPage() {
         code,
       });
       setReceipt(proof.receipt);
-      setStep(about === "me" ? "pin" : "subject");
+      setStep("pin");
     } catch (err) {
       setError(err instanceof Error ? err.message : "This code is not valid any more.");
       setVerifyCode("");
@@ -139,12 +162,12 @@ export function SignUpPage() {
     try {
       await api.post("/onboarding/sign-up", {
         about,
-        your_name: yourName.trim(),
+        your_name: signerName.trim(),
         email: email.trim(),
         receipt,
         pin,
         subject: {
-          full_name: (about === "me" ? yourName : subjectName).trim(),
+          full_name: subjectName.trim(),
           birth_date: birthDate || null,
           location: location.trim() || null,
         },
@@ -189,10 +212,10 @@ export function SignUpPage() {
   }
 
   const stepLabel =
-    step === "who"
+    step === "who" || step === "verify"
       ? undefined
-      : step === "subject"
-        ? "STEP 2 OF 3 · THE PERSON"
+      : step === "pin"
+        ? "STEP 2 OF 3 · YOUR PROFILE"
         : "STEP 3 OF 3 · CONTRIBUTORS";
 
   return (
@@ -241,16 +264,30 @@ export function SignUpPage() {
               void sendCode();
             }}
           >
+            {/*
+              The same four fields in both branches, in the same order, with
+              the same labels (M46).
+
+              Choosing a branch changes only *whose* details these are, and
+              the line under the heading already says which. Because both
+              branches write to the same state, toggling by mistake costs
+              nothing typed.
+            */}
             <label>
-              <span className={LABEL}>{about === "me" ? "FULL NAME" : "YOUR FULL NAME"}</span>
+              <span className={LABEL}>FULL NAME</span>
               <input
                 autoFocus
                 required
-                value={yourName}
-                onChange={(e) => setYourName(e.target.value)}
+                value={subjectName}
+                onChange={(e) => setSubjectName(e.target.value)}
                 className={INPUT}
                 style={INPUT_BORDER}
               />
+              {/* Reserved to one line, so the words may change but the
+                  geometry may not. */}
+              <span className="mt-1.5 block h-4 text-xs leading-4 text-fg-faint">
+                {about === "me" ? "This archive is about you." : "The person this archive is for."}
+              </span>
             </label>
 
             <label>
@@ -265,31 +302,29 @@ export function SignUpPage() {
               />
             </label>
 
-            {about === "me" && (
-              <div className="flex gap-[18px]">
-                <label className="w-[180px] flex-none">
-                  <span className={LABEL}>BIRTH DATE</span>
-                  <input
-                    type="date"
-                    max={new Date().toISOString().slice(0, 10)}
-                    value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
-                    className={INPUT}
-                    style={INPUT_BORDER}
-                  />
-                </label>
-                <label className="flex-1">
-                  <span className={LABEL}>LOCATION</span>
-                  <input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="Brussels, Belgium"
-                    className={INPUT}
-                    style={INPUT_BORDER}
-                  />
-                </label>
-              </div>
-            )}
+            <div className="flex gap-[18px]">
+              <label className="w-[180px] flex-none">
+                <span className={LABEL}>BIRTH DATE</span>
+                <input
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  className={INPUT}
+                  style={INPUT_BORDER}
+                />
+              </label>
+              <label className="flex-1">
+                <span className={LABEL}>LOCATION</span>
+                <input
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="Brussels, Belgium"
+                  className={INPUT}
+                  style={INPUT_BORDER}
+                />
+              </label>
+            </div>
 
             <p
               role="alert"
@@ -303,9 +338,16 @@ export function SignUpPage() {
               <PrimaryButton type="submit" disabled={busy}>
                 {busy ? "Sending code…" : "Continue"}
               </PrimaryButton>
+              {/*
+                One sentence for both branches. It used to end differently
+                depending on the toggle, and because this container is
+                vertically centred, a line that wrapped in one branch and not
+                the other pushed the heading up — the switch with it. Both
+                branches now go to the same next step, so there is nothing
+                left to say differently.
+              */}
               <p className="text-center text-xs leading-[1.5] text-fg-faint">
-                We'll email you a code to confirm the address, then
-                {about === "me" ? " ask for an admin PIN." : " ask about them."}
+                We'll email you a code to confirm the address, then ask you to choose an admin PIN.
               </p>
             </div>
           </form>
@@ -367,13 +409,55 @@ export function SignUpPage() {
         <div className="flex w-[560px] flex-col items-center gap-8 text-center">
           <div>
             <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.01em]">
-              Choose your admin PIN
+              {about === "me" ? "Choose your admin PIN" : "And you"}
             </h1>
             <p className="mt-2.5 text-[15px] leading-[1.5] text-fg-muted">
-              Six digits, entered when you manage the archive from the family screen.
-              {about === "me" && " Your own display profile stays open without one."}
+              {about === "me"
+                ? "Six digits, entered when you manage the archive from the family screen. Your own display profile stays open without one."
+                : `You'll manage ${subjectFirst || "the"}'s archive, and you get a profile on the shelf like everybody else.`}
             </p>
           </div>
+
+          {/*
+            The signer's own details, in the branch where they are a
+            different person from the subject (M46).
+
+            The mission left one question open — where the signer's name is
+            asked once FULL NAME on the first screen belongs to the subject —
+            and named this as the fallback if it had to be answered before
+            the owner did: fold it in here, where their profile is being made
+            anyway. The alternative, a fifth field in one branch only, would
+            have rebuilt the exact jump the mission exists to remove.
+          */}
+          {about === "someone" && (
+            <div className="flex w-full flex-col gap-[18px] text-left">
+              <label>
+                <span className={LABEL}>YOUR FULL NAME</span>
+                <input
+                  autoFocus
+                  required
+                  value={yourName}
+                  onChange={(e) => setYourName(e.target.value)}
+                  className={INPUT}
+                  style={INPUT_BORDER}
+                />
+              </label>
+
+              <div>
+                <span className={LABEL}>
+                  {subjectFirst ? `${subjectFirst.toUpperCase()} IS MY` : "THEY ARE MY"}
+                </span>
+                {/* allowOther: a neighbour, a carer, a friend of forty years —
+                    the display already prints whatever it is given. */}
+                <Select
+                  value={relationship}
+                  options={RELATION_OPTIONS.map(([label]) => label)}
+                  onChange={setRelationship}
+                  allowOther
+                />
+              </div>
+            </div>
+          )}
 
           <CodeBoxes
             length={6}
@@ -399,7 +483,7 @@ export function SignUpPage() {
           <div className="w-[320px]">
             <PrimaryButton
               type="button"
-              disabled={busy || pin.length !== 6}
+              disabled={busy || pin.length !== 6 || !signerName.trim()}
               onClick={() => void createArchive()}
             >
               {busy ? "Creating…" : `Create ${subjectFirst || "the"}'s archive`}
@@ -408,7 +492,7 @@ export function SignUpPage() {
 
           <button
             type="button"
-            onClick={() => setStep(about === "me" ? "verify" : "subject")}
+            onClick={() => setStep("verify")}
             className="text-[13px] text-fg-muted hover:text-fg"
           >
             ← Back
@@ -416,87 +500,6 @@ export function SignUpPage() {
         </div>
       )}
 
-      {step === "subject" && (
-        <div className="flex w-[520px] flex-col gap-7">
-          <div className="text-center">
-            <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.01em]">
-              Who are you creating this archive for?
-            </h1>
-            <p className="mt-2 text-[15px] leading-[1.5] text-fg-muted">
-              You'll manage it as admin, {yourName.trim().split(/\s+/)[0]}. This is their shelf.
-            </p>
-          </div>
-
-          <form
-            className="flex flex-col gap-[18px]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setError(null);
-              setStep("pin");
-            }}
-          >
-            <label>
-              <span className={LABEL}>THEIR FULL NAME</span>
-              <input
-                autoFocus
-                required
-                value={subjectName}
-                onChange={(e) => setSubjectName(e.target.value)}
-                className={INPUT}
-                style={INPUT_BORDER}
-              />
-            </label>
-
-            <div className="flex gap-[18px]">
-              <label className="w-[180px] flex-none">
-                <span className={LABEL}>BIRTH DATE</span>
-                <input
-                  type="date"
-                  max={new Date().toISOString().slice(0, 10)}
-                  value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
-                  className={INPUT}
-                  style={INPUT_BORDER}
-                />
-              </label>
-              <label className="flex-1">
-                <span className={LABEL}>LOCATION</span>
-                <input
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Brussels, Belgium"
-                  className={INPUT}
-                  style={INPUT_BORDER}
-                />
-              </label>
-            </div>
-
-            <div>
-              <span className={LABEL}>THEY ARE MY</span>
-              {/* allowOther: a neighbour, a carer, a friend of forty years —
-                  the display already prints whatever it is given. */}
-              <Select
-                value={relationship}
-                options={RELATION_OPTIONS.map(([label]) => label)}
-                onChange={setRelationship}
-                allowOther
-              />
-            </div>
-
-            <p
-              role="alert"
-              className="h-5 text-sm text-destructive"
-              style={{ visibility: error ? "visible" : "hidden" }}
-            >
-              {error || " "}
-            </p>
-
-            <PrimaryButton type="submit" disabled={!subjectName.trim()}>
-              Continue
-            </PrimaryButton>
-          </form>
-        </div>
-      )}
 
       {step === "invites" && !results && (
         <div className="flex w-[760px] flex-col gap-7">
