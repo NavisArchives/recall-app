@@ -493,7 +493,16 @@ decree; only items 3 and 4 are owner decisions.
 
 ## 2026-08-06 · F12 — One container, owned by the shell — never by the page
 
-**Status:** BUILT — commit ccb31da (M75) — awaiting advisor verification
+**Status:** DONE — commit ccb31da (M75), **verified by advisor on the
+running app 2026-08-07 00:0x, both sizes**. Insights — the owner's own
+screenshot page — is transformed at 375×812: everything framed, the
+quiet-channels list flowing on the page scroll. Measured across pages:
+Activity's title at left 22; NFC Cards with zero flush elements (min left
+22); the stub test's numbers accepted alongside. Desktop reloaded at 1280:
+sidebar 300, shell intact, `px-14` preserved. The three declared breakouts
+(carousel, Sheet/AddFlow, the family-less owner dashboard) are deliberate
+and documented in place. The builder's grep caveat is right — remaining
+`px-[22px]` hits are button padding, not frames.
 **Owner decision (verbatim intent):** "This comes for all the pages —
 the NFC page, My Info, Settings, Activity, Recently deleted. Use best
 practice: the application has a container where the elements live within,
@@ -582,3 +591,54 @@ decision, not a bug.
 
 One typography nit for F12's pass, not rework: the "PHOTOS — 0" label
 wraps its count to a second line beside the drag hint.
+
+---
+
+## 2026-08-07 · F13 — An orphaned family session claims "Nobody has a PIN yet"
+
+**Status:** MISSIONED → M77
+
+Found while verifying M75: a family session whose family no longer exists
+(the scratch fixture had been rebuilt underneath it) lands on the chooser
+saying **"Nobody in this family has a PIN yet"** — a confident sentence
+about a family it can no longer see. A session that cannot resolve its
+family should be treated as signed out: clear it and land on `/login`,
+the same way `requireRole` fails closed elsewhere. Rare in production
+(families are not usually deleted under a live session), but the pattern —
+an empty answer rendered as a fact instead of a failure — is worth fixing
+while it is one line. Same page, same visit: the chooser's empty state
+should only ever describe a family it actually read.
+
+**Acceptance sketch:** a family session pointing at a deleted/unknown
+family redirects to `/login` rather than rendering an empty chooser; a real
+family with zero PIN-less members still gets a truthful empty state.
+
+---
+
+## 2026-08-07 · Contract note — nits become findings, not footnotes
+
+The builder was right that two typography nits logged inside DONE notes had
+no path to being built — and then the fix for one of them landed on a
+sibling site rather than the reported one, because prose in a closed item
+is a poor spec. From here: any nit worth fixing gets its own `## F##` block
+with `Status: NEW · Nit`, however small. A sentence inside a DONE note is
+a remark, not a request.
+
+---
+
+## 2026-08-07 · F14 — The editor's "PHOTOS — 0" still wraps (the Add flow's fix, applied next door)
+
+**Status:** MISSIONED → M78
+
+Commit `73af03a` fixed the count-wrap correctly — in `AddFlow.tsx` and the
+owner dashboard. The originally reported site was the **editor**:
+`EditChannel.tsx` line ~1052, `PHOTOS — {mediaOrder.length}` in a
+`justify-between` row beside the drag hint, no `whitespace-nowrap` — at
+375px the count can still drop to its own line (screenshot from the M74
+verification shows it). The fix is the exact pattern `73af03a` already
+established: `whitespace-nowrap` on the label (and the row's other span),
+with a gap. One line, plus a glance at the same row's missionMode variant.
+
+**Acceptance sketch:** editor at 375×812 with 0 and with 10 photos: the
+"PHOTOS — N" label is always one line; same for "FILES — N" on a video
+channel.
