@@ -168,7 +168,7 @@ export function AdminUpload() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col pt-6">
+    <div className="scroll-thin mx-auto h-full max-w-3xl overflow-y-auto pb-10 pt-6">
       <h1 className="text-xl font-semibold">
         {isAdmin ? "Create a channel" : "Add a memory"}
       </h1>

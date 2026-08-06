@@ -125,6 +125,50 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
 });
 
 /**
+ * A photo's own words. Follows the channel's edit rights, like every other
+ * change to its contents.
+ */
+mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { caption, taken_on } = req.body ?? {};
+
+  if (caption !== undefined && typeof caption !== "string" && caption !== null) {
+    return res.status(400).json({ error: "Description invalide." });
+  }
+  if (typeof caption === "string" && caption.length > 200) {
+    return res.status(400).json({ error: "La description est limitée à 200 caractères." });
+  }
+
+  const { data: row, error: findError } = await supabase
+    .from("media_files")
+    .select("id, channel_id, channels(created_by)")
+    .eq("id", req.params.id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "Impossible d'enregistrer la description.", findError);
+  if (!row) return res.status(404).json({ error: "Média introuvable." });
+
+  const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
+    ?.created_by;
+  if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
+
+  const { error } = await supabase
+    .from("media_files")
+    .update({
+      ...(caption !== undefined && { caption: caption?.trim() || null }),
+      ...(taken_on !== undefined && { taken_on: taken_on || null }),
+    })
+    .eq("id", req.params.id);
+
+  if (error) return fail(res, 500, "Impossible d'enregistrer la description.", error);
+
+  void evaluateChannel(row.channel_id);
+  res.status(204).end();
+});
+
+/**
  * Removing a photo is part of editing its channel, so it follows edit rights:
  * an admin may touch any channel, a co_author only their own. It archives
  * rather than destroys — the file stays and the row keeps its order.

@@ -35,7 +35,7 @@ export function ContributorsPage() {
     (channels ?? []).filter((c) => c.author_id === personId || c.created_by === personId).length;
 
   return (
-    <div className="flex min-h-0 flex-col pt-6">
+    <div className="flex h-full min-h-0 flex-col pt-6">
       <div className="flex flex-none items-baseline justify-between gap-4">
         <h1 className="text-xl font-semibold">Contributors</h1>
         {isAdmin && (
@@ -64,7 +64,7 @@ export function ContributorsPage() {
                 key={person.id}
                 type="button"
                 onClick={() => navigate(`/admin/contributors/${person.id}`)}
-                className="flex flex-col items-center gap-3 rounded-2xl border border-line-soft bg-white/[0.02] p-6 transition-colors hover:border-line"
+                className="pressable flex flex-col items-center gap-3 rounded-2xl border border-line-soft bg-white/[0.02] p-6"
               >
                 {person.profile_picture_url ? (
                   <img

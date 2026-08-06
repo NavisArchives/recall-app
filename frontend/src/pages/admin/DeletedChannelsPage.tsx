@@ -42,7 +42,7 @@ export function DeletedChannelsPage() {
   const rows = channels ?? [];
 
   return (
-    <div className="flex min-h-0 flex-col pt-6">
+    <div className="flex h-full min-h-0 flex-col pt-6">
       <div className="flex-none">
         <Link to="/admin/shelf" className="font-mono text-xs text-fg-faint hover:text-fg">
           ← Memory Shelf
@@ -69,7 +69,7 @@ export function DeletedChannelsPage() {
                 key={channel.id}
                 type="button"
                 onClick={() => setSelected(channel)}
-                className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line-soft text-left"
+                className="pressable relative aspect-[4/3] overflow-hidden rounded-xl border border-line-soft text-left"
               >
                 {channel.cover_url ? (
                   <img

@@ -15,6 +15,7 @@ export type RuleKey =
   | "missing_description"
   | "short_description"
   | "missing_thumbnail"
+  | "missing_photo_description"
   | "no_nfc_card";
 
 interface Finding {
@@ -33,6 +34,7 @@ export const RULE_SUMMARY: Record<RuleKey, (count: number) => string> = {
   missing_description: (n) => `${n} channel${n > 1 ? "s" : ""} without a description`,
   short_description: (n) => `${n} very short description${n > 1 ? "s" : ""}`,
   missing_thumbnail: (n) => `${n} channel${n > 1 ? "s" : ""} missing a thumbnail`,
+  missing_photo_description: (n) => `${n} channel${n > 1 ? "s" : ""} with undescribed photos`,
   no_nfc_card: (n) => `${n} channel${n > 1 ? "s" : ""} without an NFC card`,
 };
 
@@ -46,7 +48,7 @@ interface ChannelForRules {
 
 function evaluate(
   channel: ChannelForRules,
-  media: { file_type: string }[],
+  media: { file_type: string; caption?: string | null }[],
   hasCard: boolean
 ): Finding[] {
   const label = `Channel ${String(channel.number).padStart(2, "0")} — ${channel.title}`;
@@ -89,6 +91,19 @@ function evaluate(
       rule_key: "short_description",
       severity: "info",
       message: `${label} has a very short description.`,
+    });
+  }
+
+  // A photograph with no words is a photograph her screen can say nothing
+  // about. Counted per channel, so the list stays short.
+  const wordless = media.filter(
+    (m) => m.file_type === "image" && !(m.caption ?? "").trim()
+  ).length;
+  if (wordless > 0) {
+    findings.push({
+      rule_key: "missing_photo_description",
+      severity: "info",
+      message: `${label} has ${wordless} photo${wordless === 1 ? "" : "s"} without a description.`,
     });
   }
 
@@ -153,7 +168,7 @@ export async function evaluateChannel(channelId: string): Promise<void> {
   }
 
   const [{ data: media }, { data: cards }] = await Promise.all([
-    supabase.from("media_files").select("file_type").eq("channel_id", channelId).is("archived_at", null),
+    supabase.from("media_files").select("file_type, caption").eq("channel_id", channelId).is("archived_at", null),
     supabase.from("nfc_cards").select("id").eq("channel_id", channelId).is("archived_at", null),
   ]);
 
@@ -176,14 +191,14 @@ export async function evaluateAll(archive: string): Promise<number> {
       .select("id, number, title, description, content_type")
       .eq("archive_id", archive)
       .is("archived_at", null),
-    supabase.from("media_files").select("channel_id, file_type").eq("archive_id", archive).is("archived_at", null),
+    supabase.from("media_files").select("channel_id, file_type, caption").eq("archive_id", archive).is("archived_at", null),
     supabase.from("nfc_cards").select("channel_id").eq("archive_id", archive).is("archived_at", null),
   ]);
 
-  const mediaByChannel = new Map<string, { file_type: string }[]>();
+  const mediaByChannel = new Map<string, { file_type: string; caption?: string | null }[]>();
   for (const m of media ?? []) {
     const list = mediaByChannel.get(m.channel_id) ?? [];
-    list.push({ file_type: m.file_type });
+    list.push({ file_type: m.file_type, caption: (m as { caption?: string | null }).caption });
     mediaByChannel.set(m.channel_id, list);
   }
   const carded = new Set((cards ?? []).map((c) => c.channel_id).filter(Boolean));

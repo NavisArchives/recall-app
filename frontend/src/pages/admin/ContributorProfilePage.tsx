@@ -113,7 +113,7 @@ export function ContributorProfilePage() {
     "rounded-md border border-line px-5 py-2.5 text-left transition-colors hover:border-accent disabled:opacity-40";
 
   return (
-    <div className="flex min-h-0 flex-col pt-6">
+    <div className="flex h-full min-h-0 flex-col pt-6">
       <div className="flex-none">
         <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
           ← All contributors

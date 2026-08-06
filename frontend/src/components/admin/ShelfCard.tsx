@@ -33,13 +33,13 @@ export function ShelfCard({
 
   return (
     <div
-      className="group flex flex-col"
+      className="flex flex-col"
       style={canEdit ? undefined : { opacity: 0.35 }}
     >
       <button
         type="button"
         onClick={onOpen}
-        className="relative block w-full text-left"
+        className="pressable relative block w-full rounded-xl text-left"
         style={{
           border: live ? "3px solid var(--accent)" : "1px solid rgba(255,255,255,.22)",
           borderRadius: 12,
@@ -53,11 +53,7 @@ export function ShelfCard({
           style={{ borderRadius: "9px 9px 0 0" }}
         >
           {channel.cover_url ? (
-            <img
-              src={channel.cover_url}
-              alt=""
-              className={`h-full w-full object-cover ${canEdit ? "transition-[filter] group-hover:brightness-110" : ""}`}
-            />
+            <img src={channel.cover_url} alt="" className="h-full w-full object-cover" />
           ) : (
             <span className="flex h-full w-full items-center justify-center bg-white/[0.04]">
               <ImageIcon className="h-8 w-8 text-fg-faint" aria-hidden />
@@ -77,28 +73,6 @@ export function ShelfCard({
             </span>
           )}
 
-          {/* Hover offers the two things worth doing to a memory. */}
-          {canEdit && (
-            <span className="absolute inset-x-0 bottom-0 flex gap-2 p-2 opacity-0 transition-opacity group-hover:opacity-100">
-              <Link
-                to={`/channel/${number}`}
-                state={{ entry: "direct" }}
-                onClick={(e) => e.stopPropagation()}
-                className="rounded-full px-3 py-1.5 text-xs"
-                style={{ background: "rgba(0,0,0,.75)", border: "1px solid rgba(255,255,255,.25)" }}
-              >
-                Open
-              </Link>
-              <Link
-                to={`/admin/edit-channel/${channel.id}`}
-                onClick={(e) => e.stopPropagation()}
-                className="rounded-full px-3 py-1.5 text-xs"
-                style={{ background: "rgba(0,0,0,.75)", border: "1px solid rgba(255,255,255,.25)" }}
-              >
-                Edit
-              </Link>
-            </span>
-          )}
         </span>
 
         {/* The set's base — what makes a photograph read as a screen. */}
@@ -132,7 +106,7 @@ export function NewChannelCard() {
   return (
     <Link
       to="/admin/create-channel"
-      className="flex flex-col items-center justify-center gap-2 rounded-xl transition-colors hover:border-accent"
+      className="pressable flex flex-col items-center justify-center gap-2 rounded-xl"
       style={{
         border: "1px dashed rgba(255,255,255,.3)",
         aspectRatio: "4 / 5.4",
