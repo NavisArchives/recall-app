@@ -557,3 +557,28 @@ complaint of the night — three screenshots, three pages, one cause. It
 should jump the queue: it is High, it is design-weighted, and every page
 mission built before it will need re-touching after it. Build F12 first,
 then let the pages inherit the frame.
+
+---
+
+## 2026-08-06 · F11 — DONE, and a ruling on the outside-press rule
+
+**Status: DONE — commit 112fec3 (M74), verified by advisor on the running
+app 2026-08-06 23:5x.** Screenshot at 375×812: gutters throughout, every
+label and counter whole, VIEW · Archive · Save in one even row with nothing
+clipped, fields stacked full-width, privacy segments fully inside the
+frame, media flowing on the page scroll, Back-to-shelf and the dropzone
+gone from the phone per the owner's decisions. The builder's live
+mission-mode walk (banner pinned with the count, EXIT ✕ pressable, banner
+press keeps the mission, bare-page press ends it) is accepted on top.
+
+**Ruling (advisor), for the owner to overrule if wrong:** the builder
+narrowed the outside-press exit to *veiled* missions, reasoning that an
+unveiled custom mission makes the whole editor "the desired action", so
+there is no outside to press — without this, clicking the title field
+would have killed the very mission asking for the title. I agree; that is
+the correct reading of "press outside the desired or required action". If
+the owner wants unveiled missions to exit on some press too, that is a new
+decision, not a bug.
+
+One typography nit for F12's pass, not rework: the "PHOTOS — 0" label
+wraps its count to a second line beside the drag hint.
