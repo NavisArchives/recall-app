@@ -696,7 +696,17 @@ does not know.** Every future pass includes that question.
 
 ## 2026-08-07 · F15 — The front door and the display collide on `/`
 
-**Status:** BUILT — commit 654a400 (M84) — awaiting advisor verification
+**Status:** DONE — commit 654a400 (M84), **verified by advisor on the
+running app 2026-08-07 00:3x, both acceptance cases**: a fully signed-out
+visit to `/` shows the landing alone — no channel header, no clock — and
+the hero caption now belongs to a fictional family ("THE ORCHARD IN JUNE —
+ON THE SCREEN AT THE MARTINS'", no real names anywhere); a paired device at
+`/` shows the display home alone ("Good morning, Margaret", CHANNEL 98,
+hints) with zero marketing. Note for the record: the kiosk remote-nav
+spot-check attempted straight after was inconclusive — the device session
+dropped mid-test while the backend's auth files were being live-refactored
+(uncommitted middleware changes, dev server reloading). Not filed as a
+finding; re-run once that work lands.
 **Owner screenshot, 00:05:** at `/`, the kiosk display header — CHANNEL 98,
 the clock, the digit hints — renders stacked directly above the public
 landing page (wordmark, How it works, Privacy, "Sign in with a code", the
@@ -723,3 +733,65 @@ the same: the landing never names or reflects a real archive.
 no channel header, no clock, no real names anywhere; a paired kiosk at `/`
 shows the display home alone — no marketing; the hero's caption names a
 fictional family.
+
+---
+
+## 2026-08-07 · Verification round 01:0x — five missions checked on screen
+
+Not F-born (owner screenshots → Missions directly), so recorded here as the
+advisor's verification note rather than status flips:
+
+- **M76 ✅** — contributor page: Deactivate reaches bottom 800 of an
+  800-viewport inside a real scroll region, honest-measurement style
+  (region scrolled to its end first).
+- **M81 ✅** — editor action row at 1280: the three verbs sit in a 2px
+  band (one seated row); the "cannot be changed" hint truncates with
+  ellipsis.
+- **M82 ✅** — Activity and Recently deleted at 375: zero *visible* back
+  links. (First check false-alarmed by counting DOM presence instead of
+  visibility — `hidden` keeps text in the DOM. The charter's own trap,
+  stepped in by the advisor, corrected in-round.)
+- **M83 ✅** — Activity, Deleted, Insights at 375: zero trapped inner
+  scrollers; pages end at their own height.
+- **M85 ✅** — the home divider: one 1px rule at exactly x=640 of 1280,
+  99px tall, between the two option cards.
+- **M80 deferred** — the kiosk halo chooser is shadowed by the browser's
+  family session (`/profiles` with both sessions shows the family chooser).
+  Needs a device-only browser state; next round.
+
+**Method note:** after `resize_window`, the browser pane's *screenshots*
+served stale compositor frames (content painted top-left at the old scale)
+while the DOM reported correct dimensions throughout. Two false bugs
+avoided by measuring instead of looking. Screenshots from this pane are
+untrusted for layout claims until it's restarted; DOM measurements stand.
+
+---
+
+## 2026-08-07 · F16 — One French string survives in the backend
+
+**Status:** MISSIONED → M87
+
+`backend/src/routes/auth.ts:54` returns `"Connexion impossible."` on a
+Supabase error during installation sign-in. Post-M28, a French string
+anywhere is a bug by the project's own rule. The advisor swept for
+siblings: **this is the only survivor** in backend routes and services.
+One line: `"Could not sign in."` (or the house phrasing). Reported by the
+builder in passing; missioned here per the pipeline.
+
+---
+
+## 2026-08-07 · F17 — The family-screen setup page still advertises retired doors
+
+**Status:** MISSIONED → M88 (intent confirmed against the front-door spec — decided, not blocked)
+
+The installation sign-in page (reached via "Setting up the family screen")
+still carries "Create a new archive →" (`/signup`) and "I have an invite
+code →" (`/join`) at its foot. The invitation-only front door (M84/M86,
+Q5) made `/welcome`'s request-an-invitation and code-entry the public
+doors — a screen-pairing page linking to an open self-serve signup
+contradicts that story, and `/signup`'s continued public existence should
+be checked against the front-door spec (it may be deliberately retained
+for founding invitations; if so, the *label* here is still wrong for a
+kiosk-setup context). Missions: verify intent against
+`docs/specs/front-door-and-founding-invitations.md`, then either remove
+the links or reword to the invitation-only vocabulary.
