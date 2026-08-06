@@ -18,13 +18,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     // practice means the backend is not running. Saying so beats a generic
     // failure that sends someone hunting through their own form.
     throw new Error(
-      "Le serveur ne répond pas. Vérifiez qu'il est démarré (npm run dev dans backend)."
+      "The server is not responding. Check that it is running (npm run dev in backend)."
     );
   }
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `La requête a échoué (${res.status}).`);
+    throw new Error(body.error ?? `The request failed (${res.status}).`);
   }
 
   if (res.status === 204) return undefined as T;

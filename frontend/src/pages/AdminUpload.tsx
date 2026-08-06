@@ -174,6 +174,14 @@ export function AdminUpload() {
       setError("Remove the rejected files before creating.");
       return;
     }
+    // Browsers without a month picker hand back plain text — catch it here
+    // with a clear sentence instead of letting the server refuse a date
+    // like "03 August-01".
+    const MONTH = /^\d{4}-\d{2}$/;
+    if ((monthDate && !MONTH.test(monthDate)) || items.some((i) => i.taken_on && !MONTH.test(i.taken_on))) {
+      setError("Dates need the format 2026-08 (year, then month).");
+      return;
+    }
     setCreating(true);
     setError(null);
 
