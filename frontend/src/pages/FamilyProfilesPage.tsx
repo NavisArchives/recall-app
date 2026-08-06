@@ -4,20 +4,20 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
-import { CodeBoxes } from "@/components/onboarding/bits";
+import { PinInput } from "@/components/login/PinInput";
 
 /**
- * Who is this, on a phone somewhere else (M40).
+ * Who is this, signed in from somewhere else (M40, M61, M67).
  *
- * Not the kiosk chooser. That one is a designed room: Christine largest and
- * ringed, everyone standing beneath her, her profile opening with one press
- * because the archive exists precisely so she never has to remember a code.
- * None of that belongs here — she is not on this list at all, by design, and
- * the person holding this phone is standing up somewhere.
+ * Not the kiosk chooser — she is not on this list at all, by design, and the
+ * person holding this phone is standing up somewhere. But it must *read* as
+ * the same product: M67's finding was that the mechanics passed and the
+ * design did not rhyme. It was a flat left-leaning list sharing nothing with
+ * the composition the owner said they love.
  *
- * So: a plain list, thumb-sized rows, and the PIN asked in place. The family
- * password got you this far and no further; the PIN is what says which of you
- * is here, which is why a shared password never means a shared identity.
+ * So it borrows the kiosk chooser's language rather than inventing a second
+ * one: a centred column, the `--accent-tint` ring around every face, and the
+ * same PIN dots. Different room, same house.
  */
 
 interface FamilyProfile {
@@ -28,6 +28,28 @@ interface FamilyProfile {
   locked: boolean;
   /** A face nobody has claimed yet cannot be entered from out here. */
   claimable: boolean;
+}
+
+/**
+ * The chooser's halo, at row scale.
+ *
+ * The kiosk wraps the subject in a double ring with a wide glow; that is a
+ * 168px portrait on a television. Here it is a 44px face in a list, so the
+ * same idea is carried by a ring and a much tighter glow — recognisably the
+ * same warmth without pretending a phone row is a hero.
+ */
+function HaloRing({ children, strong }: { children: React.ReactNode; strong: boolean }) {
+  return (
+    <span
+      className="flex-none rounded-full p-[3px]"
+      style={{
+        border: `1px solid ${strong ? "oklch(0.68 0.13 55 / 0.5)" : "var(--accent-tint)"}`,
+        boxShadow: strong ? "0 0 18px var(--accent-tint)" : "none",
+      }}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function FamilyProfilesPage() {
@@ -64,26 +86,28 @@ export function FamilyProfilesPage() {
     }
   }
 
+  // ------------------------------------------------------------- PIN entry
   if (selected) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-8 px-6">
-        <div className="text-center">
-          <InitialsAvatar name={selected.name} size={72} ring={selected.role === "admin"} />
-          <p className="mt-4 text-xl font-medium">{selected.name}</p>
-          <p className="mt-1 text-sm text-fg-muted">Your 6-digit PIN</p>
+        <div className="flex flex-col items-center text-center">
+          <HaloRing strong>
+            <InitialsAvatar name={selected.name} size={96} ring={selected.role === "admin"} />
+          </HaloRing>
+          <p className="mt-5 text-2xl font-medium">{selected.name}</p>
+          <p className="mt-1.5 text-sm text-fg-muted">Your 6-digit PIN</p>
         </div>
 
-        <CodeBoxes
-          length={6}
+        {/* The same dots the family screen uses, so a PIN is a PIN
+            everywhere — and they now wear the chooser's warmth (M66). */}
+        <PinInput
           value={pin}
-          onValue={(next) => {
-            setPin(next);
-            if (next.length === 6 && !busy) void enter(selected, next);
+          onChange={setPin}
+          onComplete={(code) => {
+            if (!busy) void enter(selected, code);
           }}
-          masked
-          digitsOnly
-          boxWidth={44}
-          boxHeight={56}
+          state={error ? "error" : "idle"}
+          disabled={busy}
         />
 
         <p
@@ -116,83 +140,110 @@ export function FamilyProfilesPage() {
 
   return (
     /*
-     * One column, centred, at any width.
-     *
-     * A family session is a person somewhere else — usually a phone, but a
-     * laptop in a kitchen is the same situation, and this used to render as
-     * a small box wedged into the top-left corner of a desktop window.
+     * A centred column at any width — the kiosk chooser's composition, not a
+     * list pinned to the left edge. A laptop in a kitchen is the same
+     * situation as a phone.
      */
     <div className="mx-auto flex h-full w-full max-w-[420px] flex-col px-6">
-      <div className="flex-none pb-6 pt-10">
+      <div className="flex-none pb-7 pt-10 text-center">
         {cameFrom && (
           <button
             type="button"
             onClick={() => navigate(cameFrom)}
-            className="mb-4 font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+            className="float-left font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
           >
             ← BACK
           </button>
         )}
-        <p className="text-2xl font-bold tracking-tight">Recall</p>
-        <p className="mt-1 text-sm text-fg-muted">Who is this?</p>
+        <p className="text-[22px] font-bold tracking-tight">Who is this?</p>
+        <p className="mt-1 text-[13px] text-fg-muted">
+          Your code says which of you is here.
+        </p>
       </div>
 
       {/* The page holds still; the list moves. */}
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-6">
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {isLoading && <p className="py-10 text-center text-sm text-fg-muted">Loading…</p>}
 
-        {profiles.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            disabled={!p.claimable || p.locked}
-            onClick={() => {
-              setSelected(p);
-              setPin("");
-              setError(null);
-            }}
-            /* 60px tall: a thumb target, not a mouse target. */
-            className="mb-2 flex w-full items-center gap-3.5 rounded-[14px] border border-line-soft p-3 text-left disabled:opacity-40"
-          >
-            <InitialsAvatar name={p.name} size={44} ring={p.role === "admin"} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-medium">{p.name}</span>
-              <span className="block text-xs text-fg-faint">
-                {p.locked
-                  ? "Locked for a few minutes"
-                  : !p.claimable
-                    ? "Has not joined yet"
-                    : p.role === "admin"
-                      ? "Administrator"
-                      : "Co-author"}
+        {profiles.map((p) => {
+          const pending = !p.claimable;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              disabled={p.locked}
+              onClick={() => {
+                /*
+                 * A pending member is not a dead row (M67).
+                 *
+                 * "Marie — Has not joined yet" used to render greyed and
+                 * unpressable, which reads as broken software rather than as
+                 * a true fact about a person. It is a real state with a real
+                 * next action, so pressing it goes where that action lives.
+                 */
+                if (pending) {
+                  navigate("/admin/contributors/invite", { state: { personId: p.id } });
+                  return;
+                }
+                setSelected(p);
+                setPin("");
+                setError(null);
+              }}
+              className="mb-2.5 flex w-full items-center gap-3.5 rounded-[16px] border border-line-soft p-3 text-left disabled:opacity-40"
+            >
+              <HaloRing strong={p.id === signedIn?.id}>
+                <InitialsAvatar name={p.name} size={44} ring={p.role === "admin"} />
+              </HaloRing>
+
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                <span className="block text-xs text-fg-faint">
+                  {p.locked
+                    ? "Locked for a few minutes"
+                    : pending
+                      ? "Invited — not joined yet"
+                      : p.role === "admin"
+                        ? "Administrator"
+                        : "Co-author"}
+                </span>
+                {p.id === signedIn?.id && (
+                  <span
+                    className="mt-0.5 block font-mono text-[9px] tracking-[0.2em]"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    YOU
+                  </span>
+                )}
               </span>
-              {/* "You are here, tap someone else to switch" (M61). */}
-              {p.id === signedIn?.id && (
-                <span
-                  className="mt-0.5 block font-mono text-[9px] tracking-[0.2em]"
-                  style={{ color: "var(--accent)" }}
-                >
-                  YOU
+
+              {pending && (
+                <span className="flex-none text-[12px]" style={{ color: "var(--accent)" }}>
+                  Invite again →
                 </span>
               )}
-            </span>
-          </button>
-        ))}
+            </button>
+          );
+        })}
 
         {!isLoading && profiles.length === 0 && (
           <p className="py-10 text-center text-sm text-fg-muted">
             Nobody in this family has a PIN yet.
           </p>
         )}
+      </div>
 
-        {/* Signing out is always available here: this is somebody's own
-            device, never the display in her living room. */}
+      {/*
+        Anchored to the foot, not floating in the middle of the page. This is
+        always somebody's own device — her display never gets a family
+        session — so the M29 suppression does not apply here.
+      */}
+      <div className="flex-none border-t border-line-soft py-4">
         <button
           type="button"
           onClick={() => {
             void signOut().then(() => navigate("/login", { replace: true }));
           }}
-          className="mt-8 w-full py-3 text-center font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+          className="w-full text-center font-mono text-[10px] tracking-[0.14em] text-fg-faint hover:text-fg"
         >
           SIGN OUT OF RECALL ON THIS DEVICE
         </button>
