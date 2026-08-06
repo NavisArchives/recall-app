@@ -166,7 +166,10 @@ behind the bottom nav.
 
 ## 2026-08-06 · F5 — The halo ring travels: PIN entry wears the chooser's warmth
 
-**Status:** BUILT — commit 75ff6f3 (M66, owner decision) — awaiting advisor verification
+**Status:** REWORK → F5b — verified on screen 2026-08-06 23:1x. The avatar
+wears the halo beautifully and the builder's judgment calls (solid fills for
+error/success, no motion) are approved — but the entered-dot halo cannot be
+seen after any mistake: see F5b.
 **Owner decision (verbatim intent):** "the low-opacity orange circle around
 the profile is really nice. You can also have it for the pin that is
 inserted. Maybe we can have also a nice transition — but transitions will be
@@ -199,7 +202,15 @@ from now on; findings cite it. Transitions/animations are explicitly
 
 ## 2026-08-06 · F6 — Two profile choosers, one soul: the remote chooser doesn't rhyme
 
-**Status:** BUILT — commit 5098ae6 (M67) — awaiting advisor verification
+**Status:** DONE — commit 5098ae6 (M67), **verified by advisor on the running
+app 2026-08-06 23:1x** with the fresh scratch family: centred column, tint
+ring on every face, sign-out anchored at the foot behind a divider, and the
+"Invited — not joined yet · Invite again →" row rendering exactly right —
+the state the builder could not see. The scaled single ring is approved:
+same vocabulary at row scale, a literal double ring would smudge. Residue
+filed in F5b's notes: the three profile-row buttons have no accessible
+names, and the subtitle says "Your code says which of you is here" on a
+password login.
 
 M61's doorway works (verified: chip → chooser, ← BACK, YOU marker, sign-out
 at the foot, dropdown gone). But the page it opens on a signed-in family
@@ -296,3 +307,34 @@ structured; this is the residue):
 
 **Acceptance sketch:** carousel gutter present; one main; Add flow
 cancel/undo verified by walkthrough at 375×812.
+
+---
+
+## 2026-08-06 · F5b — After a wrong PIN, new digits type red
+
+**Status:** MISSIONED → M72 — rework of F5 (M66, commit 75ff6f3)
+**Verified:** on the running app, family chooser → Scratch Admin PIN entry.
+
+Reproduction, exactly as it happened: enter a wrong PIN → "That PIN is not
+right." appears and the dots clear (correct). Start typing again → **the
+freshly entered dots render in the error's solid red, under the stale error
+line**, all the way to the sixth digit. The person who just fumbled once —
+the very person the reassuring halo exists for — is told "still wrong"
+while typing a code that may be perfectly right. The halo state (M66's
+whole point) is unreachable after any mistake.
+
+**The fix is one rule:** the first new keystroke after an error returns the
+input to its entered state — dots wear the halo tint, the error line
+clears. Error red belongs only to the moment a wrong code has actually been
+judged. (The parent page owns the `state` prop; it must flip `error → idle`
+on change, not on a timer.)
+
+Two small residues to carry in the same mission, both seen on the same
+screen: the three profile-row buttons on `FamilyProfilesPage` have **no
+accessible names** (a screen reader announces three blank buttons); and the
+chooser subtitle "Your code says which of you is here" says *code* on a
+*password* login — align with wherever F8 lands.
+
+**Acceptance sketch:** wrong PIN, then type one digit — the dot is halo-
+tinted and the error line is gone; six fresh digits submit normally. Each
+chooser row announces its person's name. Subtitle matches the credential.
