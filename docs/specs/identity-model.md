@@ -266,6 +266,12 @@ to make an existing screen or API easier to reuse.
 - Contact details, recovery state, lockout state and security metadata are
   selected only for authorized administrators. The subject display never
   receives them.
+- The platform owner sees information, never content (owner decision,
+  2026-08-06): platform-level surfaces select counts, sizes, statuses and
+  timestamps only, and the platform-owner role has no route to any family's
+  media, channel titles, member names or memories anywhere in the product.
+  Support access beyond that, if ever wanted, is a separate deliberate
+  decision with consent language.
 - Media delivery authenticates the device/session and checks the media's family
   and channel visibility before serving bytes. Personal media uses private
   caching; shared/public immutable cache headers are forbidden.
