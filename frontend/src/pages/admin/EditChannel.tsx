@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMissions } from "@/hooks/useAdminData";
 import { MissionBubble } from "@/components/admin/MissionBanner";
+import { GuidedSequence } from "@/components/admin/GuidedSequence";
 import { ChannelReadOnly } from "./ChannelReadOnly";
 import { X, GripVertical, ImageIcon } from "lucide-react";
 import { api } from "@/lib/api";
@@ -119,6 +120,27 @@ export function EditChannel() {
   const guided = missionMode || uploadMission || isDescriptionMission || customMission;
   const veiled = missionMode || uploadMission || isDescriptionMission;
   const missionTargets = useRef<string[] | null>(null);
+
+  /*
+   * An add-photos mission is two phases, and the transition is automatic
+   * (M39, after the owner walked it).
+   *
+   * What he hit: the popup said "add the photos", he added nine, and nothing
+   * ever changed. No count, no step, no description asked for, and — his
+   * words — "there is no next". A mission that names a number has to show
+   * the number, and then has to move on by itself when it is met, because
+   * there is no button to hunt for that would do it.
+   *
+   *   Phase 1, add:      "Add at least 4 photos — 0 of 4", counting up.
+   *   Phase 2, describe: the added photos, one at a time.
+   *
+   * The count is of photos added *now*. Four already in the channel plus
+   * nine new ones must not read as "done at four" — the mission asked for
+   * new ones. `task_count` is the target, from the row, never a constant.
+   */
+  const missionTarget = uploadMission ? Math.max(1, mission?.task_count ?? 1) : 0;
+  const [describing, setDescribing] = useState(false);
+  const [describeIndex, setDescribeIndex] = useState(0);
 
   useEffect(() => {
     if (!guided) return;
@@ -285,9 +307,40 @@ export function EditChannel() {
 
   // An add-photos mission starts at the drop zone, wherever the list left it.
   useEffect(() => {
-    if (!uploadMission || !channel) return;
+    if (!uploadMission || !channel || describing) return;
     bringIntoView('[data-mission-anchor="mission-add"]');
-  }, [uploadMission, channel, bringIntoView]);
+  }, [uploadMission, channel, describing, bringIntoView]);
+
+  /*
+   * The photographs this mission is about: the ones added in this sitting.
+   *
+   * Rejected files are excluded — a file the validator refused is not a
+   * photograph anyone can describe, and counting it toward the target would
+   * let a mission "complete" on files that will never be uploaded.
+   */
+  const added = useMemo(() => pending.filter((p) => !p.error), [pending]);
+
+  /*
+   * Meeting the minimum advances the phase by itself.
+   *
+   * Deliberately one-way: it flips to describing and stays there, so adding
+   * a tenth photograph does not throw somebody back to the drop zone
+   * mid-sentence. More may still be added — the sequence grows with them.
+   */
+  useEffect(() => {
+    if (!uploadMission || describing) return;
+    if (added.length >= missionTarget) setDescribing(true);
+  }, [uploadMission, describing, added.length, missionTarget]);
+
+  // Removing files back below the minimum returns to adding, which is the
+  // honest state: the mission's number is not met any more.
+  useEffect(() => {
+    if (!uploadMission || !describing) return;
+    if (added.length === 0) setDescribing(false);
+  }, [uploadMission, describing, added.length]);
+
+  const describedCount = added.filter((p) => p.caption.trim()).length;
+  const allDescribed = added.length > 0 && describedCount === added.length;
 
   /*
    * A file just added arrives in view.
@@ -507,14 +560,32 @@ export function EditChannel() {
       return;
     }
 
+    /*
+     * An add-photos mission finishes when it got what it asked for (M39).
+     *
+     * It used to complete on any save that carried a file, so one
+     * photograph out of four closed a mission for four, and none of them
+     * needed words. Now the target and the descriptions both have to be
+     * met. Saving with less still saves — the work is never held hostage —
+     * the mission simply stays open, which is the truth.
+     */
     if (uploadMission && mission && uploadedCount > 0) {
-      try {
-        await api.patch(`/missions/${mission.id}`, { status: "completed" });
-        await queryClient.invalidateQueries({ queryKey: ["missions"] });
-      } catch {
-        /* the work is saved either way */
+      const enough = uploadedCount >= missionTarget;
+      if (enough && allDescribed) {
+        try {
+          await api.patch(`/missions/${mission.id}`, { status: "completed" });
+          await queryClient.invalidateQueries({ queryKey: ["missions"] });
+        } catch {
+          /* the work is saved either way */
+        }
+        navigate("/admin/missions", { state: { focusId: mission.id } });
+        return;
       }
-      navigate("/admin/missions", { state: { focusId: mission.id } });
+      setSuccess(
+        enough
+          ? "Saved. The mission stays open until every photo has a description."
+          : `Saved. ${missionTarget - uploadedCount} more to go.`
+      );
       return;
     }
 
@@ -641,17 +712,29 @@ export function EditChannel() {
         <MissionBubble
           anchorId={
             uploadMission
-              ? "mission-add"
+              ? describing
+                ? "mission-sequence"
+                : "mission-add"
               : isDescriptionMission
                 ? "mission-description"
                 : "mission-save"
           }
           label="MISSION"
+          /*
+           * The popup always names the step, the count, and what unlocks the
+           * next one (M39). The owner's word for it was "foolproof": at no
+           * point may somebody be looking at this and not know what would
+           * let them proceed. It used to say one unchanging sentence
+           * through the whole mission, which is how he ended up adding nine
+           * photographs and waiting for something to happen.
+           */
           title={
             uploadMission
-              ? mission.task_kind === "record"
-                ? "Add the recording"
-                : "Add the photos"
+              ? describing
+                ? `Describe ${mission.task_kind === "record" ? "the recording" : "the photos"} — ${describedCount} of ${added.length}`
+                : mission.task_kind === "record"
+                  ? `Add ${missionTarget === 1 ? "the recording" : `at least ${missionTarget} recordings`} — ${added.length} of ${missionTarget}`
+                  : `Add at least ${missionTarget} photo${missionTarget === 1 ? "" : "s"} — ${added.length} of ${missionTarget}`
               : isDescriptionMission
                 ? mission.rule_key === "short_description"
                   ? "Say a little more"
@@ -660,7 +743,13 @@ export function EditChannel() {
           }
           body={
             uploadMission
-              ? "Drop files below or browse — pressing Save concludes the mission."
+              ? describing
+                ? allDescribed
+                  ? "Every one has words. Save to finish the mission."
+                  : "A sentence each — where it was taken, who is in it. You can skip and come back; the mission finishes when they all have words."
+                : `Drop files below or browse. ${
+                    missionTarget - added.length
+                  } more and the descriptions open by themselves.`
               : isDescriptionMission
                 ? "A few sentences in her words: what this channel is, who is in it. Save when it reads well."
                 : (mission.detail ??
@@ -1073,8 +1162,87 @@ export function EditChannel() {
             );
           })}
 
-          {/* New files wait here, words and all, until Save. */}
-          {pending.map((p, i) => (
+          {/*
+            Phase 2 of an add-photos mission: one photograph at a time.
+
+            The whole list is still here in every other situation — an album
+            of thirty holiday photographs one at a time would be its own
+            punishment, and M39 says so. This is only for a mission that
+            named a number, where the walk-through is the value.
+          */}
+          {uploadMission && describing && added.length > 0 && (
+            <div
+              data-mission-anchor="mission-sequence"
+              className="mission-lift rounded-[14px] p-4"
+              style={{ border: "1px solid rgba(200,121,65,.4)", background: "rgba(200,121,65,.05)" }}
+            >
+              <GuidedSequence
+                items={added.map((p) => ({ key: p.preview, done: !!p.caption.trim() }))}
+                index={describeIndex}
+                onIndex={setDescribeIndex}
+                noun={isVideoChannel ? "clip" : "photo"}
+              >
+                {(item) => {
+                  const i = pending.findIndex((p) => p.preview === item.key);
+                  const p = pending[i];
+                  if (!p) return null;
+                  return (
+                    <div className="flex gap-4">
+                      {isVideoChannel ? (
+                        <video
+                          src={p.preview}
+                          muted
+                          className="h-[180px] w-[180px] flex-none rounded-lg object-cover"
+                        />
+                      ) : (
+                        <img
+                          src={p.preview}
+                          alt=""
+                          className="h-[180px] w-[180px] flex-none rounded-lg object-cover"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex justify-between">
+                          <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
+                            DESCRIPTION · WILL BE ADDED WHEN YOU SAVE
+                          </span>
+                          <span className="font-mono text-[9px] text-white/30">
+                            {p.caption.length}/{CAPTION_MAX}
+                          </span>
+                        </div>
+                        <textarea
+                          autoFocus
+                          rows={6}
+                          maxLength={CAPTION_MAX}
+                          value={p.caption}
+                          placeholder="Where was it taken, who is in it, what was happening…"
+                          onChange={(e) =>
+                            setPending((prev) =>
+                              prev.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x))
+                            )
+                          }
+                          className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.6] outline-none placeholder:italic placeholder:text-white/35"
+                        />
+                      </div>
+                    </div>
+                  );
+                }}
+              </GuidedSequence>
+            </div>
+          )}
+
+          {/*
+            New files wait here, words and all, until Save.
+
+            While the sequence has the floor, this list shows only files the
+            validator refused. They are not in the sequence — an unusable
+            file is not a photograph to describe — but Save refuses to run
+            while one is present, so hiding them outright would leave
+            somebody holding a blocked Save and nothing to press.
+          */}
+          {(uploadMission && describing ? pending.filter((p) => p.error) : pending).map((p) => {
+            const i = pending.indexOf(p);
+            return (
             <div
               key={p.preview}
               data-pending-row={i}
@@ -1141,12 +1309,16 @@ export function EditChannel() {
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
-          ))}
+            );
+          })}
 
           <label
             data-mission-anchor="mission-add"
             className={`cursor-pointer rounded-[14px] p-5 text-center text-sm text-fg-muted transition-colors hover:border-accent ${
-              uploadMission ? "mission-target mission-lift" : ""
+              // Once the descriptions have the floor the drop zone is still
+              // usable — more may be added — but it stops being the thing
+              // the mission is pointing at.
+              uploadMission && !describing ? "mission-target mission-lift" : uploadMission ? "mission-lift" : ""
             }`}
             style={{ border: "1px dashed rgba(255,255,255,.25)" }}
           >
