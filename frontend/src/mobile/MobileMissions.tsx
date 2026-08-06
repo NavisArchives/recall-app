@@ -26,15 +26,6 @@ import { Sheet, SheetCancel } from "@/mobile/Sheet";
 
 const GUTTER = "px-[22px]";
 
-/**
- * Clear of the tab bar *and* the raised + that overlaps it.
- *
- * The last card used to end underneath both. A floor rather than a guess:
- * the nav is 56px of rows plus the button's overhang, and the safe area is
- * whatever the phone says it is.
- */
-const BOTTOM_CLEARANCE = "calc(96px + env(safe-area-inset-bottom))";
-
 const TASK_CHOICES: { label: string; kind: Mission["task_kind"]; needsChannel: boolean }[] = [
   { label: "Describe photos", kind: "describe_photos", needsChannel: true },
   { label: "Add photos", kind: "add_photos", needsChannel: false },
@@ -154,7 +145,8 @@ export function MobileMissions() {
     id ? ((people ?? []).find((p) => p.id === id)?.name ?? null) : null;
 
   return (
-    <div className={GUTTER} style={{ paddingBottom: BOTTOM_CLEARANCE }}>
+    // Clearance for the nav lives on the shell's scroller now (M71).
+    <div className={`${GUTTER} pb-2`}>
       <div className="flex items-baseline justify-between gap-3 pb-4 pt-2">
         <h1 className="text-[22px] font-bold tracking-[-0.01em]">Missions</h1>
         {isAdmin && (

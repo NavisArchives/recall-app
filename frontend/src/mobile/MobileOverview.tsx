@@ -60,7 +60,8 @@ export function MobileOverview() {
   const lines = (suggestions?.groups ?? []).slice(0, 3);
 
   return (
-    <div className="flex flex-col gap-[26px] px-[22px] pb-8 pt-2.5">
+    // Clearance for the nav lives on the shell's scroller now (M71).
+    <div className="flex flex-col gap-[26px] px-[22px] pb-2 pt-2.5">
       <section className="flex flex-col items-center gap-3 pt-1.5 text-center">
         {subject?.photo_url ? (
           <img
@@ -81,7 +82,16 @@ export function MobileOverview() {
 
       <section className="flex flex-col gap-3">
         <span className={LABEL}>MEMORY SHELF</span>
-        <div className="thumb-strip -mx-[22px] flex gap-2.5 overflow-x-auto px-[22px]">
+        {/*
+          The first card is whole; the peek is on the right (M70).
+
+          The strip is pulled to the screen edges to go full-bleed, and the
+          symmetric `px` meant the *first* card sat half-cut at the left —
+          which reads as a rendering fault, not as an invitation. A leading
+          gutter and a trailing spacer put the cut where it means something:
+          the next card, hinting there is more that way.
+        */}
+        <div className="thumb-strip -mx-[22px] flex gap-2.5 overflow-x-auto pl-[22px]">
           {strip.map((channel) => (
             <ShelfCardFull
               key={channel.id}
@@ -96,6 +106,9 @@ export function MobileOverview() {
             onPress={() => openAdd({ kind: "new" })}
             className="h-[200px] w-[150px] flex-none"
           />
+          {/* Trailing padding on a horizontal scroller is unreliable across
+              browsers; a spacer is not. */}
+          <span aria-hidden className="w-[7px] flex-none" />
         </div>
       </section>
 

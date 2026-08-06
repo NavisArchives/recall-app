@@ -41,15 +41,8 @@ export function MobileShelf() {
     isAdmin || channel.created_by === profile?.id;
 
   return (
-    /*
-     * Clear of the tab bar and the raised + that overlaps it — the same
-     * clearance M60 gave the Missions list. `pb-8` left the last card's
-     * title sitting under the button.
-     */
-    <div
-      className="px-[22px] pt-2.5"
-      style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}
-    >
+    // Clearance for the nav lives on the shell's scroller now (M71).
+    <div className="px-[22px] pb-2 pt-2.5">
       <p className={`${LABEL} mb-3.5`}>
         MEMORY SHELF — {rows.length} CHANNEL{rows.length === 1 ? "" : "S"}
       </p>

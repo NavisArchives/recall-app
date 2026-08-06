@@ -37,6 +37,15 @@ const EXTRA: { to: string; label: string; adminOnly?: boolean }[] = [
   { to: "/admin/channels/deleted", label: "Recently deleted", adminOnly: true },
 ];
 
+/**
+ * How much room every mobile page leaves for the nav.
+ *
+ * The bar itself, plus the raised button's overhang, plus whatever the phone
+ * reserves at the bottom. Defined once and applied on the shell's scroller —
+ * per-page copies drift, and the overview proved it by being forgotten.
+ */
+export const NAV_CLEARANCE = "calc(96px + env(safe-area-inset-bottom))";
+
 export function MobileShell() {
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
@@ -84,19 +93,45 @@ export function MobileShell() {
           <MobileProfileChip />
         </header>
 
-        {/* Pages scroll vertically like any phone web page. */}
-        <main className="scroll-thin min-h-0 flex-1 overflow-y-auto">
-          <Outlet />
-        </main>
+        {/*
+          Pages scroll vertically like any phone web page — and every one of
+          them clears the nav, because the clearance lives here (M71).
 
+          It used to be per-page padding. `MobileShelf` got it, `MobileOverview`
+          was forgotten, and its last lines scrolled under the bar. One value
+          on the scroller means the next page written cannot be forgotten the
+          same way; pages must not add their own on top.
+        */}
+        <div
+          className="scroll-thin min-h-0 flex-1 overflow-y-auto"
+          style={{ paddingBottom: NAV_CLEARANCE }}
+        >
+          <Outlet />
+        </div>
+
+        {/*
+          The nav is a surface, not a set of floating icons (M71).
+
+          The raised + pokes ~16px above the bar's top edge, and the bar's
+          opaque background started *at* that edge — so the crescent around
+          the top of the circle was bare page, and cards scrolled through it.
+          The band the button rises into is now part of the nav: same colour,
+          drawn above the border, so content passes underneath and is fully
+          occluded at every scroll position.
+        */}
         <nav
-          className="flex flex-none items-stretch px-2"
+          className="relative flex flex-none items-stretch px-2"
           style={{
             borderTop: "1px solid rgba(255,255,255,.12)",
             background: "#0a0a0a",
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-full h-5"
+            style={{ background: "#0a0a0a" }}
+          />
           <NavLink to="/admin" end className={navItem}>
             {({ isActive }) => (
               <Tab icon={<Home className="h-5 w-5" />} label="Overview" active={isActive} />
@@ -113,7 +148,12 @@ export function MobileShell() {
             type="button"
             onClick={() => openAdd()}
             aria-label="Add memories"
-            className="flex flex-1 items-start justify-center"
+            /*
+              Above the backdrop, not under it. The backdrop is absolutely
+              positioned and so paints over in-flow siblings — which squared
+              off the top of the circle the moment it was added.
+            */
+            className="relative z-10 flex flex-1 items-start justify-center"
           >
             <span
               className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-accent-foreground"
