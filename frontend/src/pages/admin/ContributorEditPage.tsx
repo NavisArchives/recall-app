@@ -101,7 +101,7 @@ export function ContributorEditPage() {
   const currentPhoto = preview ?? person?.profile_picture_url ?? null;
 
   return (
-    <div className="flex min-h-0 flex-col pt-6">
+    <div className="flex h-full min-h-0 flex-col pt-6">
       <div className="flex-none">
         <Link to={`/admin/contributors/${id}`} className="font-mono text-xs text-fg-faint hover:text-fg">
           ← {person?.name ?? "Profile"}

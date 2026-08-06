@@ -16,3 +16,4 @@ dist/
 *.7z
 *.rar
 *.bak
+.claude/worktrees/

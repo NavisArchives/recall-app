@@ -127,47 +127,11 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
 });
 
 /**
- * Removing a photo is part of editing its channel, so it follows edit rights:
- * an admin may touch any channel, a co_author only their own. It archives
- * rather than destroys — the file stays and the row keeps its order.
- */
-mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
-  const archive = requireArchive(req, res);
-  if (!archive) return;
-
-  const { data: row, error: findError } = await supabase
-    .from("media_files")
-    .select("id, channel_id, channels(created_by)")
-    .eq("id", req.params.id)
-    .eq("archive_id", archive)
-    .is("archived_at", null)
-    .maybeSingle();
-
-  if (findError) return fail(res, 500, "Impossible d'archiver le média.", findError);
-  if (!row) return res.status(404).json({ error: "Média introuvable." });
-
-  const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
-    ?.created_by;
-  if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
-    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
-  }
-
-  const { error } = await supabase
-    .from("media_files")
-    .update({ archived_at: new Date().toISOString() })
-    .eq("id", req.params.id)
-    .eq("archive_id", archive);
-
-  if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
-
-  logActivity(req.profile, "media_removed", `${actorName(req.profile)} removed a file`, row.channel_id);
-  void evaluateChannel(row.channel_id, archive);
-  res.status(204).end();
-});
-
-/**
  * Saves a new display order for a channel's photos in one call. The list is
  * the whole truth: every live media id of the channel, in the order to keep.
+ *
+ * Declared before "/:id" — Express matches in order, and a literal path that
+ * comes second is a path that never runs.
  */
 mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const { channel_id, ordered_ids } = req.body ?? {};
@@ -226,3 +190,92 @@ mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, r
 
   res.json({ count: ordered_ids.length });
 });
+
+/**
+ * A photo's own words. Follows the channel's edit rights, like every other
+ * change to its contents.
+ */
+mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const { caption, taken_on } = req.body ?? {};
+
+  if (caption !== undefined && typeof caption !== "string" && caption !== null) {
+    return res.status(400).json({ error: "Description invalide." });
+  }
+  if (typeof caption === "string" && caption.length > 200) {
+    return res.status(400).json({ error: "La description est limitée à 200 caractères." });
+  }
+
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data: row, error: findError } = await supabase
+    .from("media_files")
+    .select("id, channel_id, channels(created_by)")
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "Impossible d'enregistrer la description.", findError);
+  if (!row) return res.status(404).json({ error: "Média introuvable." });
+
+  const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
+    ?.created_by;
+  if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
+
+  const { error } = await supabase
+    .from("media_files")
+    .update({
+      ...(caption !== undefined && { caption: caption?.trim() || null }),
+      ...(taken_on !== undefined && { taken_on: taken_on || null }),
+    })
+    .eq("id", req.params.id)
+    .eq("archive_id", archive);
+
+  if (error) return fail(res, 500, "Impossible d'enregistrer la description.", error);
+
+  void evaluateChannel(row.channel_id, archive);
+  res.status(204).end();
+});
+
+/**
+ * Removing a photo is part of editing its channel, so it follows edit rights:
+ * an admin may touch any channel, a co_author only their own. It archives
+ * rather than destroys — the file stays and the row keeps its order.
+ */
+mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data: row, error: findError } = await supabase
+    .from("media_files")
+    .select("id, channel_id, channels(created_by)")
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "Impossible d'archiver le média.", findError);
+  if (!row) return res.status(404).json({ error: "Média introuvable." });
+
+  const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
+    ?.created_by;
+  if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
+    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+  }
+
+  const { error } = await supabase
+    .from("media_files")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .eq("archive_id", archive);
+
+  if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
+
+  logActivity(req.profile, "media_removed", `${actorName(req.profile)} removed a file`, row.channel_id);
+  void evaluateChannel(row.channel_id, archive);
+  res.status(204).end();
+});
+

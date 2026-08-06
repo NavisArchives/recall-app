@@ -239,6 +239,21 @@
     --fg-muted: rgba(255, 255, 255, 0.7);
     --fg-faint: rgba(255, 255, 255, 0.55);
   }
+
+  /*
+   * "The item I'm on." One language for pointing at things, built for a
+   * remote as much as a mouse: resting on an item — by hover, tab or arrow
+   * key — draws the amber ring around it, and pressing confirms. Nothing is
+   * ever *revealed* by pointing; the ring only says where you are.
+   */
+  .pressable {
+    outline: none;
+    transition: box-shadow 0.12s ease;
+  }
+  .pressable:hover,
+  .pressable:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
   .admin-contrast .t-hint {
     color: rgba(255, 255, 255, 0.72);
   }

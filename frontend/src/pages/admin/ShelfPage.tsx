@@ -59,7 +59,7 @@ export function ShelfPage() {
   };
 
   return (
-    <div className="pt-5">
+    <div className="flex h-full min-h-0 flex-col pt-5">
       <div className="flex flex-wrap items-center gap-4">
         <div
           className="flex h-[42px] min-w-[240px] flex-1 items-center gap-2.5 rounded-[10px] px-4"
@@ -114,7 +114,7 @@ export function ShelfPage() {
       {isLoading && <p className="mt-8 text-fg-muted">Loading…</p>}
 
       {!isLoading && (
-        <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(186px,1fr))] gap-6">
+        <div className="scroll-thin mt-6 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(186px,1fr))] gap-6 overflow-y-auto pb-8 pr-1" style={{ alignContent: "start" }}>
           {rows.map((channel) => (
             <ShelfCard
               key={channel.id}
