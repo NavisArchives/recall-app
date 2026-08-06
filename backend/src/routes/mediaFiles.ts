@@ -74,6 +74,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
     .from("media_files")
     .select("display_order")
     .eq("channel_id", channel_id)
+    .eq("archive_id", archive)
     .order("display_order", { ascending: false })
     .limit(1);
 
@@ -98,6 +99,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
         taken_on: takenOn[i] ?? null,
         display_order: nextOrder++,
         created_by: req.profile?.personId ?? null,
+        archive_id: archive,
       });
     }
   } catch (err) {
@@ -119,7 +121,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
     `${actorName(req.profile)} added ${count} file${count === 1 ? "" : "s"}`,
     channel_id
   );
-  void evaluateChannel(channel_id);
+  void evaluateChannel(channel_id, archive);
 
   res.status(201).json({ count });
 });
@@ -130,10 +132,14 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
  * rather than destroys — the file stays and the row keeps its order.
  */
 mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: row, error: findError } = await supabase
     .from("media_files")
     .select("id, channel_id, channels(created_by)")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -149,12 +155,13 @@ mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res)
   const { error } = await supabase
     .from("media_files")
     .update({ archived_at: new Date().toISOString() })
-    .eq("id", req.params.id);
+    .eq("id", req.params.id)
+    .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "Impossible d'archiver le média.", error);
 
   logActivity(req.profile, "media_removed", `${actorName(req.profile)} removed a file`, row.channel_id);
-  void evaluateChannel(row.channel_id);
+  void evaluateChannel(row.channel_id, archive);
   res.status(204).end();
 });
 
@@ -172,10 +179,14 @@ mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, r
     return res.status(400).json({ error: "Ordre invalide." });
   }
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: channel, error: chanError } = await supabase
     .from("channels")
     .select("id, created_by")
     .eq("id", channel_id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -190,6 +201,7 @@ mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, r
     .from("media_files")
     .select("id")
     .eq("channel_id", channel_id)
+    .eq("archive_id", archive)
     .is("archived_at", null);
 
   if (listError) return fail(res, 500, "Impossible d'enregistrer l'ordre.", listError);
@@ -207,7 +219,8 @@ mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, r
     const { error } = await supabase
       .from("media_files")
       .update({ display_order: index })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("archive_id", archive);
     if (error) return fail(res, 500, "Impossible d'enregistrer l'ordre.", error);
   }
 

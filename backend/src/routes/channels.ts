@@ -125,6 +125,7 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
         .from("media_files")
         .select(MEDIA_FILE_COLUMNS)
         .eq("channel_id", channel.id)
+        .eq("archive_id", archive)
         .is("archived_at", null)
         .order("display_order");
 
@@ -198,7 +199,7 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     `${actorName(req.profile)} created ${channelLabel(data.number, data.title)}`,
     data.id
   );
-  void evaluateChannel(data.id);
+  void evaluateChannel(data.id, archive);
   res.status(201).json(data);
 });
 
@@ -228,6 +229,7 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
     .from("media_files")
     .select(MEDIA_FILE_COLUMNS)
     .eq("channel_id", channel.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .order("display_order");
 
@@ -252,10 +254,25 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
 channelsRouter.get("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
+
+  // The channel is confirmed to be this family's before its grant list is read.
+  // Filtering the grants alone would still answer for a channel belonging to
+  // someone else — and the answer is a list of who may see their photographs.
+  const { data: channel, error: channelError } = await supabase
+    .from("channels")
+    .select("id")
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .maybeSingle();
+
+  if (channelError) return fail(res, 500, "Impossible de charger les accès.", channelError);
+  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+
   const { data, error } = await supabase
     .from("channel_access")
     .select("person_id")
-    .eq("channel_id", req.params.id);
+    .eq("channel_id", req.params.id)
+    .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "Impossible de charger les accès.", error);
   res.json((data ?? []).map((row) => row.person_id));
@@ -265,19 +282,71 @@ channelsRouter.get("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const ids = req.body?.person_ids;
+  const ids: string[] = req.body?.person_ids;
   if (!Array.isArray(ids) || ids.some((v) => typeof v !== "string")) {
     return res.status(400).json({ error: "Liste de personnes invalide." });
   }
 
-  const { error: clearError } = await supabase
-    .from("channel_access")
-    .delete()
-    .eq("channel_id", req.params.id);
-  if (clearError) return fail(res, 500, "Impossible d'enregistrer les accès.", clearError);
+  const { data: channel, error: channelError } = await supabase
+    .from("channels")
+    .select("id")
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .maybeSingle();
 
-  if (ids.length > 0) {
-    const rows = ids.map((person_id) => ({
+  if (channelError) return fail(res, 500, "Impossible d'enregistrer les accès.", channelError);
+  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+
+  // Everyone named has to be one of this family's people. Stamping the
+  // caller's archive onto a grant that joins someone else's person would write
+  // a false claim of ownership — and one that every later archive-filtered
+  // query would then believe.
+  const wanted = [...new Set(ids)];
+  if (wanted.length > 0) {
+    const { data: members, error: memberError } = await supabase
+      .from("people")
+      .select("id")
+      .eq("archive_id", archive)
+      .in("id", wanted);
+
+    if (memberError) return fail(res, 500, "Impossible d'enregistrer les accès.", memberError);
+    if ((members ?? []).length !== wanted.length) {
+      // The whole request is refused rather than the strangers dropped: a
+      // partly-applied grant list looks identical to a complete one.
+      return res.status(400).json({ error: "Liste de personnes invalide." });
+    }
+  }
+
+  const { data: current, error: currentError } = await supabase
+    .from("channel_access")
+    .select("person_id")
+    .eq("channel_id", req.params.id)
+    .eq("archive_id", archive);
+
+  if (currentError) return fail(res, 500, "Impossible d'enregistrer les accès.", currentError);
+
+  const held = new Set((current ?? []).map((row) => row.person_id as string));
+  const toRemove = [...held].filter((id) => !wanted.includes(id));
+  const toAdd = wanted.filter((id) => !held.has(id));
+
+  // Only the difference is touched, so a failure part-way costs the difference
+  // rather than the whole list. Removals go first: the failure that leaves
+  // someone short of access is safer than the one that leaves them with it.
+  //
+  // This is not yet atomic. Making it so needs a Postgres function doing the
+  // whole exchange in one statement — see ticket M05.
+  if (toRemove.length > 0) {
+    const { error } = await supabase
+      .from("channel_access")
+      .delete()
+      .eq("channel_id", req.params.id)
+      .eq("archive_id", archive)
+      .in("person_id", toRemove);
+    if (error) return fail(res, 500, "Impossible d'enregistrer les accès.", error);
+  }
+
+  if (toAdd.length > 0) {
+    const rows = toAdd.map((person_id) => ({
       channel_id: req.params.id,
       person_id,
       archive_id: archive,
@@ -287,7 +356,7 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     if (error) return fail(res, 500, "Impossible d'enregistrer les accès.", error);
   }
 
-  res.json({ count: ids.length });
+  res.json({ count: wanted.length });
 });
 
 /** Edits a channel. An admin may edit any; a co_author only their own. */
@@ -347,7 +416,7 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
     `${actorName(req.profile)} edited ${channelLabel(data.number, data.title)}`,
     data.id
   );
-  void evaluateChannel(data.id);
+  void evaluateChannel(data.id, archive);
   res.json(data);
 });
 
@@ -379,12 +448,13 @@ channelsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
     `${actorName(req.profile)} moved ${channelLabel(data.number, data.title)} to deleted`,
     data.id
   );
-  void evaluateChannel(data.id);
+  void evaluateChannel(data.id, archive);
 
   await supabase
     .from("media_files")
     .update({ archived_at: archivedAt })
     .eq("channel_id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null);
 
   res.status(204).end();
@@ -417,12 +487,13 @@ channelsRouter.post("/:id/restore", requireRole(CAN_DELETE), async (req, res) =>
     `${actorName(req.profile)} restored ${channelLabel(data.number, data.title)}`,
     data.id
   );
-  void evaluateChannel(data.id);
+  void evaluateChannel(data.id, archive);
 
   await supabase
     .from("media_files")
     .update({ archived_at: null })
-    .eq("channel_id", req.params.id);
+    .eq("channel_id", req.params.id)
+    .eq("archive_id", archive);
 
   res.status(204).end();
 });
@@ -440,10 +511,13 @@ channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (req, res) =
 
   if (error) return fail(res, 500, "Impossible de charger les archives.", error);
 
+  // Covers for the deleted list. Without the archive this read every image in
+  // the database to find a thumbnail for one family's bin.
   const { data: covers } = await supabase
     .from("media_files")
     .select("id, channel_id, file_type, display_order")
     .eq("file_type", "image")
+    .eq("archive_id", archive)
     .order("display_order");
 
   const coverByChannel = new Map<string, string>();
@@ -490,7 +564,8 @@ channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res
   const { data: media } = await supabase
     .from("media_files")
     .select("id, storage_path")
-    .eq("channel_id", channel.id);
+    .eq("channel_id", channel.id)
+    .eq("archive_id", archive);
 
   const files = media ?? [];
   const paths = files.map((m) => m.storage_path);
@@ -512,9 +587,21 @@ channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res
     await forgetMedia(file.id);
   }
 
-  await supabase.from("channel_access").delete().eq("channel_id", channel.id);
-  await supabase.from("media_files").delete().eq("channel_id", channel.id);
-  const { error } = await supabase.from("channels").delete().eq("id", channel.id);
+  await supabase
+    .from("channel_access")
+    .delete()
+    .eq("channel_id", channel.id)
+    .eq("archive_id", archive);
+  await supabase
+    .from("media_files")
+    .delete()
+    .eq("channel_id", channel.id)
+    .eq("archive_id", archive);
+  const { error } = await supabase
+    .from("channels")
+    .delete()
+    .eq("id", channel.id)
+    .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "Could not delete this channel.", error);
 

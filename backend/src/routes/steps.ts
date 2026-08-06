@@ -33,6 +33,7 @@ stepsRouter.get("/", requireDevice, async (req, res) => {
     .select(
       "id, name, description_whole, created_at, step_items(id, step_id, image_path, description, display_order)"
     )
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .order("created_at");
 
@@ -61,9 +62,12 @@ stepsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     return res.status(400).json({ error: "Le nom est obligatoire." });
   }
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data, error } = await supabase
     .from("steps")
-    .insert({ name: name.trim(), description_whole: description_whole || null })
+    .insert({ name: name.trim(), description_whole: description_whole || null, archive_id: archive })
     .select("id, name, description_whole, created_at")
     .single();
 
@@ -78,10 +82,16 @@ stepsRouter.post(
   async (req, res) => {
     const { description, display_order } = req.body;
 
+    const archive = requireArchive(req, res);
+    if (!archive) return;
+
+    // The parent is checked against this family before anything is attached to
+    // it, so an item cannot be hung off another household's step.
     const { data: step, error: stepError } = await supabase
       .from("steps")
       .select("id")
       .eq("id", req.params.stepId)
+      .eq("archive_id", archive)
       .maybeSingle();
 
     if (stepError) return fail(res, 500, "Impossible de vérifier l'étape.", stepError);
@@ -110,6 +120,7 @@ stepsRouter.post(
         image_path,
         description: description || null,
         display_order: Number(display_order) || 0,
+        archive_id: archive,
       })
       .select("id, step_id, description, display_order")
       .single();
@@ -128,10 +139,14 @@ stepsRouter.post(
 stepsRouter.delete("/:stepId", requireRole(CAN_DELETE), async (req, res) => {
   const archivedAt = new Date().toISOString();
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data, error } = await supabase
     .from("steps")
     .update({ archived_at: archivedAt })
     .eq("id", req.params.stepId)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select("id")
     .maybeSingle();
@@ -142,7 +157,8 @@ stepsRouter.delete("/:stepId", requireRole(CAN_DELETE), async (req, res) => {
   await supabase
     .from("step_items")
     .update({ archived_at: archivedAt })
-    .eq("step_id", req.params.stepId);
+    .eq("step_id", req.params.stepId)
+    .eq("archive_id", archive);
 
   res.status(204).end();
 });

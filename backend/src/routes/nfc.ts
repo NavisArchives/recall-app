@@ -61,17 +61,21 @@ nfcRouter.post("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
     `${actorName(req.profile)} registered the card "${data.label}"`,
     data.channel_id
   );
-  if (data.channel_id) void evaluateChannel(data.channel_id);
+  if (data.channel_id) void evaluateChannel(data.channel_id, archive);
   res.status(201).json(data);
 });
 
 nfcRouter.patch("/:id", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { label, tag_code, channel_id, linked_object } = req.body;
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: previous } = await supabase
     .from("nfc_cards")
     .select("channel_id")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .maybeSingle();
 
   if (label !== undefined && (typeof label !== "string" || !label.trim())) {
@@ -92,6 +96,7 @@ nfcRouter.patch("/:id", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
       updated_at: new Date().toISOString(),
     })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select(CARD_SELECT)
     .maybeSingle();
@@ -113,26 +118,31 @@ nfcRouter.patch("/:id", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
     );
     // Both sides of a move are re-checked: the channel that lost a card and
     // the one that gained it.
-    if (previous?.channel_id) void evaluateChannel(previous.channel_id);
-    if (data.channel_id) void evaluateChannel(data.channel_id);
+    if (previous?.channel_id) void evaluateChannel(previous.channel_id, archive);
+    if (data.channel_id) void evaluateChannel(data.channel_id, archive);
   }
   res.json(data);
 });
 
 nfcRouter.delete("/:id", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: card } = await supabase
     .from("nfc_cards")
     .select("channel_id")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .maybeSingle();
 
   const { error } = await supabase
     .from("nfc_cards")
     .update({ archived_at: new Date().toISOString() })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null);
 
   if (error) return fail(res, 500, "The card could not be removed.", error);
-  if (card?.channel_id) void evaluateChannel(card.channel_id);
+  if (card?.channel_id) void evaluateChannel(card.channel_id, archive);
   res.status(204).end();
 });

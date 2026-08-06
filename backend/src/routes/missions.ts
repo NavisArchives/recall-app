@@ -73,6 +73,9 @@ missionsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
     return res.status(400).json({ error: "Unknown mission status." });
   }
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data, error } = await supabase
     .from("missions")
     .update({
@@ -88,6 +91,7 @@ missionsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
       updated_at: new Date().toISOString(),
     })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select(MISSION_SELECT)
     .maybeSingle();
@@ -106,10 +110,14 @@ missionsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
 });
 
 missionsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { error } = await supabase
     .from("missions")
     .update({ archived_at: new Date().toISOString() })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null);
 
   if (error) return fail(res, 500, "The mission could not be removed.", error);
