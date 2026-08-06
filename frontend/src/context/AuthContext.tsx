@@ -19,12 +19,25 @@ export interface ActiveProfile {
 
 interface SessionResponse {
   device: boolean;
+  /**
+   * Signed in with the family password, from anywhere (M40).
+   *
+   * Its own field rather than folded into `device`, because they are
+   * different powers: a device is a machine the family trusts and may show
+   * the subject's own profile; a family session is a person somewhere else
+   * and never may.
+   */
+  family?: boolean;
   profile: ActiveProfile | null;
 }
 
 interface AuthContextValue {
   /** Level 1: is this a trusted machine? */
   hasDevice: boolean;
+  /** Signed in remotely with the family password. */
+  hasFamily: boolean;
+  /** Either way in — enough to be somebody here. */
+  signedIn: boolean;
   /** Level 2: who is at the keyboard right now? */
   profile: ActiveProfile | null;
   role: Role | null;
@@ -34,6 +47,19 @@ interface AuthContextValue {
   loading: boolean;
   refresh: () => Promise<void>;
   signInInstallation: (username: string, secret: string) => Promise<void>;
+  /**
+   * A person signing in from anywhere with the family password (M40).
+   *
+   * Different from `signInInstallation` in kind, not degree: that one pairs a
+   * *machine* the family trusts and lasts thirty days so her display is never
+   * interrupted. This one says a *person* is here, on whatever they happen to
+   * be holding, and it is revocable server-side the moment somebody says so.
+   *
+   * Returns where to go, because the answer depends on who signed in — a
+   * family lands on its chooser, the platform owner on the one page that is
+   * theirs.
+   */
+  signInFamily: (email: string, password: string) => Promise<{ next: string }>;
   unlockProfile: (id: string, pin?: string) => Promise<{ role: Role; redirect_to: string }>;
   /** Leaves the machine trusted; the next person only needs their PIN. */
   switchProfile: () => Promise<void>;
@@ -63,14 +89,14 @@ export function isSubjectDevice(): boolean {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SessionResponse>({ device: false, profile: null });
+  const [state, setState] = useState<SessionResponse>({ device: false, family: false, profile: null });
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     try {
       setState(await api.get<SessionResponse>("/auth/session"));
     } catch {
-      setState({ device: false, profile: null });
+      setState({ device: false, family: false, profile: null });
     }
   }, []);
 
@@ -82,6 +108,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (username: string, secret: string) => {
       await api.post("/auth/installation/sign-in", { username, secret });
       await refresh();
+    },
+    [refresh]
+  );
+
+  const signInFamily = useCallback(
+    async (email: string, password: string) => {
+      const res = await api.post<{ ok: true; next: string }>("/family/login", {
+        email,
+        password,
+      });
+      await refresh();
+      return { next: res.next };
     },
     [refresh]
   );
@@ -123,6 +161,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       hasDevice: state.device,
+      hasFamily: !!state.family,
+      signedIn: state.device || !!state.family,
       profile: state.profile,
       role: state.profile?.role ?? null,
       isAdmin: state.profile?.role === "admin",
@@ -131,11 +171,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       refresh,
       signInInstallation,
+      signInFamily,
       unlockProfile,
       switchProfile,
       signOut,
     }),
-    [state, loading, refresh, signInInstallation, unlockProfile, switchProfile, signOut]
+    [state, loading, refresh, signInInstallation, signInFamily, unlockProfile, switchProfile, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

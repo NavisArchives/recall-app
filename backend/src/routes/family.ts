@@ -139,7 +139,7 @@ familyRouter.get("/profiles", async (req, res) => {
 
   const { data, error } = await supabase
     .from("people")
-    .select("id, name, role, photo_path, pin_hash, locked_until")
+    .select("id, name, role, profile_picture_path, pin_hash, locked_until")
     .eq("archive_id", session.archiveId)
     .eq("status", "active")
     .is("archived_at", null)
@@ -153,7 +153,7 @@ familyRouter.get("/profiles", async (req, res) => {
       id: p.id,
       name: p.name,
       role: p.role,
-      has_photo: !!p.photo_path,
+      has_photo: !!p.profile_picture_path,
       // Whether a PIN is needed, never whether one is set to something.
       locked: !!p.locked_until && new Date(p.locked_until).getTime() > Date.now(),
       // A profile that has never been claimed cannot be entered remotely.
@@ -172,7 +172,7 @@ familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
 
   const { data: person } = await supabase
     .from("people")
-    .select("id, name, role, pin_hash, failed_attempts, locked_until, status, archived_at")
+    .select("id, name, role, pin_hash, failed_pin_attempts, locked_until, status, archived_at")
     .eq("id", req.params.id)
     // Scoped: a profile id from another family is simply not found here.
     .eq("archive_id", session.archiveId)
@@ -194,12 +194,14 @@ familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
 
   const ok = await verifyPin(person.pin_hash, pin);
   if (!ok) {
-    const attempts = (person.failed_attempts ?? 0) + 1;
+    const attempts = (person.failed_pin_attempts ?? 0) + 1;
     await supabase
       .from("people")
       .update({
-        failed_attempts: attempts,
-        ...(attempts >= MAX_FAILED_ATTEMPTS ? { locked_until: lockoutUntil(), failed_attempts: 0 } : {}),
+        failed_pin_attempts: attempts,
+        ...(attempts >= MAX_FAILED_ATTEMPTS
+          ? { locked_until: lockoutUntil(), failed_pin_attempts: 0 }
+          : {}),
       })
       .eq("id", person.id)
       .eq("archive_id", session.archiveId);
@@ -208,7 +210,7 @@ familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
 
   await supabase
     .from("people")
-    .update({ failed_attempts: 0, locked_until: null })
+    .update({ failed_pin_attempts: 0, locked_until: null })
     .eq("id", person.id)
     .eq("archive_id", session.archiveId);
 

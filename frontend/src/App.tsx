@@ -5,12 +5,14 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { useAuth } from "@/context/AuthContext";
 import { configureTracking } from "@/lib/sessionTracker";
 import { LoginPage } from "@/pages/LoginPage";
+import { SignInPage } from "@/pages/SignInPage";
 import { SignUpPage } from "@/pages/onboarding/SignUpPage";
 import { JoinPage } from "@/pages/onboarding/JoinPage";
 import { LandingPage } from "@/pages/onboarding/LandingPage";
 import { RequestInvitePage } from "@/pages/onboarding/RequestInvitePage";
 import { FoundingInvitePage } from "@/pages/onboarding/FoundingInvitePage";
 import { ProfilesPage } from "@/pages/ProfilesPage";
+import { FamilyProfilesPage } from "@/pages/FamilyProfilesPage";
 import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
 import { Overview } from "@/pages/Overview";
@@ -67,6 +69,11 @@ function FrontDoor() {
   );
 }
 
+function Chooser() {
+  const { hasFamily } = useAuth();
+  return hasFamily ? <FamilyProfilesPage /> : <ProfilesPage />;
+}
+
 function Admin({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
   return <AuthGuard allow={adminOnly ? ["admin"] : ["admin", "co_author"]}>{children}</AuthGuard>;
 }
@@ -80,7 +87,7 @@ function App() {
   // management area brings its own frame.
   const onAdmin = pathname.startsWith("/admin");
   const chromeless =
-    pathname === "/login" ||
+    pathname.startsWith("/login") ||
     pathname === "/profiles" ||
     pathname === "/welcome" ||
     pathname === "/signup" ||
@@ -105,7 +112,14 @@ function App() {
 
       <main className="min-h-0 flex-1 overflow-hidden">
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          {/*
+           * /login is a *person* signing in; pairing a screen lives one level
+           * down. The machine login used to own this path, which meant the
+           * only sign-in a stranger could find asked them for an installation
+           * name they had never heard of.
+           */}
+          <Route path="/login" element={<SignInPage />} />
+          <Route path="/login/device" element={<LoginPage />} />
           {/*
            * The public front door, frame 15a. It lives at /welcome rather than
            * / because / is Christine's display and she is using it: M44 moves
@@ -115,7 +129,13 @@ function App() {
           <Route path="/welcome" element={<LandingPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/join" element={<JoinPage />} />
-          <Route path="/profiles" element={<ProfilesPage />} />
+          {/*
+           * One path, two rooms. A family session is a person on a phone
+           * somewhere else, so they get the plain list; the family screen has
+           * no family session and keeps the chooser it was designed as, with
+           * her face on it.
+           */}
+          <Route path="/profiles" element={<Chooser />} />
 
           {/*
            * The platform owner's surface (M55) — mine, not a family's.

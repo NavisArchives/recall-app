@@ -18,13 +18,23 @@ export function AuthGuard({
   allow?: Role[];
   requireProfile?: boolean;
 }) {
-  const { hasDevice, role, loading } = useAuth();
+  const { hasDevice, signedIn, role, loading } = useAuth();
 
   if (loading) {
     return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }
 
-  if (!hasDevice) return <Navigate to="/login" replace />;
+  /*
+   * Two ways of being somebody here, and this used to know about one.
+   *
+   * A family session — signed in from anywhere with the family password —
+   * satisfies every protected route in the backend (M40), but this guard
+   * only ever asked about the device. So a person who signed in correctly
+   * was bounced to sign in again, forever. Management accepts either; the
+   * *display* still needs the machine, because a screen in a living room is
+   * a machine the family trusted, not a person who knows a password.
+   */
+  if (requireProfile ? !signedIn : !hasDevice) return <Navigate to="/login" replace />;
   if (!requireProfile) return <>{children}</>;
   if (!role) return <Navigate to="/profiles" replace />;
 

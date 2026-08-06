@@ -20,6 +20,7 @@ import {
   MAX_FAILED_ATTEMPTS,
 } from "../services/pins.js";
 import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
+import { readFamilySession, FAMILY_COOKIE } from "../services/familyAuth.js";
 import { fail } from "../lib/errors.js";
 
 export const authRouter = Router();
@@ -201,13 +202,60 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
 
 // ---------------------------------------------------------------- state
 
-authRouter.get("/session", (req, res) => {
+/**
+ * Who the browser is, as far as the frontend needs to know.
+ *
+ * Three ways of being somebody here, and this used to report only two. A
+ * **family session** — signed in from anywhere with the family password — was
+ * invisible: the backend accepted it on every protected route (M40) and the
+ * browser had no way to discover it existed. So `AuthGuard` saw no device,
+ * sent the person to sign in, and they signed in again into the same
+ * invisibility. That is why no sign-in page was ever built: there was nothing
+ * a page could have done with the result.
+ *
+ * `family` is deliberately its own field rather than folded into `device`.
+ * They are different powers: a device is a machine the family trusts and can
+ * show the subject's own profile; a family session is a person somewhere else
+ * and never can.
+ */
+authRouter.get("/session", async (req, res) => {
   const device = readDevice(req);
   const profile = readProfile(req);
+  const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+
+  // A family session that has reached a profile carries the person on it;
+  // one that has only cleared the password does not, and that difference is
+  // exactly the chooser step.
+  let person = profile;
+
+  if (!person && family?.personId && family.role) {
+    /*
+     * The name is read, not left blank.
+     *
+     * A family session stores who you are as an id; every screen that greets
+     * somebody wants the name. Leaving it empty here is what made the phone's
+     * profile chip render as an unlabelled empty circle — the session was
+     * perfectly valid and looked broken. One read, only when a family session
+     * has actually reached a profile.
+     */
+    const { data: who } = await supabase
+      .from("people")
+      .select("name")
+      .eq("id", family.personId)
+      .eq("archive_id", family.archiveId)
+      .maybeSingle();
+
+    person = {
+      personId: family.personId,
+      name: who?.name ?? "",
+      role: family.role as Role,
+    };
+  }
 
   res.json({
     device: !!device,
-    profile: profile ? { id: profile.personId, name: profile.name, role: profile.role } : null,
+    family: !!family,
+    profile: person ? { id: person.personId, name: person.name, role: person.role } : null,
   });
 });
 
