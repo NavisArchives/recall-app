@@ -1,0 +1,147 @@
+/**
+ * A Supabase client that answers plausibly and remembers what it was asked.
+ *
+ * The tenancy bug class is not "the wrong row came back" — it is "the query
+ * never said which family it meant". That is a property of the *question*, not
+ * of the answer, so it can be checked without a database: record every query
+ * the routes issue, then assert each one that touches a family's table carried
+ * an archive constraint.
+ *
+ * This keeps the suite offline and fast, and it catches a new route the day it
+ * is written rather than the day someone notices.
+ */
+
+export interface RecordedQuery {
+  table: string;
+  op: "select" | "insert" | "update" | "delete" | "upsert";
+  select?: string;
+  filters: { method: string; column: string; value: unknown }[];
+  payload?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+export type ResponseMap = Record<string, Record<string, unknown>[]>;
+
+const FILTER_METHODS = [
+  "eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike",
+  "is", "in", "contains", "containedBy", "match", "not", "filter", "or",
+] as const;
+
+const PASSTHROUGH_METHODS = [
+  "order", "limit", "range", "abortSignal", "returns", "overrideTypes",
+  "throwOnError", "explain", "csv", "geojson", "setHeader",
+] as const;
+
+export class SupabaseRecorder {
+  readonly queries: RecordedQuery[] = [];
+  responses: ResponseMap = {};
+  /** Set to simulate an unreachable database, which is what the fallback is for. */
+  failure: { message: string } | null = null;
+
+  reset(responses: ResponseMap = {}) {
+    this.queries.length = 0;
+    this.responses = responses;
+    this.failure = null;
+  }
+
+  /** Queries issued against `table`, in order. */
+  forTable(table: string): RecordedQuery[] {
+    return this.queries.filter((q) => q.table === table);
+  }
+
+  private rowsFor(table: string): Record<string, unknown>[] {
+    return this.responses[table] ?? [];
+  }
+
+  private builder(record: RecordedQuery) {
+    let wantsSingle = false;
+
+    const result = () => {
+      if (this.failure) {
+        return { data: null, error: this.failure, count: 0, status: 503 };
+      }
+      const rows = this.rowsFor(record.table);
+      const data = wantsSingle ? (rows[0] ?? null) : rows;
+      return { data, error: null, count: rows.length, status: 200 };
+    };
+
+    const api: Record<string, unknown> = {};
+
+    for (const method of FILTER_METHODS) {
+      api[method] = (column: string, value: unknown) => {
+        record.filters.push({ method, column, value });
+        return api;
+      };
+    }
+    for (const method of PASSTHROUGH_METHODS) {
+      api[method] = () => api;
+    }
+
+    api.select = (columns?: string) => {
+      if (columns !== undefined) record.select = columns;
+      return api;
+    };
+    api.single = () => {
+      wantsSingle = true;
+      return api;
+    };
+    api.maybeSingle = () => {
+      wantsSingle = true;
+      return api;
+    };
+
+    // Thenable: `await query` resolves the way the real client does.
+    api.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: unknown) => {
+      void onRejected;
+      return Promise.resolve(result()).then(onFulfilled);
+    };
+
+    return api;
+  }
+
+  private table(name: string) {
+    const start = (op: RecordedQuery["op"], payload?: RecordedQuery["payload"]) => {
+      const record: RecordedQuery = { table: name, op, filters: [], payload };
+      this.queries.push(record);
+      return this.builder(record);
+    };
+
+    return {
+      select: (columns?: string) => {
+        const query = start("select");
+        return (query as { select: (c?: string) => unknown }).select(columns);
+      },
+      insert: (payload: RecordedQuery["payload"]) => start("insert", payload),
+      upsert: (payload: RecordedQuery["payload"]) => start("upsert", payload),
+      update: (payload: RecordedQuery["payload"]) => start("update", payload),
+      delete: () => start("delete"),
+    };
+  }
+
+  get client() {
+    const storageBucket = {
+      upload: async () => ({ data: { path: "stub/path.jpg" }, error: null }),
+      remove: async () => ({ data: [], error: null }),
+      download: async () => ({ data: null, error: null }),
+      createSignedUrl: async () => ({ data: { signedUrl: "https://example.invalid/x" }, error: null }),
+      list: async () => ({ data: [], error: null }),
+    };
+
+    return {
+      from: (name: string) => this.table(name),
+      rpc: (fn: string, args?: Record<string, unknown>) => {
+        const record: RecordedQuery = {
+          table: `rpc:${fn}`,
+          op: "select",
+          filters: [],
+          payload: args,
+        };
+        this.queries.push(record);
+        return this.builder(record);
+      },
+      storage: { from: () => storageBucket },
+      auth: { persistSession: false },
+    };
+  }
+}
+
+export const recorder = new SupabaseRecorder();

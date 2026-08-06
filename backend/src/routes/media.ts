@@ -46,7 +46,10 @@ async function resolve(
   const path = (data as Record<string, string | null> | null)?.[column];
 
   if (!error && path) {
-    void rememberMedia(id, bucket, path);
+    // Only recorded once the database has confirmed whose it is. Without an
+    // archive there is nothing to record, and an unattributed entry is one the
+    // fallback could hand to anybody.
+    if (archive) void rememberMedia(id, bucket, path, archive);
     return { bucket, path };
   }
 
@@ -58,7 +61,7 @@ async function resolve(
   // index would keep serving a family's photograph after they removed it.
   if (!error) return null;
 
-  return lookupMedia(id);
+  return lookupMedia(id, archive);
 }
 
 /**

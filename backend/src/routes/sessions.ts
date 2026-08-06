@@ -34,10 +34,17 @@ sessionsRouter.post("/", requireDevice, async (req, res) => {
 });
 
 sessionsRouter.post("/:id/end", requireDevice, async (req, res) => {
+  // Scoped to the archive. Scoping to the *installation* would be tighter —
+  // one screen in a household should not close another's session — but
+  // `device_sessions` records no installation, so that needs a column first.
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: session } = await supabase
     .from("device_sessions")
     .select("id, started_at, ended_at")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .maybeSingle();
 
   if (!session) return res.status(404).json({ error: "Session not found." });
@@ -52,7 +59,8 @@ sessionsRouter.post("/:id/end", requireDevice, async (req, res) => {
   const { error } = await supabase
     .from("device_sessions")
     .update({ ended_at: endedAt.toISOString(), duration_seconds: duration })
-    .eq("id", session.id);
+    .eq("id", session.id)
+    .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "The session could not be closed.", error);
 
@@ -61,6 +69,7 @@ sessionsRouter.post("/:id/end", requireDevice, async (req, res) => {
     .from("channel_visits")
     .update({ ended_at: endedAt.toISOString() })
     .eq("device_session_id", session.id)
+    .eq("archive_id", archive)
     .is("ended_at", null);
 
   res.status(204).end();
@@ -102,10 +111,14 @@ sessionsRouter.post("/visits", requireDevice, async (req, res) => {
  * duration close to the truth rather than none at all.
  */
 sessionsRouter.post("/visits/:id/end", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: visit } = await supabase
     .from("channel_visits")
     .select("id, started_at")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .maybeSingle();
 
   if (!visit) return res.status(404).json({ error: "Visit not found." });
@@ -124,7 +137,8 @@ sessionsRouter.post("/visits/:id/end", requireDevice, async (req, res) => {
       duration_seconds: duration,
       ...(Number.isInteger(viewed) && viewed >= 0 ? { media_viewed_count: viewed } : {}),
     })
-    .eq("id", visit.id);
+    .eq("id", visit.id)
+    .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "The visit could not be closed.", error);
   res.status(204).end();

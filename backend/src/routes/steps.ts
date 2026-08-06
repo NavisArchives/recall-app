@@ -83,6 +83,8 @@ stepsRouter.post(
     if (!archive) return;
     const { description, display_order } = req.body;
 
+    // The parent is checked against this family before anything is attached to
+    // it, so an item cannot be hung off another household's step.
     const { data: step, error: stepError } = await supabase
       .from("steps")
       .select("id")
@@ -135,10 +137,14 @@ stepsRouter.post(
 stepsRouter.delete("/:stepId", requireRole(CAN_DELETE), async (req, res) => {
   const archivedAt = new Date().toISOString();
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data, error } = await supabase
     .from("steps")
     .update({ archived_at: archivedAt })
     .eq("id", req.params.stepId)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select("id")
     .maybeSingle();
@@ -149,7 +155,8 @@ stepsRouter.delete("/:stepId", requireRole(CAN_DELETE), async (req, res) => {
   await supabase
     .from("step_items")
     .update({ archived_at: archivedAt })
-    .eq("step_id", req.params.stepId);
+    .eq("step_id", req.params.stepId)
+    .eq("archive_id", archive);
 
   res.status(204).end();
 });
