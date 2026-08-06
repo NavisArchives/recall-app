@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { Select } from "@/components/admin/Select";
 import {
   OnboardingChrome,
   PrimaryButton,
@@ -470,21 +471,17 @@ export function SignUpPage() {
               </label>
             </div>
 
-            <label>
+            <div>
               <span className={LABEL}>THEY ARE MY</span>
-              <select
+              {/* allowOther: a neighbour, a carer, a friend of forty years —
+                  the display already prints whatever it is given. */}
+              <Select
                 value={relationship}
-                onChange={(e) => setRelationship(e.target.value)}
-                className={INPUT}
-                style={{ ...INPUT_BORDER, background: "#0a0a0a" }}
-              >
-                {RELATION_OPTIONS.map(([label]) => (
-                  <option key={label} value={label}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={RELATION_OPTIONS.map(([label]) => label)}
+                onChange={setRelationship}
+                allowOther
+              />
+            </div>
 
             <p
               role="alert"
@@ -552,22 +549,18 @@ export function SignUpPage() {
                   }
                   className="bg-transparent text-[15px] outline-none placeholder:text-white/25"
                 />
-                <select
-                  value={row.relationship}
-                  onChange={(e) =>
-                    setInvites((list) =>
-                      list.map((r, j) => (j === i ? { ...r, relationship: e.target.value } : r))
-                    )
-                  }
-                  className="bg-transparent text-[15px] outline-none"
-                  style={{ background: "#0a0a0a" }}
-                >
-                  {INVITE_RELATIONS.map((rel) => (
-                    <option key={rel} value={rel}>
-                      {rel}
-                    </option>
-                  ))}
-                </select>
+                <div className="-mt-2 self-center">
+                  <Select
+                    value={row.relationship}
+                    options={INVITE_RELATIONS}
+                    onChange={(rel) =>
+                      setInvites((list) =>
+                        list.map((r, j) => (j === i ? { ...r, relationship: rel } : r))
+                      )
+                    }
+                    allowOther
+                  />
+                </div>
               </div>
             ))}
 
