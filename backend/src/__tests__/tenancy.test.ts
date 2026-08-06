@@ -220,6 +220,26 @@ describe("every query names the family it means", () => {
     expectEveryQueryScoped();
   });
 
+  /**
+   * Stamping the caller's archive onto a row that points somewhere else writes
+   * a false claim of ownership, and every later archive-filtered query then
+   * believes it. A mission is the sharpest case: its select joins the channel
+   * back in, so an accepted foreign id returns another family's channel number
+   * and title straight into this family's list.
+   */
+  it("refuses a mission aimed at another family's channel", async () => {
+    // The channel lookup finds nothing, because it is not this archive's.
+    recorder.reset({ ...archiveARows(), channels: [] });
+
+    const res = await request(app)
+      .post("/api/missions")
+      .set("Cookie", cookies())
+      .send({ title: "Describe these", channel_id: FOREIGN_ID, task_kind: "describe_photos" });
+
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(recorder.forTable("missions").some((q) => q.op === "insert")).toBe(false);
+  });
+
   // Uploading is the one route that carries a file, so it cannot ride the table
   // above — but it is also the route that writes the most personal rows, so it
   // is the last one that should be left unchecked.
