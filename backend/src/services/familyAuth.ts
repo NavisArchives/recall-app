@@ -170,6 +170,46 @@ export async function elevateSession(
 }
 
 /**
+ * The inverse of `elevateSession`: whoever was chosen steps back out.
+ *
+ * On a remote session the identity *is* the stamp on this row — `/session`
+ * reads the person from here when there is no profile cookie, which is the
+ * only thing that names a family member signed in from their own phone. So
+ * clearing the profile cookie alone left the server still answering with the
+ * person you had just switched away from (M90).
+ *
+ * The session returns to exactly the state `openFamilySession` leaves it in:
+ * the family is still signed in, nobody is chosen, and the clock is back to
+ * the chooser's short scope rather than the eight hours a chosen person
+ * earns. The identifier rotates, because it rotates at every step that
+ * changes what the session can do, and this step subtracts.
+ */
+export async function demoteSession(res: Response, session: FamilySession): Promise<boolean> {
+  const token = mintSecret();
+  const expires = new Date(Date.now() + CHOOSER_MINUTES * 60_000);
+
+  const { error } = await supabase
+    .from("family_sessions")
+    .update({
+      token_hash: hashToken(token),
+      person_id: null,
+      role: null,
+      expires_at: expires.toISOString(),
+      last_seen_at: new Date().toISOString(),
+    })
+    .eq("id", session.id)
+    .eq("archive_id", session.archiveId)
+    .is("revoked_at", null);
+
+  if (error) {
+    console.error("[family] could not step a session back to the chooser:", error.message);
+    return false;
+  }
+  res.cookie(FAMILY_COOKIE, token, cookieOptions(CHOOSER_MINUTES * 60_000));
+  return true;
+}
+
+/**
  * Reads the session behind a cookie, or null.
  *
  * Everything is re-checked here: the row is live, the family still exists,

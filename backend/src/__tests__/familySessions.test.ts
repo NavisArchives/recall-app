@@ -292,8 +292,97 @@ describe("signing out closes exactly the doors it names", () => {
     expect(clears(res, "recall_device")).toBe(false);
     expect(clears(res, "recall_family")).toBe(false);
     // And nothing was revoked: the session is still the one to come back to.
+    // (It *is* updated — M90 steps it back to the chooser — so this asks the
+    // narrower question it always meant to ask.)
+    const revokes = recorder
+      .forTable("family_sessions")
+      .filter((q) => q.op === "update" && "revoked_at" in (q.payload ?? {}));
+    expect(revokes).toHaveLength(0);
+  });
+});
+
+/**
+ * M90 — switching profile stops the server naming the person you left.
+ *
+ * A remote family session carries its identity on the session row, not in a
+ * profile cookie: `/session` reads the person from there, which is the only
+ * thing that names a daughter signed in from her own phone. So clearing the
+ * profile cookie on a switch left the server still answering with whoever had
+ * just stepped away — the cookie said nobody, the row said the previous
+ * person, and the row is what gets read.
+ *
+ * The fix is the inverse of `elevateSession`, not a change to that fallback:
+ * the session returns to the person-less chooser state it was in between the
+ * password and the face.
+ */
+describe("switching profile steps the family session back to its chooser", () => {
+  it("clears the person and the role stamped on the session", async () => {
+    world();
+    await request(app).post("/api/auth/profiles/sign-out").set("Cookie", remoteCookie);
+
+    const demotes = recorder
+      .forTable("family_sessions")
+      .filter((q) => q.op === "update" && (q.payload as Record<string, unknown>)?.person_id === null);
+
+    expect(demotes).toHaveLength(1);
+    const payload = demotes[0].payload as Record<string, unknown>;
+    expect(payload.role).toBeNull();
+    // The identifier rotates at every step that changes what a session can
+    // do, and stepping back out of a profile is such a step.
+    expect(payload.token_hash).toEqual(expect.any(String));
+    // Scoped to this session, in this archive, and only while it is live.
+    expect(demotes[0].filters.some((f) => f.column === "id" && f.value === "sess-1")).toBe(true);
     expect(
-      recorder.forTable("family_sessions").filter((q) => q.op === "update")
-    ).toHaveLength(0);
+      demotes[0].filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE_A)
+    ).toBe(true);
+  });
+
+  it("leaves the family signed in — a switch is not a password re-entry", async () => {
+    world();
+    const res = await request(app).post("/api/auth/profiles/sign-out").set("Cookie", remoteCookie);
+
+    // The family cookie is re-issued, not cleared: still signed in, nobody chosen.
+    const header = res.headers["set-cookie"];
+    const all = Array.isArray(header) ? header : [String(header)];
+    const family = all.find((c) => c.startsWith("recall_family="));
+    expect(family).toBeDefined();
+    expect(family).not.toMatch(/^recall_family=;/);
+  });
+
+  it("reports nobody afterwards, while the family stays signed in", async () => {
+    // What the session row looks like once the demote has landed.
+    world({ session: sessionRow({ person_id: null, role: null }) });
+    const res = await request(app).get("/api/auth/session").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.family).toBe(true);
+    expect(res.body.profile).toBeNull();
+  });
+
+  it("names only the new person once a second profile is entered", async () => {
+    const OTHER = "aaaaaaaa-0000-0000-0000-0000000000c0";
+    world({
+      session: sessionRow({ person_id: OTHER, role: "co_author" }),
+      person: personRow({ id: OTHER, name: "Marie", role: "co_author" }),
+    });
+    const res = await request(app).get("/api/auth/session").set("Cookie", remoteCookie);
+
+    expect(res.body.profile).toEqual({ id: OTHER, name: "Marie", role: "co_author" });
+  });
+
+  it("does not touch a trusted device's switch, which carries no family session", async () => {
+    recorder.reset({
+      installations: [{ id: INSTALL_A, archive_id: ARCHIVE_A, revoked_at: null, is_trusted: true }],
+      people: [personRow()],
+      family_sessions: [],
+    });
+    const res = await request(app)
+      .post("/api/auth/profiles/sign-out")
+      .set("Cookie", householdCookies());
+
+    expect(res.status).toBe(200);
+    // No family session to step back: the kitchen screen's switch is the
+    // profile cookie and nothing else, exactly as before.
+    expect(recorder.forTable("family_sessions").filter((q) => q.op === "update")).toHaveLength(0);
   });
 });
