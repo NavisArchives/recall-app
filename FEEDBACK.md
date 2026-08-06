@@ -449,7 +449,7 @@ stated; it is handed to BUILDER to adopt, finish and commit as its own.
 
 ## 2026-08-06 · F11 progress — advisor-built handover (exception, see rule above)
 
-**Status of the work:** in the working tree, uncommitted, frontend
+**Status of the work:** ADOPTED AND COMMITTED by BUILDER as 112fec3 (M74) — one defect corrected (the outside-press listener now attaches only to veiled missions; on an unveiled custom mission it would have ended the mission when the user clicked the title field) and the onExit gap finished. Originally: in the working tree, uncommitted, frontend
 typecheck green, layout verified by the owner's own screenshots during the
 session. **BUILDER: review this diff as if it were a PR, finish the one
 gap, and commit it under F11's mission.**
@@ -533,3 +533,27 @@ identical gutters and top rhythm; `grep -rn "px-\[22px\]" frontend/src/pages
 frontend/src/mobile` returns only deliberate full-bleed breakouts and the
 shells themselves; a screenshot pair (any two pages side by side) shows the
 same frame.
+
+---
+
+## 2026-08-06 · F12 addendum — Insights makes it three, and the owner's words sharpen
+
+**Owner (verbatim, with screenshot of mobile Insights):** "We need all of
+the pages to respect the borders. This needs to look like a proper app. We
+cannot have just text sticking to the border. Overall consistency and
+beautiful look within the pages. The inside pages — it looks like a mess."
+
+The screenshot confirms Insights is the same failure F4 and F11 were:
+title, section labels, stats and the quiet-channels list all flush at x=0;
+an inner scrollbar sliver on the right (the desktop page's own scroll
+region trapped inside the scrolling shell); the quiet-channels list clipped
+mid-row at the fold. Add **Insights** explicitly to F12's page list, and
+note its second symptom for the mission: like the old missions board, its
+content lives in an `overflow-y-auto` grid sized for a fixed-height page —
+inside the shell it must flow on the page scroll instead.
+
+**Priority note to Missions:** F12 is now the owner's most-repeated
+complaint of the night — three screenshots, three pages, one cause. It
+should jump the queue: it is High, it is design-weighted, and every page
+mission built before it will need re-touching after it. Build F12 first,
+then let the pages inherit the frame.
