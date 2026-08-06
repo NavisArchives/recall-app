@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { upload } from "../middleware/upload.js";
-import { requireRole, readProfile, requireDevice } from "../middleware/auth.js";
+import { requireRole, readProfile, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -28,6 +28,8 @@ export const peopleRouter = Router();
 // Public: the Social page lists family for Christine. Contact details and
 // account state are only added for someone who can manage people.
 peopleRouter.get("/", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const profile = readProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;
@@ -35,6 +37,7 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
   const { data, error } = await supabase
     .from("people")
     .select(columns)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .order("name");
 
@@ -43,6 +46,8 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
 });
 
 peopleRouter.get("/:id", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const profile = readProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   const columns = canManage ? PERSON_ADMIN_COLUMNS : PERSON_COLUMNS;
@@ -51,6 +56,7 @@ peopleRouter.get("/:id", requireDevice, async (req, res) => {
     .from("people")
     .select(columns)
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -65,6 +71,8 @@ peopleRouter.post(
   requireRole(CAN_MANAGE_PEOPLE),
   upload.single("profile_picture"),
   async (req, res) => {
+    const archive = requireArchive(req, res);
+    if (!archive) return;
     const { name, relationship, email, contact_number, description, birthday, role } = req.body;
 
     if (typeof name !== "string" || !name.trim()) {
@@ -109,6 +117,7 @@ peopleRouter.post(
         pin_hash: pin ? await hashPin(pin) : null,
         pin_set_at: pin ? new Date().toISOString() : null,
         profile_picture_path,
+        archive_id: archive,
       })
       .select(PERSON_ADMIN_COLUMNS)
       .single();

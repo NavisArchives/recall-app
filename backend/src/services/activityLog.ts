@@ -36,6 +36,8 @@ export function logActivity(
       action_type,
       description,
       target_channel_id: target_channel_id ?? null,
+      // Which family's history this line belongs to.
+      archive_id: profile?.archiveId ?? null,
     })
     .then(({ error }) => {
       if (error) console.error("[activity] could not record:", error.message);

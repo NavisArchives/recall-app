@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireRole } from "../middleware/auth.js";
+import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import { fail } from "../lib/errors.js";
 
@@ -33,19 +33,22 @@ function elapsed(row: { started_at: string; ended_at?: string | null; duration_s
  * is inferred beyond what was measured — a channel nobody opened is quiet,
  * not forgotten.
  */
-insightsRouter.get("/", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
+insightsRouter.get("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const week = daysAgo(7);
   const month = daysAgo(30);
 
   const [{ data: weekSessions }, { data: weekVisits }, { data: monthVisits }, { data: channels }] =
     await Promise.all([
-      supabase.from("device_sessions").select("id, started_at, ended_at, duration_seconds").gte("started_at", week),
-      supabase.from("channel_visits").select("id, channel_id").gte("started_at", week),
+      supabase.from("device_sessions").select("id, started_at, ended_at, duration_seconds").eq("archive_id", archive).gte("started_at", week),
+      supabase.from("channel_visits").select("id, channel_id").eq("archive_id", archive).gte("started_at", week),
       supabase
         .from("channel_visits")
         .select("channel_id, channel_number, started_at, ended_at, duration_seconds, entry_method")
+        .eq("archive_id", archive)
         .gte("started_at", month),
-      supabase.from("channels").select("id, number, title").is("archived_at", null).order("number"),
+      supabase.from("channels").select("id, number, title").eq("archive_id", archive).is("archived_at", null).order("number"),
     ]);
 
   const sessions = weekSessions ?? [];

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireRole } from "../middleware/auth.js";
+import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
@@ -17,10 +17,13 @@ const MISSION_SELECT = `${MISSION_COLUMNS}, assignee:people!missions_assigned_to
  * — what the data itself is missing lives in `suggestions`, which resolves
  * on its own and never lands in anybody's list of work.
  */
-missionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
+missionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data, error } = await supabase
     .from("missions")
     .select(MISSION_SELECT)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .order("created_at", { ascending: false });
 
@@ -29,6 +32,8 @@ missionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
 });
 
 missionsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { title, detail, source, status, assigned_to } = req.body;
 
   if (typeof title !== "string" || !title.trim()) {
@@ -47,6 +52,7 @@ missionsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
       status: status || "suggested",
       assigned_to: assigned_to || (status === "in_progress" ? req.profile!.personId : null),
       created_by: req.profile!.personId,
+      archive_id: archive,
     })
     .select(MISSION_SELECT)
     .single();

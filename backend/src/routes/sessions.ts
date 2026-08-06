@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice, readProfile } from "../middleware/auth.js";
+import { requireDevice, readProfile, requireArchive } from "../middleware/auth.js";
 import { fail } from "../lib/errors.js";
 
 export const sessionsRouter = Router();
@@ -20,10 +20,12 @@ function isDisplay(req: Parameters<typeof readProfile>[0]): boolean {
 
 sessionsRouter.post("/", requireDevice, async (req, res) => {
   if (!isDisplay(req)) return res.status(204).end();
+  const archive = requireArchive(req, res);
+  if (!archive) return;
 
   const { data, error } = await supabase
     .from("device_sessions")
-    .insert({ device_label: req.body?.device_label || "main-screen" })
+    .insert({ device_label: req.body?.device_label || "main-screen", archive_id: archive })
     .select("id, started_at")
     .single();
 
@@ -66,6 +68,8 @@ sessionsRouter.post("/:id/end", requireDevice, async (req, res) => {
 
 sessionsRouter.post("/visits", requireDevice, async (req, res) => {
   if (!isDisplay(req)) return res.status(204).end();
+  const archive = requireArchive(req, res);
+  if (!archive) return;
 
   const { device_session_id, channel_id, channel_number, entry_method } = req.body ?? {};
   const number = Number(channel_number);
@@ -83,6 +87,7 @@ sessionsRouter.post("/visits", requireDevice, async (req, res) => {
       entry_method: ["keyboard", "nfc", "overview", "direct"].includes(entry_method)
         ? entry_method
         : "keyboard",
+      archive_id: archive,
     })
     .select("id, started_at")
     .single();

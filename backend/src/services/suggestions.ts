@@ -103,7 +103,7 @@ function evaluate(
   return findings;
 }
 
-async function persist(channelId: string, findings: Finding[]): Promise<void> {
+async function persist(channelId: string, findings: Finding[], archive?: string | null): Promise<void> {
   const now = new Date().toISOString();
 
   if (findings.length > 0) {
@@ -115,6 +115,7 @@ async function persist(channelId: string, findings: Finding[]): Promise<void> {
         severity: f.severity,
         resolved: false,
         updated_at: now,
+        ...(archive ? { archive_id: archive } : {}),
       })),
       { onConflict: "channel_id,rule_key" }
     );
@@ -137,7 +138,7 @@ async function persist(channelId: string, findings: Finding[]): Promise<void> {
 export async function evaluateChannel(channelId: string): Promise<void> {
   const { data: channel } = await supabase
     .from("channels")
-    .select("id, number, title, description, content_type, archived_at")
+    .select("id, number, title, description, content_type, archived_at, archive_id")
     .eq("id", channelId)
     .maybeSingle();
 
@@ -156,18 +157,27 @@ export async function evaluateChannel(channelId: string): Promise<void> {
     supabase.from("nfc_cards").select("id").eq("channel_id", channelId).is("archived_at", null),
   ]);
 
-  await persist(channelId, evaluate(channel as ChannelForRules, media ?? [], (cards ?? []).length > 0));
+  await persist(
+    channelId,
+    evaluate(channel as ChannelForRules, media ?? [], (cards ?? []).length > 0),
+    (channel as { archive_id?: string }).archive_id
+  );
 }
 
-/** Re-checks every live channel — cheap at this scale, run on dashboard load. */
-export async function evaluateAll(): Promise<number> {
+/**
+ * Re-checks every live channel in one archive — cheap at this scale, run on
+ * dashboard load. Scoped to a single family: one household's gaps are not
+ * another's, and an unscoped sweep here would read everyone's rows.
+ */
+export async function evaluateAll(archive: string): Promise<number> {
   const [{ data: channels }, { data: media }, { data: cards }] = await Promise.all([
     supabase
       .from("channels")
       .select("id, number, title, description, content_type")
+      .eq("archive_id", archive)
       .is("archived_at", null),
-    supabase.from("media_files").select("channel_id, file_type").is("archived_at", null),
-    supabase.from("nfc_cards").select("channel_id").is("archived_at", null),
+    supabase.from("media_files").select("channel_id, file_type").eq("archive_id", archive).is("archived_at", null),
+    supabase.from("nfc_cards").select("channel_id").eq("archive_id", archive).is("archived_at", null),
   ]);
 
   const mediaByChannel = new Map<string, { file_type: string }[]>();
@@ -181,7 +191,8 @@ export async function evaluateAll(): Promise<number> {
   for (const channel of channels ?? []) {
     await persist(
       channel.id,
-      evaluate(channel as ChannelForRules, mediaByChannel.get(channel.id) ?? [], carded.has(channel.id))
+      evaluate(channel as ChannelForRules, mediaByChannel.get(channel.id) ?? [], carded.has(channel.id)),
+      archive
     );
   }
 

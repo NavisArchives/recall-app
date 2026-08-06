@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { upload } from "../middleware/upload.js";
-import { requireRole } from "../middleware/auth.js";
+import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import {
   CHANNEL_MEDIA_BUCKET,
@@ -28,6 +28,8 @@ function asList(value: unknown): (string | null)[] {
 }
 
 mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files"), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { channel_id } = req.body;
   const files = req.files as Express.Multer.File[] | undefined;
   const captions = asList(req.body.captions);
@@ -44,6 +46,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
     .from("channels")
     .select("id, created_by")
     .eq("id", channel_id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 

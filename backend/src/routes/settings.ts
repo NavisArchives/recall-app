@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { requireRole, requireDevice } from "../middleware/auth.js";
+import { requireRole, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import {
   PROFILE_PICTURES_BUCKET,
@@ -20,8 +20,15 @@ const COLUMNS =
   "display_name, full_name, birth_date, residence, preferred_language, care_since, important_anchors, note, photo_path";
 
 /** The person the archive is for. Shown at the top of every admin view. */
-settingsRouter.get("/", requireDevice, async (_req, res) => {
-  const { data, error } = await supabase.from("settings").select(COLUMNS).maybeSingle();
+settingsRouter.get("/", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await supabase
+    .from("settings")
+    .select(COLUMNS)
+    .eq("archive_id", archive)
+    .maybeSingle();
 
   if (error) return fail(res, 500, "Impossible de charger le profil.", error);
   if (!data) return res.json(null);
@@ -31,6 +38,8 @@ settingsRouter.get("/", requireDevice, async (_req, res) => {
 });
 
 settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const {
     display_name,
     full_name,
@@ -59,7 +68,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
       ...(note !== undefined && { note: note || null }),
       updated_at: new Date().toISOString(),
     })
-    .eq("id", true)
+    .eq("archive_id", archive)
     .select(COLUMNS)
     .single();
 
@@ -85,6 +94,8 @@ settingsRouter.post(
   requireRole(CAN_MANAGE_PEOPLE),
   upload.single("photo"),
   async (req, res) => {
+    const archive = requireArchive(req, res);
+    if (!archive) return;
     if (!req.file) return res.status(400).json({ error: "No photo was provided." });
 
     const verified = await verifyFile(req.file.buffer, "image");
@@ -102,7 +113,7 @@ settingsRouter.post(
     const { error } = await supabase
       .from("settings")
       .update({ photo_path, updated_at: new Date().toISOString() })
-      .eq("id", true);
+      .eq("archive_id", archive);
 
     if (error) return fail(res, 500, "The photo could not be saved.", error);
 

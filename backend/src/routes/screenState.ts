@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice } from "../middleware/auth.js";
+import { requireDevice, requireArchive } from "../middleware/auth.js";
 import { fail } from "../lib/errors.js";
 
 export const screenStateRouter = Router();
@@ -12,12 +12,19 @@ export const screenStateRouter = Router();
  * mark one shelf card ON SCREEN. Reported by the trusted machine rather
  * than a signed-in person — nobody is signed in at her screen.
  */
-screenStateRouter.get("/", requireDevice, async (_req, res) => {
+screenStateRouter.get("/", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const [{ data, error }, { data: lastVisit }] = await Promise.all([
-    supabase.from("settings").select("current_channel_number, screen_synced_at").maybeSingle(),
+    supabase
+      .from("settings")
+      .select("current_channel_number, screen_synced_at")
+      .eq("archive_id", archive)
+      .maybeSingle(),
     supabase
       .from("channel_visits")
       .select("channel_number, started_at")
+      .eq("archive_id", archive)
       .order("started_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -40,6 +47,8 @@ screenStateRouter.get("/", requireDevice, async (_req, res) => {
 });
 
 screenStateRouter.post("/", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const raw = req.body?.number;
   const number = raw === null ? null : Number(raw);
 
@@ -53,7 +62,7 @@ screenStateRouter.post("/", requireDevice, async (req, res) => {
       current_channel_number: number,
       screen_synced_at: new Date().toISOString(),
     })
-    .eq("id", true);
+    .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "The screen state could not be saved.", error);
   res.status(204).end();
