@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   OnboardingChrome,
   PrimaryButton,
+  CodeBoxes,
   LABEL,
   INPUT,
   INPUT_BORDER,
@@ -19,7 +20,7 @@ import {
  */
 
 type About = "me" | "someone";
-type Step = "who" | "subject" | "invites";
+type Step = "who" | "verify" | "subject" | "invites";
 
 // "She is my Mother" describes the subject; what the shelf shows under the
 // signer's own name is the other direction of the same fact.
@@ -85,8 +86,44 @@ export function SignUpPage() {
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [checking, setChecking] = useState(false);
 
   const subjectFirst = (about === "me" ? yourName : subjectName).trim().split(/\s+/)[0] || "";
+
+  // The founder proves the address before anything is created: a code goes
+  // to the inbox, and only the inbox knows it.
+  async function sendCode() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post("/onboarding/verify-email/send", {
+        email: email.trim(),
+        name: yourName.trim(),
+      });
+      setVerifyCode("");
+      setStep("verify");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The code could not be sent.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function checkCode(code: string) {
+    setChecking(true);
+    setError(null);
+    try {
+      await api.post("/onboarding/verify-email/check", { email: email.trim(), code });
+      if (about === "me") await createArchive();
+      else setStep("subject");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "This code is not valid any more.");
+      setVerifyCode("");
+    } finally {
+      setChecking(false);
+    }
+  }
 
   async function createArchive() {
     setBusy(true);
@@ -191,8 +228,7 @@ export function SignUpPage() {
             className="flex flex-col gap-[18px]"
             onSubmit={(e) => {
               e.preventDefault();
-              if (about === "me") void createArchive();
-              else setStep("subject");
+              void sendCode();
             }}
           >
             <label>
@@ -255,13 +291,56 @@ export function SignUpPage() {
 
             <div className="flex flex-col gap-3.5">
               <PrimaryButton type="submit" disabled={busy}>
-                {busy ? "Creating…" : about === "me" ? "Create my archive" : "Continue"}
+                {busy ? "Sending code…" : "Continue"}
               </PrimaryButton>
               <p className="text-center text-xs leading-[1.5] text-fg-faint">
-                Next: invite the people who will help fill it.
+                We'll email you a code to confirm the address, then
+                {about === "me" ? " create your archive." : " ask about them."}
               </p>
             </div>
           </form>
+        </div>
+      )}
+
+      {step === "verify" && (
+        <div className="flex w-[560px] flex-col items-center gap-8 text-center">
+          <div>
+            <h1 className="text-[34px] font-bold leading-[1.2] tracking-[-0.01em]">
+              Check your email
+            </h1>
+            <p className="mt-2.5 text-[15px] leading-[1.5] text-fg-muted">
+              We sent a 6-character code to {email.trim()}.
+            </p>
+          </div>
+
+          <CodeBoxes
+            length={6}
+            value={verifyCode}
+            onValue={(next) => {
+              setVerifyCode(next);
+              if (next.length === 6 && !checking) void checkCode(next);
+            }}
+          />
+
+          <p
+            role="alert"
+            className="h-5 text-sm"
+            style={{
+              visibility: error || checking || busy ? "visible" : "hidden",
+              color: error ? "var(--destructive)" : "var(--fg-faint)",
+            }}
+          >
+            {checking || busy ? "Checking…" : error || " "}
+          </p>
+
+          <div className="flex gap-8 text-[13px] text-fg-muted">
+            <button type="button" onClick={() => setStep("who")} className="hover:text-fg">
+              ← Use a different address
+            </button>
+            <button type="button" onClick={() => void sendCode()} className="hover:text-fg">
+              Resend the code
+            </button>
+          </div>
         </div>
       )}
 

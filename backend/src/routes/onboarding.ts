@@ -15,8 +15,10 @@ import {
   hashInviteCode,
   inviteExpiry,
   normaliseInviteCode,
+  hashVerificationCode,
+  verificationExpiry,
 } from "../services/inviteCodes.js";
-import { sendInviteEmail } from "../services/email.js";
+import { sendInviteEmail, sendVerificationEmail } from "../services/email.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { fail } from "../lib/errors.js";
 import argon2 from "argon2";
@@ -86,6 +88,96 @@ async function rollback(ids: { account?: string; archive?: string }) {
 }
 
 /*
+ * Email verification — the founder proves their address the same way an
+ * invitee always has: by holding the code that was sent to it.
+ *
+ * The code travels only in the email. Returning it in the response would
+ * turn "prove you can read this inbox" into "prove you can read this
+ * response", which is nothing at all.
+ */
+onboardingRouter.post("/verify-email/send", publicLimiter, async (req, res) => {
+  const { email, name } = req.body ?? {};
+  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
+    return res.status(400).json({ error: "A valid email address is required." });
+  }
+  const normalisedEmail = email.trim().toLowerCase();
+
+  const { data: existing } = await supabase
+    .from("accounts")
+    .select("id")
+    .ilike("email", normalisedEmail)
+    .maybeSingle();
+  if (existing) {
+    return res.status(409).json({ error: "An account with this email already exists." });
+  }
+
+  const code = generateInviteCode();
+
+  // A fresh send replaces any code still in flight for this address.
+  await supabase.from("email_verifications").delete().eq("email", normalisedEmail);
+
+  const { error } = await supabase.from("email_verifications").insert({
+    email: normalisedEmail,
+    code_hash: hashVerificationCode(code),
+    expires_at: verificationExpiry(),
+  });
+  if (error) return fail(res, 500, "The code could not be prepared.", error);
+
+  const emailed = await sendVerificationEmail(
+    normalisedEmail,
+    typeof name === "string" && name.trim() ? firstName(name) : "there",
+    code
+  );
+
+  if (!emailed.success) {
+    return res.status(502).json({
+      error: "The code could not be emailed. Check the address and try again.",
+    });
+  }
+  res.json({ ok: true });
+});
+
+onboardingRouter.post("/verify-email/check", publicLimiter, async (req, res) => {
+  const code = normaliseInviteCode(req.body?.code);
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  if (!code || !EMAIL_SHAPE.test(email)) {
+    return res.status(400).json({ error: "That is not a valid code." });
+  }
+
+  const { data: row } = await supabase
+    .from("email_verifications")
+    .select("id, expires_at")
+    .eq("email", email)
+    .eq("code_hash", hashVerificationCode(code))
+    .is("verified_at", null)
+    .maybeSingle();
+
+  if (!row || new Date(row.expires_at).getTime() < Date.now()) {
+    return res.status(404).json({ error: "This code is not valid any more." });
+  }
+
+  await supabase
+    .from("email_verifications")
+    .update({ verified_at: new Date().toISOString() })
+    .eq("id", row.id);
+
+  res.json({ ok: true });
+});
+
+/** True when this address echoed a code back within the last half hour. */
+async function isEmailVerified(email: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("email_verifications")
+    .select("id")
+    .eq("email", email)
+    .not("verified_at", "is", null)
+    .gte("verified_at", new Date(Date.now() - 30 * 60 * 1000).toISOString())
+    .limit(1)
+    .maybeSingle();
+  return !!data;
+}
+
+/*
  * Sign up — one call creates the whole household.
  *
  * `about` decides whose archive this is: "me" makes the signer the subject
@@ -125,11 +217,20 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
     return res.status(409).json({ error: "An account with this email already exists." });
   }
 
+  // The founder proves their address like everyone else does.
+  if (!(await isEmailVerified(normalisedEmail))) {
+    return res.status(403).json({ error: "Verify your email address first." });
+  }
+
   const ids: { account?: string; archive?: string } = {};
   try {
     const { data: account, error: accountError } = await supabase
       .from("accounts")
-      .insert({ email: normalisedEmail, display_name: your_name.trim() })
+      .insert({
+        email: normalisedEmail,
+        display_name: your_name.trim(),
+        email_verified_at: new Date().toISOString(),
+      })
       .select("id")
       .single();
     if (accountError) throw accountError;
@@ -212,6 +313,9 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
       "contributor_added",
       `${firstName(your_name)} created this archive`
     );
+
+    // The verification did its one job.
+    await supabase.from("email_verifications").delete().eq("email", normalisedEmail);
 
     res.status(201).json({ ok: true, redirect_to: LANDING_PATH.admin });
   } catch (err) {
