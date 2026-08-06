@@ -5,6 +5,8 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { useAuth } from "@/context/AuthContext";
 import { configureTracking } from "@/lib/sessionTracker";
 import { LoginPage } from "@/pages/LoginPage";
+import { SignUpPage } from "@/pages/onboarding/SignUpPage";
+import { JoinPage } from "@/pages/onboarding/JoinPage";
 import { ProfilesPage } from "@/pages/ProfilesPage";
 import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
@@ -45,7 +47,12 @@ function App() {
   // nothing about who lives here before the machine is trusted. The
   // management area brings its own frame.
   const onAdmin = pathname.startsWith("/admin");
-  const chromeless = pathname === "/login" || pathname === "/profiles" || onAdmin;
+  const chromeless =
+    pathname === "/login" ||
+    pathname === "/profiles" ||
+    pathname === "/signup" ||
+    pathname === "/join" ||
+    onAdmin;
 
   // Only Christine's own use of her screen is measured. Someone signed in to
   // manage the archive is working on it, not living with it.
@@ -61,6 +68,8 @@ function App() {
       <main className="min-h-0 flex-1 overflow-hidden">
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/join" element={<JoinPage />} />
           <Route path="/profiles" element={<ProfilesPage />} />
 
           {/* Public display — unchanged behaviour */}
