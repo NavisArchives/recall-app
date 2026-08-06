@@ -43,6 +43,25 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * A device where the subject's profile has been opened is her screen.
+ *
+ * The mark decides what "leaving" means there: a helper's session is a visit,
+ * and the way out leads back to her display — never to a signed-out kiosk.
+ * On a device she has never used (a helper's own laptop), signing out is
+ * signing out. The mark survives profile switches and dies with the
+ * installation sign-out.
+ */
+const SUBJECT_DEVICE_KEY = "recall:subject-device";
+
+export function isSubjectDevice(): boolean {
+  try {
+    return localStorage.getItem(SUBJECT_DEVICE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionResponse>({ device: false, profile: null });
   const [loading, setLoading] = useState(true);
@@ -73,6 +92,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         `/auth/profiles/${id}/unlock`,
         pin ? { pin } : {}
       );
+      if (res.role === "user") {
+        try {
+          localStorage.setItem(SUBJECT_DEVICE_KEY, "1");
+        } catch {
+          /* a device that cannot remember stays an ordinary one */
+        }
+      }
       await refresh();
       return res;
     },
@@ -86,6 +112,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api.post("/auth/sign-out");
+    try {
+      localStorage.removeItem(SUBJECT_DEVICE_KEY);
+    } catch {
+      /* nothing to forget */
+    }
     await refresh();
   }, [refresh]);
 

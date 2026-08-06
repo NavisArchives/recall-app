@@ -31,8 +31,63 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+/**
+ * A POST that can say how far along it is.
+ *
+ * `fetch` cannot report upload progress, and the files here are family videos
+ * of up to 50 MB from a phone on home wifi — a save that sits silent for a
+ * minute reads as frozen. XHR only for this one job; everything else stays on
+ * `request` above.
+ */
+function upload<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (percent: number) => void
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${backendUrl}/api${path}`);
+    xhr.withCredentials = true;
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (xhr.status === 204 || !xhr.responseText) return resolve(undefined as T);
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
+          resolve(undefined as T);
+        }
+        return;
+      }
+      let message = `The request failed (${xhr.status}).`;
+      try {
+        message = JSON.parse(xhr.responseText).error ?? message;
+      } catch {
+        /* the status line is the best we have */
+      }
+      reject(new Error(message));
+    };
+
+    xhr.onerror = () =>
+      reject(
+        new Error(
+          "The server is not responding. Check that it is running (npm run dev in backend)."
+        )
+      );
+
+    xhr.send(form);
+  });
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
+  upload,
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, {
       method: "POST",

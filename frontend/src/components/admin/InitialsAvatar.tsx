@@ -2,7 +2,21 @@
  * A filled circle of initials when there is no photograph — a person, not a
  * placeholder asking for one.
  */
-export function InitialsAvatar({ name, size }: { name: string; size: number }) {
+export function InitialsAvatar({
+  name,
+  size,
+  ring = false,
+}: {
+  name: string;
+  size: number;
+  /**
+   * The admin's mark: 4px of accent at low alpha (M53). Thicker than the old
+   * full-strength ring and much quieter — present when you look for it,
+   * silent when you do not. Uses the token so it follows the theme rather
+   * than pinning an orange of its own.
+   */
+  ring?: boolean;
+}) {
   const initials = name
     .split(/\s+/)
     .filter((part) => part && part.toLowerCase() !== "de")
@@ -13,7 +27,12 @@ export function InitialsAvatar({ name, size }: { name: string; size: number }) {
   return (
     <span
       aria-hidden
-      style={{ width: size, height: size, fontSize: size / 2.8 }}
+      style={{
+        width: size,
+        height: size,
+        fontSize: size / 2.8,
+        ...(ring ? { boxShadow: "0 0 0 4px var(--accent-tint)" } : {}),
+      }}
       className="flex flex-none items-center justify-center rounded-full bg-white/10 font-medium"
     >
       {initials || "?"}

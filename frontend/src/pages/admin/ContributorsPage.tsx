@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { Lock } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { LockedNotice } from "@/components/admin/LockedNotice";
 import { useDisplay } from "@/lib/DisplayContext";
@@ -12,7 +13,7 @@ import type { Author, Channel } from "@/types";
 
 export function ContributorsPage() {
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { isAdmin, profile } = useAuth();
   const { setStatus } = useDisplay();
 
   useEffect(() => {
@@ -68,17 +69,44 @@ export function ContributorsPage() {
               <button
                 key={person.id}
                 type="button"
-                onClick={() => navigate(`/admin/contributors/${person.id}`)}
-                className="pressable flex flex-col items-center gap-3 rounded-2xl border border-line-soft bg-white/[0.02] p-6"
+                /*
+                 * Where a card goes depends on who is pressing it (M51/M52).
+                 *
+                 * Your own card is your own details — My Info, the one page
+                 * you may change. Everyone else's opens their profile if you
+                 * administer the archive, and otherwise does nothing: the
+                 * lock has already said why, and greying the card would say
+                 * "broken" instead.
+                 */
+                onClick={() => {
+                  if (person.id === profile?.id) navigate("/admin/my-info");
+                  else if (isAdmin) navigate(`/admin/contributors/${person.id}`);
+                }}
+                className="pressable relative flex flex-col items-center gap-3 rounded-2xl border border-line-soft bg-white/[0.02] p-6"
               >
+                {!isAdmin && person.id !== profile?.id && (
+                  <span
+                    title="Only an administrator can open this profile"
+                    className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full"
+                    style={{ background: "rgba(0,0,0,.5)", color: "rgba(255,255,255,.7)" }}
+                  >
+                    <Lock className="h-3 w-3" aria-hidden />
+                    <span className="sr-only">You cannot open this profile</span>
+                  </span>
+                )}
                 {person.profile_picture_url ? (
                   <img
                     src={person.profile_picture_url}
                     alt=""
                     className="h-24 w-24 rounded-full object-cover"
+                    style={
+                      person.role === "admin"
+                        ? { boxShadow: "0 0 0 4px var(--accent-tint)" }
+                        : undefined
+                    }
                   />
                 ) : (
-                  <InitialsAvatar name={person.name} size={96} />
+                  <InitialsAvatar name={person.name} size={96} ring={person.role === "admin"} />
                 )}
                 <span className="text-lg font-medium">{person.name}</span>
                 <span className="text-sm text-fg-muted">

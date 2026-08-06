@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MediaFile } from "@/types";
 import { useDisplay } from "@/lib/DisplayContext";
+import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
 
 const ACTIVE_RING = "0 0 0 3px oklch(0.78 0.13 55)";
 
@@ -16,6 +17,7 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
   const { setBackdrop, setStatus } = useDisplay();
   const wheelCooldownRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const total = media.length;
   const current = media[index];
@@ -38,12 +40,27 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
   useEffect(() => {
     if (!total) return;
     setStatus({
-      hint: "Tournez la molette pour la photo suivante",
+      hint: "Use the arrows for the next photo",
       current: index + 1,
       total,
     });
     return () => setStatus(null);
   }, [index, total, setStatus]);
+
+  // The remote: arrows move between memories; OK starts or pauses a film.
+  useRemoteKeys({
+    onPrev: total > 1 ? () => goTo(index - 1) : undefined,
+    onNext: total > 1 ? () => goTo(index + 1) : undefined,
+    onSelect:
+      current?.file_type === "video"
+        ? () => {
+            const video = videoRef.current;
+            if (!video) return;
+            if (video.paused) void video.play().catch(() => {});
+            else video.pause();
+          }
+        : undefined,
+  });
 
   useEffect(() => {
     setFailed(false);
@@ -112,10 +129,14 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
             This memory could not be loaded.
           </p>
         ) : current.file_type === "video" ? (
+          // autoPlay so the film starts without a pointer; if the browser
+          // refuses (autoplay policy), OK on the remote starts it instead.
           <video
             key={current.id}
+            ref={videoRef}
             src={current.url}
             controls
+            autoPlay
             onError={() => setFailed(true)}
             className="h-full w-full object-contain"
           />

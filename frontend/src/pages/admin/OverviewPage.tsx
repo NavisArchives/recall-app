@@ -112,14 +112,16 @@ export function OverviewPage() {
           <p className={LABEL}>CONTRIBUTORS — KEEPING THIS ARCHIVE ALIVE</p>
           {isAdmin && (
             <Link to="/admin/contributors" className="text-[13px] text-fg-faint hover:text-accent">
-              Manage →
+              {contributors.length > 3 ? `All ${contributors.length} →` : "Manage →"}
             </Link>
           )}
         </div>
 
-        {/* Three across, so nobody falls onto a second row and out of sight. */}
+        {/* Three across, and only three: the page never scrolls, so a fourth
+            contributor is counted in the link above rather than clipped
+            invisibly below the fold. */}
         <div className="mt-2.5 grid gap-4 md:grid-cols-3">
-          {contributors.map((person) => (
+          {contributors.slice(0, 3).map((person) => (
             <button
               key={person.id}
               type="button"

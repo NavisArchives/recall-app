@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
+import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
 import type { Step } from "@/types";
 
 /**
@@ -43,6 +44,12 @@ export function Steps() {
     if (!items.length) return;
     setIndex(Math.min(Math.max(target, 0), items.length - 1));
   }
+
+  // The remote: arrows walk the routine, one step at a time.
+  useRemoteKeys({
+    onPrev: items.length > 1 ? () => go(index - 1) : undefined,
+    onNext: items.length > 1 ? () => go(index + 1) : undefined,
+  });
 
   function handleWheel(event: React.WheelEvent) {
     if (wheelCooldown.current || items.length < 2) return;

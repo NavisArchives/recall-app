@@ -70,7 +70,7 @@ export function MissionsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const { isAdmin } = useAuth();
+  const { isAdmin, profile } = useAuth();
   const { data: missions, isLoading } = useMissions();
   const { data: people } = usePeople();
   const { data: channels } = useChannels();
@@ -79,6 +79,16 @@ export function MissionsPage() {
   const [focusId, setFocusId] = useState<string | null>(
     (location.state as { focusId?: string } | null)?.focusId ?? null
   );
+  /*
+   * Which list you land on (M54).
+   *
+   * "First my missions, then all missions." Your own work is what you came
+   * for, so it opens there — unless you have none, in which case greeting
+   * you with an empty page would be a worse answer than showing the family's.
+   * A filter, not a route: switching is instant and the Done column below
+   * never moves.
+   */
+  const [scope, setScope] = useState<"mine" | "all" | null>(null);
   const [adding, setAdding] = useState(false);
   const [changing, setChanging] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -168,6 +178,12 @@ export function MissionsPage() {
   const doneRows = rows.filter((m) => m.status === "completed");
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
+
+  const mine = open.filter((m) => m.assigned_to === profile?.id);
+  // Decided once, when the missions first arrive: landing on an empty list is
+  // worse than landing on a full one.
+  const view = scope ?? (mine.length > 0 ? "mine" : "all");
+  const shown = view === "mine" ? mine : open;
 
   /** No task kind and no channel: nothing Recall can watch for. */
   const freeForm = (m: Mission) =>
@@ -275,11 +291,30 @@ export function MissionsPage() {
         <div className="grid min-h-0 flex-1 gap-6 md:grid-cols-[1.7fr_1fr]">
           {/* ── Everything the family is doing, whoever it belongs to ── */}
           <div className="flex h-full min-h-0 flex-col gap-3.5">
-            <p className={`${LABEL} flex-none`} style={{ color: "var(--accent)" }}>
-              OPEN · {open.length}
-            </p>
+            <div className="flex flex-none items-center gap-2">
+              {(
+                [
+                  ["mine", "My missions", mine.length],
+                  ["all", "All open", open.length],
+                ] as const
+              ).map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setScope(key)}
+                  className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
+                  style={
+                    view === key
+                      ? { background: "rgba(200,121,65,.16)", color: "var(--accent)" }
+                      : { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-muted)" }
+                  }
+                >
+                  {label.toUpperCase()} · {count}
+                </button>
+              ))}
+            </div>
             <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-4 pr-1">
-              {open.map((mission) => {
+              {shown.map((mission) => {
                 const active = mission.status === "in_progress";
                 const channelChip = mission.channel
                   ? `CHANNEL ${String(mission.channel.number).padStart(2, "0")} · ${mission.channel.title}`
@@ -357,8 +392,17 @@ export function MissionsPage() {
                           <div className="ml-auto w-44">
                             <Select
                               value={mission.assignee?.name ?? ""}
-                              options={contributors.map((p) => p.name)}
+                              options={["Nobody", ...contributors.map((p) => p.name)]}
                               onChange={(name) => {
+                                // "Nobody" hands the mission back to the board.
+                                if (name === "Nobody") {
+                                  update.mutate({
+                                    id: mission.id,
+                                    body: { assigned_to: null },
+                                  });
+                                  setChanging(null);
+                                  return;
+                                }
                                 const person = contributors.find((p) => p.name === name);
                                 if (person) {
                                   update.mutate({
@@ -433,8 +477,12 @@ export function MissionsPage() {
                   </div>
                 );
               })}
-              {open.length === 0 && (
-                <p className="text-sm text-fg-faint">Nothing to do — the archive rests.</p>
+              {shown.length === 0 && (
+                <p className="text-sm text-fg-faint">
+                  {view === "mine"
+                    ? "Nothing assigned to you just now."
+                    : "Nothing to do — the archive rests."}
+                </p>
               )}
             </div>
           </div>
