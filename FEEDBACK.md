@@ -1,0 +1,133 @@
+# FEEDBACK.md — the advisor's findings
+
+The overnight pipeline's handoff file. Three sessions, one loop:
+
+1. **UX research (the advisor)** reviews the latest build — new commits, new
+   screens — and appends findings here as `NEW`, each one self-contained
+   enough to act on without this file's author in the room.
+2. **Missions** watches this file. Each `NEW` item becomes a mission in
+   `docs/missions/` (or is folded into an existing one), and the item's
+   status line changes to `MISSIONED → M##`. An item Missions disagrees with
+   or cannot place becomes `QUESTION` with a sentence saying why — the
+   advisor answers in place on its next pass.
+3. **BUILDER** works from `docs/missions/README.md` as always. When a
+   mission born here lands, Missions (or the builder) flips the item to
+   `DONE — commit <sha>`.
+
+Rules of the file: append, never rewrite history; one `##` block per finding;
+statuses only move forward (`NEW → MISSIONED → DONE`, or `NEW → QUESTION →
+NEW`). Owner decisions quoted in a finding are binding; everything else is
+the advisor's judgment and Missions may push back. The owner reads this file
+in the morning — keep it in plain sentences.
+
+---
+
+## 2026-08-06 · F1 — The profile switcher becomes a doorway to the chooser
+
+**Status:** MISSIONED → M61 (supersedes M58)
+**Owner decision (verbatim intent):** the dropdown "is not part of the app…
+it feels like a different design, and the top corner is over the actual
+border. Let's redesign this." Owner weighed full-page vs sidebar; advisor
+recommended full-page and the owner's concerns (needs a way back, needs a
+logout somewhere) are answered inside the design below.
+
+**The problem.** The header chip's dropdown ([ProfileSwitcher.tsx](frontend/src/components/admin/ProfileSwitcher.tsx))
+is anchored at `top: -9px, right: -9px`, so it visibly hangs over the header
+border — and with a real seven-person family it has grown into a tall
+mini-copy of the profile chooser in a dropdown idiom no other screen uses.
+Recall has exactly one other dropdown: none.
+
+**The design.**
+- The chip stays as the identity indicator (face, name, role). Pressing it
+  navigates to `/profiles` — the existing full-screen chooser — carrying
+  `state.from` so the chooser can return.
+- `/profiles` gains a quiet **"← Back"** (top-left) when opened from inside
+  the app; it returns to `state.from`. Arriving by `99` or session expiry
+  shows no Back, exactly as today.
+- The chooser marks the signed-in person (**YOU** under their name).
+- **Sign out moves to the chooser's foot** on devices that are not the
+  subject's screen: a small mono line, "Sign out of Recall on this device."
+  On the subject's screen (the `recall:subject-device` mark, M29) it does
+  not appear — her screen's sign-out lives in Settings, deliberately.
+- The dropdown is deleted. The chip's popup, its outside-click handling,
+  its Escape handler — all of it. "My Info" already owns the
+  about-yourself job.
+
+**Acceptance sketch:** chip press → full chooser with Back; switching
+someone lands them where role says; no dropdown remains in the codebase;
+the corner overlap is gone by construction.
+
+---
+
+## 2026-08-06 · F2 — The activity feed repeats itself
+
+**Status:** MISSIONED → M62
+
+Seen on the live overview (seeded family): "Anne updated Anne Fournier's
+profile" three times in a row, filling all three visible slots of RECENT
+ACTIVITY. Three saves of one form are one fact. Either collapse consecutive
+identical entries at render time ("… · 3×") or, better, have the backend
+skip logging an activity identical to the archive's latest within a short
+window. Small, but this is the sidebar every visit starts with — and it is
+currently the least informative thing on the page.
+
+---
+
+## 2026-08-06 · F3 — Archive health reads as a grade
+
+**Status:** MISSIONED → M63 (owner picks framing: drop % or reframe positive)
+
+"ARCHIVE HEALTH 32%" with an amber bar, above "10 channels without an NFC
+card · 7 channels with fewer than 10 photos". For a family two days in, a
+red-tinted 32% is a verdict, not a welcome — and the product's own stated
+ethos is observations, never scores. Consider: drop the percentage entirely
+and keep the two factual lines; or reframe as progress-positive ("3 of 10
+channels ready for her screen"). The number invites optimizing the archive
+instead of filling it with what matters. Missions may fold this into M30's
+territory (the same rule engine feeds both).
+
+---
+
+## 2026-08-06 · F4 — The mobile Missions page is the desktop board in a phone-sized box
+
+**Status:** MISSIONED → M60 (owner priority)
+**Owner report (verbatim intent):** "the mobile version mission page looks
+kind of fucked up — really messy, elements all over the place."
+**Verified:** yes — screenshot at 375×812, signed in as Anne Fournier
+(co-author, seeded family), plus the code that explains each symptom.
+
+The mobile shell renders `<Outlet />`, so `/admin/missions` on a phone is
+the unmodified desktop `MissionsPage` — a page designed for a fixed-height
+workspace with the layout's `px-14` around it. Neither assumption holds in
+the shell, and every visible problem follows from that:
+
+1. **No horizontal padding anywhere.** The desktop page inherits its
+   gutters from `AdminLayout` (`main … px-14`); the mobile shell provides
+   none and the page has none of its own. The "Missions" title, the scope
+   chips, every card and the "DONE · 5" label sit flush against x=0, and
+   the **"+ New mission" button is clipped off the right edge** — a primary
+   action that cannot be fully pressed.
+2. **Ten open missions, one visible.** The board's open column is an inner
+   `overflow-y-auto` region sized for a fixed-height page. Inside the
+   shell's scrolling page its height collapses: "ALL OPEN · 10" shows a
+   single card with its own trapped scrollbar, while the DONE list flows
+   freely down the page below it. Two scroll systems fight; the actual
+   work is hidden.
+3. **Content runs under the bottom nav.** The last cards disappear behind
+   the raised amber + button; the page needs bottom clearance
+   (`padding-bottom` ≥ nav height + safe area).
+4. **The creation form is five desktop columns** (`md:grid-cols-
+   [2fr_1fr_1fr_1fr_auto]`) that merely stack below `md` — five full-width
+   fields and a Save with no grouping, on a page already missing gutters.
+
+**Direction, not prescription:** the phone wants a `MobileMissions` sibling
+to `MobileShelf`/`MobileOverview` in `frontend/src/mobile/` — one scrolling
+list (scope chips, open cards, then Done), no nested scroll regions, the
+shell's `px-[22px]` gutters, bottom clearance for the nav, and "+ New
+mission" as a Sheet (the mobile idiom that already exists) rather than an
+inline five-field grid. The desktop board stays exactly as it is.
+
+**Acceptance sketch:** at 375×812 every open mission is reachable by
+scrolling the page itself; nothing sits flush to a screen edge; the New
+mission action is fully visible and opens a usable form; nothing hides
+behind the bottom nav.
