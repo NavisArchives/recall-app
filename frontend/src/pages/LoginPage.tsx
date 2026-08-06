@@ -30,7 +30,7 @@ export function LoginPage() {
       await signInInstallation(username, secret);
       navigate("/profiles", { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Connexion impossible.");
+      setError(err instanceof Error ? err.message : "Could not sign in.");
       setSecret("");
     } finally {
       setSubmitting(false);
@@ -59,7 +59,7 @@ export function LoginPage() {
 
         <div className="space-y-2">
           <label className="label-caps" htmlFor="secret">
-            Code d'accès
+            Access code
           </label>
           <input
             id="secret"
@@ -84,7 +84,7 @@ export function LoginPage() {
           disabled={submitting || !username.trim() || !secret.trim()}
           className="w-full rounded-md bg-accent px-6 py-3.5 text-lg font-medium text-accent-foreground disabled:opacity-40"
         >
-          {submitting ? "Connexion…" : "Se connecter"}
+          {submitting ? "Signing in…" : "Sign in"}
         </button>
       </form>
 

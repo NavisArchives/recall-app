@@ -223,7 +223,7 @@ export function requireRole(allowed: Role[]) {
       return res.status(403).json({ error: "This profile is deactivated." });
     }
     if (!allowed.includes(data.role as Role)) {
-      return res.status(403).json({ error: "Vous n'avez pas les droits pour cette action." });
+      return res.status(403).json({ error: "You do not have permission for this action." });
     }
 
     // The archive comes from the person's own row, so a token cannot claim a

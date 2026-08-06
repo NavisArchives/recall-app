@@ -21,7 +21,7 @@ export function AuthGuard({
   const { hasDevice, role, loading } = useAuth();
 
   if (loading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
+    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }
 
   if (!hasDevice) return <Navigate to="/login" replace />;

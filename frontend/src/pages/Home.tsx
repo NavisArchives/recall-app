@@ -10,7 +10,7 @@ export function Home() {
   const { setBackdrop } = useDisplay();
 
   const hour = new Date().getHours();
-  const greeting = hour >= 18 ? "Bonsoir, Christine" : "Bonjour, Christine";
+  const greeting = hour >= 18 ? "Good evening, Christine" : "Good morning, Christine";
 
   // The last memory she looked at glows behind the welcome, so this screen
   // feels like a room she has been in rather than an empty one.
@@ -33,8 +33,8 @@ export function Home() {
     <div className="flex h-full flex-col items-center justify-center gap-[4vh] px-[4vw] text-center">
       <div className="space-y-[1.5vh]">
         <p className="t-subtitle not-italic">{greeting}</p>
-        <h1 className="t-hero uppercase">Bienvenue sur Recall</h1>
-        <p className="t-body">Par quoi souhaitez-vous commencer ?</p>
+        <h1 className="t-hero uppercase">Welcome to Recall</h1>
+        <p className="t-body">Where would you like to start?</p>
       </div>
 
       <div className="grid w-full max-w-4xl gap-6 sm:grid-cols-2">
@@ -43,7 +43,7 @@ export function Home() {
           <div>
             <p className="text-xl font-medium">Option 1</p>
             <p className="mt-1 text-lg leading-relaxed text-fg-muted">
-              Posez un de vos objets sur le lecteur pour ouvrir ses souvenirs.
+              Put one of your objects on the reader to open its memories.
             </p>
           </div>
         </div>
@@ -53,7 +53,7 @@ export function Home() {
           <div>
             <p className="text-xl font-medium">Option 2</p>
             <p className="mt-1 text-lg leading-relaxed text-fg-muted">
-              Tapez un numéro de canal pour parcourir.
+              Type a channel number to look around.
             </p>
           </div>
         </div>
@@ -61,7 +61,7 @@ export function Home() {
 
       {last && (
         <p className="label-caps">
-          Vu récemment — canal {String(last.number).padStart(2, "0")} · {last.title}
+          Seen recently — channel {String(last.number).padStart(2, "0")} · {last.title}
         </p>
       )}
     </div>

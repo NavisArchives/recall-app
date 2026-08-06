@@ -78,7 +78,7 @@ export function ProfilesPage() {
       try {
         const res = await unlockProfile(profile.id, code);
         setState("success");
-        setMessage(`Bonjour, ${profile.name}`);
+        setMessage(`Hello, ${profile.name}`);
         setTimeout(() => navigate(res.redirect_to, { replace: true }), 600);
       } catch (err) {
         setState("error");
@@ -124,7 +124,7 @@ export function ProfilesPage() {
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#0a0a0a] text-fg-muted">
-        Chargement…
+        Loading…
       </div>
     );
   }
@@ -162,7 +162,7 @@ export function ProfilesPage() {
           }}
           className="rounded-md px-4 py-2 text-fg-muted transition-colors hover:text-fg"
         >
-          ← Retour aux profils
+          ← Back to profiles
         </button>
       </div>
     );
@@ -194,7 +194,7 @@ export function ProfilesPage() {
             >
               <Avatar profile={profile} size={110} ring={profile.role === "admin"} />
               <span className="text-lg">{profile.name}</span>
-              {profile.locked && <span className="text-sm text-destructive">Bloqué</span>}
+              {profile.locked && <span className="text-sm text-destructive">Locked</span>}
             </button>
           ))}
         </div>

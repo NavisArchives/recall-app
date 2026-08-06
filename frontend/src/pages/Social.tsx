@@ -30,13 +30,13 @@ export function Social() {
   }, [others, setBackdrop]);
 
   if (isLoading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
+    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }
 
   if (isError) {
     return (
       <p role="alert" className="flex h-full items-center justify-center text-destructive">
-        Impossible de charger les proches.
+        Your family could not be loaded.
       </p>
     );
   }
@@ -45,14 +45,14 @@ export function Social() {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
         <p className="t-title">Personne pour le moment.</p>
-        <p className="t-body text-fg-muted">Vos proches apparaîtront ici.</p>
+        <p className="t-body text-fg-muted">Your family will appear here.</p>
       </div>
     );
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center justify-center gap-[6vh] px-[4vw] pb-[3vh]">
-      <h1 className="t-title uppercase">Les personnes de votre vie</h1>
+      <h1 className="t-title uppercase">The people in your life</h1>
 
       <div className="thumb-strip flex max-w-full items-start gap-[4vw] overflow-x-auto px-4 py-2">
         {others.map((person) => (

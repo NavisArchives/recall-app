@@ -50,7 +50,7 @@ export function PinInput({
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))}
         className="sr-only"
-        aria-label="Code à six chiffres"
+        aria-label="Six-digit code"
       />
 
       <div className="flex justify-center gap-4" aria-hidden>
