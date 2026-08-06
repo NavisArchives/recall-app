@@ -46,6 +46,26 @@ export const ownerRouter = Router();
 
 ownerRouter.use(requirePlatformOwner());
 
+/**
+ * What kind of failure this is (M68).
+ *
+ * The dashboard used to answer `database: "down"` for *any* query error,
+ * which meant a renamed column or a permission refusal arrived on screen as
+ * a calm red "unreachable" — the owner reading an outage where the truth was
+ * a bug in this file. They need different reactions: an outage is waited out,
+ * a fault is fixed, and telling them apart is the difference between staring
+ * at a status light and reading a stack trace.
+ *
+ * Postgres and PostgREST hand back a `code` for faults they understood well
+ * enough to refuse (42703 undefined column, 42501 insufficient privilege, and
+ * their kin). A genuinely unreachable database produces a transport failure
+ * with no such code.
+ */
+function classify(error: { code?: string; message?: string } | null): "up" | "down" | "error" {
+  if (!error) return "up";
+  return error.code ? "error" : "down";
+}
+
 /** Newest of several timestamps, ignoring the ones that are absent. */
 function latest(...times: (string | null | undefined)[]): string | null {
   const real = times.filter((t): t is string => !!t);
@@ -91,7 +111,12 @@ ownerRouter.get("/families", async (_req, res) => {
   ]);
 
   if (families.error) {
-    return res.status(200).json({ families: [], database: "down" });
+    console.error("[owner] families query failed:", families.error.message);
+    return res.status(200).json({
+      families: [],
+      database: classify(families.error),
+      detail: families.error.message,
+    });
   }
 
   const memberCount = tally(people.data);
@@ -151,20 +176,37 @@ ownerRouter.get("/families", async (_req, res) => {
  * with it; the outage *is* the answer, so it is reported as one.
  */
 ownerRouter.get("/health", async (_req, res) => {
-  const { error } = await supabase.from("families").select("id").limit(1);
+  const probe = await supabase.from("families").select("id").limit(1);
+  const database = classify(probe.error);
 
-  if (error) {
+  if (database !== "up") {
+    console.error("[owner] health probe failed:", probe.error?.message);
     return res.json({
-      database: "down",
+      database,
+      detail: probe.error?.message ?? null,
       families: null,
+      memories: null,
+      subscriptions: null,
       errors_24h: null,
       storage: null,
     });
   }
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const [{ count: families }, { count: errors }] = await Promise.all([
-    supabase.from("families").select("id", { count: "exact", head: true }),
+
+  /*
+   * The three the owner asked for by name — "the active families, how many
+   * memories are created, how many subscriptions" — plus errors as a quieter
+   * fourth. Counted with `head: true`, so none of these reads a single row of
+   * anybody's content to produce its number.
+   */
+  const [families, memories, subscriptions, errors] = await Promise.all([
+    supabase.from("families").select("id", { count: "exact", head: true }).eq("platform_owner", false),
+    supabase.from("media_files").select("id", { count: "exact", head: true }),
+    supabase
+      .from("families")
+      .select("id", { count: "exact", head: true })
+      .not("subscription", "is", null),
     supabase
       .from("activity_log")
       .select("id", { count: "exact", head: true })
@@ -174,8 +216,14 @@ ownerRouter.get("/health", async (_req, res) => {
 
   res.json({
     database: "up",
-    families: families ?? 0,
-    errors_24h: errors ?? 0,
+    detail: null,
+    // The platform owner's own row is not a family on the platform.
+    families: families.count ?? 0,
+    memories: memories.count ?? 0,
+    // Honestly zero until plans exist; the seam is in place (034) so this
+    // needs no redesign when they do.
+    subscriptions: subscriptions.count ?? 0,
+    errors_24h: errors.count ?? 0,
     // Both buckets are private and nothing records a file's size, so total
     // storage is not answerable from here today.
     storage: null,
@@ -199,7 +247,7 @@ ownerRouter.get("/events", async (_req, res) => {
       .limit(50),
   ]);
 
-  if (families.error) return res.json({ events: [], database: "down" });
+  if (families.error) return res.json({ events: [], database: classify(families.error) });
 
   const events = [
     ...(families.data ?? []).map((f) => ({
@@ -248,7 +296,14 @@ ownerRouter.get("/door", async (_req, res) => {
   ]);
 
   if (requests.error || invitations.error) {
-    return res.json({ requests: [], invitations: [], database: "down" });
+    const failure = requests.error ?? invitations.error;
+    console.error("[owner] doorstep query failed:", failure?.message);
+    return res.json({
+      requests: [],
+      invitations: [],
+      database: classify(failure),
+      detail: failure?.message ?? null,
+    });
   }
 
   const now = Date.now();

@@ -48,7 +48,8 @@ export const PERSON_SELF_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_num
  * anything outside this constant is a bug even if nothing renders it, because
  * the disclosure happens at the database, not at the component.
  */
-export const OWNER_FAMILY_COLUMNS = "id, archive_id, display_name, email, created_at, platform_owner";
+export const OWNER_FAMILY_COLUMNS =
+  "id, archive_id, display_name, email, created_at, platform_owner, subscription";
 
 /**
  * Rows counted per family. Ids and timestamps only — never a title, never a
