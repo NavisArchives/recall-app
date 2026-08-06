@@ -236,22 +236,74 @@ export function EditChannel() {
   const missionTotal = missionTargets.current?.length ?? 0;
   const missionStep = missionTotal - emptyIds.length + 1;
 
+  /**
+   * Brings a row to the reader, rather than making them hunt for it.
+   *
+   * Two details the mission depends on. The banner is `position: fixed` over
+   * the top of the workspace, so a row that merely touches an edge can still
+   * be underneath it — `block: "center"` clears it with room to spare. And
+   * smooth scrolling is a common migraine and nausea trigger, in a product
+   * whose audience skews older, so the OS setting decides.
+   */
+  const bringIntoView = useCallback((selector: string) => {
+    /*
+     * Deferred, then repeated once the picture has loaded.
+     *
+     * Two things defeat a naive scroll here. An effect runs before the row it
+     * is about has been laid out, and a smooth scroll is interruptible — the
+     * preview image arriving changes the row's height a moment later, the
+     * layout shifts, and the scroll is abandoned half-way.
+     *
+     * A timeout rather than requestAnimationFrame, deliberately: rAF does not
+     * fire at all in a hidden tab, so a scroll that depends on it silently
+     * never happens. A timer runs either way.
+     */
+    const move = () => {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+
+      // The image lands later and moves everything below it; come back once.
+      const img = el.querySelector("img, video");
+      if (img && !(img as HTMLImageElement).complete) {
+        img.addEventListener("load", () => el.scrollIntoView({ block: "center", behavior: "auto" }), {
+          once: true,
+        });
+      }
+    };
+    setTimeout(move, 60);
+  }, []);
+
   // The bubble stands beside the row that is next — bring that row within
   // reach whenever the mission moves on.
   useEffect(() => {
     if (!missionMode || !currentTarget) return;
-    document
-      .querySelector(`[data-mission-anchor="${currentTarget}"]`)
-      ?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [missionMode, currentTarget]);
+    bringIntoView(`[data-mission-anchor="${currentTarget}"]`);
+  }, [missionMode, currentTarget, bringIntoView]);
 
   // An add-photos mission starts at the drop zone, wherever the list left it.
   useEffect(() => {
     if (!uploadMission || !channel) return;
-    document
-      .querySelector('[data-mission-anchor="mission-add"]')
-      ?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [uploadMission, channel]);
+    bringIntoView('[data-mission-anchor="mission-add"]');
+  }, [uploadMission, channel, bringIntoView]);
+
+  /*
+   * A file just added arrives in view.
+   *
+   * Every added file appends a row below the last, off-screen, so without
+   * this somebody adding ten photographs hunts for each one in turn. It
+   * fires only when the list actually grows — auto-scrolling on every render
+   * would fight anyone who scrolled somewhere themselves, which is worse
+   * than not scrolling at all.
+   */
+  const pendingCount = useRef(0);
+  useEffect(() => {
+    if (pending.length > pendingCount.current) {
+      bringIntoView(`[data-pending-row="${pending.length - 1}"]`);
+    }
+    pendingCount.current = pending.length;
+  }, [pending, bringIntoView]);
 
   // A mission finishes the moment its work is actually done — and arriving
   // to find every photo already described counts. Nobody presses "finish":
@@ -1011,6 +1063,7 @@ export function EditChannel() {
           {pending.map((p, i) => (
             <div
               key={p.preview}
+              data-pending-row={i}
               className={`flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4 ${
                 uploadMission ? "mission-lift" : ""
               }`}

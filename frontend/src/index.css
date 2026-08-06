@@ -308,6 +308,21 @@
     inset: 0;
     z-index: 50;
     background: rgba(0, 0, 0, 0.6);
+    /*
+     * Decorative, and aria-hidden — so it must never be a pointer target.
+     *
+     * Without this it covered the whole viewport and swallowed every wheel
+     * gesture, which made a mission with more than a few photographs
+     * impossible to finish: the newest rows sat below the fold with no way
+     * to reach them. Worse, `.mission-lift` painted the highlighted rows
+     * above the veil, so scrolling worked when the pointer happened to be
+     * over one and died in the gaps — broken rather than merely disabled.
+     *
+     * Holding the rest of the page still is not this element's job. That
+     * belongs to `.mission-rest`, which carries pointer-events: none where
+     * it means something.
+     */
+    pointer-events: none;
   }
   .mission-lift {
     position: relative;
