@@ -295,24 +295,7 @@ the spec is the authority.
 
 ## 2026-08-06 · F9 — Mobile polish batch: small things between good and production
 
-**Status:** PARTLY BUILT — commit df2c481 (M70 items 1-2: one `main` landmark, strip's first card whole). Item 3, the charter walk-throughs, is NOT verified and M70 stays open.
-
-Verified on screen at 375×812 (Overview, Shelf, Missions — all now solidly
-structured; this is the residue):
-
-1. **Overview's shelf carousel starts clipped**: the first card is cut off
-   at the left screen edge ("01 The hous…" half-visible) — reads accidental,
-   not like a peek. Give the strip a leading gutter matching `px-[22px]`,
-   with the peek on the *right* edge where it invites scrolling.
-2. **Two `<main>` landmarks** in the phone DOM (shell + page) — one should
-   be a `div`; screen readers want a single main.
-3. **The charter check, per mobile flow** (for the builder's acceptance
-   list, verified before DONE): the Add flow's Sheet must be cancellable at
-   every step without losing the channel it was scoped to; a wrong upload
-   must be removable right there (Recently deleted covers channels — the
-   sheet's own files need the same mercy); every pushed page under More
-   needs a visible way back.
-
+**Status:** BUILT — commits df2c481 (items 1-2) and abd171f (item 3, the charter walk-throughs; the remove target was 20px and is now 44px) — awaiting advisor verification
 **Acceptance sketch:** carousel gutter present; one main; Add flow
 cancel/undo verified by walkthrough at 375×812.
 
@@ -386,3 +369,57 @@ place for silence.
 **Acceptance sketch:** running the script while another owner exists exits
 non-zero naming the incumbent; with the force flag it transfers and says so;
 re-running for the same email stays idempotent.
+
+---
+
+## 2026-08-06 · Charter amendment (owner, before sleep): design weighs more
+
+"Still looks a mess — focus more on the design aspect when I'm gone."
+From here, every verification pass judges **composition, spacing, alignment
+and rhythm** with the same severity as mechanics. A screen can fail
+verification on looks alone. Screenshots accompany every DONE.
+
+---
+
+## 2026-08-06 · F11 — The channel editor on a phone is the desktop page, sliced
+
+**Status:** NEW
+**Owner report:** screenshot of mission mode on mobile EditChannel — "still
+looks a mess." Verified against the code: `EditChannel` is a fixed-height,
+two-column desktop page (a `w-[400px]` metadata column beside a media list,
+gutters inherited from `AdminLayout`) rendered raw inside the phone shell.
+
+What the owner's screenshot shows at ~375px:
+
+1. **The page bleeds off both edges.** Every label is sliced at the left
+   ("HANNEL", "ITLE *", "ATE *", "HO CAN SEE THIS MEMORY") and the right
+   edge cuts "Save", the privacy segment "Everyone", the date value, and
+   the "cannot be changed" sentence. Nothing is fully readable or fully
+   pressable.
+2. **The header verb row doesn't fit** — VIEW CHANNEL / Archive channel /
+   Save compete for one phone width; Save, the most important control on
+   the page, is the one that gets clipped.
+3. **The mission bubble covers the very field it points at** — it sits on
+   top of the CHANNEL DESCRIPTION label, and its fixed position fights the
+   scrolling page beneath the veil.
+4. **"Back to shelf" is stranded** near the nav, barely visible under the
+   veil.
+
+**Direction.** The phone already has its own idiom — shell gutters
+(`px-[22px]`), `NAV_CLEARANCE`, Sheets, and the M60 precedent. The editor
+needs the same treatment, not CSS patches on the desktop page:
+
+- A **mobile edit layout**: one column — identity (number/type) as a quiet
+  header line, then title, date, description, privacy stacked full-width
+  with the shell's gutters; the media rows below, page-scrolling, no inner
+  scroll regions; **Save sticky above the nav**, never clipped; Archive
+  and View demoted into an overflow position, not squeezed beside Save.
+- **Mission mode on the phone**: the bubble becomes a slim banner pinned
+  above the sticky Save (or below the header) — never floating over the
+  field it describes; the veil still rests the rest.
+- The desktop editor stays exactly as it is.
+
+**Acceptance sketch (design-weighted, per the amended charter):** at
+375×812, in and out of mission mode — every label whole, every control
+fully visible and pressable, Save always reachable, the bubble never
+covering its subject, screenshots attached to the verification.
