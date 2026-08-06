@@ -148,6 +148,11 @@ async function create() {
         joined_at: new Date().toISOString(),
       },
       { archive_id: row.archive_id, name: "Paul Scratch", role: "co_author", status: "pending", relationship: "Son" },
+      // Active, on the shelf, but never claimed — the "invited, not joined
+      // yet" row (M41/M67). Paul is `pending` and so is filtered out of the
+      // chooser entirely; this one is the state that actually renders, and
+      // without it that row cannot be looked at.
+      { archive_id: row.archive_id, name: "Sophie Scratch", role: "co_author", status: "active", relationship: "Grandchild" },
     ])
     .select("id")
     .limit(1);
