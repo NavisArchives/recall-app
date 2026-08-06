@@ -64,7 +64,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
     const result = await verifyFile(file.buffer, "media");
     if (!result) {
       return res.status(400).json({
-        error: `Fichier non pris en charge : ${file.originalname}. Formats acceptés : JPEG, PNG, WebP, GIF, MP4, MOV, WebM.`,
+        error: `Unsupported file: ${file.originalname}. Accepted formats: JPEG, PNG, WebP, GIF, MP4, MOV, WebM.`,
       });
     }
     verified.push(result);
