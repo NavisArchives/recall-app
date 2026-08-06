@@ -137,6 +137,27 @@ familyRouter.get("/profiles", async (req, res) => {
   const session = await currentSession(req);
   if (!session) return res.status(401).json({ error: "Sign in first." });
 
+  /*
+   * The family is read before the session's claim to one is trusted (M77).
+   *
+   * Scoping the people query to `session.archiveId` returns zero rows for two
+   * completely different situations: a living family whose members have not
+   * chosen PINs yet, and a family that no longer exists. The chooser then
+   * says "Nobody in this family has a PIN yet" — a confident sentence about
+   * a family it never actually read.
+   *
+   * A session that cannot resolve its family is not a session, so it fails
+   * closed with the same 401 as no session at all, and the chooser lands on
+   * the login page like any other ending.
+   */
+  const { data: archive } = await supabase
+    .from("archives")
+    .select("id")
+    .eq("id", session.archiveId)
+    .maybeSingle();
+
+  if (!archive) return res.status(401).json({ error: "Sign in first." });
+
   const { data, error } = await supabase
     .from("people")
     .select("id, name, role, profile_picture_path, pin_hash, locked_until")

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -64,10 +64,24 @@ export function FamilyProfilesPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["family", "profiles"],
     queryFn: () => api.get<{ profiles: FamilyProfile[] }>("/family/profiles"),
+    retry: false,
   });
+
+  /*
+   * An empty list and a failed request are not the same thing (M77).
+   *
+   * `data?.profiles ?? []` renders both as "Nobody in this family has a PIN
+   * yet" — so a session the server has just refused shows a calm sentence
+   * about a family nobody read. I hit this myself: the route was 500ing on a
+   * bad column and the page reported it as a fact about the family. Same
+   * mistake the owner dashboard made with its database light.
+   */
+  useEffect(() => {
+    if (isError) navigate("/login", { replace: true });
+  }, [isError, navigate]);
 
   async function enter(person: FamilyProfile, code: string) {
     setBusy(true);
