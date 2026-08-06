@@ -28,12 +28,38 @@ export function PinInput({
     if (value.length === 6) onComplete?.(value);
   }, [value, onComplete]);
 
-  const dotColour =
-    state === "error"
-      ? "var(--destructive)"
-      : state === "success"
-        ? "oklch(0.72 0.16 150)"
-        : "var(--accent)";
+  /*
+   * The chooser's halo, echoed at dot scale (M66).
+   *
+   * The owner named the thing they liked: "the low-opacity orange circle
+   * around the profile is really nice — you can also have it for the pin
+   * that is inserted." So an entered digit stops being a solid amber pellet
+   * and becomes the same shape as a face on the chooser: a quiet tinted
+   * centre, a half-strength accent ring, and the soft glow beyond it. The
+   * ring is a `box-shadow`, so it costs no layout and the dots stay where
+   * they were.
+   *
+   * Error and success keep their solid fills. They are the two states that
+   * must read instantly and unambiguously, and warmth is exactly the wrong
+   * language for "that code is wrong".
+   */
+  const filled = {
+    idle: {
+      background: "var(--accent-tint)",
+      border: "1px solid oklch(0.68 0.13 55 / 0.5)",
+      boxShadow: "0 0 0 4px var(--accent-tint), 0 0 18px var(--accent-tint)",
+    },
+    error: {
+      background: "var(--destructive)",
+      border: "2px solid var(--destructive)",
+      boxShadow: "none",
+    },
+    success: {
+      background: "oklch(0.72 0.16 150)",
+      border: "2px solid oklch(0.72 0.16 150)",
+      boxShadow: "none",
+    },
+  }[state];
 
   return (
     <div
@@ -54,14 +80,25 @@ export function PinInput({
       />
 
       <div className="flex justify-center gap-4" aria-hidden>
+        {/*
+          No new motion. The owner parked transitions — "transitions will be
+          for tomorrow" — so the resting look changed and nothing else. The
+          `transition-colors` here predates this and does not reach a
+          box-shadow, so the ring simply appears.
+        */}
         {Array.from({ length: 6 }, (_, i) => (
           <span
             key={i}
             className="h-4 w-4 rounded-full transition-colors"
-            style={{
-              background: i < value.length ? dotColour : "transparent",
-              border: `2px solid ${i < value.length ? dotColour : "rgba(255,255,255,.3)"}`,
-            }}
+            style={
+              i < value.length
+                ? filled
+                : {
+                    background: "transparent",
+                    border: "2px solid rgba(255,255,255,.3)",
+                    boxShadow: "none",
+                  }
+            }
           />
         ))}
       </div>
