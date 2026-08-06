@@ -596,7 +596,7 @@ wraps its count to a second line beside the drag hint.
 
 ## 2026-08-07 · F13 — An orphaned family session claims "Nobody has a PIN yet"
 
-**Status:** MISSIONED → M77
+**Status:** BUILT — commit 65274fa — awaiting advisor verification
 
 Found while verifying M75: a family session whose family no longer exists
 (the scratch fixture had been rebuilt underneath it) lands on the chooser
@@ -628,7 +628,7 @@ a remark, not a request.
 
 ## 2026-08-07 · F14 — The editor's "PHOTOS — 0" still wraps (the Add flow's fix, applied next door)
 
-**Status:** MISSIONED → M78
+**Status:** BUILT — commit 65274fa — awaiting advisor verification
 
 Commit `73af03a` fixed the count-wrap correctly — in `AddFlow.tsx` and the
 owner dashboard. The originally reported site was the **editor**:
