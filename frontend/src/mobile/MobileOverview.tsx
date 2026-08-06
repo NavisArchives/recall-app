@@ -56,7 +56,6 @@ export function MobileOverview() {
   });
 
   const open = (missions ?? []).filter((m) => m.status !== "completed").slice(0, 3);
-  const health = suggestions?.health;
   const lines = (suggestions?.groups ?? []).slice(0, 3);
 
   return (
@@ -143,18 +142,10 @@ export function MobileOverview() {
         )}
       </section>
 
-      {health != null && (
+      {/* No score, on either surface (M63) — see the note in Sidebar.tsx. */}
+      {lines.length > 0 && (
         <section className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <span className={LABEL}>ARCHIVE HEALTH</span>
-            <span className="text-[15px] font-bold">{health}%</span>
-          </div>
-          <div className="h-[5px] overflow-hidden rounded-[3px] bg-white/10">
-            <div
-              className="h-full rounded-[3px] bg-accent"
-              style={{ width: `${health}%` }}
-            />
-          </div>
+          <span className={LABEL}>NEEDS ATTENTION</span>
           {lines.map((group) => (
             <Link
               key={group.rule_key}

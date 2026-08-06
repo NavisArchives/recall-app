@@ -12,7 +12,16 @@ const SELECT =
 
 /**
  * Everything the archive is currently missing, plus the two things the
- * sidebar shows: a health figure and the short "needs attention" list.
+ * sidebar shows: the short "needs attention" list.
+ *
+ * `health` is still computed and still returned, and nothing renders it
+ * (M63). The percentage was removed from both overviews because a score is a
+ * verdict — a family two days in met a red 32% on their mother's archive. It
+ * stays in the payload deliberately rather than being deleted: the owner has
+ * an open choice between dropping the number for good and reframing it as
+ * progress ("3 of 10 channels ready for her screen"), and the second costs
+ * nothing while this ratio still exists. If he settles on dropping it, this
+ * and `healthFrom` go together.
  * Recomputed on every read — at this scale that costs less than reasoning
  * about when a stale figure would be wrong.
  */
