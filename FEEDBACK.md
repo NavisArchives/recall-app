@@ -351,7 +351,7 @@ chooser row announces its person's name. Subtitle matches the credential.
 
 ## 2026-08-06 · F10 — grant-platform-owner silently dethrones the incumbent
 
-**Status:** NEW
+**Status:** MISSIONED → M73
 **Found the hard way:** while verifying M68 the advisor ran
 `backend/scripts/grant-platform-owner.mjs` to mint a throwaway owner account
 — and the script **quietly stripped `platform_owner` from the real owner's
