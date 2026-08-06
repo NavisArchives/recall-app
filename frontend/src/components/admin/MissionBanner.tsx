@@ -59,7 +59,15 @@ export function MissionBubble({
 }) {
   const [box, setBox] = useState<{ top: number; left: number; below: boolean } | null>(null);
 
+  // On a phone there is no room to stand beside the work: a floating bubble
+  // lands on top of the very field it describes. It becomes a slim banner
+  // pinned under the top edge instead — guidance above the page, never over
+  // its subject.
+  const phone =
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+
   useEffect(() => {
+    if (phone) return;
     const place = () => {
       const el = document.querySelector(`[data-mission-anchor="${anchorId}"]`);
       if (!el) {
@@ -85,7 +93,31 @@ export function MissionBubble({
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };
-  }, [anchorId]);
+  }, [anchorId, phone]);
+
+  if (phone) {
+    return (
+      <div
+        className="fixed left-4 right-4 z-[80] rounded-[14px] p-3.5"
+        style={{
+          top: "calc(10px + env(safe-area-inset-top))",
+          background: "#221712",
+          border: BUBBLE_EDGE,
+          boxShadow: "0 16px 40px rgba(0,0,0,.5)",
+        }}
+        role="status"
+      >
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-mono text-[10px] tracking-[0.16em]" style={{ color: "var(--accent)" }}>
+            {label}
+          </span>
+          <span className="font-mono text-[9px] tracking-[0.1em] text-fg-faint">EXIT · ESC</span>
+        </div>
+        <p className="mt-1 text-[14px] font-semibold leading-[1.3]">{title}</p>
+        <p className="mt-0.5 text-[12px] leading-[1.5] text-fg-muted">{body}</p>
+      </div>
+    );
+  }
 
   if (!box) return null;
   return (
