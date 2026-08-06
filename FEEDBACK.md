@@ -795,3 +795,52 @@ for founding invitations; if so, the *label* here is still wrong for a
 kiosk-setup context). Missions: verify intent against
 `docs/specs/front-door-and-founding-invitations.md`, then either remove
 the links or reword to the invitation-only vocabulary.
+
+---
+
+## 2026-08-07 · Contract amendment — a sweep is a command, not a claim
+
+F16 asserted "the only survivor" on the strength of a narrower grep than
+the claim deserved; the mission's own acceptance grep found a second, more
+exposed string. From here: **any finding or verification that rests on a
+sweep must paste the exact command it ran**, so the next person re-runs
+the same sweep rather than a different one — and an acceptance criterion
+built on a sweep always beats a prose claim built on one.
+
+---
+
+## 2026-08-07 · M80 verification — CSS verified, rendered walk still owed
+
+The mission's mechanics are confirmed in the loaded stylesheet:
+`.profile-pick:hover .profile-face` (the 44px bloom) and the
+`.halo-outer` / `.halo-inner` escalation rules exist and target the kiosk
+chooser's classes, `:hover` and `:focus-visible` both. But the rendered
+page could not be reached this round: every attempt to hold a device-only
+state still rendered the family chooser, because — see F18 — the family
+session survives the general sign-out. M80 stays **partially verified**;
+the on-screen walk rides on F18's resolution or a fresh browser profile.
+
+---
+
+## 2026-08-07 · F18 — "Sign out" leaves the family session standing
+
+**Status:** MISSIONED → M89 (intent confirmed against identity-model.md/M42 — full sign-out ends all three; decided, not blocked)
+**Found while verifying M80:** `POST /api/auth/sign-out` ends the device
+and profile sessions but **not the family session** — after calling it,
+`/profiles` still renders the family chooser with a YOU marker, and only
+the chooser's own "SIGN OUT OF RECALL ON THIS DEVICE" ends the family
+session. Repro: sign in a family → call `/api/auth/sign-out` → visit
+`/profiles` → still recognised.
+
+Why it matters beyond advisor inconvenience: **Settings' "Sign this screen
+out of the archive" uses the same endpoint** and its copy promises the
+screen "will need the access code again" — if a family session survives,
+the promise is false on any machine that ever signed in a family. Check
+intended scope against docs/specs/identity-model.md (M42's one-trusted-
+device work may own this): either the endpoint ends *every* session kind,
+or every sign-out affordance says exactly which door it closes.
+
+**Acceptance sketch:** after the Settings sign-out, `/api/auth/session`
+answers false on all three (device, family, profile) and `/profiles` lands
+on `/login`; the chooser-foot sign-out behaves identically; the repro
+above no longer recognises anybody.
