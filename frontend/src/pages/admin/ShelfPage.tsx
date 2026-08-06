@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useChannels, useNfcCards, useScreenState } from "@/hooks/useAdminData";
+import { MobileShelf } from "@/mobile/MobileShelf";
+import { useIsMobile } from "@/mobile/useIsMobile";
 import { ShelfCard, NewChannelCard, type ScreenBadge } from "@/components/admin/ShelfCard";
 import { useNavigate } from "react-router-dom";
 
@@ -17,6 +19,12 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 /** Every memory in the archive, and the one place a new one is started. */
 export function ShelfPage() {
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileShelf /> : <ShelfDesktop />;
+}
+
+function ShelfDesktop() {
+
   const { profile, isAdmin } = useAuth();
   const { data: channels, isLoading } = useChannels();
   const { data: cards } = useNfcCards();

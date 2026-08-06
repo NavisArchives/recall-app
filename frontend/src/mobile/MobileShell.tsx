@@ -1,0 +1,187 @@
+import { createContext, useContext, useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Home, LayoutGrid, Plus, Target, MoreHorizontal } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { MobileProfileChip } from "./MobileProfileChip";
+import { TABS } from "@/components/admin/TabNav";
+import { Sheet, SheetCancel } from "./Sheet";
+import { AddFlow, type AddTarget } from "./AddFlow";
+import type { Channel } from "@/types";
+
+/*
+ * The phone shell (wireframes-mobile.md, Part 1; frames 16a and 16g).
+ *
+ * A slim header, a screen that scrolls like any phone page, and a five-item
+ * bottom nav whose centre is the reason the app is on this phone at all: Add,
+ * raised and amber. The desktop's clock is gone — the phone's status bar has
+ * one — and the sidebar's content lives in Overview now.
+ *
+ * The desktop's "frame never scrolls" law does not apply here. That law
+ * belongs to Christine's display alone.
+ */
+
+interface MobileUI {
+  /** Open the Add flow — optionally already scoped to a channel. */
+  openAdd: (target?: AddTarget | Channel) => void;
+}
+
+const MobileUIContext = createContext<MobileUI>({ openAdd: () => {} });
+export const useMobileUI = () => useContext(MobileUIContext);
+
+/** The four main destinations; everything else lives behind More. */
+const MAIN = ["/admin", "/admin/shelf", "/admin/missions"];
+
+/** Destinations that exist as pages but were never desktop tabs. */
+const EXTRA: { to: string; label: string; adminOnly?: boolean }[] = [
+  { to: "/admin/activity", label: "Activity" },
+  { to: "/admin/channels/deleted", label: "Recently deleted", adminOnly: true },
+];
+
+export function MobileShell() {
+  const navigate = useNavigate();
+  const { isAdmin } = useAuth();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [add, setAdd] = useState<{ open: boolean; target?: AddTarget }>({ open: false });
+
+  const openAdd = (target?: AddTarget | Channel) =>
+    setAdd({
+      open: true,
+      target:
+        target && "id" in target
+          ? { kind: "channel", channel: target as Channel }
+          : (target as AddTarget | undefined),
+    });
+
+  // The More sheet obeys the desktop's rule exactly: a destination someone's
+  // role cannot open is absent, not dimmed. Same list, so they cannot drift.
+  const more = [
+    ...TABS.filter((t) => !MAIN.includes(t.to)),
+    ...EXTRA,
+  ].filter((t) => isAdmin || !t.adminOnly);
+
+  const navItem =
+    "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 text-[10px]";
+
+  return (
+    <MobileUIContext.Provider value={{ openAdd }}>
+      <div
+        className="admin-contrast flex h-screen flex-col"
+        style={{ background: "#0a0a0a" }}
+      >
+        <header
+          className="flex flex-none items-end justify-between px-[22px] pb-3"
+          style={{
+            paddingTop: "calc(12px + env(safe-area-inset-top))",
+            minHeight: 56,
+          }}
+        >
+          <div className="flex items-baseline gap-2">
+            <span className="text-[16px] font-medium">Recall</span>
+            <span className="text-[11px] font-light italic text-fg-faint">
+              A living archive
+            </span>
+          </div>
+          <MobileProfileChip />
+        </header>
+
+        {/* Pages scroll vertically like any phone web page. */}
+        <main className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+
+        <nav
+          className="flex flex-none items-stretch px-2"
+          style={{
+            borderTop: "1px solid rgba(255,255,255,.12)",
+            background: "#0a0a0a",
+            paddingBottom: "env(safe-area-inset-bottom)",
+          }}
+        >
+          <NavLink to="/admin" end className={navItem}>
+            {({ isActive }) => (
+              <Tab icon={<Home className="h-5 w-5" />} label="Overview" active={isActive} />
+            )}
+          </NavLink>
+          <NavLink to="/admin/shelf" className={navItem}>
+            {({ isActive }) => (
+              <Tab icon={<LayoutGrid className="h-5 w-5" />} label="Shelf" active={isActive} />
+            )}
+          </NavLink>
+
+          {/* The raised amber centre — the reason the app is on this phone. */}
+          <button
+            type="button"
+            onClick={() => openAdd()}
+            aria-label="Add memories"
+            className="flex flex-1 items-start justify-center"
+          >
+            <span
+              className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-accent-foreground"
+              style={{ boxShadow: "0 8px 22px rgba(0,0,0,.55)" }}
+            >
+              <Plus className="h-6 w-6" />
+            </span>
+          </button>
+
+          <NavLink to="/admin/missions" className={navItem}>
+            {({ isActive }) => (
+              <Tab icon={<Target className="h-5 w-5" />} label="Missions" active={isActive} />
+            )}
+          </NavLink>
+          <button type="button" onClick={() => setMoreOpen(true)} className={navItem}>
+            <Tab icon={<MoreHorizontal className="h-5 w-5" />} label="More" active={false} />
+          </button>
+        </nav>
+      </div>
+
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)}>
+        <div className="flex flex-col">
+          {more.map((item, i) => (
+            <button
+              key={item.to}
+              type="button"
+              onClick={() => {
+                setMoreOpen(false);
+                navigate(item.to);
+              }}
+              className="flex h-[54px] items-center text-left text-[15px]"
+              style={{
+                borderBottom:
+                  i < more.length - 1 ? "1px solid rgba(255,255,255,.08)" : undefined,
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+          <div className="mt-1.5">
+            <SheetCancel onClose={() => setMoreOpen(false)} />
+          </div>
+        </div>
+      </Sheet>
+
+      {add.open && (
+        <AddFlow target={add.target} onClose={() => setAdd({ open: false })} />
+      )}
+    </MobileUIContext.Provider>
+  );
+}
+
+function Tab({
+  icon,
+  label,
+  active,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  active: boolean;
+}) {
+  return (
+    <span
+      className="flex flex-col items-center gap-1 pb-2 pt-2.5"
+      style={{ color: active ? "var(--accent-soft)" : "rgba(255,255,255,.55)" }}
+    >
+      {icon}
+      <span className="text-[10px] leading-none">{label}</span>
+    </span>
+  );
+}

@@ -4,6 +4,8 @@ import { useChannels, useMissions, usePeople, useScreenState } from "@/hooks/use
 import { ShelfCard, NewChannelCard, type ScreenBadge } from "@/components/admin/ShelfCard";
 import { MissionCard } from "@/components/admin/MissionCard";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
+import { MobileOverview } from "@/mobile/MobileOverview";
+import { useIsMobile } from "@/mobile/useIsMobile";
 import { StatusPill } from "@/components/admin/StatusPill";
 
 import { roleLabel } from "@/lib/labels";
@@ -17,6 +19,12 @@ const LABEL = "font-mono text-[12px] tracking-[0.16em] text-fg-muted";
  * the shelf itself rather than in a button floating above everything.
  */
 export function OverviewPage() {
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileOverview /> : <OverviewDesktop />;
+}
+
+function OverviewDesktop() {
+
   const navigate = useNavigate();
   const { profile, isAdmin } = useAuth();
 
