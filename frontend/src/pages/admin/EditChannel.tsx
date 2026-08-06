@@ -683,7 +683,9 @@ export function EditChannel() {
   const co_authors = (people ?? []).filter((p) => p.role === "co_author");
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+    // On the phone the shell's page scrolls and provides no gutters, so the
+    // editor brings its own and lets go of the desktop's fixed height.
+    <div className="flex min-h-0 flex-col px-[22px] pb-8 md:h-full md:overflow-hidden md:px-0 md:pb-0">
       {missionMode && mission && (
         <MissionBubble
           anchorId={currentTarget ?? "mission-save"}
@@ -769,19 +771,21 @@ export function EditChannel() {
           >
             {channel.content_type}
           </span>
-          <span className="text-[13px] text-fg-faint">
+          <span className="hidden text-[13px] text-fg-faint md:inline">
             Number, type and author cannot be changed.
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* On a phone the verbs take the full width as one even row; on the
+            desktop they keep their corner. */}
+        <div className="flex w-full items-center gap-2.5 md:w-auto md:gap-3">
           <button
             type="button"
             onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
-            className="pressable flex items-center gap-2 rounded-full px-4 py-2 font-mono text-xs tracking-[0.08em]"
+            className="pressable flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 font-mono text-xs tracking-[0.08em] md:flex-none md:px-4"
             style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
           >
-            ▶ VIEW CHANNEL
+            ▶ VIEW
           </button>
 
           {isAdmin &&
@@ -808,20 +812,20 @@ export function EditChannel() {
               <button
                 type="button"
                 onClick={() => setConfirmArchive(true)}
-                className="rounded-[10px] px-[18px] py-2 text-[13px] transition-colors hover:border-fg"
+                className="flex-1 rounded-[10px] px-3 py-2 text-[13px] transition-colors hover:border-fg md:flex-none md:px-[18px]"
                 style={{ border: "1px solid rgba(255,255,255,.25)", color: "rgba(255,255,255,.75)" }}
               >
-                Archive channel
+                Archive
               </button>
             ))}
 
-          <span className="relative">
+          <span className="relative flex-1 md:flex-none">
             <button
               type="button"
               data-mission-anchor="mission-save"
               onClick={() => void handleSave()}
               disabled={saving || !dirty}
-              className={`rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40 ${
+              className={`w-full rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40 md:w-auto ${
                 (missionMode && emptyIds.length === 0) || (guided && !missionMode && dirty)
                   ? "mission-target mission-lift"
                   : guided
@@ -845,10 +849,10 @@ export function EditChannel() {
         {error || " "}
       </p>
 
-      <div className="mt-2 flex min-h-0 flex-1 gap-10">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col gap-8 md:flex-row md:gap-10">
         {/* The channel itself — resting while a mission is on. */}
         <div
-          className={`flex w-[400px] flex-none flex-col gap-[18px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
+          className={`flex w-full flex-none flex-col gap-[18px] md:w-[400px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
         >
           <label>
             <span className="flex justify-between">
@@ -1028,7 +1032,9 @@ export function EditChannel() {
           </div>
 
           {/* Only this list scrolls — the page never does. */}
-          <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 pr-1">
+          {/* Desktop: this list is the page's one scroll region. Phone: the
+              page itself scrolls, so the list simply flows. */}
+          <div className="scroll-thin ring-room flex min-h-0 flex-col gap-3 pb-4 md:flex-1 md:overflow-y-auto md:pr-1">
           {mediaOrder.map((item, index) => {
             const caption = captions[item.id] ?? "";
             const editing = editingId === item.id;
