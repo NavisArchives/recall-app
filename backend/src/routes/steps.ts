@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { requireRole, requireDevice } from "../middleware/auth.js";
+import { requireRole, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE } from "../services/accessCodes.js";
 import { upload } from "../middleware/upload.js";
 import {
@@ -25,7 +25,9 @@ interface StepItemRow {
 }
 
 // Public: part of the display.
-stepsRouter.get("/", requireDevice, async (_req, res) => {
+stepsRouter.get("/", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data: steps, error } = await supabase
     .from("steps")
     .select(

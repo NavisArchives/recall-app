@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { requireRole, readProfile, requireDevice } from "../middleware/auth.js";
+import { requireRole, readProfile, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE, CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -38,6 +38,8 @@ function parseChannelNumber(value: unknown): number | null {
  * applies to what other people see in the management area.
  */
 channelsRouter.get("/", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const profile = readProfile(req);
   const isCoAuthor = profile?.role === "co_author";
 
@@ -47,6 +49,7 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
     .select(
       `${CHANNEL_COLUMNS}, media_files(id, display_order, file_type), author:people!channels_author_id_fkey(id, name)`
     )
+    .eq("archive_id", archive)
     .is("archived_at", null);
 
   const { data, error } = await query.order("number");
@@ -94,6 +97,8 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
 });
 
 channelsRouter.get("/:number", requireDevice, async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const number = Number(req.params.number);
   if (!Number.isInteger(number)) {
     return res.status(400).json({ error: "Numéro de canal invalide." });
@@ -104,10 +109,11 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
   // are served from the on-disk cache, so a stale page still shows its photos.
   let result;
   try {
-    result = await withSnapshot(`channel-${number}`, async () => {
+    result = await withSnapshot(`channel-${archive}-${number}`, async () => {
       const { data: channel, error } = await supabase
         .from("channels")
         .select(`${CHANNEL_COLUMNS}, author:people!channels_author_id_fkey(${PERSON_COLUMNS})`)
+        .eq("archive_id", archive)
         .eq("number", number)
         .is("archived_at", null)
         .maybeSingle();
@@ -144,6 +150,8 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
 });
 
 channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { number, title, description, content_type, date, author_id, privacy_level } = req.body;
 
   const parsedNumber = parseChannelNumber(number);
@@ -172,6 +180,7 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
       author_id: author_id || null,
       privacy_level: [1, 2, 3].includes(Number(privacy_level)) ? Number(privacy_level) : 3,
       created_by: req.profile?.personId ?? null,
+      archive_id: archive,
     })
     .select(CHANNEL_COLUMNS)
     .single();
@@ -195,10 +204,13 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
 
 /** A single channel by id, with its media — what the edit screen loads. */
 channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data: channel, error } = await supabase
     .from("channels")
     .select(`${CHANNEL_COLUMNS}, author:people!channels_author_id_fkey(${PERSON_COLUMNS})`)
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -238,6 +250,8 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
  * itself information about the family.
  */
 channelsRouter.get("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data, error } = await supabase
     .from("channel_access")
     .select("person_id")
@@ -249,6 +263,8 @@ channelsRouter.get("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 
 /** Replaces the grant list in one call, so the UI state is the whole truth. */
 channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const ids = req.body?.person_ids;
   if (!Array.isArray(ids) || ids.some((v) => typeof v !== "string")) {
     return res.status(400).json({ error: "Liste de personnes invalide." });
@@ -264,6 +280,7 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     const rows = ids.map((person_id) => ({
       channel_id: req.params.id,
       person_id,
+      archive_id: archive,
       granted_by: req.profile?.personId ?? null,
     }));
     const { error } = await supabase.from("channel_access").insert(rows);
@@ -275,12 +292,15 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 
 /** Edits a channel. An admin may edit any; a co_author only their own. */
 channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { title, description, date, content_type, author_id, privacy_level } = req.body;
 
   const { data: existing, error: findError } = await supabase
     .from("channels")
     .select("id, created_by")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -315,6 +335,7 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
       updated_at: new Date().toISOString(),
     })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .select(CHANNEL_COLUMNS)
     .single();
 
@@ -336,12 +357,15 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
  * channel simply stops appearing on the display.
  */
 channelsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const archivedAt = new Date().toISOString();
 
   const { data, error } = await supabase
     .from("channels")
     .update({ archived_at: archivedAt })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select("id, number, title")
     .maybeSingle();
@@ -368,10 +392,13 @@ channelsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
 
 /** Puts an archived channel back on the display. */
 channelsRouter.post("/:id/restore", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data, error } = await supabase
     .from("channels")
     .update({ archived_at: null })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .not("archived_at", "is", null)
     .select("id, number, title")
     .maybeSingle();
@@ -401,10 +428,13 @@ channelsRouter.post("/:id/restore", requireRole(CAN_DELETE), async (req, res) =>
 });
 
 /** Archived channels, for the management area only. */
-channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (_req, res) => {
+channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data, error } = await supabase
     .from("channels")
     .select(CHANNEL_COLUMNS + ", archived_at")
+    .eq("archive_id", archive)
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false });
 
@@ -440,10 +470,13 @@ channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (_req, res) 
  * go too. A failure to clear a file never blocks the removal of the rows.
  */
 channelsRouter.delete("/:id/permanent", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data: channel, error: findError } = await supabase
     .from("channels")
     .select("id, number, title, archived_at")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .maybeSingle();
 
   if (findError) return fail(res, 500, "Could not delete this channel.", findError);

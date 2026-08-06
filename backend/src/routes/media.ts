@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice, requireRole } from "../middleware/auth.js";
+import { requireDevice, requireRole, archiveOf } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "../services/media.js";
 import { getMedia, cacheStats } from "../services/mediaCache.js";
@@ -34,13 +34,14 @@ async function resolve(
   id: string,
   table: string,
   column: string,
-  bucket: string
+  bucket: string,
+  archive: string | null
 ): Promise<{ bucket: string; path: string } | null> {
-  const { data, error } = await supabase
-    .from(table)
-    .select(column)
-    .eq("id", id)
-    .maybeSingle();
+  let query = supabase.from(table).select(column).eq("id", id);
+  // A file belongs to one family. Asking for another's by id gets nothing.
+  if (archive) query = query.eq("archive_id", archive);
+
+  const { data, error } = await query.maybeSingle();
 
   const path = (data as Record<string, string | null> | null)?.[column];
 
@@ -90,14 +91,14 @@ async function serve(
 // profile, so this is the guard that lets her screen work while still keeping
 // the archive off the open internet.
 mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
-  await serve(res, await resolve(req.params.id, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET));
+  await serve(res, await resolve(req.params.id, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archiveOf(req)));
 });
 
 /** Profile photos, shown beside a memory and in the profile chooser. */
 mediaRouter.get("/person/:id/photo", requireDevice, async (req, res) => {
   await serve(
     res,
-    await resolve(req.params.id, "people", "profile_picture_path", PROFILE_PICTURES_BUCKET)
+    await resolve(req.params.id, "people", "profile_picture_path", PROFILE_PICTURES_BUCKET, archiveOf(req))
   );
 });
 
@@ -105,7 +106,7 @@ mediaRouter.get("/person/:id/photo", requireDevice, async (req, res) => {
 mediaRouter.get("/step-item/:id/image", requireDevice, async (req, res) => {
   await serve(
     res,
-    await resolve(req.params.id, "step_items", "image_path", CHANNEL_MEDIA_BUCKET)
+    await resolve(req.params.id, "step_items", "image_path", CHANNEL_MEDIA_BUCKET, archiveOf(req))
   );
 });
 

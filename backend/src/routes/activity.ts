@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireRole } from "../middleware/auth.js";
+import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import { fail } from "../lib/errors.js";
 
@@ -14,11 +14,14 @@ const ACTIVITY_SELECT =
  * three; /admin/activity asks for the lot.
  */
 activityRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const limit = Math.min(Number(req.query.limit) || 100, 200);
 
   const { data, error } = await supabase
     .from("activity_log")
     .select(ACTIVITY_SELECT)
+    .eq("archive_id", archive)
     .order("created_at", { ascending: false })
     .limit(limit);
 

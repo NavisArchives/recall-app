@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireRole } from "../middleware/auth.js";
+import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
@@ -17,10 +17,13 @@ const CARD_SELECT = `${CARD_COLUMNS}, channel:channels!nfc_cards_channel_id_fkey
  * shows which channels have a card — but only an admin changes what a
  * card means, because a mislinked card confuses Christine at her screen.
  */
-nfcRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
+nfcRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { data, error } = await supabase
     .from("nfc_cards")
     .select(CARD_SELECT)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .order("created_at");
 
@@ -29,6 +32,8 @@ nfcRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
 });
 
 nfcRouter.post("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { label, tag_code, channel_id, linked_object } = req.body;
 
   if (typeof label !== "string" || !label.trim()) {
@@ -43,6 +48,7 @@ nfcRouter.post("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
       channel_id: channel_id || null,
       linked_object: linked_object || null,
       linked_by: channel_id ? req.profile!.personId : null,
+      archive_id: archive,
     })
     .select(CARD_SELECT)
     .single();

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireRole } from "../middleware/auth.js";
+import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import { evaluateAll, healthFrom, RULE_SUMMARY, type RuleKey } from "../services/suggestions.js";
 import { fail } from "../lib/errors.js";
@@ -16,9 +16,11 @@ const SELECT =
  * Recomputed on every read — at this scale that costs less than reasoning
  * about when a stale figure would be wrong.
  */
-suggestionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => {
+suggestionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   try {
-    await evaluateAll();
+    await evaluateAll(archive);
   } catch (err) {
     console.error("[suggestions] refresh failed, serving stored rows:", err);
   }
@@ -26,6 +28,7 @@ suggestionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (_req, res) => 
   const { data, error } = await supabase
     .from("suggestions")
     .select(SELECT)
+    .eq("archive_id", archive)
     .eq("resolved", false)
     .order("severity")
     .order("created_at");

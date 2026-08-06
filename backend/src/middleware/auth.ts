@@ -30,12 +30,22 @@ const PROFILE_TTL_SECONDS: Record<Role, number> = {
 
 export interface DeviceSession {
   installationId: string;
+  /**
+   * Which family's archive this machine belongs to.
+   *
+   * Carried in the token rather than looked up, because the display has to
+   * answer with no internet: a database read here would make her screen
+   * depend on Supabase being reachable, which is the one thing the cache
+   * exists to avoid.
+   */
+  archiveId?: string;
 }
 
 export interface ProfileSession {
   personId: string;
   name: string;
   role: Role;
+  archiveId?: string;
 }
 
 declare global {
@@ -44,12 +54,18 @@ declare global {
     interface Request {
       device?: DeviceSession;
       profile?: ProfileSession;
+      archiveId?: string;
     }
   }
 }
 
 function sign(payload: object, ttl: number): string {
-  return jwt.sign(payload, env.sessionSecret, { expiresIn: ttl });
+  // A payload read back out of a token still carries `iat` and `exp`, and
+  // signing that again with an expiry is an error rather than a renewal. Drop
+  // the claims the library owns so any session can be re-issued safely.
+  const { iat, exp, nbf, ...claims } = payload as Record<string, unknown>;
+  void iat, exp, nbf;
+  return jwt.sign(claims, env.sessionSecret, { expiresIn: ttl });
 }
 
 function read<T>(req: Request, cookie: string, keys: (keyof T)[]): T | null {
@@ -82,11 +98,63 @@ export function readDevice(req: Request): DeviceSession | null {
   return read<DeviceSession>(req, DEVICE_COOKIE, ["installationId"]);
 }
 
-export function requireDevice(req: Request, res: Response, next: NextFunction) {
+export async function requireDevice(req: Request, res: Response, next: NextFunction) {
   const device = readDevice(req);
   if (!device) return res.status(401).json({ error: "Appareil non autorisé." });
+
+  // Tokens issued before archives existed carry no archive. Rather than
+  // signing every household out, ask the installation which family it belongs
+  // to — one read, only for a token that predates the change, and the answer
+  // comes from the row rather than from anything the client sent.
+  if (!device.archiveId) {
+    const { data } = await supabase
+      .from("installations")
+      .select("archive_id, revoked_at")
+      .eq("id", device.installationId)
+      .maybeSingle();
+
+    if (!data || data.revoked_at) {
+      return res.status(401).json({ error: "Appareil non autorisé." });
+    }
+    device.archiveId = (data.archive_id as string | null) ?? undefined;
+    // Refreshing the cookie is a convenience, never a reason to fail the
+    // request it was riding on.
+    if (device.archiveId) {
+      try {
+        issueDeviceCookie(res, {
+          installationId: device.installationId,
+          archiveId: device.archiveId,
+        });
+      } catch (err) {
+        console.error("[auth] could not refresh the device cookie:", err);
+      }
+    }
+  }
+
   req.device = device;
+  req.archiveId = device.archiveId;
   next();
+}
+
+/**
+ * The archive this request is about, or nothing.
+ *
+ * Every query that touches a family's rows filters on this. A route that
+ * cannot determine it must refuse rather than fall back to "all of them" —
+ * that fallback is precisely how one household ends up reading another's
+ * memories.
+ */
+export function archiveOf(req: Request): string | null {
+  return req.archiveId ?? req.device?.archiveId ?? req.profile?.archiveId ?? null;
+}
+
+export function requireArchive(req: Request, res: Response): string | null {
+  const id = archiveOf(req);
+  if (!id) {
+    res.status(401).json({ error: "Session sans archive. Reconnectez-vous." });
+    return null;
+  }
+  return id;
 }
 
 // ---------------------------------------------------------------- profile
@@ -135,7 +203,7 @@ export function requireRole(allowed: Role[]) {
 
     const { data, error } = await supabase
       .from("people")
-      .select("id, name, role, status, archived_at")
+      .select("id, name, role, status, archived_at, archive_id")
       .eq("id", claim.personId)
       .maybeSingle();
 
@@ -158,8 +226,17 @@ export function requireRole(allowed: Role[]) {
       return res.status(403).json({ error: "Vous n'avez pas les droits pour cette action." });
     }
 
+    // The archive comes from the person's own row, so a token cannot claim a
+    // family it does not belong to. A profile and an installation that
+    // disagree are not a session at all.
+    const archiveId = (data.archive_id as string | null) ?? undefined;
+    if (device.archiveId && archiveId && device.archiveId !== archiveId) {
+      return res.status(403).json({ error: "Cet appareil appartient à une autre archive." });
+    }
+
     req.device = device;
-    req.profile = { personId: data.id, name: data.name as string, role: data.role as Role };
+    req.profile = { personId: data.id, name: data.name as string, role: data.role as Role, archiveId };
+    req.archiveId = archiveId ?? device.archiveId;
     next();
   };
 }

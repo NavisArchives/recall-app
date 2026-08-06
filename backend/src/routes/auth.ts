@@ -45,7 +45,7 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
 
   const { data, error } = await supabase
     .from("installations")
-    .select("id, secret_hash, revoked_at")
+    .select("id, secret_hash, revoked_at, archive_id")
     .ilike("username", username.trim())
     .maybeSingle();
 
@@ -58,7 +58,12 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
     .update({ last_used_at: new Date().toISOString() })
     .eq("id", data.id);
 
-  issueDeviceCookie(res, { installationId: data.id });
+    // The archive travels with the machine, so every later request knows whose
+  // home it is answering without asking the database again.
+  issueDeviceCookie(res, {
+    installationId: data.id,
+    archiveId: (data.archive_id as string | null) ?? undefined,
+  });
   res.json({ ok: true });
 });
 
@@ -101,7 +106,7 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
 
   const { data: person, error } = await supabase
     .from("people")
-    .select("id, name, role, status, pin_hash, failed_pin_attempts, locked_until")
+    .select("id, name, role, status, archive_id, pin_hash, failed_pin_attempts, locked_until")
     .eq("id", req.params.id)
     .is("archived_at", null)
     .maybeSingle();
@@ -141,7 +146,12 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
     .eq("id", person.id);
 
   const role = person.role as Role;
-  issueProfileCookie(res, { personId: person.id, name: person.name, role });
+  issueProfileCookie(res, {
+    personId: person.id,
+    name: person.name,
+    role,
+    archiveId: (person.archive_id as string | null) ?? undefined,
+  });
 
   res.json({ id: person.id, name: person.name, role, redirect_to: LANDING_PATH[role] });
 });
