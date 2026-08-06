@@ -2,6 +2,9 @@
 
 **Status:** approved design, not yet planned
 **Date:** 2026-08-06
+**Amended** the same day by `identity-model.md`: "account" means the
+per-family account (email + password + subscription); sign-up creates a
+Family, and `platform_owner` sits on the owner's family account row.
 
 ## Why
 
