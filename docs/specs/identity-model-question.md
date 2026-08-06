@@ -1,7 +1,7 @@
 # The identity model — decided shape, and the one question left
 
-**Status:** the shape is decided by the product owner. One question remains,
-and it is the one worth the advisor's time.
+**Status:** ANSWERED — every question below is decided in
+`identity-model.md` (2026-08-06). Kept for the reasoning trail.
 **Audience:** a fresh conversation with no context on this codebase.
 
 ---
