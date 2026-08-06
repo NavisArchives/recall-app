@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMissions } from "@/hooks/useAdminData";
 import { MissionBubble } from "@/components/admin/MissionBanner";
+import { ChannelReadOnly } from "./ChannelReadOnly";
 import { X, GripVertical, ImageIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -578,7 +579,7 @@ export function EditChannel() {
   if (forbidden) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
-        <p className="text-xl font-semibold">This channel is not yours</p>
+        <p className="text-xl font-semibold">This channel is not available</p>
         <p className="max-w-lg text-fg-muted">
           You can only edit channels you created. Returning to the dashboard…
         </p>
@@ -592,6 +593,19 @@ export function EditChannel() {
         <p className="text-xl font-semibold">Channel not found</p>
       </div>
     );
+  }
+
+  /*
+   * Seeing and changing are different questions (M49).
+   *
+   * The server decides: `can_edit` is its answer, so the screen states the
+   * rule rather than deriving it again and risking a different one. Somebody
+   * who may read but not change gets a viewer at full strength — never this
+   * editor with its controls greyed out, which would say "broken" when the
+   * truth is "somebody else's".
+   */
+  if (channel.can_edit === false) {
+    return <ChannelReadOnly channel={channel} />;
   }
 
   const number = String(channel.number).padStart(2, "0");

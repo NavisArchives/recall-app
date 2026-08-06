@@ -135,7 +135,27 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
 
       if (mediaError) throw mediaError;
 
-      const { author, ...channelFields } = channel as typeof channel & { author: unknown };
+      /*
+   * Who may change this, by name.
+   *
+   * The lock a non-editor sees says "Only Thomas and the admins can change
+   * this", and the person it must name is the *creator* — `created_by` — not
+   * the channel's credited author, which is a different field and is often
+   * empty. Just the name: contact details belong to an admin's screens, and
+   * this one is read by every helper.
+   */
+  let creatorName: string | null = null;
+  if (channel.created_by) {
+    const { data: creator } = await supabase
+      .from("people")
+      .select("name")
+      .eq("id", channel.created_by)
+      .eq("archive_id", archive)
+      .maybeSingle();
+    creatorName = creator?.name ?? null;
+  }
+
+  const { author, ...channelFields } = channel as typeof channel & { author: unknown };
 
       return {
         ...channelFields,
@@ -229,10 +249,33 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
   if (error) return fail(res, 500, "The channel could not be loaded.", error);
   if (!channel) return res.status(404).json({ error: "Channel not found." });
 
-  // A co_author may only open their own.
-  if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
-    return res.status(403).json({ error: "This channel is not yours." });
+  /*
+   * A co-author may open any channel they are allowed to *see*, and change
+   * only their own (M49).
+   *
+   * This used to refuse the read as well, which meant somebody invited to
+   * enjoy the archive could not look at most of it — the shelf dimmed those
+   * cards to 35% and opening one gave a refusal. Seeing and changing are
+   * different questions: privacy answers the first, authorship the second.
+   * Every write path below still checks `created_by` and still returns 403.
+   */
+  const isAdmin = req.profile!.role === "admin";
+  const mine = channel.created_by === req.profile!.personId;
+  let mayRead = isAdmin || mine || channel.privacy_level === 3;
+
+  if (!mayRead && channel.privacy_level === 2) {
+    const { data: grant } = await supabase
+      .from("channel_access")
+      .select("channel_id")
+      .eq("channel_id", channel.id)
+      .eq("person_id", req.profile!.personId)
+      .maybeSingle();
+    mayRead = !!grant;
   }
+
+  // A channel they may not see is not "forbidden", it simply is not there —
+  // the same answer a stranger's channel gives.
+  if (!mayRead) return res.status(404).json({ error: "Channel not found." });
 
   const { data: media, error: mediaError } = await supabase
     .from("media_files")
@@ -244,9 +287,33 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
 
   if (mediaError) return fail(res, 500, "The media could not be loaded.", mediaError);
 
+  /*
+   * Who may change this, by name.
+   *
+   * The lock a non-editor sees says "Only Thomas and the admins can change
+   * this", and the person it must name is the *creator* — `created_by` — not
+   * the channel's credited author, which is a different field and is often
+   * empty. Just the name: contact details belong to an admin's screens, and
+   * this one is read by every helper.
+   */
+  let creatorName: string | null = null;
+  if (channel.created_by) {
+    const { data: creator } = await supabase
+      .from("people")
+      .select("name")
+      .eq("id", channel.created_by)
+      .eq("archive_id", archive)
+      .maybeSingle();
+    creatorName = creator?.name ?? null;
+  }
+
   const { author, ...channelFields } = channel as typeof channel & { author: unknown };
 
   res.json({
+    // Whether this person may change it — so the screen states the rule
+    // rather than deriving it a second time and risking a different answer.
+    can_edit: isAdmin || mine,
+    created_by_name: creatorName,
     ...channelFields,
     author: await toPublicPerson(author as never),
     media: media.map(({ storage_path, ...item }) => ({

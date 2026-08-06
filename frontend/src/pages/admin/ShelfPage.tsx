@@ -114,12 +114,10 @@ export function ShelfPage() {
               channel={channel}
               badge={badgeFor(channel.number)}
               canEdit={isAdmin || channel.created_by === profile?.id}
-              onOpen={() =>
-                isAdmin || channel.created_by === profile?.id
-                  ? navigate(`/admin/edit-channel/${channel.id}`)
-                  : navigate(`/channel/${String(channel.number).padStart(2, "0")}`, {
-                      state: { entry: "direct" },
-                    })
+              // Every card opens the channel. Whether it opens as an editor
+              // or as a viewer is the channel screen's business, not the
+              // shelf's — and a locked one is still worth looking at.
+              onOpen={() => navigate(`/admin/edit-channel/${channel.id}`)
               }
             />
           ))}

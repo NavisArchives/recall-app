@@ -68,6 +68,14 @@ export interface MediaFile {
 export type ChannelWithMedia = Channel & {
   author: Author | null;
   media: MediaFile[];
+  /**
+   * Whether this viewer may change the channel — decided by the server, so
+   * the screen states the rule instead of deriving it a second time and
+   * risking a different answer (M49).
+   */
+  can_edit?: boolean;
+  /** Who may change it, by name — for the lock a non-editor sees. */
+  created_by_name?: string | null;
 };
 
 export interface StepItem {

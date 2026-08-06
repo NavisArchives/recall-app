@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, Lock } from "lucide-react";
 import type { Channel } from "@/types";
 
 export type ScreenBadge = "live" | "last" | null;
@@ -31,11 +31,18 @@ export function ShelfCard({
     .filter(Boolean)
     .join(" · ");
 
+  /*
+   * Every card at full strength, whoever is looking.
+   *
+   * This used to render a channel you cannot edit at 35% opacity, which made
+   * a co-author's shelf look broken — as though the covers had failed to
+   * load — and hid the photographs from the very person invited to enjoy
+   * them. Whether Anne may edit "Summer in Brittany" is a fact about the
+   * editor, not about the shelf. The lock mark says it quietly; the cover
+   * says everything else.
+   */
   return (
-    <div
-      className="flex flex-col"
-      style={canEdit ? undefined : { opacity: 0.35 }}
-    >
+    <div className="flex flex-col">
       <button
         type="button"
         onClick={onOpen}
@@ -45,7 +52,7 @@ export function ShelfCard({
           borderRadius: 12,
           background: live ? "#1a1512" : "#161311",
           boxShadow: "0 18px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14)",
-          cursor: canEdit || onOpen ? "pointer" : "default",
+          cursor: "pointer",
         }}
       >
         <span
@@ -57,6 +64,17 @@ export function ShelfCard({
           ) : (
             <span className="flex h-full w-full items-center justify-center bg-white/[0.04]">
               <ImageIcon className="h-8 w-8 text-fg-faint" aria-hidden />
+            </span>
+          )}
+
+          {!canEdit && (
+            <span
+              title="Only its author and the admins can change this"
+              className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full"
+              style={{ background: "rgba(0,0,0,.6)", color: "rgba(255,255,255,.75)" }}
+            >
+              <Lock className="h-3 w-3" aria-hidden />
+              <span className="sr-only">You cannot edit this channel</span>
             </span>
           )}
 
