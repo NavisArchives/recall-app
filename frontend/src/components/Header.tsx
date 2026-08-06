@@ -36,7 +36,7 @@ function useClock() {
 
 export function Header() {
   const { typedDigits } = useGlobalKeyboardControls();
-  const { status } = useDisplay();
+  const { status, subjectName } = useDisplay();
   const { profile } = useAuth();
   const { pathname } = useLocation();
   const onAdmin = pathname.startsWith("/admin");
@@ -64,7 +64,11 @@ export function Header() {
               to={onAdminSubPage ? "/admin" : "/"}
               className="t-hint transition-colors hover:text-fg"
             >
-              {onAdminSubPage ? "← Christine's Archive" : "▶ Open Recall screen"}
+              {/* Whose archive this is, from the archive itself — this said
+                  "Christine's" to every family until M57. */}
+              {onAdminSubPage
+                ? `← ${subjectName ? `${subjectName}'s Archive` : "The Archive"}`
+                : "▶ Open Recall screen"}
             </Link>
           ) : (
             <>

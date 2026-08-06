@@ -7,6 +7,7 @@ import { useAuth, isSubjectDevice } from "@/context/AuthContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { SubjectProfile } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
+import { useDisplay } from "@/lib/DisplayContext";
 
 const FIELD =
   "mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
@@ -19,6 +20,15 @@ const BORDER = { border: "1px solid var(--input)" };
  * than on her own page, so there is one place where settings live.
  */
 export function SettingsPage() {
+  /*
+   * Whose archive this is. "Christine" was written into these sentences when
+   * there was only ever one family; every other family read somebody else's
+   * mother's name on their own screens. Falls back to a neutral word rather
+   * than a wrong one.
+   */
+  const { subjectName } = useDisplay();
+  const who = subjectName ?? "she";
+
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { isAdmin, signOut } = useAuth();
@@ -308,7 +318,7 @@ export function SettingsPage() {
           <div className="mt-3 flex items-center gap-4 text-sm">
             <span className="text-fg-muted">
               Sign this screen out of the archive? It will need the access code
-              to come back{isSubjectDevice() ? " — Christine's display stops until then" : ""}.
+              to come back{isSubjectDevice() ? ` — ${who}'s display stops until then` : ""}.
             </span>
             <button
               type="button"

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth, isSubjectDevice } from "@/context/AuthContext";
 import { roleLabel } from "@/lib/labels";
+import { useDisplay } from "@/lib/DisplayContext";
 
 interface ProfileRow {
   id: string;
@@ -43,6 +44,15 @@ function Face({ profile, size }: { profile: ProfileRow; size: number }) {
  * exactly one place in the app asks for codes.
  */
 export function ProfileSwitcher() {
+  /*
+   * Whose archive this is. "Christine" was written into these sentences when
+   * there was only ever one family; every other family read somebody else's
+   * mother's name on their own screens. Falls back to a neutral word rather
+   * than a wrong one.
+   */
+  const { subjectName } = useDisplay();
+  const who = subjectName ?? "she";
+
   const navigate = useNavigate();
   const { profile, signOut, switchProfile, unlockProfile } = useAuth();
   const [open, setOpen] = useState(false);
@@ -203,7 +213,7 @@ export function ProfileSwitcher() {
               onClick={handleBackToHerScreen}
               className="pressable w-full rounded-[10px] px-2.5 py-2 text-left text-sm text-fg-muted"
             >
-              ▶ Back to Christine's screen
+              ▶ Back to {who}'s screen
             </button>
           ) : (
             <button

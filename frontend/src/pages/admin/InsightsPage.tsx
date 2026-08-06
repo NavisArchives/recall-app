@@ -1,4 +1,5 @@
 import { useInsights } from "@/hooks/useAdminData";
+import { useDisplay } from "@/lib/DisplayContext";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
@@ -19,6 +20,15 @@ function duration(seconds: number): string {
  * her: a channel nobody opened is quiet, which is a fact about a channel.
  */
 export function InsightsPage() {
+  /*
+   * Whose archive this is. "Christine" was written into these sentences when
+   * there was only ever one family; every other family read somebody else's
+   * mother's name on their own screens. Falls back to a neutral word rather
+   * than a wrong one.
+   */
+  const { subjectName } = useDisplay();
+  const who = subjectName ?? "she";
+
   const { data, isLoading } = useInsights();
 
   if (isLoading) return <p className="pt-8 text-fg-muted">Loading…</p>;
@@ -30,13 +40,13 @@ export function InsightsPage() {
     <div className="flex h-full min-h-0 flex-col pt-6">
       <h1 className="text-[26px] font-bold tracking-[-0.01em]">Insights</h1>
       <p className="mt-1 max-w-xl text-sm text-fg-muted">
-        How Christine uses her memories. Observations, not conclusions.
+        How {who} uses her memories. Observations, not conclusions.
       </p>
 
       {!data?.has_data ? (
         <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
           <p className="t-body max-w-md text-fg-muted">
-            No usage data yet. Insights appear once Christine starts using her screen.
+            No usage data yet. Insights appear once {who} starts using her screen.
           </p>
         </div>
       ) : (

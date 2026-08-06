@@ -7,10 +7,20 @@ import { LAST_CHANNEL_KEY } from "@/lib/lastChannel";
 import type { ChannelWithMedia } from "@/types";
 
 export function Home() {
-  const { setBackdrop } = useDisplay();
+  const { setBackdrop, subjectName } = useDisplay();
 
+  /*
+   * Her own name, or none at all.
+   *
+   * This line held a string literal from the single-family era, so every
+   * family's screen said good evening to Christine — the Fourniers' display
+   * greeted her by name on Margaret's own television. While the name loads,
+   * or if it cannot be read, the greeting simply drops it: nameless is
+   * impersonal, wrong is somebody else's mother.
+   */
   const hour = new Date().getHours();
-  const greeting = hour >= 18 ? "Good evening, Christine" : "Good morning, Christine";
+  const timeOfDay = hour >= 18 ? "Good evening" : "Good morning";
+  const greeting = subjectName ? `${timeOfDay}, ${subjectName}` : timeOfDay;
 
   // The last memory she looked at glows behind the welcome, so this screen
   // feels like a room she has been in rather than an empty one.
