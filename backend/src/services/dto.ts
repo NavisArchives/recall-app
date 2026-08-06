@@ -34,6 +34,39 @@ export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_nu
  * "my info".
  */
 export const PERSON_SELF_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address`;
+/**
+ * Everything the platform owner's dashboard may ever learn about a family
+ * (M55), written here so the whole disclosure can be read in one place.
+ *
+ * The rule is the owner's own and it is absolute: **information, never
+ * content.** Counts, dates, sizes and statuses — no channel titles, no media
+ * paths or filenames, no member names, no memory text, no contact numbers,
+ * and no email other than the family's own account address, which the owner
+ * already holds because he sent the founding invitation.
+ *
+ * These are structural, not decorative. A dashboard query that selects
+ * anything outside this constant is a bug even if nothing renders it, because
+ * the disclosure happens at the database, not at the component.
+ */
+export const OWNER_FAMILY_COLUMNS = "id, archive_id, display_name, email, created_at, platform_owner";
+
+/**
+ * Rows counted per family. Ids and timestamps only — never a title, never a
+ * storage path.
+ *
+ * `media_files` carries no size column, so **storage bytes are not knowable
+ * from the database today**. The dashboard reports the file count, which is
+ * real, and leaves bytes as a seam beside the subscription one rather than
+ * inventing a number from an average. Recording a size at upload time is a
+ * write-path change and this mission is strictly a read.
+ */
+export const OWNER_CHANNEL_COLUMNS = "id, archive_id, created_at";
+export const OWNER_PERSON_COLUMNS = "id, archive_id";
+export const OWNER_MEDIA_COLUMNS = "id, archive_id, created_at";
+export const OWNER_INSTALLATION_COLUMNS = "id, archive_id, is_trusted, last_used_at, revoked_at";
+export const OWNER_ACTIVITY_COLUMNS = "id, archive_id, action_type, created_at";
+export const OWNER_VISIT_COLUMNS = "id, archive_id, started_at";
+
 export const CHANNEL_COLUMNS =
   "id, number, title, description, content_type, date, author_id, created_by, privacy_level, created_at";
 export const MEDIA_FILE_COLUMNS =

@@ -76,7 +76,7 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
 
   const { data: family } = await supabase
     .from("families")
-    .select("id, archive_id, password_hash, session_version, status")
+    .select("id, archive_id, password_hash, session_version, status, platform_owner")
     .ilike("email", email.trim().toLowerCase())
     .maybeSingle();
 
@@ -92,7 +92,24 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
 
   if (!family || !family.password_hash || !ok) return res.status(401).json(REFUSED);
   if (family.status !== "active") return res.status(401).json(REFUSED);
-  if (!family.archive_id) return fail(res, 500, "This family has no archive.", { family: family.id });
+
+  /*
+   * The platform owner has no archive, and that is the point (M55).
+   *
+   * Every other family row owns exactly one archive and its password opens
+   * the chooser of people who live there. The platform owner is not a person
+   * in a family — no shelf, no profiles, no PIN, and no memories to reach.
+   * So the password is the whole credential and it opens one page: the
+   * dashboard, which holds information about families and none of their
+   * content.
+   *
+   * An ordinary family that somehow lost its archive is still an error, as
+   * it always was. Only the platform owner is allowed to have none.
+   */
+  const isPlatformOwner = family.platform_owner === true;
+  if (!family.archive_id && !isPlatformOwner) {
+    return fail(res, 500, "This family has no archive.", { family: family.id });
+  }
 
   const opened = await openFamilySession(
     res,
@@ -105,7 +122,7 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
   );
   if (!opened) return fail(res, 500, "Could not sign in.", { message: "session not opened" });
 
-  res.json({ ok: true, next: "/profiles" });
+  res.json({ ok: true, next: family.archive_id ? "/profiles" : "/owner" });
 });
 
 /**

@@ -26,6 +26,7 @@ import { ActivityPage } from "@/pages/admin/ActivityPage";
 import { DeletedChannelsPage } from "@/pages/admin/DeletedChannelsPage";
 import { ContributorsPage } from "@/pages/admin/ContributorsPage";
 import { InvitePage } from "@/pages/admin/InvitePage";
+import { OwnerDashboard } from "@/pages/owner/OwnerDashboard";
 import { ContributorProfilePage } from "@/pages/admin/ContributorProfilePage";
 import { ContributorEditPage } from "@/pages/admin/ContributorEditPage";
 import { ChristineProfilePage } from "@/pages/admin/ChristineProfilePage";
@@ -56,6 +57,9 @@ function App() {
     pathname === "/welcome" ||
     pathname === "/signup" ||
     pathname === "/join" ||
+    // The platform surface is not a family's screen and wears none of its
+    // furniture — no subject's name in a header that is not about her.
+    pathname === "/owner" ||
     onAdmin;
 
   // Only Christine's own use of her screen is measured. Someone signed in to
@@ -82,6 +86,18 @@ function App() {
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/join" element={<JoinPage />} />
           <Route path="/profiles" element={<ProfilesPage />} />
+
+          {/*
+           * The platform owner's surface (M55) — mine, not a family's.
+           *
+           * No guard here on purpose: the backend answers 404 to anyone who
+           * is not the platform owner, so a family admin who guesses this
+           * path gets a page that says "Nothing here" and learns nothing
+           * else. Putting the check in the router would mean the frontend
+           * knowing who the platform owner is, which is exactly the fact
+           * worth not shipping to browsers.
+           */}
+          <Route path="/owner" element={<OwnerDashboard />} />
 
           {/* Public display — unchanged behaviour */}
           <Route path="/" element={<Display><Home /></Display>} />
