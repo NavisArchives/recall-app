@@ -114,6 +114,7 @@ export function CardsPage() {
           onExit={() => navigate(location.pathname, { replace: true, state: {} })}
         />
       )}
+      {missionMode && <div className="mission-veil" aria-hidden="true" />}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className={LABEL}>
           {linked} LINKED · {rows.length - linked} UNASSIGNED
@@ -121,8 +122,8 @@ export function CardsPage() {
         <button
           type="button"
           onClick={() => setAdding((v) => !v)}
-          className="rounded-full px-5 py-2.5 text-sm font-medium"
-          style={{ background: "var(--accent)", color: "#fff" }}
+          className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
+          style={{ background: "var(--accent)" }}
         >
           {adding ? "Cancel" : "+ Register a card"}
         </button>
@@ -189,7 +190,7 @@ export function CardsPage() {
           <div
             key={card.id}
             className={`relative flex flex-wrap items-center gap-5 rounded-xl px-6 py-4 ${
-              missionMode ? (card.channel_id ? "mission-rest" : "mission-target") : ""
+              missionMode ? (card.channel_id ? "mission-rest" : "mission-target mission-lift") : ""
             }`}
             style={
               missionMode
