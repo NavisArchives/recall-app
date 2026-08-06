@@ -17,7 +17,7 @@ carers add memories remotely from their own devices.
 | | Christine | Family and carers |
 |---|---|---|
 | Where | A TV or PC in her living room, always on | Their own phones and laptops |
-| Language | French | English (planned; currently French) |
+| Language | English | English |
 | Input | An NFC reader and a number pad. No mouse assumed. | Normal keyboard and mouse |
 | Skill | Cannot be expected to learn or remember anything | Ordinary adults |
 
@@ -264,7 +264,7 @@ people section is removed outright, because it holds others' contact details.
 │ │ (photo)  Christine de Graeve          ┌────┐ ┌────┐  │ │
 │ │          Born 23 November 1955        │ 7  │ │ 4  │  │ │
 │ │          Brussels 1000                │chan│ │peop│  │ │  admin only
-│ │          French · in care since 2024  └────┘ └────┘  │ │
+│ │          Brussels                    └────┘ └────┘  │ │
 │ └──────────────────────────────────────────────────────┘ │
 │                                                          │
 │ ┌────────────┐ ┌────────────┐ ┌────────────┐            │

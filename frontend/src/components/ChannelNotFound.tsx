@@ -38,13 +38,13 @@ export function ChannelNotFound({ number }: { number?: string }) {
     <div className="flex h-full flex-col items-center justify-center gap-[4vh] px-[4vw] text-center">
       <h1 className="t-title">
         {number
-          ? `Il n'y a encore rien sur le canal ${number.padStart(2, "0")}.`
+          ? `There is nothing on channel ${number.padStart(2, "0")} yet.`
           : "Il n'y a encore rien ici."}
       </h1>
 
       {available.length > 0 && (
         <>
-          <p className="t-body">Voici vos canaux :</p>
+          <p className="t-body">Here are your channels:</p>
 
           <div className="flex flex-wrap items-start justify-center gap-5">
             {available.map((channel) => (
@@ -71,7 +71,7 @@ export function ChannelNotFound({ number }: { number?: string }) {
       )}
 
       <p className="hint-mono" aria-live="polite">
-        Retour à l'accueil dans {Math.max(remaining, 0)} secondes
+        Back home in {Math.max(remaining, 0)} seconds
       </p>
     </div>
   );

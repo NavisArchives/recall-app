@@ -58,7 +58,7 @@ export function Channel() {
   }, [channel?.id, number]);
 
   if (isLoading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
+    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }
 
   if (error || !channel) {
@@ -68,7 +68,7 @@ export function Channel() {
   // Per-photo detail when the active photo has its own; otherwise the channel's.
   const displayDate = activePhoto?.taken_on ?? channel.date;
   const formattedDate = displayDate
-    ? new Date(displayDate).toLocaleDateString("fr-FR", {
+    ? new Date(displayDate).toLocaleDateString("en-GB", {
         ...(activePhoto?.taken_on ? { day: "numeric" } : {}),
         month: "long",
         year: "numeric",
@@ -77,7 +77,7 @@ export function Channel() {
 
   const displayText = activePhoto?.caption ?? channel.description;
 
-  const kind = channel.content_type === "album" ? "album" : "vidéo";
+  const kind = channel.content_type === "album" ? "album" : "video";
 
   return (
     // Both columns start at the top: the title sits level with the top of the
@@ -124,7 +124,7 @@ export function Channel() {
             </div>
           )}
           <div>
-            <p className="t-person-role">Ajouté par</p>
+            <p className="t-person-role">Added by</p>
             <p className="t-person-name">{channel.author?.name ?? " "}</p>
             <p
               className="t-person-role mt-0.5"

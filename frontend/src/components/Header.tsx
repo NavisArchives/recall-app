@@ -45,8 +45,8 @@ export function Header() {
   const code = useCurrentChannelCode();
   const now = useClock();
 
-  const time = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const date = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const time = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   // The management area speaks English and its clock is a whisper, not the
   // room-sized display clock: "21:02 · Wednesday 5 August".
   const adminDate = now.toLocaleDateString("en-GB", {
@@ -68,7 +68,7 @@ export function Header() {
             </Link>
           ) : (
             <>
-              <p className="t-channel-label">CANAL</p>
+              <p className="t-channel-label">CHANNEL</p>
               <p className="t-channel-number mt-1.5">{code}</p>
             </>
           )}
@@ -101,9 +101,9 @@ export function Header() {
             </>
           ) : (
             <>
-              <p className="t-hint">00 → tous les canaux</p>
-              <p className="t-hint">98 → accueil</p>
-              <p className="t-hint">10 → proches · 11 → guide</p>
+              <p className="t-hint">00 → every channel</p>
+              <p className="t-hint">98 → home</p>
+              <p className="t-hint">10 → family · 11 → guide</p>
             </>
           )}
         </div>
@@ -119,8 +119,8 @@ export function Header() {
           </span>
           <span className="hint-mono mt-6">
             {typedDigits.length < 2
-              ? "Tapez un deuxième chiffre…"
-              : `Ouverture du canal ${typedDigits}…`}
+              ? "Type a second digit…"
+              : `Opening channel ${typedDigits}…`}
           </span>
         </div>
       )}

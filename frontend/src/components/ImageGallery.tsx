@@ -88,7 +88,7 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
   if (!total) {
     return (
       <div className="flex h-full items-center justify-center text-fg-muted">
-        Aucun souvenir pour le moment.
+        No memories yet.
       </div>
     );
   }
@@ -109,7 +109,7 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
       >
         {failed || !current.url ? (
           <p className="flex h-full items-center justify-center px-6 text-center text-fg-muted">
-            Ce souvenir n'a pas pu être chargé.
+            This memory could not be loaded.
           </p>
         ) : current.file_type === "video" ? (
           <video
@@ -123,7 +123,7 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
           <img
             key={current.id}
             src={current.url}
-            alt={`Souvenir ${index + 1} sur ${total}`}
+            alt={`Memory ${index + 1} of ${total}`}
             onError={() => setFailed(true)}
             className="h-full w-full object-cover"
           />
@@ -144,7 +144,7 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
                 <button
                   key={item.id}
                   type="button"
-                  aria-label={`Souvenir ${i + 1}`}
+                  aria-label={`Memory ${i + 1}`}
                   aria-current={i === index}
                   onClick={() => goTo(i)}
                   ref={
@@ -184,7 +184,7 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
               <button
                 key={item.id}
                 type="button"
-                aria-label={`Aller au souvenir ${i + 1}`}
+                aria-label={`Go to memory ${i + 1}`}
                 onClick={() => goTo(i)}
                 className="h-2.5 w-2.5 rounded-full transition-colors"
                 style={{

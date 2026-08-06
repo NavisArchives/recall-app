@@ -35,7 +35,7 @@ export function Steps() {
   // The step count lives in the left column now; the header keeps the hint.
   useEffect(() => {
     if (!items.length) return;
-    setStatus({ hint: "Tournez la molette pour l'étape suivante" });
+    setStatus({ hint: "Press the arrows for the next step" });
     return () => setStatus(null);
   }, [items.length, setStatus]);
 
@@ -57,13 +57,13 @@ export function Steps() {
   }
 
   if (isLoading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
+    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }
 
   if (isError || !step || !items.length) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-        <p className="t-title">Aucun guide pour le moment.</p>
+        <p className="t-title">No guide yet.</p>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export function Steps() {
               <span className="relative flex-none">
                 <button
                   type="button"
-                  aria-label={`Étape ${i + 1}`}
+                  aria-label={`Step ${i + 1}`}
                   aria-current={now ? "step" : undefined}
                   onClick={() => go(i)}
                   className="flex items-center justify-center rounded-full font-medium transition-all"
@@ -130,7 +130,7 @@ export function Steps() {
         <div className="flex w-[38%] flex-none flex-col pt-[8vh]">
           <p className="t-eyebrow">le guide · {step.name.toLowerCase()}</p>
           <p className="t-position mt-[1.8vh] uppercase tracking-[0.18em]">
-            Étape {index + 1} sur {items.length}
+            Step {index + 1} of {items.length}
           </p>
 
           <p className="t-instruction mt-[2.5vh]">{current.description}</p>
@@ -148,7 +148,7 @@ export function Steps() {
               style={{ boxShadow: "0 24px 70px rgba(0,0,0,.55)" }}
             />
           ) : (
-            <span className="text-fg-faint">Pas d'image pour cette étape.</span>
+            <span className="text-fg-faint">No picture for this step.</span>
           )}
         </div>
       </div>

@@ -62,13 +62,13 @@ export function Overview() {
   }
 
   if (isLoading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Chargement…</p>;
+    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }
 
   if (isError) {
     return (
       <p role="alert" className="flex h-full items-center justify-center text-destructive">
-        Impossible de charger les canaux.
+        Your channels could not be loaded.
       </p>
     );
   }
@@ -76,8 +76,8 @@ export function Overview() {
   if (!items.length) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-        <p className="t-title">Aucun canal pour le moment.</p>
-        <p className="t-body text-fg-muted">Vos proches en ajouteront bientôt.</p>
+        <p className="t-title">No channels yet.</p>
+        <p className="t-body text-fg-muted">Your family will add some soon.</p>
       </div>
     );
   }
@@ -85,9 +85,9 @@ export function Overview() {
   return (
     <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[4vh]" onWheel={handleWheel}>
       <div className="flex-none">
-        <h1 className="t-title uppercase">Tous les canaux</h1>
+        <h1 className="t-title uppercase">Every channel</h1>
         <p className="t-body mt-2 text-fg-muted">
-          Tapez un numéro, ou tournez la molette.
+          Type a number, or use the arrows.
         </p>
       </div>
 
@@ -123,7 +123,7 @@ export function Overview() {
             </span>
             <span className="-mt-1 block leading-tight">{channel.title}</span>
             <span className="-mt-1 block text-sm italic text-fg-faint">
-              {channel.content_type === "album" ? "album" : "vidéo"}
+              {channel.content_type === "album" ? "album" : "video"}
             </span>
           </Link>
         ))}
