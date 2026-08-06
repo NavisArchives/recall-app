@@ -110,6 +110,14 @@ function App() {
     <div className="flex h-screen flex-col overflow-hidden">
       {!chromeless && <Header />}
 
+      {/*
+        The document's one `main` landmark (M70).
+
+        It lives here, not in the shells, because it is the only element on
+        every route: /login and /welcome render no shell at all, so demoting
+        this one would leave those pages with no landmark rather than one too
+        many. The shells below are scroll containers, and now say so.
+      */}
       <main className="min-h-0 flex-1 overflow-hidden">
         <Routes>
           {/*

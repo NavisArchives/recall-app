@@ -65,14 +65,15 @@ function AdminLayoutDesktop() {
       <div className="flex min-h-0 flex-1">
         <Sidebar />
 
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden px-14">
+        {/* A region inside the document's one `main` (App.tsx), not a second one (M70). */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-14">
           <TabNav />
           {/* The frame never scrolls — a page that has more to show than
               fits scrolls one of its own regions, never itself. */}
           <div className="ring-room min-h-0 flex-1 overflow-hidden">
             <Outlet />
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );
