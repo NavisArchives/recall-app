@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useChannels, usePeople, useScreenState } from "@/hooks/useAdminData";
 import { useMobileUI } from "./MobileShell";
 import { Sheet, SheetCancel } from "./Sheet";
+import { ShelfCardFull, NewChannelCard } from "./ShelfCardFull";
 import type { Channel } from "@/types";
 
 /*
@@ -40,56 +41,48 @@ export function MobileShelf() {
     isAdmin || channel.created_by === profile?.id;
 
   return (
-    <div className="px-[22px] pb-8 pt-2.5">
+    /*
+     * Clear of the tab bar and the raised + that overlaps it — the same
+     * clearance M60 gave the Missions list. `pb-8` left the last card's
+     * title sitting under the button.
+     */
+    <div
+      className="px-[22px] pt-2.5"
+      style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}
+    >
       <p className={`${LABEL} mb-3.5`}>
         MEMORY SHELF — {rows.length} CHANNEL{rows.length === 1 ? "" : "S"}
       </p>
 
       <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => openAdd({ kind: "new" })}
-          className="flex min-h-[150px] flex-col items-center justify-center rounded-card border border-dashed"
-          style={{ borderColor: "rgba(255,255,255,.25)" }}
-        >
-          <span className="text-[28px] font-light text-white/50">+</span>
-          <span className="mt-1.5 text-[11px] text-fg-faint">New channel</span>
-        </button>
+        {/*
+          New channel first, in the same footprint as a real card so the grid
+          stays even (M65).
+        */}
+        <NewChannelCard
+          onPress={() => openAdd({ kind: "new" })}
+          className="aspect-[3/4] w-full"
+        />
 
-        {rows.map((channel) => {
-          const live = channel.number === liveNumber;
-          return (
-            <button
-              key={channel.id}
-              type="button"
-              onClick={() => setSheet(channel)}
-              className="flex flex-col gap-2 rounded-card p-3 text-left"
-              style={{
-                border: live
-                  ? "1.5px solid var(--accent)"
-                  : "1px solid rgba(255,255,255,.16)",
-              }}
-            >
-              <span className="block h-20 w-full overflow-hidden rounded-[14px] bg-white/[.06]">
-                {channel.cover_url && (
-                  <img src={channel.cover_url} alt="" className="h-full w-full object-cover" />
-                )}
-              </span>
-              <span>
-                <span
-                  className="block font-mono text-[9px] leading-none"
-                  style={{ color: live ? "var(--accent)" : "rgba(255,255,255,.5)" }}
-                >
-                  {String(channel.number).padStart(2, "0")} ·{" "}
-                  {live ? "LIVE" : channel.content_type.toUpperCase()}
-                </span>
-                <span className="mt-1 block truncate text-[13px] font-medium leading-[1.3]">
-                  {channel.title}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+        {rows.map((channel) => (
+          /*
+            The same card the overview uses, laid out for this container: the
+            strip sizes it 150×200, the grid gives it half a row and keeps the
+            shape with `aspect-[3/4]` (M65).
+
+            Pressing still asks rather than navigates — the Shelf tab's rule
+            (M49): the sheet's first row is the 90% case, straight to adding
+            memories. Only the card's look changed here.
+          */
+          <ShelfCardFull
+            key={channel.id}
+            channel={channel}
+            live={channel.number === liveNumber}
+            locked={!canEdit(channel)}
+            onPress={() => setSheet(channel)}
+            className="aspect-[3/4] w-full"
+          />
+        ))}
       </div>
 
       {sheet && (

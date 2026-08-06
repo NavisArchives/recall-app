@@ -9,6 +9,7 @@ import {
   useSuggestions,
 } from "@/hooks/useAdminData";
 import { useMobileUI } from "./MobileShell";
+import { ShelfCardFull, NewChannelCard } from "./ShelfCardFull";
 import type { Channel, SubjectProfile } from "@/types";
 
 /*
@@ -82,22 +83,19 @@ export function MobileOverview() {
         <span className={LABEL}>MEMORY SHELF</span>
         <div className="thumb-strip -mx-[22px] flex gap-2.5 overflow-x-auto px-[22px]">
           {strip.map((channel) => (
-            <StripCard
+            <ShelfCardFull
               key={channel.id}
               channel={channel}
               live={channel.number === liveNumber}
-              onOpen={() => navigate("/admin/shelf")}
+              onPress={() => navigate("/admin/shelf")}
+              // A strip: fixed 150×200, as frame 16h sizes it.
+              className="h-[200px] w-[150px] flex-none"
             />
           ))}
-          <button
-            type="button"
-            onClick={() => openAdd({ kind: "new" })}
-            className="flex h-[200px] w-[150px] flex-none flex-col items-center justify-center rounded-card border border-dashed"
-            style={{ borderColor: "rgba(255,255,255,.25)" }}
-          >
-            <span className="text-[26px] font-light text-white/50">+</span>
-            <span className="mt-1 text-[10px] text-fg-faint">New channel</span>
-          </button>
+          <NewChannelCard
+            onPress={() => openAdd({ kind: "new" })}
+            className="h-[200px] w-[150px] flex-none"
+          />
         </div>
       </section>
 
@@ -183,68 +181,3 @@ export function MobileOverview() {
 }
 
 /** The strip's small card — frame 16a's own design, not the desktop tile. */
-function StripCard({
-  channel,
-  live,
-  onOpen,
-}: {
-  channel: Channel;
-  live: boolean;
-  onOpen: () => void;
-}) {
-  const number = String(channel.number).padStart(2, "0");
-  return (
-    /*
-     * Full-bleed, from design frame 16h (M64).
-     *
-     * This was a small thumbnail sitting in a bordered box with the text in
-     * another box below it — boxes inside boxes, and the photograph the
-     * smallest thing on a card that is entirely about a photograph. Now the
-     * picture is the card and the words sit on it.
-     */
-    <button
-      type="button"
-      onClick={onOpen}
-      className="relative h-[200px] w-[150px] flex-none overflow-hidden rounded-card text-left"
-      style={{ background: "rgba(255,255,255,.06)" }}
-    >
-      {channel.cover_url && (
-        <img src={channel.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      )}
-
-      {/*
-        The scrim is what makes white text safe on a photograph nobody has
-        seen yet — a bright sky at the foot of the card would otherwise take
-        the title with it. One of the two literals frame 16h specifies.
-      */}
-      <span
-        aria-hidden
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.25) 45%, transparent 65%)",
-        }}
-      />
-
-      {/* Only the channel actually on her screen right now. */}
-      {live && (
-        <span
-          className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full px-2 py-1 font-mono text-[9px] tracking-[0.14em] text-white"
-          style={{ background: "rgba(200,121,65,.92)" }}
-        >
-          <span aria-hidden className="h-[5px] w-[5px] rounded-full bg-white" />
-          LIVE
-        </span>
-      )}
-
-      <span className="absolute inset-x-[14px] bottom-[13px]">
-        <span className="block text-[15px] font-bold italic leading-none text-white/65">
-          {number}
-        </span>
-        <span className="mt-1 block truncate text-[15px] font-medium leading-[1.25] text-white">
-          {channel.title}
-        </span>
-      </span>
-    </button>
-  );
-}
