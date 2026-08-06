@@ -95,7 +95,7 @@ export function ShelfCard({
         <span className="min-w-0 flex-1 truncate text-[16px]">{channel.title}</span>
       </div>
       <p className="mt-1 font-mono text-[11px] text-fg-faint">
-        {media || (channel.content_type === "video" ? "video" : "album")}
+        {media || channel.content_type}
       </p>
     </div>
   );

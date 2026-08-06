@@ -169,7 +169,8 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     return res.status(400).json({ error: "Le titre est obligatoire." });
   }
 
-  if (content_type !== "album" && content_type !== "video") {
+  const TYPES = ["album", "video", "documentary", "instruction"];
+  if (!TYPES.includes(content_type)) {
     return res.status(400).json({ error: "Type de contenu invalide." });
   }
 
@@ -318,7 +319,10 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
   if (title !== undefined && (typeof title !== "string" || !title.trim())) {
     return res.status(400).json({ error: "Le titre est obligatoire." });
   }
-  if (content_type !== undefined && content_type !== "album" && content_type !== "video") {
+  if (
+    content_type !== undefined &&
+    !["album", "video", "documentary", "instruction"].includes(content_type)
+  ) {
     return res.status(400).json({ error: "Type de contenu invalide." });
   }
 

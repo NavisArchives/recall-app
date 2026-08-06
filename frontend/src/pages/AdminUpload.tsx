@@ -1,65 +1,133 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Camera, X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
-import { StepIndicator } from "@/components/admin/StepIndicator";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
-import type { Author, Channel, ChannelContentType } from "@/types";
+import { MissionBanner } from "@/components/admin/MissionBanner";
+import { useMissions } from "@/hooks/useAdminData";
+import type { Channel } from "@/types";
 
-const FIELD =
-  "w-full rounded-md border border-input bg-white/[0.03] px-3 py-2.5 text-base text-fg placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/**
+ * Creating a channel, frames 14a–14b: the same language as the editor.
+ *
+ * Step one is the channel — title, type, a date that may be as loose as a
+ * month, who may see it. Step two is the memories, as the same rows the
+ * editor uses: the photograph, its words beside it, its own date. No
+ * filenames anywhere; you describe what you see. Empty descriptions are
+ * fine — they surface later as suggestions.
+ */
 
-/** Reserved by the display for its own pages. */
+const LABEL = "block font-mono text-[10px] tracking-[0.16em] text-fg-faint";
+const COUNTER = "font-mono text-[10px] text-white/30";
+const INPUT =
+  "mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent";
+const BORDER = { borderColor: "rgba(255,255,255,.22)" };
+
+const TITLE_MAX = 80;
+const DESCRIPTION_MAX = 500;
+const CAPTION_MAX = 200;
+
+const TYPES = [
+  ["album", "Album"],
+  ["video", "Video"],
+  ["documentary", "Documentary"],
+  ["instruction", "Instruction"],
+] as const;
+type ChannelType = (typeof TYPES)[number][0];
+
+const VIDEO_TYPES: ChannelType[] = ["video", "documentary"];
+
+/** Channel numbers the display reserves for its own screens. */
 const RESERVED = new Set([0, 10, 11, 98, 99]);
 
-const STEPS = ["The channel", "The memories", "Sharing"];
-
 const PRIVACY = [
-  { value: 1, icon: "🔒", label: "Private", hint: "Christine and administrators" },
-  { value: 2, icon: "👥", label: "Chosen", hint: "Plus the chosen co-authors" },
-  { value: 3, icon: "🌐", label: "Everyone", hint: "Every profile" },
+  { value: 1, label: "Private" },
+  { value: 2, label: "Chosen" },
+  { value: 3, label: "Everyone" },
 ] as const;
 
-interface FileEntry {
+interface PendingItem {
   file: File;
+  preview: string;
   caption: string;
-  takenOn: string;
+  taken_on: string;
+  error: string | null;
 }
 
-/** Amber when chosen, quiet otherwise — used by every toggle on this page. */
-function selectionStyle(selected: boolean) {
-  return {
-    borderColor: selected ? "var(--accent)" : "var(--line)",
-    background: selected ? "oklch(0.32 0.05 55 / 0.55)" : "rgba(255,255,255,.03)",
-  };
+function StepDots({ step }: { step: 1 | 2 }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
+        <span
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
+          style={
+            step === 1
+              ? { background: "var(--accent)", color: "#fff", fontWeight: 500 }
+              : { border: "1px solid var(--accent)", color: "var(--accent)" }
+          }
+        >
+          {step === 1 ? "1" : "✓"}
+        </span>
+        <span className={step === 1 ? "text-[13px] font-medium" : "text-[13px] text-fg-muted"}>
+          The channel
+        </span>
+      </div>
+      <span
+        className="h-px w-14"
+        style={{ background: step === 2 ? "var(--accent)" : "rgba(255,255,255,.2)" }}
+      />
+      <div className="flex items-center gap-2.5">
+        <span
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
+          style={
+            step === 2
+              ? { background: "var(--accent)", color: "#fff", fontWeight: 500 }
+              : { border: "1px solid rgba(255,255,255,.3)", color: "rgba(255,255,255,.5)" }
+          }
+        >
+          2
+        </span>
+        <span className={step === 2 ? "text-[13px] font-medium" : "text-[13px] text-fg-muted"}>
+          The memories
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function AdminUpload() {
   const navigate = useNavigate();
-  const { profile, isAdmin } = useAuth();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const { isAdmin } = useAuth();
   const { setStatus } = useDisplay();
 
-  const [step, setStep] = useState(0);
-  const [furthest, setFurthest] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
+  const arrival = location.state as { missionId?: string; presetType?: ChannelType } | null;
+  const { data: allMissions } = useMissions();
+  const mission = arrival?.missionId
+    ? (allMissions ?? []).find((m) => m.id === arrival.missionId && m.status !== "completed")
+    : undefined;
 
-  const [number, setNumber] = useState("");
+  const [step, setStep] = useState<1 | 2>(1);
   const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [contentType, setContentType] = useState<ChannelContentType>("album");
-  const [entries, setEntries] = useState<FileEntry[]>([]);
+  const [type, setType] = useState<ChannelType>(arrival?.presetType ?? "album");
+  const [monthDate, setMonthDate] = useState("");
   const [description, setDescription] = useState("");
   const [privacy, setPrivacy] = useState<1 | 2 | 3>(3);
-  const [authorId, setAuthorId] = useState("");
+
+  const [items, setItems] = useState<PendingItem[]>([]);
+  const [dragOver, setDragOver] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+
+  const [creating, setCreating] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setStatus({ hint: "NOUVEAU SOUVENIR" });
+    setStatus({ hint: "NEW CHANNEL" });
     return () => setStatus(null);
   }, [setStatus]);
 
@@ -68,381 +136,446 @@ export function AdminUpload() {
     queryFn: () => api.get<Channel[]>("/channels"),
   });
 
-  const { data: people } = useQuery({
-    queryKey: ["people"],
-    queryFn: () => api.get<Author[]>("/people"),
-  });
-
-  // Only free numbers: taken ones and the display's own are excluded, so a
-  // collision cannot be chosen in the first place.
-  const availableNumbers = useMemo(() => {
+  // The number assigns itself: the lowest free one, shown muted until real.
+  const nextNumber = useMemo(() => {
     const taken = new Set((channels ?? []).map((c) => c.number));
-    return Array.from({ length: 99 }, (_, i) => i + 1).filter(
-      (n) => !RESERVED.has(n) && !taken.has(n)
-    );
+    for (let n = 1; n <= 99; n++) {
+      if (!RESERVED.has(n) && !taken.has(n)) return n;
+    }
+    return null;
   }, [channels]);
 
-  const coAuthors = (people ?? []).filter((p) => p.role !== "user");
+  const isVideo = VIDEO_TYPES.includes(type);
 
-  function addFiles(files: FileList | null) {
-    const incoming = Array.from(files ?? []).map((file) => ({
-      file,
-      caption: "",
-      takenOn: "",
-    }));
-    // A video channel holds one file; an album accumulates.
-    setEntries((prev) => (contentType === "video" ? incoming.slice(0, 1) : [...prev, ...incoming]));
+  function acceptFiles(list: FileList | File[] | null) {
+    const incoming = Array.from(list ?? []).map((file) => {
+      let problem: string | null = null;
+      if (isVideo && !file.type.startsWith("video/")) problem = `${file.name} is not a video.`;
+      if (!isVideo && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        problem = `${file.name} is not an accepted format (JPG, PNG or WEBP).`;
+      }
+      return {
+        file,
+        preview: URL.createObjectURL(file),
+        caption: "",
+        taken_on: monthDate,
+        error: problem,
+      };
+    });
+    setItems((prev) => [...prev, ...incoming]);
   }
 
-  function handleDrop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
-    setDragging(false);
-    addFiles(event.dataTransfer.files);
-  }
-
-  function updateEntry(index: number, patch: Partial<FileEntry>) {
-    setEntries((prev) => prev.map((e, i) => (i === index ? { ...e, ...patch } : e)));
-  }
-
-  const stepValid = [
-    number !== "" && title.trim() !== "",
-    entries.length > 0,
-    true,
-  ];
-
-  function goNext() {
-    if (!stepValid[step]) return;
-    const next = Math.min(step + 1, STEPS.length - 1);
-    setStep(next);
-    setFurthest((f) => Math.max(f, next));
-  }
-
-  async function handleSubmit() {
-    setSubmitting(true);
+  async function create() {
+    if (!nextNumber) {
+      setError("Every number is taken.");
+      return;
+    }
+    if (items.some((i) => i.error)) {
+      setError("Remove the rejected files before creating.");
+      return;
+    }
+    setCreating(true);
     setError(null);
 
     try {
-      const channel = await api.post<Channel>("/channels", {
-        number: Number(number),
-        title,
-        description: description || null,
-        content_type: contentType,
-        date: date || null,
-        // A co_author always writes under their own name.
-        author_id: isAdmin ? authorId || null : (profile?.id ?? null),
-        privacy_level: privacy,
+      const channel = await api.post<{ id: string }>("/channels", {
+        number: nextNumber,
+        title: title.trim(),
+        description: description.trim() || null,
+        content_type: type,
+        date: monthDate ? `${monthDate}-01` : null,
+        ...(isAdmin ? { privacy_level: privacy } : {}),
       });
 
-      if (entries.length > 0) {
+      if (items.length > 0) {
         const form = new FormData();
         form.set("channel_id", channel.id);
-        // captions/taken_on are appended per file, index-aligned with files.
-        entries.forEach((entry) => {
-          form.append("files", entry.file);
-          form.append("captions", entry.caption);
-          form.append("taken_on", entry.takenOn);
+        items.forEach((item) => {
+          form.append("files", item.file);
+          form.append("captions", item.caption);
+          form.append("taken_on", item.taken_on ? `${item.taken_on}-01` : "");
         });
-
-        try {
-          await api.post("/media-files", form);
-        } catch (uploadErr) {
-          // Roll the channel back so a failed upload doesn't strand an empty
-          // channel occupying its number.
-          await api.delete(`/channels/${channel.id}`).catch(() => {});
-          throw uploadErr;
-        }
+        await api.post("/media-files", form);
+        items.forEach((item) => URL.revokeObjectURL(item.preview));
       }
 
-      setSuccess(true);
+      await queryClient.invalidateQueries({ queryKey: ["channels"] });
+      await queryClient.invalidateQueries({ queryKey: ["suggestions"] });
+
+      // A create-a-memory mission is done the moment the memory exists.
+      if (mission) {
+        try {
+          await api.patch(`/missions/${mission.id}`, { status: "completed" });
+          await queryClient.invalidateQueries({ queryKey: ["missions"] });
+        } catch {
+          /* the channel exists either way */
+        }
+        navigate("/admin/missions", { state: { focusId: mission.id } });
+        return;
+      }
+      setSuccess("Channel created");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-      // Send them back to the step most likely at fault.
-      setStep(0);
-    } finally {
-      setSubmitting(false);
+      setCreating(false);
+      setError(err instanceof Error ? err.message : "The channel could not be created.");
     }
   }
 
   if (success) {
-    return <SuccessScreen title={isAdmin ? "Channel created" : "Memory saved"} />;
+    return <SuccessScreen title={success} to="/admin/shelf" />;
   }
 
+  const number = nextNumber ? String(nextNumber).padStart(2, "0") : "—";
+  const mediaWord = isVideo ? "videos" : "photos";
+
   return (
-    <div className="scroll-thin mx-auto h-full max-w-3xl overflow-y-auto pb-10 pt-6">
-      <h1 className="text-xl font-semibold">
-        {isAdmin ? "Create a channel" : "Add a memory"}
-      </h1>
+    <div className="flex h-full min-h-0 justify-center overflow-hidden pt-8">
+      {mission && (
+        <MissionBanner
+          title={mission.title}
+          instruction="Create this channel and add the memory — creating it finishes the mission."
+          onExit={() => navigate(location.pathname, { replace: true, state: {} })}
+        />
+      )}
+      <div className="flex w-[880px] max-w-full flex-col gap-6">
+        {/* ── Step 1 · the channel ─────────────────────────────────────── */}
+        {step === 1 && (
+          <>
+            <div className="flex flex-none items-center justify-between">
+              <div className="flex items-center gap-4">
+                <h1 className="text-[26px] font-bold tracking-[-0.01em]">Create a channel</h1>
+                <span className="font-mono text-[11px] tracking-[0.16em] text-fg-muted">
+                  CHANNEL
+                </span>
+                <span className="text-2xl font-bold italic text-fg-muted">{number}</span>
+              </div>
+              <StepDots step={1} />
+            </div>
 
-      <div className="mt-[2.5vh]">
-        <StepIndicator steps={STEPS} current={step} furthest={furthest} onSelect={setStep} />
-      </div>
-
-      <div className="mt-[3vh] min-h-0 flex-1 overflow-y-auto pb-4">
-        {/* ------------------------------------------------ 1. the channel */}
-        {step === 0 && (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="label-caps" htmlFor="number">
-                Channel *
+            <div className="grid gap-x-7 gap-y-[22px] sm:grid-cols-2">
+              <label>
+                <span className="flex justify-between">
+                  <span className={LABEL}>TITLE *</span>
+                  <span className={COUNTER}>
+                    {title.length}/{TITLE_MAX}
+                  </span>
+                </span>
+                <input
+                  autoFocus
+                  maxLength={TITLE_MAX}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className={INPUT}
+                  style={BORDER}
+                />
               </label>
-              <select
-                id="number"
-                value={number}
-                onChange={(e) => setNumber(e.target.value)}
-                className={`${FIELD} mt-2`}
+
+              <div>
+                <span className={LABEL}>TYPE</span>
+                <div
+                  className="mt-2 flex h-[50px] gap-1 rounded-[10px] p-1"
+                  style={{
+                    background: "rgba(255,255,255,.06)",
+                    border: "1px solid rgba(255,255,255,.12)",
+                  }}
+                >
+                  {TYPES.map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setType(value)}
+                      className="pressable flex-1 rounded-[7px] text-[13px]"
+                      style={
+                        type === value
+                          ? { background: "var(--accent)", color: "#fff", fontWeight: 500 }
+                          : { color: "var(--fg-muted)" }
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className={LABEL}>DATE *</span>
+                <input
+                  type="month"
+                  max={new Date().toISOString().slice(0, 7)}
+                  value={monthDate}
+                  onChange={(e) => setMonthDate(e.target.value)}
+                  className={INPUT}
+                  style={BORDER}
+                />
+                <p className="mt-1.5 text-[11px] leading-[1.4] text-white/35">
+                  A month or a year is enough.
+                </p>
+              </div>
+
+              {isAdmin && (
+                <div>
+                  <span className={LABEL}>WHO CAN SEE THIS MEMORY</span>
+                  <div className="mt-2 flex gap-2.5">
+                    {PRIVACY.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setPrivacy(option.value)}
+                        className="pressable flex-1 rounded-[10px] p-3.5 text-center text-[13px]"
+                        style={
+                          privacy === option.value
+                            ? { border: "2px solid var(--accent)", color: "#fff", fontWeight: 500 }
+                            : {
+                                border: "1px solid rgba(255,255,255,.2)",
+                                color: "rgba(255,255,255,.7)",
+                              }
+                        }
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <label className="sm:col-span-2">
+                <span className="flex justify-between">
+                  <span className={LABEL}>CHANNEL DESCRIPTION</span>
+                  <span className={COUNTER}>
+                    {description.length}/{DESCRIPTION_MAX}
+                  </span>
+                </span>
+                <textarea
+                  rows={3}
+                  maxLength={DESCRIPTION_MAX}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="What is this channel about? A summer, a place, a person…"
+                  className="mt-2 min-h-[96px] w-full resize-none rounded-[10px] border bg-transparent px-4 py-3 text-sm leading-[1.55] outline-none placeholder:italic placeholder:text-white/35 focus:border-accent"
+                  style={BORDER}
+                />
+              </label>
+            </div>
+
+            <p
+              role="alert"
+              className="h-5 flex-none text-sm text-destructive"
+              style={{ visibility: error ? "visible" : "hidden" }}
+            >
+              {error || " "}
+            </p>
+
+            <div className="flex flex-none items-center justify-end gap-[18px]">
+              <button
+                type="button"
+                onClick={() => navigate("/admin/shelf")}
+                className="text-sm text-fg-muted"
               >
-                <option value="">Choose a free number…</option>
-                {availableNumbers.map((n) => (
-                  <option key={n} value={n}>
-                    {String(n).padStart(2, "0")}
-                  </option>
-                ))}
-              </select>
-              {availableNumbers.length === 0 && (
-                <p className="mt-1 text-sm text-destructive">Every number is taken.</p>
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!title.trim() || !monthDate}
+                onClick={() => setStep(2)}
+                className="pressable rounded-[10px] px-7 py-3.5 text-sm font-medium text-white disabled:opacity-40"
+                style={{ background: "var(--accent)" }}
+              >
+                Continue to memories →
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* ── Step 2 · the memories ────────────────────────────────────── */}
+        {step === 2 && (
+          <>
+            <div className="flex flex-none items-center justify-between">
+              <div className="flex items-center gap-4">
+                <h1 className="max-w-md truncate text-[26px] font-bold tracking-[-0.01em]">
+                  {title.trim()}
+                </h1>
+                <span className="font-mono text-[11px] tracking-[0.16em] text-fg-muted">
+                  CHANNEL {number} · {type.toUpperCase()}
+                </span>
+              </div>
+              <StepDots step={2} />
+            </div>
+
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                acceptFiles(e.dataTransfer.files);
+              }}
+              className="pressable flex flex-none cursor-pointer items-center justify-center gap-3.5 rounded-[14px] p-[22px]"
+              style={{
+                border: `1px dashed rgba(255,255,255,${dragOver ? ".6" : ".3"})`,
+                background: dragOver ? "rgba(200,121,65,.08)" : undefined,
+              }}
+            >
+              <Camera className="h-5 w-5 text-white/55" strokeWidth={1.8} aria-hidden />
+              <span className="text-sm text-white/70">
+                Drop {mediaWord} here, or <span style={{ color: "var(--accent)" }}>browse</span>
+              </span>
+              <input
+                type="file"
+                multiple={!isVideo}
+                accept={isVideo ? "video/*" : "image/jpeg,image/png,image/webp"}
+                className="hidden"
+                onChange={(e) => {
+                  acceptFiles(e.target.files);
+                  e.currentTarget.value = "";
+                }}
+              />
+            </label>
+
+            <div className="flex flex-none items-baseline justify-between">
+              <span className={LABEL}>
+                {mediaWord.toUpperCase()} — {items.length}
+              </span>
+              <span className="text-xs text-white/40">
+                Descriptions are optional — you can add them later as a mission
+              </span>
+            </div>
+
+            <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-2 pr-1">
+              {items.map((item, index) => (
+                <div
+                  key={item.preview}
+                  className="flex flex-none items-center gap-3.5 rounded-[14px] py-2.5 pl-2.5 pr-3.5"
+                  style={
+                    item.error
+                      ? { border: "1px solid var(--destructive)" }
+                      : editingIndex === index
+                        ? { border: "2px solid var(--accent)", background: "rgba(200,121,65,.06)" }
+                        : { border: "1px solid rgba(255,255,255,.16)" }
+                  }
+                >
+                  {isVideo ? (
+                    <video
+                      src={item.preview}
+                      muted
+                      className="h-[72px] w-[72px] flex-none rounded-lg object-cover"
+                    />
+                  ) : (
+                    <img
+                      src={item.preview}
+                      alt=""
+                      className="h-[72px] w-[72px] flex-none rounded-lg object-cover"
+                    />
+                  )}
+
+                  {item.error ? (
+                    <p className="flex-1 text-sm text-destructive">{item.error}</p>
+                  ) : (
+                    <>
+                      <div className="min-w-0 flex-1">
+                        <span
+                          className="font-mono text-[9px] tracking-[0.14em]"
+                          style={{
+                            color:
+                              editingIndex === index ? "var(--accent)" : "rgba(255,255,255,.4)",
+                          }}
+                        >
+                          {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
+                        </span>
+                        <textarea
+                          rows={2}
+                          maxLength={CAPTION_MAX}
+                          value={item.caption}
+                          placeholder="Add a description — where, when, who is in it…"
+                          onFocus={() => setEditingIndex(index)}
+                          onBlur={() =>
+                            setEditingIndex((cur) => (cur === index ? null : cur))
+                          }
+                          onChange={(e) =>
+                            setItems((prev) =>
+                              prev.map((x, j) =>
+                                j === index ? { ...x, caption: e.target.value } : x
+                              )
+                            )
+                          }
+                          className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-white/35"
+                        />
+                      </div>
+
+                      <label className="w-[130px] flex-none">
+                        <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
+                          DATE
+                        </span>
+                        <input
+                          type="month"
+                          value={item.taken_on}
+                          max={new Date().toISOString().slice(0, 7)}
+                          onChange={(e) =>
+                            setItems((prev) =>
+                              prev.map((x, j) =>
+                                j === index ? { ...x, taken_on: e.target.value } : x
+                              )
+                            )
+                          }
+                          className="mt-1 w-full bg-transparent text-[13px] outline-none"
+                        />
+                      </label>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      URL.revokeObjectURL(item.preview);
+                      setItems((prev) => prev.filter((_, j) => j !== index));
+                    }}
+                    aria-label="Remove this file"
+                    className="flex-none text-white/45 transition-colors hover:text-fg"
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </button>
+                </div>
+              ))}
+
+              {items.length === 0 && (
+                <p className="py-6 text-center text-sm text-fg-faint">
+                  Nothing yet — a channel can also start empty.
+                </p>
               )}
             </div>
 
-            <div>
-              <label className="label-caps" htmlFor="title">
-                Title *
-              </label>
-              <input
-                id="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className={`${FIELD} mt-2`}
-              />
-            </div>
-
-            <div>
-              <label className="label-caps" htmlFor="date">
-                Date
-              </label>
-              <input
-                id="date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className={`${FIELD} mt-2`}
-              />
-            </div>
-
-            <div>
-              <span className="label-caps">Content type</span>
-              <div className="mt-2 grid grid-cols-2 gap-3">
-                {(["album", "video"] as const).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    aria-pressed={contentType === type}
-                    onClick={() => {
-                      setContentType(type);
-                      setEntries([]);
-                    }}
-                    className="rounded-md border px-3 py-2.5 transition-colors"
-                    style={selectionStyle(contentType === type)}
-                  >
-                    {type === "album" ? "Album" : "Video"}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ------------------------------------------------ 2. the media */}
-        {step === 1 && (
-          <div className="space-y-5">
-            <label
-              htmlFor="files"
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={handleDrop}
-              className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed px-4 py-12 text-center text-fg-muted transition-colors"
-              style={{
-                borderColor: dragging ? "var(--accent)" : "var(--line)",
-                background: dragging ? "oklch(0.32 0.05 55 / 0.35)" : "transparent",
-              }}
+            <p
+              role="alert"
+              className="h-5 flex-none text-sm text-destructive"
+              style={{ visibility: error ? "visible" : "hidden" }}
             >
-              {contentType === "album"
-                ? "Drop your photos here, or click to choose them"
-                : "Drop the video here, or click to choose it"}
-            </label>
-            <input
-              id="files"
-              type="file"
-              accept={contentType === "album" ? "image/*" : "video/*"}
-              multiple={contentType === "album"}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => addFiles(e.target.files)}
-              className="sr-only"
-            />
+              {error || " "}
+            </p>
 
-            {entries.length === 0 ? (
-              <p className="text-sm text-fg-faint">
-                Ajoutez au moins un fichier pour continuer.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                <p className="label-caps">
-                  {entries.length} file(s) · caption and date optional
-                </p>
-
-                {entries.map((entry, i) => (
-                  <div
-                    key={`${entry.file.name}-${i}`}
-                    className="rounded-lg border border-line-soft p-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="min-w-0 flex-1 truncate text-sm">{entry.file.name}</span>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${entry.file.name}`}
-                        onClick={() => setEntries((prev) => prev.filter((_, j) => j !== i))}
-                        className="flex-none text-fg-faint hover:text-destructive"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <div className="mt-2 grid gap-2 sm:grid-cols-[2fr_1fr]">
-                      <input
-                        value={entry.caption}
-                        onChange={(e) => updateEntry(i, { caption: e.target.value })}
-                        placeholder="A caption for this photo"
-                        className={FIELD}
-                      />
-                      <input
-                        type="date"
-                        value={entry.takenOn}
-                        aria-label={`Date de ${entry.file.name}`}
-                        onChange={(e) => updateEntry(i, { takenOn: e.target.value })}
-                        className={FIELD}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ------------------------------------------------ 3. sharing */}
-        {step === 2 && (
-          <div className="space-y-5">
-            <div>
-              <label className="label-caps" htmlFor="description">
-                Description
-              </label>
-              <textarea
-                id="description"
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Que doit retenir Christine de ce souvenir ?"
-                className={`${FIELD} mt-2`}
-              />
+            <div className="flex flex-none items-center justify-between pb-6">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="text-sm text-fg-muted"
+              >
+                ← The channel
+              </button>
+              <button
+                type="button"
+                disabled={creating}
+                onClick={() => void create()}
+                className="pressable rounded-[10px] px-7 py-3.5 text-sm font-medium text-white disabled:opacity-40"
+                style={{ background: "var(--accent)" }}
+              >
+                {creating
+                  ? "Creating…"
+                  : items.length > 0
+                    ? `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`
+                    : "Create channel"}
+              </button>
             </div>
-
-            <div>
-              <span className="label-caps">Qui peut voir ce souvenir</span>
-              <div className="mt-2 grid gap-3 sm:grid-cols-3">
-                {PRIVACY.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={privacy === option.value}
-                    onClick={() => setPrivacy(option.value)}
-                    className="rounded-md border px-3 py-3 text-left transition-colors"
-                    style={selectionStyle(privacy === option.value)}
-                  >
-                    <span className="block">
-                      {option.icon} {option.label}
-                    </span>
-                    <span className="mt-0.5 block text-sm text-fg-faint">{option.hint}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Only an admin chooses whose memory this is. */}
-            {isAdmin && (
-              <div>
-                <label className="label-caps" htmlFor="author_id">
-                  Author
-                </label>
-                <select
-                  id="author_id"
-                  value={authorId}
-                  onChange={(e) => setAuthorId(e.target.value)}
-                  className={`${FIELD} mt-2`}
-                >
-                  <option value="">Aucun</option>
-                  {coAuthors.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.name}
-                      {person.relationship ? ` — ${person.relationship}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <dl className="rounded-xl border border-line-soft p-4 text-sm">
-              {[
-                ["Channel", number ? String(number).padStart(2, "0") : "—"],
-                ["Title", title || "—"],
-                ["Type", contentType === "album" ? "Album" : "Video"],
-                ["Fichiers", String(entries.length)],
-                ["Author", isAdmin ? (coAuthors.find((p) => p.id === authorId)?.name ?? "Aucun") : (profile?.name ?? "—")],
-              ].map(([label, value]) => (
-                <div key={label} className="flex justify-between border-b border-line-soft py-1.5 last:border-0">
-                  <dt className="text-fg-faint">{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
-
-        {error && (
-          <p role="alert" className="mt-4 text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
-
-      {/* ------------------------------------------------ navigation */}
-      <div className="flex flex-shrink-0 items-center justify-between gap-3 border-t border-line-soft py-4">
-        <button
-          type="button"
-          onClick={() => (step === 0 ? navigate("/admin") : setStep(step - 1))}
-          className="rounded-md border border-line px-5 py-3"
-        >
-          {step === 0 ? "Cancel" : "← Back"}
-        </button>
-
-        {step < STEPS.length - 1 ? (
-          <button
-            type="button"
-            onClick={goNext}
-            disabled={!stepValid[step]}
-            className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-40"
-          >
-            Next →
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-50"
-          >
-            {submitting ? "Saving…" : "Save le souvenir"}
-          </button>
+          </>
         )}
       </div>
     </div>

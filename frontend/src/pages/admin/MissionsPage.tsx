@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useChannels, useMissions, usePeople, type Mission } from "@/hooks/useAdminData";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { Select } from "@/components/admin/Select";
+import { missionDestination } from "@/components/admin/MissionBanner";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em]";
 const CHIP = "rounded-full px-3 py-1.5 font-mono text-[11px] leading-none";
@@ -104,14 +105,9 @@ export function MissionsPage() {
     if (mission.status === "suggested") {
       update.mutate({ id: mission.id, body: { status: "in_progress" } });
     }
-    if (mission.task_kind === "link_nfc") {
-      navigate("/admin/cards", { state: { missionId: mission.id } });
-    } else if (mission.channel_id) {
-      navigate(`/admin/edit-channel/${mission.channel_id}`, {
-        state: { missionId: mission.id },
-      });
-    }
-    // A mission with no target yet simply starts; the board shows it moving.
+    const destination = missionDestination(mission);
+    if (destination) navigate(destination.path, { state: destination.state });
+    // A mission with no destination simply starts; the board shows it moving.
   }
 
   const rows = missions ?? [];
