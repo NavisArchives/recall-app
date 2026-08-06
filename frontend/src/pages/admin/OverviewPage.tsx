@@ -27,8 +27,8 @@ export function OverviewPage() {
 
   const all = channels ?? [];
   // What she is watching — or came back to last — leads the shelf, then the
-  // newest. Four of them, so the empty set that starts a new memory sits
-  // beside them rather than falling to a second row on its own.
+  // newest. Six of them, so the empty set that starts a new memory closes the
+  // row as its seventh tile rather than dropping to a second row on its own.
   const featured = screen?.current_channel_number ?? screen?.last_channel_number ?? null;
   const shelf = [...all]
     .sort((a, b) => {
@@ -36,7 +36,7 @@ export function OverviewPage() {
       if (b.number === featured) return 1;
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     })
-    .slice(0, 4);
+    .slice(0, 6);
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
   const openMissions = (missions ?? []).filter((m) => m.status !== "completed").slice(0, 3);
@@ -50,6 +50,17 @@ export function OverviewPage() {
   const channelsBy = (personId: string) =>
     all.filter((c) => c.author_id === personId || c.created_by === personId).length;
 
+  /*
+   * The three keeping this archive going, by how much they keep it going.
+   *
+   * List order would have shown whoever was added first, which says nothing.
+   * Ties fall back to name so the row does not reshuffle between visits —
+   * a dashboard that rearranges itself is one nobody learns to read.
+   */
+  const topContributors = [...contributors]
+    .sort((a, b) => channelsBy(b.id) - channelsBy(a.id) || a.name.localeCompare(b.name))
+    .slice(0, 3);
+
   return (
     <div className="flex h-full min-h-0 flex-col justify-between overflow-hidden py-4">
       <p className={LABEL}>MEMORY SHELF</p>
@@ -58,7 +69,16 @@ export function OverviewPage() {
           anyone having to scroll to find out who keeps this archive going. */}
       {/* Card width follows the window's height, so a shorter screen gets a
           smaller shelf instead of a clipped one. */}
-      <div className="mt-2.5 grid grid-cols-[repeat(5,minmax(0,min(150px,16vh)))] gap-4">
+      {/*
+        Seven slots, and the row cannot become two.
+        
+        Capping the data was not enough once a real family arrived with ten
+        channels — a wrapping grid still wrapped. This is a fixed seven-column
+        track, so a seventh channel changes nothing except the number behind
+        "View all". The column width follows the window's height, so a shorter
+        screen gets a smaller shelf rather than a clipped one.
+      */}
+      <div className="mt-2.5 grid grid-cols-[repeat(7,minmax(0,min(150px,16vh)))] gap-4">
         {shelf.map((channel) => (
           <ShelfCard
             key={channel.id}
@@ -110,18 +130,18 @@ export function OverviewPage() {
       >
         <div className="flex items-baseline justify-between">
           <p className={LABEL}>CONTRIBUTORS — KEEPING THIS ARCHIVE ALIVE</p>
-          {isAdmin && (
-            <Link to="/admin/contributors" className="text-[13px] text-fg-faint hover:text-accent">
-              {contributors.length > 3 ? `All ${contributors.length} →` : "Manage →"}
-            </Link>
-          )}
+          {/* The same words as every other section: the overview is a
+              doorway, and each door is labelled alike. */}
+          <Link to="/admin/contributors" className="text-[13px] text-fg-faint hover:text-accent">
+            View all →
+          </Link>
         </div>
 
         {/* Three across, and only three: the page never scrolls, so a fourth
-            contributor is counted in the link above rather than clipped
-            invisibly below the fold. */}
+            contributor lives one press away rather than clipped invisibly
+            below the fold. */}
         <div className="mt-2.5 grid gap-4 md:grid-cols-3">
-          {contributors.slice(0, 3).map((person) => (
+          {topContributors.map((person) => (
             <button
               key={person.id}
               type="button"
