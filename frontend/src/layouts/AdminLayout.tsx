@@ -58,7 +58,7 @@ export function AdminLayout() {
           <TabNav />
           {/* The frame never scrolls — a page that has more to show than
               fits scrolls one of its own regions, never itself. */}
-          <div className="min-h-0 flex-1 overflow-hidden">
+          <div className="ring-room min-h-0 flex-1 overflow-hidden">
             <Outlet />
           </div>
         </main>

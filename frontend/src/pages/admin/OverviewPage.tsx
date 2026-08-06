@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useChannels, useMissions, usePeople, useScreenState } from "@/hooks/useAdminData";
@@ -6,11 +5,7 @@ import { ShelfCard, NewChannelCard, type ScreenBadge } from "@/components/admin/
 import { MissionCard } from "@/components/admin/MissionCard";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { SuccessScreen } from "@/components/admin/SuccessScreen";
-import {
-  ChannelActionOverlay,
-  type OverlayChannel,
-} from "@/components/admin/ChannelActionOverlay";
+
 import { roleLabel } from "@/lib/labels";
 
 const LABEL = "font-mono text-[12px] tracking-[0.16em] text-fg-muted";
@@ -29,11 +24,6 @@ export function OverviewPage() {
   const { data: missions } = useMissions();
   const { data: people } = usePeople(isAdmin);
   const { data: screen } = useScreenState();
-
-  const [selected, setSelected] = useState<OverlayChannel | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-
-  if (success) return <SuccessScreen title={success} to="/admin" />;
 
   const all = channels ?? [];
   // What she is watching — or came back to last — leads the shelf, then the
@@ -61,32 +51,40 @@ export function OverviewPage() {
     all.filter((c) => c.author_id === personId || c.created_by === personId).length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden pt-5">
+    <div className="flex h-full min-h-0 flex-col justify-between overflow-hidden py-4">
       <p className={LABEL}>MEMORY SHELF</p>
 
       {/* Small enough that the missions and the people fit under them without
           anyone having to scroll to find out who keeps this archive going. */}
-      <div className="mt-3 grid grid-cols-[repeat(5,minmax(0,164px))] gap-5">
+      {/* Card width follows the window's height, so a shorter screen gets a
+          smaller shelf instead of a clipped one. */}
+      <div className="mt-2.5 grid grid-cols-[repeat(5,minmax(0,min(150px,16vh)))] gap-4">
         {shelf.map((channel) => (
           <ShelfCard
             key={channel.id}
             channel={channel}
             badge={badgeFor(channel.number)}
             canEdit={isAdmin || channel.created_by === profile?.id}
-            onOpen={() => setSelected(channel)}
+            onOpen={() =>
+              isAdmin || channel.created_by === profile?.id
+                ? navigate(`/admin/edit-channel/${channel.id}`)
+                : navigate(`/channel/${String(channel.number).padStart(2, "0")}`, {
+                    state: { entry: "direct" },
+                  })
+            }
           />
         ))}
         <NewChannelCard />
       </div>
 
-      <div className="mt-6 flex items-baseline justify-between">
+      <div className="mt-3 flex items-baseline justify-between">
         <p className={LABEL}>MISSIONS</p>
         <Link to="/admin/missions" className="text-[13px] text-fg-faint hover:text-accent">
           View all →
         </Link>
       </div>
 
-      <div className="mt-3 grid items-stretch gap-3.5 md:grid-cols-3">
+      <div className="mt-2.5 grid items-stretch gap-3.5 md:grid-cols-3">
         {openMissions.map((mission) => (
           <MissionCard
             key={mission.id}
@@ -107,7 +105,7 @@ export function OverviewPage() {
       </div>
 
       <div
-        className="mt-6 pt-4"
+        className="mt-3 pt-3"
         style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}
       >
         <div className="flex items-baseline justify-between">
@@ -120,7 +118,7 @@ export function OverviewPage() {
         </div>
 
         {/* Three across, so nobody falls onto a second row and out of sight. */}
-        <div className="mt-3 grid gap-4 md:grid-cols-3">
+        <div className="mt-2.5 grid gap-4 md:grid-cols-3">
           {contributors.map((person) => (
             <button
               key={person.id}
@@ -159,19 +157,6 @@ export function OverviewPage() {
         </div>
       </div>
 
-      {selected && (
-        <ChannelActionOverlay
-          channel={selected}
-          mode="active"
-          canEdit={isAdmin || selected.created_by === profile?.id}
-          isAdmin={isAdmin}
-          onClose={() => setSelected(null)}
-          onDone={(message) => {
-            setSelected(null);
-            setSuccess(message);
-          }}
-        />
-      )}
     </div>
   );
 }
