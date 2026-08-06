@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import { MissionBanner } from "@/components/admin/MissionBanner";
+import { StepIndicator } from "@/components/admin/StepIndicator";
 import { useMissions } from "@/hooks/useAdminData";
 import type { Channel } from "@/types";
 
@@ -41,6 +42,22 @@ type ChannelType = (typeof TYPES)[number][0];
 
 const VIDEO_TYPES: ChannelType[] = ["video", "documentary"];
 
+/**
+ * Whether a typed month will actually be stored.
+ *
+ * Safari and Firefox do not implement type="month" — the field falls back to
+ * a plain text box, so anything can be typed into it ("regregre" was, in
+ * three fields at once). Chrome renders a real picker, which is why nobody
+ * testing there ever saw it. The server silently drops what does not parse,
+ * so without this check a person types something, the field looks accepted,
+ * and nothing is stored.
+ */
+const MONTH_SHAPE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function badMonth(value: string): boolean {
+  return value !== "" && !MONTH_SHAPE.test(value);
+}
+
 /** Channel numbers the display reserves for its own screens. */
 const RESERVED = new Set([0, 10, 11, 98, 99]);
 
@@ -58,47 +75,6 @@ interface PendingItem {
   error: string | null;
 }
 
-function StepDots({ step }: { step: 1 | 2 }) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex items-center gap-2.5">
-        <span
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
-          style={
-            step === 1
-              ? { background: "var(--accent)", color: "#fff", fontWeight: 500 }
-              : { border: "1px solid var(--accent)", color: "var(--accent)" }
-          }
-        >
-          {step === 1 ? "1" : "✓"}
-        </span>
-        <span className={step === 1 ? "text-[13px] font-medium" : "text-[13px] text-fg-muted"}>
-          The channel
-        </span>
-      </div>
-      <span
-        className="h-px w-14"
-        style={{ background: step === 2 ? "var(--accent)" : "rgba(255,255,255,.2)" }}
-      />
-      <div className="flex items-center gap-2.5">
-        <span
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
-          style={
-            step === 2
-              ? { background: "var(--accent)", color: "#fff", fontWeight: 500 }
-              : { border: "1px solid rgba(255,255,255,.3)", color: "rgba(255,255,255,.5)" }
-          }
-        >
-          2
-        </span>
-        <span className={step === 2 ? "text-[13px] font-medium" : "text-[13px] text-fg-muted"}>
-          The memories
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function AdminUpload() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -113,6 +89,10 @@ export function AdminUpload() {
     : undefined;
 
   const [step, setStep] = useState<1 | 2>(1);
+  // How far they have been: pressing "✓ The channel" must not lose the
+  // photographs already chosen or the words already typed, and the step
+  // they came from stays one press away.
+  const [furthestStep, setFurthestStep] = useState<1 | 2>(1);
   const [title, setTitle] = useState("");
   const [type, setType] = useState<ChannelType>(arrival?.presetType ?? "album");
   const [monthDate, setMonthDate] = useState("");
@@ -157,7 +137,8 @@ export function AdminUpload() {
         file,
         preview: URL.createObjectURL(file),
         caption: "",
-        taken_on: monthDate,
+        // A step in an instruction has no "when" — only memories do.
+        taken_on: type === "instruction" ? "" : monthDate,
         error: problem,
       };
     });
@@ -176,9 +157,8 @@ export function AdminUpload() {
     // Browsers without a month picker hand back plain text — catch it here
     // with a clear sentence instead of letting the server refuse a date
     // like "03 August-01".
-    const MONTH = /^\d{4}-\d{2}$/;
-    if ((monthDate && !MONTH.test(monthDate)) || items.some((i) => i.taken_on && !MONTH.test(i.taken_on))) {
-      setError("Dates need the format 2026-08 (year, then month).");
+    if (badMonth(monthDate) || items.some((i) => badMonth(i.taken_on))) {
+      setError("Fix the red dates first — year, then month, like 2026-08.");
       return;
     }
     setCreating(true);
@@ -200,7 +180,7 @@ export function AdminUpload() {
         items.forEach((item) => {
           form.append("files", item.file);
           form.append("captions", item.caption);
-          form.append("taken_on", item.taken_on ? `${item.taken_on}-01` : "");
+          form.append("taken_on", type !== "instruction" && item.taken_on ? `${item.taken_on}-01` : "");
         });
         await api.post("/media-files", form);
         items.forEach((item) => URL.revokeObjectURL(item.preview));
@@ -255,7 +235,12 @@ export function AdminUpload() {
                 </span>
                 <span className="text-2xl font-bold italic text-fg-muted">{number}</span>
               </div>
-              <StepDots step={1} />
+              <StepIndicator
+                steps={["The channel", "The memories"]}
+                current={step - 1}
+                furthest={furthestStep - 1}
+                onSelect={(i) => setStep((i + 1) as 1 | 2)}
+              />
             </div>
 
             <div className="grid gap-x-7 gap-y-[22px] sm:grid-cols-2">
@@ -307,14 +292,22 @@ export function AdminUpload() {
                 <span className={LABEL}>DATE *</span>
                 <input
                   type="month"
+                  placeholder="2026-08"
                   max={new Date().toISOString().slice(0, 7)}
                   value={monthDate}
                   onChange={(e) => setMonthDate(e.target.value)}
                   className={INPUT}
-                  style={BORDER}
+                  style={badMonth(monthDate) ? { borderColor: "var(--destructive)" } : BORDER}
                 />
-                <p className="mt-1.5 text-[11px] leading-[1.4] text-white/35">
-                  A month or a year is enough.
+                <p
+                  className="mt-1.5 text-[11px] leading-[1.4]"
+                  style={{
+                    color: badMonth(monthDate) ? "var(--destructive)" : "rgba(255,255,255,.35)",
+                  }}
+                >
+                  {badMonth(monthDate)
+                    ? "Write it as year, then month — like 2026-08."
+                    : "A month or a year is enough."}
                 </p>
               </div>
 
@@ -382,7 +375,7 @@ export function AdminUpload() {
               <button
                 type="button"
                 disabled={!title.trim() || !monthDate}
-                onClick={() => setStep(2)}
+                onClick={() => { setStep(2); setFurthestStep(2); }}
                 className="pressable rounded-[10px] px-7 py-3.5 text-sm font-medium text-white disabled:opacity-40"
                 style={{ background: "var(--accent)" }}
               >
@@ -404,7 +397,12 @@ export function AdminUpload() {
                   CHANNEL {number} · {type.toUpperCase()}
                 </span>
               </div>
-              <StepDots step={2} />
+              <StepIndicator
+                steps={["The channel", "The memories"]}
+                current={step - 1}
+                furthest={furthestStep - 1}
+                onSelect={(i) => setStep((i + 1) as 1 | 2)}
+              />
             </div>
 
             <label
@@ -510,24 +508,39 @@ export function AdminUpload() {
                         />
                       </div>
 
-                      <label className="w-[130px] flex-none">
-                        <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
-                          DATE
-                        </span>
-                        <input
-                          type="month"
-                          value={item.taken_on}
-                          max={new Date().toISOString().slice(0, 7)}
-                          onChange={(e) =>
-                            setItems((prev) =>
-                              prev.map((x, j) =>
-                                j === index ? { ...x, taken_on: e.target.value } : x
+                      {type !== "instruction" && (
+                        <label className="w-[130px] flex-none">
+                          <span
+                            className="font-mono text-[9px] tracking-[0.14em]"
+                            style={{
+                              color: badMonth(item.taken_on)
+                                ? "var(--destructive)"
+                                : "rgba(255,255,255,.4)",
+                            }}
+                          >
+                            {badMonth(item.taken_on) ? "DATE · LIKE 2026-08" : "DATE"}
+                          </span>
+                          <input
+                            type="month"
+                            placeholder="2026-08"
+                            value={item.taken_on}
+                            max={new Date().toISOString().slice(0, 7)}
+                            onChange={(e) =>
+                              setItems((prev) =>
+                                prev.map((x, j) =>
+                                  j === index ? { ...x, taken_on: e.target.value } : x
+                                )
                               )
-                            )
-                          }
-                          className="mt-1 w-full bg-transparent text-[13px] outline-none"
-                        />
-                      </label>
+                            }
+                            className="mt-1 w-full bg-transparent text-[13px] outline-none"
+                            style={
+                              badMonth(item.taken_on)
+                                ? { borderBottom: "1px solid var(--destructive)" }
+                                : undefined
+                            }
+                          />
+                        </label>
+                      )}
                     </>
                   )}
 
