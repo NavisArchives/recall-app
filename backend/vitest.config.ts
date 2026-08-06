@@ -5,5 +5,7 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./src/__tests__/setup.ts"],
     include: ["src/**/*.test.ts"],
+    // The staging suite needs a real database and runs under its own config.
+    exclude: ["src/__tests__/staging/**"],
   },
 });
