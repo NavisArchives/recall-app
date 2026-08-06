@@ -19,6 +19,7 @@ import { activityRouter } from "./routes/activity.js";
 import { screenStateRouter } from "./routes/screenState.js";
 import { suggestionsRouter } from "./routes/suggestions.js";
 import { onboardingRouter } from "./routes/onboarding.js";
+import { familyRouter } from "./routes/family.js";
 import { sessionsRouter } from "./routes/sessions.js";
 import { insightsRouter } from "./routes/insights.js";
 
@@ -86,6 +87,7 @@ export function createApp() {
   app.use("/api/sessions", sessionsRouter);
   app.use("/api/insights", insightsRouter);
   app.use("/api/onboarding", onboardingRouter);
+  app.use("/api/family", familyRouter);
 
   app.use(uploadErrorHandler);
 

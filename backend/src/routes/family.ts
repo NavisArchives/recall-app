@@ -1,0 +1,392 @@
+import { Router } from "express";
+import rateLimit from "express-rate-limit";
+import { supabase } from "../config/supabase.js";
+import { fail } from "../lib/errors.js";
+import { LANDING_PATH } from "../services/accessCodes.js";
+import { hashPin, isValidPinFormat, verifyPin, lockoutUntil, MAX_FAILED_ATTEMPTS } from "../services/pins.js";
+import {
+  FAMILY_COOKIE,
+  clearFamilyCookie,
+  elevateSession,
+  hashPassword,
+  hashRecoveryToken,
+  mintSecret,
+  openFamilySession,
+  passwordProblem,
+  readFamilySession,
+  revokeAllSessions,
+  revokeSession,
+  verifyPassword,
+  type FamilySession,
+} from "../services/familyAuth.js";
+import { sendFamilyRecoveryEmail } from "../services/email.js";
+
+export const familyRouter = Router();
+
+/**
+ * Signing in to a Family, from anywhere.
+ *
+ * Implements `docs/specs/identity-model.md`. Before this there was no way
+ * back in at all: signup turned one browser into a household installation
+ * and, once those cookies went, the archive was unreachable — and the family
+ * could not sign up again either, because the address was taken.
+ *
+ * Two stages, deliberately. The family password opens the profile chooser
+ * and nothing else; the PIN says who is at the keyboard. Neither is much on
+ * its own, which is the point: a stolen password shows a list of first names,
+ * and a guessed PIN needs the password first.
+ */
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many attempts. Try again later." },
+  skip: () => process.env.NODE_ENV === "test",
+});
+
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * One refusal for every way signing in can fail: no such family, wrong
+ * password, suspended. Anything more specific turns this form into a way to
+ * ask whether an address belongs to a family caring for someone with
+ * dementia — the same reasoning as M19, on a door that is used far more.
+ */
+const REFUSED = { error: "That email and password do not match." };
+
+/** The session behind the request, or null. Never throws. */
+async function currentSession(req: {
+  cookies?: Record<string, string>;
+}): Promise<FamilySession | null> {
+  return readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+}
+
+// ────────────────────────────────────────────────────────────────── log in
+
+familyRouter.post("/login", loginLimiter, async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
+    return res.status(401).json(REFUSED);
+  }
+  if (typeof password !== "string" || !password) {
+    return res.status(401).json(REFUSED);
+  }
+
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, archive_id, password_hash, session_version, status")
+    .ilike("email", email.trim().toLowerCase())
+    .maybeSingle();
+
+  /*
+   * The work is comparable whether or not the family exists.
+   *
+   * Verifying argon2 takes real time; returning early when there is no row
+   * would make "no such family" measurably faster than "wrong password", and
+   * the timing alone would answer the question the response refuses to.
+   */
+  const hash = family?.password_hash ?? "$argon2id$v=19$m=65536,t=3,p=4$" + "x".repeat(22) + "$" + "y".repeat(43);
+  const ok = await verifyPassword(hash, password);
+
+  if (!family || !family.password_hash || !ok) return res.status(401).json(REFUSED);
+  if (family.status !== "active") return res.status(401).json(REFUSED);
+  if (!family.archive_id) return fail(res, 500, "This family has no archive.", { family: family.id });
+
+  const opened = await openFamilySession(
+    res,
+    {
+      id: family.id,
+      archive_id: family.archive_id,
+      session_version: family.session_version,
+    },
+    { userAgent: req.get("user-agent") ?? undefined }
+  );
+  if (!opened) return fail(res, 500, "Could not sign in.", { message: "session not opened" });
+
+  res.json({ ok: true, next: "/profiles" });
+});
+
+/**
+ * The chooser: who lives in this family.
+ *
+ * A password alone gets you this list and no further, so it says as little as
+ * a front door does — a first name and a face. The subject is deliberately
+ * absent: her profile exists only on the trusted device, so from a phone in
+ * another city there is nothing to select.
+ */
+familyRouter.get("/profiles", async (req, res) => {
+  const session = await currentSession(req);
+  if (!session) return res.status(401).json({ error: "Sign in first." });
+
+  const { data, error } = await supabase
+    .from("people")
+    .select("id, name, role, photo_path, pin_hash, locked_until")
+    .eq("archive_id", session.archiveId)
+    .eq("status", "active")
+    .is("archived_at", null)
+    .neq("role", "user")
+    .order("created_at");
+
+  if (error) return fail(res, 500, "The profiles could not be loaded.", error);
+
+  res.json({
+    profiles: (data ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      role: p.role,
+      has_photo: !!p.photo_path,
+      // Whether a PIN is needed, never whether one is set to something.
+      locked: !!p.locked_until && new Date(p.locked_until).getTime() > Date.now(),
+      // A profile that has never been claimed cannot be entered remotely.
+      claimable: !!p.pin_hash,
+    })),
+  });
+});
+
+/** Choosing a profile: the PIN is what says who you are. */
+familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
+  const session = await currentSession(req);
+  if (!session) return res.status(401).json({ error: "Sign in first." });
+
+  const { pin } = req.body ?? {};
+  if (!isValidPinFormat(pin)) return res.status(400).json({ error: "Enter your 6-digit PIN." });
+
+  const { data: person } = await supabase
+    .from("people")
+    .select("id, name, role, pin_hash, failed_attempts, locked_until, status, archived_at")
+    .eq("id", req.params.id)
+    // Scoped: a profile id from another family is simply not found here.
+    .eq("archive_id", session.archiveId)
+    .maybeSingle();
+
+  if (!person || person.archived_at || person.status !== "active") {
+    return res.status(404).json({ error: "That profile is not available." });
+  }
+  if (person.role === "user") {
+    // The subject exists only on the trusted device, by design.
+    return res.status(403).json({ error: "That profile is only available on the family screen." });
+  }
+  if (person.locked_until && new Date(person.locked_until).getTime() > Date.now()) {
+    return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+  }
+  if (!person.pin_hash) {
+    return res.status(403).json({ error: "This profile has not been claimed yet." });
+  }
+
+  const ok = await verifyPin(person.pin_hash, pin);
+  if (!ok) {
+    const attempts = (person.failed_attempts ?? 0) + 1;
+    await supabase
+      .from("people")
+      .update({
+        failed_attempts: attempts,
+        ...(attempts >= MAX_FAILED_ATTEMPTS ? { locked_until: lockoutUntil(), failed_attempts: 0 } : {}),
+      })
+      .eq("id", person.id)
+      .eq("archive_id", session.archiveId);
+    return res.status(401).json({ error: "That PIN is not right." });
+  }
+
+  await supabase
+    .from("people")
+    .update({ failed_attempts: 0, locked_until: null })
+    .eq("id", person.id)
+    .eq("archive_id", session.archiveId);
+
+  const elevated = await elevateSession(res, session, {
+    id: person.id,
+    role: person.role as "admin" | "co_author",
+  });
+  if (!elevated) return fail(res, 500, "Could not open that profile.", { person: person.id });
+
+  res.json({
+    ok: true,
+    person: { id: person.id, name: person.name, role: person.role },
+    redirect_to: LANDING_PATH[person.role as "admin" | "co_author"],
+  });
+});
+
+// ───────────────────────────────────────────────────────────────── sign out
+
+familyRouter.post("/logout", async (req, res) => {
+  const session = await currentSession(req);
+  if (session) await revokeSession(session.id);
+  clearFamilyCookie(res);
+  res.json({ ok: true });
+});
+
+/** Every browser, everywhere, at once. */
+familyRouter.post("/logout-everywhere", async (req, res) => {
+  const session = await currentSession(req);
+  if (!session) return res.status(401).json({ error: "Sign in first." });
+  if (session.role !== "admin") {
+    return res.status(403).json({ error: "Only an administrator can do that." });
+  }
+
+  await revokeAllSessions(session.familyId);
+  clearFamilyCookie(res);
+  res.json({ ok: true });
+});
+
+/** Who am I, if anyone. Used by the frontend to decide what to render. */
+familyRouter.get("/me", async (req, res) => {
+  const session = await currentSession(req);
+  if (!session) return res.json({ signed_in: false });
+
+  if (!session.personId) return res.json({ signed_in: true, chose_profile: false });
+
+  const { data: person } = await supabase
+    .from("people")
+    .select("id, name, role")
+    .eq("id", session.personId)
+    .eq("archive_id", session.archiveId)
+    .maybeSingle();
+
+  res.json({
+    signed_in: true,
+    chose_profile: true,
+    person: person ? { id: person.id, name: person.name, role: person.role } : null,
+  });
+});
+
+// ───────────────────────────────────────────────────────────────── recovery
+
+/**
+ * The family email is the root of recovery: it owns the subscription, resets
+ * the password and any member's PIN, and can re-run the trusted-device
+ * ceremony. If everyone forgets everything, this inbox is what saves the
+ * archive.
+ *
+ * The answer is identical whether or not the address belongs to a family.
+ */
+familyRouter.post("/recover", loginLimiter, async (req, res) => {
+  const { email } = req.body ?? {};
+  const answer = {
+    ok: true,
+    message: "If that address belongs to a family, we have sent the next step.",
+  };
+  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) return res.json(answer);
+
+  const normalised = email.trim().toLowerCase();
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, display_name")
+    .ilike("email", normalised)
+    .maybeSingle();
+
+  if (!family) return res.json(answer);
+
+  const token = mintSecret();
+  await supabase.from("family_recovery_tokens").insert({
+    family_id: family.id,
+    token_hash: hashRecoveryToken(token),
+    purpose: "password",
+    expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+  });
+
+  await sendFamilyRecoveryEmail(normalised, family.display_name ?? "there", token);
+  res.json(answer);
+});
+
+/**
+ * Setting a new password consumes the token and revokes every remote session
+ * in the same breath — a reset that leaves the old sessions alive has not
+ * recovered anything.
+ */
+familyRouter.post("/recover/complete", loginLimiter, async (req, res) => {
+  const { token, password } = req.body ?? {};
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json({ error: problem });
+  if (typeof token !== "string" || !token) {
+    return res.status(400).json({ error: "That link is not valid any more." });
+  }
+
+  // Consumed conditionally, so a token cannot be spent twice even if two
+  // requests arrive together.
+  const { data: consumed } = await supabase
+    .from("family_recovery_tokens")
+    .update({ consumed_at: new Date().toISOString() })
+    .eq("token_hash", hashRecoveryToken(token))
+    .eq("purpose", "password")
+    .is("consumed_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .select("family_id")
+    .maybeSingle();
+
+  if (!consumed) return res.status(400).json({ error: "That link is not valid any more." });
+
+  const { data: family } = await supabase
+    .from("families")
+    .select("session_version")
+    .eq("id", consumed.family_id)
+    .maybeSingle();
+
+  const { error } = await supabase
+    .from("families")
+    .update({
+      password_hash: await hashPassword(password),
+      password_set_at: new Date().toISOString(),
+      // Raising the version invalidates every session minted under the old
+      // password, immediately, without touching a row each.
+      session_version: (family?.session_version ?? 1) + 1,
+    })
+    .eq("id", consumed.family_id);
+
+  if (error) return fail(res, 500, "The password could not be set.", error);
+
+  await revokeAllSessions(consumed.family_id);
+  clearFamilyCookie(res);
+
+  res.json({ ok: true, next: "/login" });
+});
+
+/**
+ * Choosing the family password for the first time, or changing it.
+ *
+ * Requires an admin profile — not merely a signed-in browser — because the
+ * password is the key to everyone's door, and requires the current password
+ * unless none has ever been set.
+ */
+familyRouter.post("/password", async (req, res) => {
+  const session = await currentSession(req);
+  if (!session || session.role !== "admin") {
+    return res.status(403).json({ error: "Only an administrator can change the family password." });
+  }
+
+  const { current, password } = req.body ?? {};
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json({ error: problem });
+
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, password_hash, session_version")
+    .eq("id", session.familyId)
+    .maybeSingle();
+  if (!family) return res.status(404).json({ error: "Family not found." });
+
+  if (family.password_hash) {
+    if (typeof current !== "string" || !(await verifyPassword(family.password_hash, current))) {
+      return res.status(401).json({ error: "That is not the current password." });
+    }
+  }
+
+  const { error } = await supabase
+    .from("families")
+    .update({
+      password_hash: await hashPassword(password),
+      password_set_at: new Date().toISOString(),
+      session_version: family.session_version + 1,
+    })
+    .eq("id", family.id);
+
+  if (error) return fail(res, 500, "The password could not be changed.", error);
+
+  // Everyone signs in again, including whoever just changed it — a departed
+  // member who knew the old password is the reason this exists.
+  await revokeAllSessions(family.id);
+  clearFamilyCookie(res);
+
+  res.json({ ok: true, message: "Password changed. Everyone will sign in again." });
+});
