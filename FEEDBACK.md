@@ -236,7 +236,15 @@ foot.
 
 ## 2026-08-06 · F7 — The owner dashboard says the database is unreachable, and misses the numbers the owner asked for
 
-**Status:** BUILT — commit bb98ecf (M68; subscription contents left to the owner, logged as QUESTIONS.md Q4) — awaiting advisor verification
+**Status:** DONE — commit bb98ecf (M68), **verified by advisor as a real
+platform owner on the running app 2026-08-06 23:2x**: DATABASE shows green
+"Reachable"; the band carries FAMILIES / MEMORIES / SUBSCRIPTIONS (0, "No
+plans yet") with ERRORS quieter; "Leave the platform view" is the exit; the
+page even stacks acceptably at 375px. Residual, accepted: the amber
+"answering with errors" state is verified only in code — photographing it
+would mean breaking the database. Nit for a later polish pass, not rework:
+on mobile the intro paragraph wraps one word per line beside the exit
+button. Subscription *contents* stay with the owner (Q4), as the ⛔ demanded.
 **Owner asks (verbatim intent):** "I want the dashboard for the owner to be
 actually working and logic. I want to see the active families, how many
 memories are created, how many subscriptions."
@@ -312,7 +320,7 @@ cancel/undo verified by walkthrough at 375×812.
 
 ## 2026-08-06 · F5b — After a wrong PIN, new digits type red
 
-**Status:** MISSIONED → M72 — rework of F5 (M66, commit 75ff6f3)
+**Status:** BUILT — commit 8439725 (M72) — awaiting advisor verification
 **Verified:** on the running app, family chooser → Scratch Admin PIN entry.
 
 Reproduction, exactly as it happened: enter a wrong PIN → "That PIN is not
@@ -338,3 +346,29 @@ chooser subtitle "Your code says which of you is here" says *code* on a
 **Acceptance sketch:** wrong PIN, then type one digit — the dot is halo-
 tinted and the error line is gone; six fresh digits submit normally. Each
 chooser row announces its person's name. Subtitle matches the credential.
+
+---
+
+## 2026-08-06 · F10 — grant-platform-owner silently dethrones the incumbent
+
+**Status:** NEW
+**Found the hard way:** while verifying M68 the advisor ran
+`backend/scripts/grant-platform-owner.mjs` to mint a throwaway owner account
+— and the script **quietly stripped `platform_owner` from the real owner's
+row** (`recallbyandy@gmail.com`) because "at most one owner" is implemented
+as *stand everyone else down, then crown the caller*. Nothing printed who
+was demoted. Ownership was restored surgically the same minute (flag only;
+no password touched; the throwaway row deleted) — but the trap is live for
+anyone who runs the script for any reason, including the owner themselves
+testing something.
+
+**The fix:** when a *different* family already holds `platform_owner`, the
+script must refuse and name them — "recallbyandy@gmail.com is the platform
+owner; re-run with OWNER_FORCE=1 to transfer" — and on a forced transfer,
+print exactly what changed hands. A hand-run, service-role script is the
+right place for this power (the file says so, correctly); it is the wrong
+place for silence.
+
+**Acceptance sketch:** running the script while another owner exists exits
+non-zero naming the incumbent; with the force flag it transfers and says so;
+re-running for the same email stays idempotent.
