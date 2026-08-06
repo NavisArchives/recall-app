@@ -280,7 +280,11 @@ data; the page has an exit.
 
 ## 2026-08-06 · F8 — The landing page promises "no password" while the family login is a password
 
-**Status:** BUILT — commit c77bee5 (M69; the same false clause also fixed in the signup invite step and the invitation email) — awaiting advisor verification
+**Status:** DONE — commit c77bee5 (M69), **verified 2026-08-06 23:2x**: the
+"FAMILY PASSWORD" label is what the login screen actually shows, and "no
+password" survives in the codebase only inside comments explaining its
+removal — landing, signup invite step, and the invitation email all fixed
+(the builder rightly went past the mission's scope to the siblings).
 
 The `/welcome` footer says "Use the code from your email — **no password,
 no sign-up form**." The identity spec and the shipped `signInFamily` are
@@ -295,7 +299,14 @@ the spec is the authority.
 
 ## 2026-08-06 · F9 — Mobile polish batch: small things between good and production
 
-**Status:** BUILT — commits df2c481 (items 1-2) and abd171f (item 3, the charter walk-throughs; the remove target was 20px and is now 44px) — awaiting advisor verification
+**Status:** DONE — commits df2c481 + abd171f (M70), **verified 2026-08-06
+23:4x**: single `main` confirmed on screen earlier; the carousel's leading
+gutter confirmed in the tree (`-mx-[22px] … pl-[22px]` — full-bleed scroll,
+framed start); the remove control is a true 44×44 target
+(`AddFlow.tsx:485`), wearing its 20px badge. The builder walked the three
+charter checks and found the one that would have shipped — a 20px undo
+button reached for by someone already flustered — which is the charter
+doing exactly its job.
 **Acceptance sketch:** carousel gutter present; one main; Add flow
 cancel/undo verified by walkthrough at 375×812.
 
@@ -383,7 +394,7 @@ verification on looks alone. Screenshots accompany every DONE.
 
 ## 2026-08-06 · F11 — The channel editor on a phone is the desktop page, sliced
 
-**Status:** NEW
+**Status:** MISSIONED → M74 (handover: advisor's diff adopted by builder, gap + 3 owner decisions folded in)
 **Owner report:** screenshot of mission mode on mobile EditChannel — "still
 looks a mess." Verified against the code: `EditChannel` is a fixed-height,
 two-column desktop page (a `w-[400px]` metadata column beside a media list,
@@ -423,3 +434,102 @@ needs the same treatment, not CSS patches on the desktop page:
 375×812, in and out of mission mode — every label whole, every control
 fully visible and pressable, Save always reachable, the bubble never
 covering its subject, screenshots attached to the verification.
+
+---
+
+## 2026-08-06 · Process rule (owner): the advisor never codes
+
+"You never actually do it in the coding. You create and send the feedback,
+the Missions session creates a mission, the builder builds." Binding from
+now on. Tonight's F11 work below is the one exception — the owner said
+"fix this" mid-session and the advisor built it live before this rule was
+stated; it is handed to BUILDER to adopt, finish and commit as its own.
+
+---
+
+## 2026-08-06 · F11 progress — advisor-built handover (exception, see rule above)
+
+**Status of the work:** in the working tree, uncommitted, frontend
+typecheck green, layout verified by the owner's own screenshots during the
+session. **BUILDER: review this diff as if it were a PR, finish the one
+gap, and commit it under F11's mission.**
+
+What is in the tree (files: `EditChannel.tsx`, `CardsPage.tsx`,
+`MissionBanner.tsx`, `MobileShell.tsx`, `MobileProfileChip.tsx`):
+
+1. **Mobile editor layout** — the editor brings its own `px-[22px]` gutters
+   and gives up the fixed height below `md`: columns stack, the media list
+   flows on the page scroll, verbs sit in one even row (VIEW · Archive ·
+   Save, all `flex-1` on phone), the desktop unchanged. Owner-confirmed on
+   screen.
+2. **Mission bubble → phone banner** — pinned top strip on <768px, never
+   covering its subject; hooks-safe (the early return sits after the
+   placement effect, which no-ops on phones).
+3. **Tap-outside ends the mission** (owner decision, verbatim: "if we press
+   outside of the desired or required action, it stops the mission") — a
+   document `click` listener in both veiled pages exits unless the press is
+   inside `[data-mission-anchor], .mission-lift, .mission-next,
+   .mission-target, [role='status']`. `click`, not pointerdown, so
+   scroll-drags never exit.
+4. **Owner removals on phone** (decisions, not suggestions): "← Back to
+   shelf" hidden below `md` (the nav's Shelf tab is the way back); the "Add
+   photos to this channel" dropzone hidden below `md` **except while an
+   upload mission points at it** (the big amber + owns adding).
+5. **Header proportions** (owner: "make it look like an actual final
+   product") — header vertically centred, tighter; the chip drops mono for
+   a 13px sans first name, 28px face, quieter border; tagline hides under
+   360px.
+
+**The one unfinished gap:** `MissionBubble` gained an `onExit` prop (the
+phone has no Escape) and renders it as an EXIT ✕ button — but the two call
+sites in `EditChannel.tsx` (~lines 701 and 725) do not pass `onExit` yet.
+One prop at each site: `onExit={() => navigate(location.pathname,
+{ replace: true, state: {} })}`.
+
+**Builder is free to disagree with any of it** — it is a handover, not a
+decree; only items 3 and 4 are owner decisions.
+
+---
+
+## 2026-08-06 · F12 — One container, owned by the shell — never by the page
+
+**Status:** NEW
+**Owner decision (verbatim intent):** "This comes for all the pages —
+the NFC page, My Info, Settings, Activity, Recently deleted. Use best
+practice: the application has a container where the elements live within,
+consistent over all the screens. Don't do it individually for each screen
+— an overall build of the app that makes sense."
+
+Tonight proved the point three times: the mobile Missions page (F4), the
+mobile editor (F11), and the carousel gutter (F9) were each fixed by adding
+the *same* padding to another page. Every page that carries its own
+`px-[22px]`, its own `pt-5`/`pt-6`, its own bottom clearance, is a page that
+can be forgotten — and several were.
+
+**The design.** The layout shells own the frame; pages own only content:
+
+- **`MobileShell`'s scroller becomes the container**: horizontal gutters
+  (`px-[22px]`), `NAV_CLEARANCE` below (already there), and the standard
+  vertical rhythm above each page. Pages that need full-bleed moments (the
+  Overview carousel) break out explicitly with the `-mx-[22px] … pl-[22px]`
+  idiom — bleeding is a choice a page makes, framing is not.
+- **`AdminLayout` likewise on the desktop** (it already has `px-14`; the
+  container also normalises the `pt-5`/`pt-6`/`pt-8` scatter into one top
+  rhythm).
+- **Pages shed their local frame classes** — every `px-`, top-padding and
+  bottom-clearance whose job the shell now does, across *all* pages: NFC
+  Cards, My Info, Settings, Activity, Recently deleted, Missions, Shelf,
+  Overview, the editor, the contributor pages. A page component should be
+  wrong-looking in review if it opens with layout instead of content.
+- **The test of the build**: a brand-new page dropped into either shell is
+  correctly framed with zero layout classes of its own.
+
+This subsumes the gutter halves of F11 — the per-page `px-[22px]` added
+tonight becomes redundant and is removed by this mission, not kept as a
+second frame.
+
+**Acceptance sketch:** every listed page at 375×812 and desktop shows
+identical gutters and top rhythm; `grep -rn "px-\[22px\]" frontend/src/pages
+frontend/src/mobile` returns only deliberate full-bleed breakouts and the
+shells themselves; a screenshot pair (any two pages side by side) shows the
+same frame.
