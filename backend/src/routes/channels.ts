@@ -54,7 +54,7 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
 
   const { data, error } = await query.order("number");
 
-  if (error) return fail(res, 500, "Impossible de charger les canaux.", error);
+  if (error) return fail(res, 500, "The channels could not be loaded.", error);
 
   // The first photo doubles as the channel's cover on the overview shelf.
   let rows = data.map(({ media_files, ...channel }) => {
@@ -105,7 +105,7 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
   if (!archive) return;
   const number = Number(req.params.number);
   if (!Number.isInteger(number)) {
-    return res.status(400).json({ error: "Numéro de canal invalide." });
+    return res.status(400).json({ error: "Invalid channel number." });
   }
 
   // Kept as a snapshot so a Supabase outage shows Christine the archive she
@@ -150,7 +150,7 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
     return fail(res, 503, "Canal indisponible hors ligne.", err);
   }
 
-  if (!result.data) return res.status(404).json({ error: "Canal introuvable." });
+  if (!result.data) return res.status(404).json({ error: "Channel not found." });
   res.json(result.stale ? { ...result.data, stale: true } : result.data);
 });
 
@@ -162,16 +162,21 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const parsedNumber = parseChannelNumber(number);
   if (parsedNumber === null) {
     return res.status(400).json({
-      error: "Numéro invalide. Choisissez un nombre entre 1 et 99, hors numéros réservés.",
+      error: "Invalid number. Choose a number between 1 and 99, outside the reserved ones.",
     });
   }
 
   if (typeof title !== "string" || !title.trim()) {
-    return res.status(400).json({ error: "Le titre est obligatoire." });
+    return res.status(400).json({ error: "The title is required." });
   }
 
-  if (content_type !== "album" && content_type !== "video") {
-    return res.status(400).json({ error: "Type de contenu invalide." });
+  const TYPES = ["album", "video", "documentary", "instruction"];
+  if (!TYPES.includes(content_type)) {
+    return res.status(400).json({ error: "Invalid content type." });
+  }
+
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
+    return res.status(400).json({ error: "Invalid date. Use the format 2026-08-01." });
   }
 
   const { data, error } = await supabase
@@ -192,9 +197,9 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
 
   if (error) {
     if (error.code === "23505") {
-      return res.status(409).json({ error: "Ce numéro de canal existe déjà." });
+      return res.status(409).json({ error: "This channel number already exists." });
     }
-    return fail(res, 500, "Impossible de créer le canal.", error);
+    return fail(res, 500, "The channel could not be created.", error);
   }
 
   logActivity(
@@ -221,12 +226,12 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
 
   // Editing is a management action and needs live data — no snapshot here,
   // since saving against a stale copy would overwrite someone else's change.
-  if (error) return fail(res, 500, "Impossible de charger le canal.", error);
-  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+  if (error) return fail(res, 500, "The channel could not be loaded.", error);
+  if (!channel) return res.status(404).json({ error: "Channel not found." });
 
   // A co_author may only open their own.
   if (req.profile!.role !== "admin" && channel.created_by !== req.profile!.personId) {
-    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+    return res.status(403).json({ error: "This channel is not yours." });
   }
 
   const { data: media, error: mediaError } = await supabase
@@ -237,7 +242,7 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
     .is("archived_at", null)
     .order("display_order");
 
-  if (mediaError) return fail(res, 500, "Impossible de charger les médias.", mediaError);
+  if (mediaError) return fail(res, 500, "The media could not be loaded.", mediaError);
 
   const { author, ...channelFields } = channel as typeof channel & { author: unknown };
 
@@ -269,8 +274,8 @@ channelsRouter.get("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     .eq("archive_id", archive)
     .maybeSingle();
 
-  if (channelError) return fail(res, 500, "Impossible de charger les accès.", channelError);
-  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+  if (channelError) return fail(res, 500, "The access list could not be loaded.", channelError);
+  if (!channel) return res.status(404).json({ error: "Channel not found." });
 
   const { data, error } = await supabase
     .from("channel_access")
@@ -278,7 +283,7 @@ channelsRouter.get("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     .eq("channel_id", req.params.id)
     .eq("archive_id", archive);
 
-  if (error) return fail(res, 500, "Impossible de charger les accès.", error);
+  if (error) return fail(res, 500, "The access list could not be loaded.", error);
   res.json((data ?? []).map((row) => row.person_id));
 });
 
@@ -288,7 +293,7 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
   if (!archive) return;
   const ids: string[] = req.body?.person_ids;
   if (!Array.isArray(ids) || ids.some((v) => typeof v !== "string")) {
-    return res.status(400).json({ error: "Liste de personnes invalide." });
+    return res.status(400).json({ error: "Invalid list of people." });
   }
 
   const { data: channel, error: channelError } = await supabase
@@ -298,8 +303,8 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     .eq("archive_id", archive)
     .maybeSingle();
 
-  if (channelError) return fail(res, 500, "Impossible d'enregistrer les accès.", channelError);
-  if (!channel) return res.status(404).json({ error: "Canal introuvable." });
+  if (channelError) return fail(res, 500, "The access list could not be saved.", channelError);
+  if (!channel) return res.status(404).json({ error: "Channel not found." });
 
   // Everyone named has to be one of this family's people. Stamping the
   // caller's archive onto a grant that joins someone else's person would write
@@ -313,11 +318,11 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
       .eq("archive_id", archive)
       .in("id", wanted);
 
-    if (memberError) return fail(res, 500, "Impossible d'enregistrer les accès.", memberError);
+    if (memberError) return fail(res, 500, "The access list could not be saved.", memberError);
     if ((members ?? []).length !== wanted.length) {
       // The whole request is refused rather than the strangers dropped: a
       // partly-applied grant list looks identical to a complete one.
-      return res.status(400).json({ error: "Liste de personnes invalide." });
+      return res.status(400).json({ error: "Invalid list of people." });
     }
   }
 
@@ -327,7 +332,7 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     .eq("channel_id", req.params.id)
     .eq("archive_id", archive);
 
-  if (currentError) return fail(res, 500, "Impossible d'enregistrer les accès.", currentError);
+  if (currentError) return fail(res, 500, "The access list could not be saved.", currentError);
 
   const held = new Set((current ?? []).map((row) => row.person_id as string));
   const toRemove = [...held].filter((id) => !wanted.includes(id));
@@ -346,7 +351,7 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
       .eq("channel_id", req.params.id)
       .eq("archive_id", archive)
       .in("person_id", toRemove);
-    if (error) return fail(res, 500, "Impossible d'enregistrer les accès.", error);
+    if (error) return fail(res, 500, "The access list could not be saved.", error);
   }
 
   if (toAdd.length > 0) {
@@ -357,7 +362,7 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
       granted_by: req.profile?.personId ?? null,
     }));
     const { error } = await supabase.from("channel_access").insert(rows);
-    if (error) return fail(res, 500, "Impossible d'enregistrer les accès.", error);
+    if (error) return fail(res, 500, "The access list could not be saved.", error);
   }
 
   res.json({ count: wanted.length });
@@ -377,18 +382,24 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
     .is("archived_at", null)
     .maybeSingle();
 
-  if (findError) return fail(res, 500, "Impossible de modifier le canal.", findError);
-  if (!existing) return res.status(404).json({ error: "Canal introuvable." });
+  if (findError) return fail(res, 500, "The channel could not be updated.", findError);
+  if (!existing) return res.status(404).json({ error: "Channel not found." });
 
   if (req.profile!.role !== "admin" && existing.created_by !== req.profile!.personId) {
-    return res.status(403).json({ error: "Ce canal ne vous appartient pas." });
+    return res.status(403).json({ error: "This channel is not yours." });
   }
 
   if (title !== undefined && (typeof title !== "string" || !title.trim())) {
-    return res.status(400).json({ error: "Le titre est obligatoire." });
+    return res.status(400).json({ error: "The title is required." });
   }
-  if (content_type !== undefined && content_type !== "album" && content_type !== "video") {
-    return res.status(400).json({ error: "Type de contenu invalide." });
+  if (
+    content_type !== undefined &&
+    !["album", "video", "documentary", "instruction"].includes(content_type)
+  ) {
+    return res.status(400).json({ error: "Invalid content type." });
+  }
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
+    return res.status(400).json({ error: "Invalid date. Use the format 2026-08-01." });
   }
 
   // The number is deliberately not editable: tags in the house are printed
@@ -412,7 +423,7 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
     .select(CHANNEL_COLUMNS)
     .single();
 
-  if (error) return fail(res, 500, "Impossible de modifier le canal.", error);
+  if (error) return fail(res, 500, "The channel could not be updated.", error);
 
   logActivity(
     req.profile,
@@ -443,8 +454,8 @@ channelsRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
     .select("id, number, title")
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible d'archiver le canal.", error);
-  if (!data) return res.status(404).json({ error: "Canal introuvable." });
+  if (error) return fail(res, 500, "The channel could not be archived.", error);
+  if (!data) return res.status(404).json({ error: "Channel not found." });
 
   logActivity(
     req.profile,
@@ -479,11 +490,11 @@ channelsRouter.post("/:id/restore", requireRole(CAN_DELETE), async (req, res) =>
 
   if (error) {
     if (error.code === "23505") {
-      return res.status(409).json({ error: "Ce numéro de canal est déjà utilisé." });
+      return res.status(409).json({ error: "This channel number is already in use." });
     }
-    return fail(res, 500, "Impossible de restaurer le canal.", error);
+    return fail(res, 500, "The channel could not be restored.", error);
   }
-  if (!data) return res.status(404).json({ error: "Canal archivé introuvable." });
+  if (!data) return res.status(404).json({ error: "Archived channel not found." });
 
   logActivity(
     req.profile,
@@ -513,7 +524,7 @@ channelsRouter.get("/archived/list", requireRole(CAN_DELETE), async (req, res) =
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false });
 
-  if (error) return fail(res, 500, "Impossible de charger les archives.", error);
+  if (error) return fail(res, 500, "The archived channels could not be loaded.", error);
 
   // Covers for the deleted list. Without the archive this read every image in
   // the database to find a thumbnail for one family's bin.

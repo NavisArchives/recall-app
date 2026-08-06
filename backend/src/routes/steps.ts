@@ -37,7 +37,7 @@ stepsRouter.get("/", requireDevice, async (req, res) => {
     .is("archived_at", null)
     .order("created_at");
 
-  if (error) return fail(res, 500, "Impossible de charger les étapes.", error);
+  if (error) return fail(res, 500, "The steps could not be loaded.", error);
 
   res.json(
     steps.map((step) => ({
@@ -56,22 +56,21 @@ stepsRouter.get("/", requireDevice, async (req, res) => {
 });
 
 stepsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
   const { name, description_whole } = req.body;
 
   if (typeof name !== "string" || !name.trim()) {
-    return res.status(400).json({ error: "Le nom est obligatoire." });
+    return res.status(400).json({ error: "The name is required." });
   }
-
-  const archive = requireArchive(req, res);
-  if (!archive) return;
 
   const { data, error } = await supabase
     .from("steps")
-    .insert({ name: name.trim(), description_whole: description_whole || null, archive_id: archive })
+    .insert({ archive_id: archive, name: name.trim(), description_whole: description_whole || null })
     .select("id, name, description_whole, created_at")
     .single();
 
-  if (error) return fail(res, 500, "Impossible de créer l'étape.", error);
+  if (error) return fail(res, 500, "The step could not be created.", error);
   res.status(201).json(data);
 });
 
@@ -80,10 +79,9 @@ stepsRouter.post(
   requireRole(CAN_WRITE_CONTENT),
   upload.single("image"),
   async (req, res) => {
-    const { description, display_order } = req.body;
-
     const archive = requireArchive(req, res);
     if (!archive) return;
+    const { description, display_order } = req.body;
 
     // The parent is checked against this family before anything is attached to
     // it, so an item cannot be hung off another household's step.
@@ -94,33 +92,33 @@ stepsRouter.post(
       .eq("archive_id", archive)
       .maybeSingle();
 
-    if (stepError) return fail(res, 500, "Impossible de vérifier l'étape.", stepError);
-    if (!step) return res.status(404).json({ error: "Étape introuvable." });
+    if (stepError) return fail(res, 500, "The step could not be verified.", stepError);
+    if (!step) return res.status(404).json({ error: "Step not found." });
 
     let image_path: string | null = null;
 
     if (req.file) {
       const verified = await verifyFile(req.file.buffer, "image");
       if (!verified) {
-        return res.status(400).json({ error: "Image invalide ou format non pris en charge." });
+        return res.status(400).json({ error: "Invalid image or unsupported format." });
       }
 
       image_path = buildStoragePath(`steps/${req.params.stepId}`, verified.extension);
       try {
         await uploadToBucket(CHANNEL_MEDIA_BUCKET, image_path, verified);
       } catch (err) {
-        return fail(res, 500, "Échec du téléversement de l'image.", err);
+        return fail(res, 500, "The image could not be uploaded.", err);
       }
     }
 
     const { data, error } = await supabase
       .from("step_items")
       .insert({
+        archive_id: archive,
         step_id: req.params.stepId,
         image_path,
         description: description || null,
         display_order: Number(display_order) || 0,
-        archive_id: archive,
       })
       .select("id, step_id, description, display_order")
       .single();
@@ -129,7 +127,7 @@ stepsRouter.post(
       if (image_path) {
         await removeFromBucket(CHANNEL_MEDIA_BUCKET, [image_path]).catch(() => {});
       }
-      return fail(res, 500, "Impossible d'ajouter l'élément.", error);
+      return fail(res, 500, "The item could not be added.", error);
     }
 
     res.status(201).json(data);
@@ -151,8 +149,8 @@ stepsRouter.delete("/:stepId", requireRole(CAN_DELETE), async (req, res) => {
     .select("id")
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible d'archiver l'étape.", error);
-  if (!data) return res.status(404).json({ error: "Étape introuvable." });
+  if (error) return fail(res, 500, "The step could not be archived.", error);
+  if (!data) return res.status(404).json({ error: "Step not found." });
 
   await supabase
     .from("step_items")

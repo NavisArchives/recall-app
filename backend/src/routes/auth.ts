@@ -29,7 +29,7 @@ const strictLimiter = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Trop de tentatives. Réessayez plus tard." },
+  message: { error: "Too many attempts. Try again later." },
 });
 
 // ---------------------------------------------------------------- level 1
@@ -41,7 +41,7 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
 
   // One message for every failure, so the endpoint never reveals which half
   // was wrong or which installations exist.
-  const reject = () => res.status(401).json({ error: "Identifiants invalides." });
+  const reject = () => res.status(401).json({ error: "Invalid credentials." });
   if (typeof username !== "string" || !username.trim() || !normalised) return reject();
 
   const { data, error } = await supabase
@@ -90,7 +90,7 @@ authRouter.get("/profiles", requireDevice, async (req, res) => {
     .neq("status", "deactivated")
     .order("name");
 
-  if (error) return fail(res, 500, "Impossible de charger les profils.", error);
+  if (error) return fail(res, 500, "The profiles could not be loaded.", error);
 
   const profiles = await Promise.all(
     data.map(async (p) => ({
@@ -129,11 +129,11 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
 
   if (error) return fail(res, 500, "Connexion impossible.", error);
   if (!person || person.status === "deactivated") {
-    return res.status(404).json({ error: "Profil introuvable." });
+    return res.status(404).json({ error: "Profile not found." });
   }
 
   if (isLocked(person.locked_until)) {
-    return res.status(429).json({ error: "Profil temporairement bloqué. Réessayez plus tard." });
+    return res.status(429).json({ error: "This profile is temporarily locked. Try again later." });
   }
 
   if (person.pin_hash) {
@@ -151,7 +151,7 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
         .eq("archive_id", archive);
 
       return res.status(401).json({
-        error: lock ? "Trop de tentatives. Profil bloqué 15 minutes." : "Code incorrect.",
+        error: lock ? "Too many attempts. Profile locked for 15 minutes." : "Incorrect code.",
       });
     }
   }

@@ -31,7 +31,7 @@ export function ActivityPage() {
       <Link to="/admin" className="font-mono text-xs text-fg-faint hover:text-fg">
         ← Overview
       </Link>
-      <h1 className="mt-2 text-xl font-semibold">Activity</h1>
+      <h1 className="mt-2 text-[26px] font-bold tracking-[-0.01em]">Activity</h1>
       <p className="mt-1 text-sm text-fg-muted">Everything that has happened in this archive.</p>
 
       {isLoading && <p className="mt-8 text-fg-muted">Loading…</p>}

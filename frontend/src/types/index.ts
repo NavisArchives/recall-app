@@ -13,7 +13,7 @@ export interface Author {
   status?: "pending" | "active" | "deactivated";
 }
 
-export type ChannelContentType = "album" | "video";
+export type ChannelContentType = "album" | "video" | "documentary" | "instruction";
 
 export interface Channel {
   id: string;

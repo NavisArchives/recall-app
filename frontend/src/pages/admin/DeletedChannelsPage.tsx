@@ -47,7 +47,7 @@ export function DeletedChannelsPage() {
         <Link to="/admin/shelf" className="font-mono text-xs text-fg-faint hover:text-fg">
           ← Memory Shelf
         </Link>
-        <h1 className="mt-1 text-xl font-semibold">Recently deleted</h1>
+        <h1 className="mt-1 text-[26px] font-bold tracking-[-0.01em]">Recently deleted</h1>
         <p className="mt-1 text-sm text-fg-faint">
           Channels are kept here until an administrator removes them permanently.
         </p>

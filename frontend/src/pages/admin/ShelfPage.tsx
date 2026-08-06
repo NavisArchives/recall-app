@@ -97,8 +97,8 @@ export function ShelfPage() {
 
         <Link
           to="/admin/create-channel"
-          className="rounded-full px-5 py-2.5 text-sm font-medium"
-          style={{ background: "var(--accent)", color: "#fff" }}
+          className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
+          style={{ background: "var(--accent)" }}
         >
           + Create channel
         </Link>

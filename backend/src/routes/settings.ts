@@ -30,7 +30,7 @@ settingsRouter.get("/", requireDevice, async (req, res) => {
     .eq("archive_id", archive)
     .maybeSingle();
 
-  if (error) return fail(res, 500, "Impossible de charger le profil.", error);
+  if (error) return fail(res, 500, "The profile could not be loaded.", error);
   if (!data) return res.json(null);
 
   const { photo_path, ...rest } = data;
@@ -52,7 +52,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   } = req.body;
 
   if (display_name !== undefined && (typeof display_name !== "string" || !display_name.trim())) {
-    return res.status(400).json({ error: "Le prénom affiché est obligatoire." });
+    return res.status(400).json({ error: "The display name is required." });
   }
 
   const { data, error } = await supabase
@@ -72,7 +72,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
     .select(COLUMNS)
     .single();
 
-  if (error) return fail(res, 500, "Impossible d'enregistrer le profil.", error);
+  if (error) return fail(res, 500, "The profile could not be saved.", error);
 
   logActivity(req.profile, "profile_edited", `${actorName(req.profile)} updated Christine's profile`);
 

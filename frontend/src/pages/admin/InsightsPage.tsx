@@ -28,7 +28,7 @@ export function InsightsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col pt-6">
-      <h1 className="text-xl font-semibold">Insights</h1>
+      <h1 className="text-[26px] font-bold tracking-[-0.01em]">Insights</h1>
       <p className="mt-1 max-w-xl text-sm text-fg-muted">
         How Christine uses her memories. Observations, not conclusions.
       </p>

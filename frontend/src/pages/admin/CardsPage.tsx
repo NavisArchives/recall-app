@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
+import { MissionBanner } from "@/components/admin/MissionBanner";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
@@ -106,6 +107,14 @@ export function CardsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col pt-5">
+      {missionMode && mission && (
+        <MissionBanner
+          title={mission.title}
+          instruction={`Press Link on a free card and choose "${mission.channel?.title ?? "the channel"}" — linking it finishes the mission.`}
+          onExit={() => navigate(location.pathname, { replace: true, state: {} })}
+        />
+      )}
+      {missionMode && <div className="mission-veil" aria-hidden="true" />}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className={LABEL}>
           {linked} LINKED · {rows.length - linked} UNASSIGNED
@@ -113,8 +122,8 @@ export function CardsPage() {
         <button
           type="button"
           onClick={() => setAdding((v) => !v)}
-          className="rounded-full px-5 py-2.5 text-sm font-medium"
-          style={{ background: "var(--accent)", color: "#fff" }}
+          className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
+          style={{ background: "var(--accent)" }}
         >
           {adding ? "Cancel" : "+ Register a card"}
         </button>
@@ -181,7 +190,7 @@ export function CardsPage() {
           <div
             key={card.id}
             className={`relative flex flex-wrap items-center gap-5 rounded-xl px-6 py-4 ${
-              missionMode ? (card.channel_id ? "mission-rest" : "mission-target") : ""
+              missionMode ? (card.channel_id ? "mission-rest" : "mission-target mission-lift") : ""
             }`}
             style={
               missionMode
@@ -193,28 +202,6 @@ export function CardsPage() {
                   }
             }
           >
-            {missionMode && !card.channel_id && card.id === rows.find((r) => !r.channel_id)?.id && (
-              <div
-                className="absolute right-5 z-10 w-[280px] rounded-[14px] px-5 py-[18px]"
-                style={{
-                  bottom: "calc(100% + 14px)",
-                  background: "#161311",
-                  border: "1px solid rgba(200,121,65,.5)",
-                  boxShadow: "0 16px 40px rgba(0,0,0,.6)",
-                }}
-              >
-                <p className="font-mono text-[10px] tracking-[0.14em]" style={{ color: "var(--accent)" }}>
-                  MISSION
-                </p>
-                <p className="mt-2 text-[15px] font-medium leading-[1.4]">
-                  Link this card to Channel{" "}
-                  {mission?.channel ? String(mission.channel.number).padStart(2, "0") : "…"}
-                </p>
-                <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
-                  Press Link and choose "{mission?.channel?.title}". Esc leaves the mission.
-                </p>
-              </div>
-            )}
             <span
               className="flex h-[34px] w-[52px] flex-none items-center justify-center rounded-md font-mono text-[9px] text-fg-faint"
               style={{

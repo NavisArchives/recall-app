@@ -27,7 +27,7 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
     const message =
       err.code === "LIMIT_FILE_SIZE"
         ? "Fichier trop volumineux (50 Mo maximum)."
-        : "Téléversement refusé.";
+        : "Upload refused.";
     return res.status(413).json({ error: message });
   }
 
@@ -38,7 +38,7 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
       (err as { statusCode?: number }).statusCode;
 
     if (typeof status === "number" && status >= 400 && status < 500) {
-      return res.status(status).json({ error: "Requête invalide." });
+      return res.status(status).json({ error: "Invalid request." });
     }
 
     console.error("[error] Unhandled", err);
