@@ -68,9 +68,16 @@ function AdminLayoutDesktop() {
         {/* A region inside the document's one `main` (App.tsx), not a second one (M70). */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-14">
           <TabNav />
-          {/* The frame never scrolls — a page that has more to show than
-              fits scrolls one of its own regions, never itself. */}
-          <div className="ring-room min-h-0 flex-1 overflow-hidden">
+          {/*
+            The frame never scrolls — a page that has more to show than fits
+            scrolls one of its own regions, never itself.
+
+            The top rhythm lives here rather than on the column above,
+            because the tabs sit above it and must stay where they are. Every
+            desktop page gets it from the shell now (M75); pages carry no
+            `pt-` of their own.
+          */}
+          <div className="ring-room min-h-0 flex-1 overflow-hidden pt-6">
             <Outlet />
           </div>
         </div>

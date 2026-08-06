@@ -31,13 +31,13 @@ export function InsightsPage() {
 
   const { data, isLoading } = useInsights();
 
-  if (isLoading) return <p className="pt-8 text-fg-muted">Loading…</p>;
+  if (isLoading) return <p className="text-fg-muted">Loading…</p>;
 
   const week = data?.week;
   const longest = data?.most_visited?.[0]?.seconds ?? 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-6">
+    <div className="flex h-full min-h-0 flex-col">
       <h1 className="text-[26px] font-bold tracking-[-0.01em]">Insights</h1>
       <p className="mt-1 max-w-xl text-sm text-fg-muted">
         How {who} uses her memories. Observations, not conclusions.

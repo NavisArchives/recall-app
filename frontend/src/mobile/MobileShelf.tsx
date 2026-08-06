@@ -41,8 +41,8 @@ export function MobileShelf() {
     isAdmin || channel.created_by === profile?.id;
 
   return (
-    // Clearance for the nav lives on the shell's scroller now (M71).
-    <div className="px-[22px] pb-2 pt-2.5">
+    // The shell frames this page (M75); it carries content only.
+    <div>
       <p className={`${LABEL} mb-3.5`}>
         MEMORY SHELF — {rows.length} CHANNEL{rows.length === 1 ? "" : "S"}
       </p>

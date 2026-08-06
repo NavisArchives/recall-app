@@ -104,8 +104,23 @@ export function MobileShell() {
           on the scroller means the next page written cannot be forgotten the
           same way; pages must not add their own on top.
         */}
+        {/*
+          The container (M75). The shell frames every page; a page frames
+          nothing.
+
+          Gutters, top rhythm and the nav clearance all live here, so a page
+          rendered through this `Outlet` is correctly framed with no layout
+          classes of its own. Tonight proved why three times over — the
+          Missions page, the editor and the carousel were each "fixed" by
+          adding this same padding to one more file, and several files were
+          simply forgotten. A frame that every page has to remember is a
+          frame that some page will not.
+
+          A page that wants the edge takes it deliberately, with the
+          `-mx-[22px]` breakout idiom. Bleeding is a choice; framing is not.
+        */}
         <div
-          className="scroll-thin min-h-0 flex-1 overflow-y-auto"
+          className="scroll-thin min-h-0 flex-1 overflow-y-auto px-[22px] pt-2.5"
           style={{ paddingBottom: NAV_CLEARANCE }}
         >
           <Outlet />

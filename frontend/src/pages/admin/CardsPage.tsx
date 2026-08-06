@@ -127,7 +127,7 @@ export function CardsPage() {
   const linked = rows.filter((c) => c.channel_id).length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-5">
+    <div className="flex h-full min-h-0 flex-col">
       {missionMode && mission && (
         <MissionBanner
           title={mission.title}

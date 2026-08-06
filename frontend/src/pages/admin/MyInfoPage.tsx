@@ -140,7 +140,7 @@ export function MyInfoPage() {
   const currentPhoto = preview ?? me?.profile_picture_url ?? null;
 
   return (
-    <div className="scroll-thin h-full max-w-4xl overflow-y-auto pb-10 pr-2 pt-6">
+    <div className="scroll-thin h-full max-w-4xl overflow-y-auto pb-10 pr-2">
       <h1 className="text-[26px] font-bold tracking-[-0.01em]">My Info</h1>
       <p className="mt-2 text-[15px] text-fg-muted">
         Your own details. Nobody else's — and nobody else has to change them for you.
