@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { Mission } from "@/hooks/useAdminData";
 
 /**
@@ -17,17 +18,111 @@ export function missionDestination(mission: Mission): { path: string; state: obj
   if (mission.channel_id) {
     return { path: `/admin/edit-channel/${mission.channel_id}`, state: { missionId: mission.id } };
   }
-  if (mission.task_kind === "record" || mission.task_kind === "add_photos") {
+  if (
+    mission.task_kind === "record" ||
+    mission.task_kind === "add_photos" ||
+    mission.task_kind === "create_channel"
+  ) {
     // No channel yet: the mission is to make one.
     return {
       path: "/admin/create-channel",
       state: {
         missionId: mission.id,
-        presetType: mission.task_kind === "record" ? "video" : "album",
+        ...(mission.task_kind !== "create_channel" && {
+          presetType: mission.task_kind === "record" ? "video" : "album",
+        }),
       },
     };
   }
   return null;
+}
+
+const BUBBLE_EDGE = "1px solid rgba(200,121,65,.55)";
+
+/**
+ * Guidance that stands next to the work: a small bubble anchored to the
+ * element carrying `data-mission-anchor={anchorId}`, tail pointing at it,
+ * floating above the veil. Position is measured, never part of the layout,
+ * so nothing on the page moves to make room — and when the row scrolls,
+ * the bubble follows.
+ */
+export function MissionBubble({
+  anchorId,
+  label,
+  title,
+  body,
+}: {
+  anchorId: string;
+  label: string;
+  title: string;
+  body: string;
+}) {
+  const [box, setBox] = useState<{ top: number; left: number; below: boolean } | null>(null);
+
+  useEffect(() => {
+    const place = () => {
+      const el = document.querySelector(`[data-mission-anchor="${anchorId}"]`);
+      if (!el) {
+        setBox(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      const below = r.top < 250; // no room above: speak from underneath
+      setBox({
+        top: below ? r.bottom + 14 : r.top - 14,
+        left: Math.max(16, Math.min(r.right - 320, window.innerWidth - 336)),
+        below,
+      });
+    };
+    place();
+    // The anchor can appear a frame later than the bubble, and it moves
+    // when its list scrolls — keep following it.
+    const tick = setInterval(place, 300);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      clearInterval(tick);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [anchorId]);
+
+  if (!box) return null;
+  return (
+    <div
+      className="fixed z-[80] w-[320px] rounded-[14px] p-4"
+      style={{
+        top: box.top,
+        left: box.left,
+        transform: box.below ? undefined : "translateY(-100%)",
+        background: "#221712",
+        border: BUBBLE_EDGE,
+        boxShadow: "0 16px 40px rgba(0,0,0,.5)",
+      }}
+      role="status"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-mono text-[10px] tracking-[0.16em]" style={{ color: "var(--accent)" }}>
+          {label}
+        </span>
+        <span className="font-mono text-[9px] tracking-[0.1em] text-fg-faint">EXIT · ESC</span>
+      </div>
+      <p className="mt-1.5 text-[15px] font-semibold leading-[1.3]">{title}</p>
+      <p className="mt-1 text-[13px] leading-[1.55] text-fg-muted">{body}</p>
+      <span
+        aria-hidden
+        className="absolute h-3 w-3"
+        style={{
+          right: 36,
+          background: "#221712",
+          transform: "rotate(45deg)",
+          ...(box.below
+            ? { top: -7, borderTop: BUBBLE_EDGE, borderLeft: BUBBLE_EDGE }
+            : { bottom: -7, borderBottom: BUBBLE_EDGE, borderRight: BUBBLE_EDGE }),
+        }}
+      />
+    </div>
+  );
 }
 
 export function MissionBanner({

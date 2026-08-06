@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMissions } from "@/hooks/useAdminData";
-import { MissionBanner } from "@/components/admin/MissionBanner";
+import { MissionBanner, MissionBubble } from "@/components/admin/MissionBanner";
 import { X, GripVertical, ImageIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -213,9 +213,32 @@ export function EditChannel() {
     );
   }, [channel, title, date, description, privacy, mediaOrder, captions, grantedIds, pending]);
 
+  // Which rows the mission still wants, in shelf order.
+  const emptyIds = missionMode
+    ? mediaOrder
+        .filter(
+          (m) =>
+            (mission?.media_id ? m.id === mission.media_id : m.file_type === "image") &&
+            !(captions[m.id] ?? "").trim()
+        )
+        .map((m) => m.id)
+    : [];
+  const currentTarget = emptyIds[0] ?? null;
+  const missionTotal = missionTargets.current?.length ?? 0;
+  const missionStep = missionTotal - emptyIds.length + 1;
+
+  // The bubble stands beside the row that is next — bring that row within
+  // reach whenever the mission moves on.
+  useEffect(() => {
+    if (!missionMode || !currentTarget) return;
+    document
+      .querySelector(`[data-mission-anchor="${currentTarget}"]`)
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [missionMode, currentTarget]);
+
   // A mission finishes the moment its work is actually done — and arriving
   // to find every photo already described counts. Nobody presses "finish":
-  // the banner says so, then the board shows the card in Done.
+  // the bubble says so, then the board shows the card in Done.
   useEffect(() => {
     if (!missionMode || !mission || !channel || dirty || mediaOrder.length === 0) return;
     const remaining = mediaOrder.filter(
@@ -489,33 +512,28 @@ export function EditChannel() {
   const number = String(channel.number).padStart(2, "0");
   const co_authors = (people ?? []).filter((p) => p.role === "co_author");
 
-  // Which rows the mission still wants, in shelf order.
-  const emptyIds = missionMode
-    ? mediaOrder
-        .filter(
-          (m) =>
-            (mission?.media_id ? m.id === mission.media_id : m.file_type === "image") &&
-            !(captions[m.id] ?? "").trim()
-        )
-        .map((m) => m.id)
-    : [];
-  const currentTarget = emptyIds[0] ?? null;
-  const missionTotal = missionTargets.current?.length ?? 0;
-  const missionStep = missionTotal - emptyIds.length + 1;
-
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {missionMode && mission && (
-        <MissionBanner
-          title={mission.title}
-          instruction={
-            emptyIds.length > 0
-              ? `Step ${missionStep} of ${missionTotal} — press the glowing row and write a sentence: where it was, who is in it.`
-              : dirty
-                ? "All described ✓ — press Save and the mission finishes itself."
-                : "Already described ✓ — nothing left to do here."
+        <MissionBubble
+          anchorId={currentTarget ?? "mission-save"}
+          label={
+            emptyIds.length > 0 ? `MISSION STEP ${missionStep} OF ${missionTotal}` : "MISSION"
           }
-          onExit={() => navigate(location.pathname, { replace: true, state: {} })}
+          title={
+            emptyIds.length > 0
+              ? "Describe this photo"
+              : dirty
+                ? "Press Save"
+                : "Already described ✓"
+          }
+          body={
+            emptyIds.length > 0
+              ? "A sentence is enough — where it was taken, who is in it, what was happening."
+              : dirty
+                ? "Saving finishes the mission by itself."
+                : "Nothing left to do here — returning to the board."
+          }
         />
       )}
       {missionMode && <div className="mission-veil" aria-hidden="true" />}
@@ -588,6 +606,7 @@ export function EditChannel() {
           <span className="relative">
             <button
               type="button"
+              data-mission-anchor="mission-save"
               onClick={() => void handleSave()}
               disabled={saving || !dirty}
               className={`rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40 ${
@@ -776,9 +795,17 @@ export function EditChannel() {
             <span className={LABEL}>
               {isVideoChannel ? "FILES" : "PHOTOS"} — {mediaOrder.length}
             </span>
-            <span className="text-xs text-white/40">
-              Drag to reorder · removed files go to Recently deleted
-            </span>
+            {missionMode ? (
+              <span className="font-mono text-[11px] tracking-[0.14em]" style={{ color: "var(--accent)" }}>
+                {emptyIds.length === 0
+                  ? "ALL DESCRIBED ✓"
+                  : `${emptyIds.length} NEED${emptyIds.length === 1 ? "S" : ""} A DESCRIPTION`}
+              </span>
+            ) : (
+              <span className="text-xs text-white/40">
+                Drag to reorder · removed files go to Recently deleted
+              </span>
+            )}
           </div>
 
           {/* Only this list scrolls — the page never does. */}
@@ -791,6 +818,7 @@ export function EditChannel() {
             return (
               <div
                 key={item.id}
+                data-mission-anchor={item.id}
                 onDragOver={(e) => handleDragOver(e, index)}
                 className={`relative flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4 ${
                   missionMode
