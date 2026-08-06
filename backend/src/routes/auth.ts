@@ -7,6 +7,7 @@ import {
   issueProfileCookie,
   readDevice,
   readProfile,
+  requireArchive,
   requireDevice,
   type Role,
 } from "../middleware/auth.js";
@@ -74,10 +75,17 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
  * returns only what a chooser needs to draw a card — never a PIN hash, an
  * email or a phone number.
  */
-authRouter.get("/profiles", requireDevice, async (_req, res) => {
+authRouter.get("/profiles", requireDevice, async (req, res) => {
+  // The chooser draws the faces of *this* household. Without the archive it
+  // drew every household on the server — every name and relationship in the
+  // database, handed to any machine that could reach the port.
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data, error } = await supabase
     .from("people")
     .select("id, name, relationship, role, status, profile_picture_path, pin_hash, locked_until")
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .neq("status", "deactivated")
     .order("name");
@@ -104,10 +112,18 @@ authRouter.get("/profiles", requireDevice, async (_req, res) => {
 authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req, res) => {
   const { pin } = req.body ?? {};
 
+  // Scoped to the device's archive, so a person from another family is simply
+  // not found. Answering "wrong code" instead would confirm they exist — and
+  // the failed attempt below would advance *their* lockout, which is a way to
+  // bar a stranger's household from its own screen.
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: person, error } = await supabase
     .from("people")
     .select("id, name, role, status, archive_id, pin_hash, failed_pin_attempts, locked_until")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -131,7 +147,8 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
           failed_pin_attempts: lock ? 0 : attempts,
           locked_until: lock ? lockoutUntil() : null,
         })
-        .eq("id", person.id);
+        .eq("id", person.id)
+        .eq("archive_id", archive);
 
       return res.status(401).json({
         error: lock ? "Too many attempts. Profile locked for 15 minutes." : "Incorrect code.",
@@ -143,7 +160,8 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
   await supabase
     .from("people")
     .update({ failed_pin_attempts: 0, locked_until: null, status: "active", last_seen_at: now })
-    .eq("id", person.id);
+    .eq("id", person.id)
+    .eq("archive_id", archive);
 
   const role = person.role as Role;
   issueProfileCookie(res, {

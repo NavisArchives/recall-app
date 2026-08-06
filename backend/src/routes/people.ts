@@ -163,6 +163,9 @@ peopleRouter.patch(
       return res.status(403).json({ error: "You can only edit your own profile." });
     }
 
+    const archive = requireArchive(req, res);
+    if (!archive) return;
+
     const { name, relationship, email, contact_number, description, birthday } = req.body;
 
     if (name !== undefined && (typeof name !== "string" || !name.trim())) {
@@ -197,6 +200,7 @@ peopleRouter.patch(
         updated_at: new Date().toISOString(),
       })
       .eq("id", req.params.id)
+      .eq("archive_id", archive)
       .is("archived_at", null)
       .select(PERSON_ADMIN_COLUMNS)
       .maybeSingle();
@@ -224,10 +228,14 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
     return res.status(400).json({ error: "You cannot change your own role." });
   }
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data, error } = await supabase
     .from("people")
     .update({ role, updated_at: new Date().toISOString() })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select(PERSON_ADMIN_COLUMNS)
     .maybeSingle();
@@ -249,10 +257,14 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     return res.status(400).json({ error: "You cannot deactivate yourself." });
   }
 
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data, error } = await supabase
     .from("people")
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .select(PERSON_ADMIN_COLUMNS)
     .maybeSingle();
@@ -265,10 +277,14 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 
 /** Issues a new PIN. Shown once, then only its hash is kept. */
 peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: person, error: findError } = await supabase
     .from("people")
     .select("id, name, email, role")
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -288,7 +304,8 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
       failed_pin_attempts: 0,
       locked_until: null,
     })
-    .eq("id", person.id);
+    .eq("id", person.id)
+    .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "The code could not be reset.", error);
 
@@ -320,10 +337,14 @@ peopleRouter.post("/test-email", requireRole(CAN_MANAGE_PEOPLE), async (req, res
 
 // Archived rather than deleted, so their memories stay in the archive.
 peopleRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { error } = await supabase
     .from("people")
     .update({ archived_at: new Date().toISOString() })
     .eq("id", req.params.id)
+    .eq("archive_id", archive)
     .is("archived_at", null);
 
   if (error) return fail(res, 500, "This person could not be archived.", error);

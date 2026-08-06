@@ -73,6 +73,29 @@ Open http://localhost:5173.
 - **Dark mode**: press Enter twice within 500 ms.
 - **Admin**: `/admin` and its sub-pages, gated by a server-verified session.
 
+## Known advisories
+
+**`react-router` — [GHSA-qwww-vcr4-c8h2](https://github.com/advisories/GHSA-qwww-vcr4-c8h2), high, accepted.**
+Reviewed 2026-08-06; re-check monthly with `npm audit --omit=dev`.
+
+`npm audit` reports two high-severity findings against the installed
+`react-router-dom@7.18.2`. They are **not** fixable by upgrading: the vulnerable
+range is `7.12.0 – 8.2.0` with no patched release above it, and `npm audit fix
+--force` resolves them by *downgrading* to `7.11.0`, a breaking change.
+
+The advisory is an **RSC-mode** CSRF bypass. This frontend is a Vite SPA using
+client-side `BrowserRouter` and `Routes`/`Route` only — no React Server
+Components, no data-router server mode, no `@react-router/serve`. Verify before
+trusting that claim:
+
+```bash
+cd frontend && grep -rn "createBrowserRouter\|RouterProvider\|unstable_\|rsc" src/
+```
+
+An empty result means the vulnerable code path is not reachable here. If that
+grep ever returns something, this decision is void — upgrade or downgrade
+before shipping.
+
 ## Operational notes
 
 - **Rotate the service-role key** if it has ever been copied into an archive, shared, or synced to cloud storage. Supabase dashboard → Project Settings → API → roll the secret key, then update `backend/.env`.

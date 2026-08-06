@@ -13,10 +13,28 @@ if (sessionSecret.length < 32) {
   throw new Error("SESSION_SECRET must be at least 32 characters");
 }
 
+/**
+ * What this process is.
+ *
+ * A `kiosk` is one machine in one family's home. It may hold that family's
+ * photographs on its local disk, because that is how the screen keeps working
+ * when the internet does not.
+ *
+ * An `api` serves every family. It must hold none of them speculatively — a
+ * shared server that pre-downloads its customers' media is a mirror of the
+ * whole product sitting on one disk. This is the default, and prefetch is off
+ * unless a machine says, deliberately, that it is a kiosk and whose it is.
+ */
+const role = process.env.RECALL_ROLE === "kiosk" ? "kiosk" : "api";
+
 export const env = {
   port: Number(process.env.PORT ?? 4000),
   frontendOrigin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173",
   isProduction: process.env.NODE_ENV === "production",
+
+  role,
+  // Which family this kiosk belongs to. Meaningless, and ignored, on an api.
+  kioskArchiveId: role === "kiosk" ? (process.env.RECALL_KIOSK_ARCHIVE_ID ?? "") : "",
 
   supabaseUrl: required("SUPABASE_URL", process.env.SUPABASE_URL),
   supabaseServiceRoleKey: required(

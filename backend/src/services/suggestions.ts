@@ -161,6 +161,7 @@ async function syncMissions(
     .from("missions")
     .select("id, rule_key")
     .eq("channel_id", channel.id)
+    .eq("archive_id", archive)
     .eq("origin", "recall")
     .neq("status", "completed");
 
@@ -170,6 +171,7 @@ async function syncMissions(
     await supabase
       .from("missions")
       .update({ status: "completed", completed_at: now })
+      .eq("archive_id", archive)
       .in("id", stale.map((m) => m.id));
   }
 
@@ -196,7 +198,7 @@ async function syncMissions(
 async function persist(
   channel: ChannelForRules,
   findings: Finding[],
-  archive?: string | null
+  archive: string
 ): Promise<void> {
   const now = new Date().toISOString();
   const channelId = channel.id;
@@ -210,7 +212,7 @@ async function persist(
         severity: f.severity,
         resolved: false,
         updated_at: now,
-        ...(archive ? { archive_id: archive } : {}),
+        archive_id: archive,
       })),
       { onConflict: "channel_id,rule_key" }
     );
@@ -223,20 +225,29 @@ async function persist(
     .from("suggestions")
     .update({ resolved: true, updated_at: now })
     .eq("channel_id", channelId)
+    .eq("archive_id", archive)
     .eq("resolved", false);
 
   if (open.length > 0) query = query.not("rule_key", "in", `(${open.join(",")})`);
   await query;
 
-  if (archive) await syncMissions(channel, findings, archive);
+  await syncMissions(channel, findings, archive);
 }
 
-/** Re-checks one channel. Called after anything that changes its content. */
-export async function evaluateChannel(channelId: string): Promise<void> {
+/**
+ * Re-checks one channel. Called after anything that changes its content.
+ *
+ * The archive is required rather than read from the channel: this runs
+ * fire-and-forget after a write, so a caller passing a channel id from another
+ * family would have had it silently re-evaluated — and its suggestions and
+ * missions rewritten — on the strength of an id alone.
+ */
+export async function evaluateChannel(channelId: string, archiveId: string): Promise<void> {
   const { data: channel } = await supabase
     .from("channels")
     .select("id, number, title, description, content_type, archived_at, archive_id")
     .eq("id", channelId)
+    .eq("archive_id", archiveId)
     .maybeSingle();
 
   // An archived channel is nobody's homework: close everything open on it,
@@ -247,25 +258,37 @@ export async function evaluateChannel(channelId: string): Promise<void> {
       .from("suggestions")
       .update({ resolved: true, updated_at: now })
       .eq("channel_id", channelId)
+      .eq("archive_id", archiveId)
       .eq("resolved", false);
     await supabase
       .from("missions")
       .update({ status: "completed", completed_at: now })
       .eq("channel_id", channelId)
+      .eq("archive_id", archiveId)
       .eq("origin", "recall")
       .neq("status", "completed");
     return;
   }
 
   const [{ data: media }, { data: cards }] = await Promise.all([
-    supabase.from("media_files").select("file_type, caption").eq("channel_id", channelId).is("archived_at", null),
-    supabase.from("nfc_cards").select("id").eq("channel_id", channelId).is("archived_at", null),
+    supabase
+      .from("media_files")
+      .select("file_type, caption")
+      .eq("channel_id", channelId)
+      .eq("archive_id", archiveId)
+      .is("archived_at", null),
+    supabase
+      .from("nfc_cards")
+      .select("id")
+      .eq("channel_id", channelId)
+      .eq("archive_id", archiveId)
+      .is("archived_at", null),
   ]);
 
   await persist(
     channel as ChannelForRules,
     evaluate(channel as ChannelForRules, media ?? [], (cards ?? []).length > 0),
-    (channel as { archive_id?: string }).archive_id
+    archiveId
   );
 }
 
