@@ -6,6 +6,7 @@ import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js
 import {
   PERSON_COLUMNS,
   PERSON_MEMBER_COLUMNS,
+  PERSON_SELF_COLUMNS,
   PERSON_ADMIN_COLUMNS,
   toPublicPerson,
   toPublicPeople,
@@ -55,11 +56,16 @@ peopleRouter.get("/:id", requireDevice, async (req, res) => {
   if (!archive) return;
   const profile = readProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
+  // Reading yourself is not reading somebody else: My Info has to be able to
+  // show you the phone number and address you entered.
+  const isSelf = !!profile && profile.personId === req.params.id;
   const columns = canManage
     ? PERSON_ADMIN_COLUMNS
-    : profile
-      ? PERSON_MEMBER_COLUMNS
-      : PERSON_COLUMNS;
+    : isSelf
+      ? PERSON_SELF_COLUMNS
+      : profile
+        ? PERSON_MEMBER_COLUMNS
+        : PERSON_COLUMNS;
 
   const { data, error } = await supabase
     .from("people")
@@ -175,7 +181,8 @@ peopleRouter.patch(
     const archive = requireArchive(req, res);
     if (!archive) return;
 
-    const { name, relationship, email, contact_number, description, birthday } = req.body;
+    const { name, relationship, email, contact_number, description, birthday, address } =
+      req.body;
 
     if (name !== undefined && (typeof name !== "string" || !name.trim())) {
       return res.status(400).json({ error: "Name cannot be empty." });
@@ -205,6 +212,9 @@ peopleRouter.patch(
         ...(contact_number !== undefined && { contact_number: contact_number || null }),
         ...(description !== undefined && { description: description || null }),
         ...(birthday !== undefined && { birthday: birthday || null }),
+        // Where they live — asked for on My Info, and the column has existed
+        // since 012; the route simply never accepted it.
+        ...(address !== undefined && { address: address || null }),
         ...(profile_picture_path && { profile_picture_path }),
         updated_at: new Date().toISOString(),
       })

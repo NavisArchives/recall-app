@@ -21,6 +21,7 @@ import { CardsPage } from "@/pages/admin/CardsPage";
 import { MissionsPage } from "@/pages/admin/MissionsPage";
 import { InsightsPage } from "@/pages/admin/InsightsPage";
 import { SettingsPage } from "@/pages/admin/SettingsPage";
+import { MyInfoPage } from "@/pages/admin/MyInfoPage";
 import { ActivityPage } from "@/pages/admin/ActivityPage";
 import { DeletedChannelsPage } from "@/pages/admin/DeletedChannelsPage";
 import { ContributorsPage } from "@/pages/admin/ContributorsPage";
@@ -107,7 +108,8 @@ function App() {
 
             <Route path="cards" element={<Admin><CardsPage /></Admin>} />
             <Route path="insights" element={<Admin><InsightsPage /></Admin>} />
-            <Route path="settings" element={<Admin><SettingsPage /></Admin>} />
+            <Route path="my-info" element={<Admin><MyInfoPage /></Admin>} />
+            <Route path="settings" element={<Admin adminOnly><SettingsPage /></Admin>} />
             <Route
               path="channels/deleted"
               element={<Admin adminOnly><DeletedChannelsPage /></Admin>}

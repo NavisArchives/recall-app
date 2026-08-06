@@ -18,7 +18,17 @@ export const PERSON_COLUMNS =
  */
 export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status`;
 
-export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, last_seen_at`;
+export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address, last_seen_at`;
+
+/**
+ * What a person may know about themselves.
+ *
+ * Identical to the admin set minus the surveillance: you see your own phone,
+ * email and address — you typed them — but `last_seen_at` is a record kept
+ * *about* you and belongs with the admin's view of the family, not with
+ * "my info".
+ */
+export const PERSON_SELF_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address`;
 export const CHANNEL_COLUMNS =
   "id, number, title, description, content_type, date, author_id, created_by, privacy_level, created_at";
 export const MEDIA_FILE_COLUMNS =
