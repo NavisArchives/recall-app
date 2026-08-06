@@ -135,7 +135,7 @@ onboardingRouter.post("/verify-email/send", publicLimiter, async (req, res) => {
   const greeting = typeof name === "string" && name.trim() ? firstName(name) : "there";
 
   const { data: existing } = await supabase
-    .from("accounts")
+    .from("families")
     .select("id")
     .ilike("email", normalisedEmail)
     .maybeSingle();

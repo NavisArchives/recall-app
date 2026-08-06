@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { supabase } from "../config/supabase.js";
+import { readFamilySession, FAMILY_COOKIE } from "../services/familyAuth.js";
 
 export type Role = "user" | "admin" | "co_author";
 
@@ -195,6 +196,40 @@ export function clearSessions(res: Response, { device = true } = {}) {
  */
 export function requireRole(allowed: Role[]) {
   return async (req: Request, res: Response, next: NextFunction) => {
+    /*
+     * Two ways in, deliberately (docs/specs/identity-model.md).
+     *
+     * A **family session** is a person signed in from anywhere: opaque
+     * cookie, server-side row, revocable the moment somebody says so. It is
+     * checked first because it is the one people will actually use.
+     *
+     * The **device + profile** pair is the household screen — the model this
+     * product started with, and still the right one for a machine that sits
+     * in a living room and must never be interrupted. Christine's display
+     * runs on it, which is why it stays exactly as it was.
+     */
+    const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+    if (family?.personId && family.role) {
+      if (!allowed.includes(family.role as Role)) {
+        return res.status(403).json({ error: "You do not have permission for this action." });
+      }
+      req.profile = {
+        personId: family.personId,
+        name: "",
+        role: family.role as Role,
+        archiveId: family.archiveId,
+      };
+      // The name is only for activity lines; one read, and only when needed.
+      const { data: who } = await supabase
+        .from("people")
+        .select("name")
+        .eq("id", family.personId)
+        .eq("archive_id", family.archiveId)
+        .maybeSingle();
+      if (who) req.profile.name = who.name;
+      return next();
+    }
+
     const claim = readProfile(req);
     if (!claim) return res.status(401).json({ error: "Authentication required." });
 

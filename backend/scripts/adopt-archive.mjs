@@ -109,7 +109,7 @@ if (dryRun) {
 }
 
 const { data: existing } = await supabase
-  .from("accounts")
+  .from("families")
   .select("id")
   .ilike("email", email)
   .maybeSingle();
@@ -119,7 +119,7 @@ if (accountId) {
   console.log("\nAccount already existed — reusing it.");
 } else {
   const { data: account, error } = await supabase
-    .from("accounts")
+    .from("families")
     .insert({
       email,
       display_name: admin.name,

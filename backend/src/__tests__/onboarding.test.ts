@@ -131,7 +131,7 @@ describe("M15 — the household is one transaction", () => {
     expect(res.status).toBe(201);
     expect(recorder.forTable("rpc:create_household")).toHaveLength(1);
     // No hand-rolled sequence of inserts left to half-succeed.
-    expect(recorder.forTable("accounts").filter((q) => q.op === "insert")).toHaveLength(0);
+    expect(recorder.forTable("families").filter((q) => q.op === "insert")).toHaveLength(0);
     expect(recorder.forTable("archives").filter((q) => q.op === "insert")).toHaveLength(0);
     expect(recorder.forTable("people").filter((q) => q.op === "insert")).toHaveLength(0);
     expect(recorder.forTable("archive_memberships")).toHaveLength(0);
@@ -187,12 +187,12 @@ describe("M17 — no passwordless administrator", () => {
 
 describe("M19 — public endpoints do not confirm who has an account", () => {
   it("answers identically for a taken and a free address", async () => {
-    recorder.reset({ accounts: [{ id: "acc" }] });
+    recorder.reset({ families: [{ id: "fam" }] });
     const taken = await request(app)
       .post("/api/onboarding/verify-email/send")
       .send({ email: "taken@example.com", name: "Someone" });
 
-    recorder.reset({ accounts: [] });
+    recorder.reset({ families: [] });
     const free = await request(app)
       .post("/api/onboarding/verify-email/send")
       .send({ email: "free@example.com", name: "Someone" });
@@ -203,7 +203,7 @@ describe("M19 — public endpoints do not confirm who has an account", () => {
   });
 
   it("sends no verification code to an address already in use", async () => {
-    recorder.reset({ accounts: [{ id: "acc" }] });
+    recorder.reset({ families: [{ id: "fam" }] });
     await request(app)
       .post("/api/onboarding/verify-email/send")
       .send({ email: "taken@example.com", name: "Someone" });
@@ -214,7 +214,7 @@ describe("M19 — public endpoints do not confirm who has an account", () => {
   });
 
   it("tells the address's real owner instead, so nobody is left stuck", async () => {
-    recorder.reset({ accounts: [{ id: "acc" }] });
+    recorder.reset({ families: [{ id: "fam" }] });
     await request(app)
       .post("/api/onboarding/verify-email/send")
       .send({ email: "taken@example.com", name: "Someone" });

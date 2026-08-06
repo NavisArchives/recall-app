@@ -180,7 +180,7 @@ suite("staging — the database itself", () => {
       await supabase.from("archives").delete().eq("id", id);
     }
     for (const email of litter.emails) {
-      await supabase.from("accounts").delete().eq("email", email);
+      await supabase.from("families").delete().eq("email", email);
       await supabase.from("email_verifications").delete().eq("email", email);
     }
   });
@@ -309,7 +309,7 @@ suite("staging — the database itself", () => {
       }
 
       const { count } = await supabase
-        .from("accounts")
+        .from("families")
         .select("id", { count: "exact", head: true })
         .eq("email", email);
       expect(count).toBe(1);
@@ -335,7 +335,7 @@ suite("staging — the database itself", () => {
       expect(error).toBeTruthy();
 
       const [{ count: accounts }, { count: archives }] = await Promise.all([
-        supabase.from("accounts").select("id", { count: "exact", head: true }).eq("email", email),
+        supabase.from("families").select("id", { count: "exact", head: true }).eq("email", email),
         supabase.from("archives").select("id", { count: "exact", head: true }).eq("name", "Staging's archive"),
       ]);
       expect(accounts).toBe(0);

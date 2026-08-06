@@ -192,6 +192,39 @@ The Recall Team`
   );
 }
 
+/**
+ * The way back in when everything else is forgotten.
+ *
+ * The family email is the root of recovery: it owns the subscription, resets
+ * the password and any member's PIN, and re-runs the trusted-device ceremony.
+ * The link is single-use and short-lived, so a mailbox read later is worth
+ * nothing.
+ */
+export function sendFamilyRecoveryEmail(
+  email: string,
+  name: string,
+  token: string
+): Promise<EmailResult> {
+  return send(
+    email,
+    "Set a new Recall password",
+    `Hi ${name},
+
+Somebody asked to set a new password for your family's Recall archive.
+
+Open this link within 30 minutes:
+${env.frontendOrigin}/recover?t=${token}
+
+Setting a new password signs everyone out, everywhere, including any device
+you no longer have. Your memories are untouched.
+
+If this was not you, ignore this email — nothing has changed, and the link
+stops working on its own.
+
+The Recall Team`
+  );
+}
+
 export function sendTestEmail(to: string): Promise<EmailResult> {
   return send(
     to,
