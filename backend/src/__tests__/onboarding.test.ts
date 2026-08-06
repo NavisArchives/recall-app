@@ -1,0 +1,399 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import { recorder } from "./support/supabaseRecorder.js";
+
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => recorder.client,
+}));
+
+vi.mock("../services/email.js", () => ({
+  sendInviteEmail: vi.fn(async () => ({ success: true })),
+  sendVerificationEmail: vi.fn(async () => ({ success: true })),
+  sendAccountExistsEmail: vi.fn(async () => ({ success: true })),
+  sendWelcomeEmail: vi.fn(async () => ({ success: true })),
+  sendPinResetEmail: vi.fn(async () => ({ success: true })),
+  sendTestEmail: vi.fn(async () => ({ success: true })),
+}));
+
+const { createApp } = await import("../app.js");
+const { hashReceipt, generateReceipt } = await import("../services/inviteCodes.js");
+const email = await import("../services/email.js");
+const app = createApp();
+
+/**
+ * The front door, tested as an attacker would knock on it.
+ *
+ * These are the bugs the review found, written down so they cannot come back:
+ * a verification anyone could spend, a signup that told strangers who has an
+ * account, an admin profile with no PIN, and an invitation two people could
+ * accept at once.
+ */
+
+const RECEIPT = generateReceipt();
+const ARCHIVE = "aaaaaaaa-0000-0000-0000-00000000000a";
+const PERSON = "aaaaaaaa-0000-0000-0000-0000000000ad";
+const INSTALL = "aaaaaaaa-0000-0000-0000-0000000000f1";
+
+function signupBody(over: Record<string, unknown> = {}) {
+  return {
+    about: "someone",
+    your_name: "Andy Huizenga",
+    email: "founder@example.com",
+    pin: "314159",
+    receipt: RECEIPT,
+    subject: { full_name: "Christine de Graeve", birth_date: "1955-11-23" },
+    relationship: "Son",
+    ...over,
+  };
+}
+
+/** The household function succeeded and handed back its four ids. */
+function householdCreated() {
+  recorder.reset({
+    "rpc:create_household": [
+      { account_id: "acc", archive_id: ARCHIVE, person_id: PERSON, installation_id: INSTALL },
+    ],
+  });
+}
+
+/** The household function refused — for any of its reasons. */
+function householdRefused() {
+  recorder.reset({});
+  recorder.failure = { message: 'raise exception "signup_refused"' };
+}
+
+beforeEach(() => {
+  recorder.reset({});
+  vi.clearAllMocks();
+});
+
+describe("M14 — the receipt belongs to whoever earned it", () => {
+  it("refuses a signup that presents no receipt", async () => {
+    householdCreated();
+    const res = await request(app).post("/api/onboarding/sign-up").send(
+      signupBody({ receipt: undefined })
+    );
+
+    expect(res.status).toBe(403);
+    // The hijack: no household function is even reached.
+    expect(recorder.forTable("rpc:create_household")).toHaveLength(0);
+  });
+
+  it("sends the receipt's hash, never the receipt", async () => {
+    householdCreated();
+    await request(app).post("/api/onboarding/sign-up").send(signupBody());
+
+    const [call] = recorder.forTable("rpc:create_household");
+    const args = call.payload as Record<string, unknown>;
+    expect(args.p_receipt_hash).toBe(hashReceipt(RECEIPT));
+    expect(JSON.stringify(args)).not.toContain(RECEIPT);
+  });
+
+  it("refuses a replayed receipt — the database spends it, not the route", async () => {
+    householdCreated();
+    const first = await request(app).post("/api/onboarding/sign-up").send(signupBody());
+    expect(first.status).toBe(201);
+
+    // Second attempt: the conditional update inside the transaction matches
+    // no row, so the function raises and the route refuses.
+    householdRefused();
+    const second = await request(app).post("/api/onboarding/sign-up").send(signupBody());
+    expect(second.status).toBe(403);
+  });
+
+  it("mints a receipt only for the address that answered the code", async () => {
+    recorder.reset({
+      email_verifications: [{ id: "v1", expires_at: new Date(Date.now() + 60_000).toISOString() }],
+    });
+
+    const res = await request(app)
+      .post("/api/onboarding/verify-email/check")
+      .send({ email: "founder@example.com", code: "ABC234" });
+
+    expect(res.status).toBe(200);
+    expect(typeof res.body.receipt).toBe("string");
+
+    const [, update] = recorder.forTable("email_verifications");
+    const payload = update.payload as Record<string, unknown>;
+    // Stored as a hash, bound to the signup purpose, with its own expiry.
+    expect(payload.receipt_hash).toBe(hashReceipt(res.body.receipt));
+    expect(payload.receipt_hash).not.toBe(res.body.receipt);
+    expect(payload.purpose).toBe("signup");
+    expect(payload.receipt_expires_at).toBeTruthy();
+  });
+});
+
+describe("M15 — the household is one transaction", () => {
+  it("creates everything through a single call", async () => {
+    householdCreated();
+    const res = await request(app).post("/api/onboarding/sign-up").send(signupBody());
+
+    expect(res.status).toBe(201);
+    expect(recorder.forTable("rpc:create_household")).toHaveLength(1);
+    // No hand-rolled sequence of inserts left to half-succeed.
+    expect(recorder.forTable("accounts").filter((q) => q.op === "insert")).toHaveLength(0);
+    expect(recorder.forTable("archives").filter((q) => q.op === "insert")).toHaveLength(0);
+    expect(recorder.forTable("people").filter((q) => q.op === "insert")).toHaveLength(0);
+    expect(recorder.forTable("archive_memberships")).toHaveLength(0);
+  });
+
+  it("never reports success without both cookies", async () => {
+    householdCreated();
+    const res = await request(app).post("/api/onboarding/sign-up").send(signupBody());
+
+    const cookies = String(res.headers["set-cookie"] ?? "");
+    expect(cookies).toContain("recall_device=");
+    expect(cookies).toContain("recall_profile=");
+  });
+
+  it("fails rather than half-succeeding when the function returns nothing", async () => {
+    recorder.reset({ "rpc:create_household": [] });
+    const res = await request(app).post("/api/onboarding/sign-up").send(signupBody());
+
+    expect(res.status).toBe(500);
+    expect(String(res.headers["set-cookie"] ?? "")).not.toContain("recall_profile=");
+  });
+});
+
+describe("M17 — no passwordless administrator", () => {
+  it("requires a PIN at signup", async () => {
+    householdCreated();
+    const res = await request(app)
+      .post("/api/onboarding/sign-up")
+      .send(signupBody({ pin: undefined }));
+
+    expect(res.status).toBe(400);
+    expect(recorder.forTable("rpc:create_household")).toHaveLength(0);
+  });
+
+  it("rejects a PIN that is not six digits", async () => {
+    householdCreated();
+    for (const pin of ["123", "abcdef", "12345678"]) {
+      const res = await request(app).post("/api/onboarding/sign-up").send(signupBody({ pin }));
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it("passes a hash, never the PIN itself", async () => {
+    householdCreated();
+    await request(app).post("/api/onboarding/sign-up").send(signupBody({ pin: "271828" }));
+
+    const [call] = recorder.forTable("rpc:create_household");
+    const args = call.payload as Record<string, unknown>;
+    expect(String(args.p_admin_pin_hash)).toMatch(/^\$argon2id\$/);
+    expect(JSON.stringify(args)).not.toContain("271828");
+  });
+});
+
+describe("M19 — public endpoints do not confirm who has an account", () => {
+  it("answers identically for a taken and a free address", async () => {
+    recorder.reset({ accounts: [{ id: "acc" }] });
+    const taken = await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "taken@example.com", name: "Someone" });
+
+    recorder.reset({ accounts: [] });
+    const free = await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "free@example.com", name: "Someone" });
+
+    expect(taken.status).toBe(free.status);
+    expect(taken.body).toEqual(free.body);
+    expect(JSON.stringify(taken.body)).not.toMatch(/exists|taken|already/i);
+  });
+
+  it("sends no verification code to an address already in use", async () => {
+    recorder.reset({ accounts: [{ id: "acc" }] });
+    await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "taken@example.com", name: "Someone" });
+
+    expect(email.sendVerificationEmail).not.toHaveBeenCalled();
+    // Nothing is written for an address that cannot be used.
+    expect(recorder.forTable("email_verifications").filter((q) => q.op === "insert")).toHaveLength(0);
+  });
+
+  it("tells the address's real owner instead, so nobody is left stuck", async () => {
+    recorder.reset({ accounts: [{ id: "acc" }] });
+    await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "taken@example.com", name: "Someone" });
+
+    expect(email.sendAccountExistsEmail).toHaveBeenCalledWith("taken@example.com", "Someone");
+  });
+
+  it("refuses a duplicate signup without saying that is the reason", async () => {
+    householdRefused();
+    const res = await request(app).post("/api/onboarding/sign-up").send(signupBody());
+
+    expect(res.status).toBe(403);
+    expect(JSON.stringify(res.body)).not.toMatch(/exists|taken|already|receipt|expired/i);
+  });
+
+  it("gives every refusal the same answer, whatever went wrong", async () => {
+    householdRefused();
+    const duplicate = await request(app).post("/api/onboarding/sign-up").send(signupBody());
+
+    householdCreated();
+    const noReceipt = await request(app)
+      .post("/api/onboarding/sign-up")
+      .send(signupBody({ receipt: undefined }));
+
+    expect(duplicate.status).toBe(noReceipt.status);
+    expect(duplicate.body).toEqual(noReceipt.body);
+  });
+});
+
+describe("M16 — invitations", () => {
+  const TOKEN = "K".repeat(43);
+
+  it("accepts through one transaction that re-asserts the conditions", async () => {
+    recorder.reset({
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          relationship: "Aunt",
+          role: "co_author",
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+      "rpc:accept_invitation": [
+        {
+          person_id: "p1",
+          archive_id: ARCHIVE,
+          role: "co_author",
+          account_id: "acc",
+          installation_id: INSTALL,
+        },
+      ],
+    });
+
+    const res = await request(app)
+      .post("/api/onboarding/join/complete")
+      .send({ token: TOKEN, pin: "246810", name: "Aunt Marie" });
+
+    expect(res.status).toBe(201);
+    expect(recorder.forTable("rpc:accept_invitation")).toHaveLength(1);
+    // The route no longer writes the person, the membership, or the consume.
+    expect(recorder.forTable("people").filter((q) => q.op === "insert")).toHaveLength(0);
+    expect(recorder.forTable("archive_memberships")).toHaveLength(0);
+    expect(recorder.forTable("installations")).toHaveLength(0);
+    // Both cookies or nothing — a joiner is never half-admitted.
+    const cookies = String(res.headers["set-cookie"] ?? "");
+    expect(cookies).toContain("recall_device=");
+    expect(cookies).toContain("recall_profile=");
+  });
+
+  it("refuses when the transaction says somebody else won the race", async () => {
+    recorder.reset({
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          role: "co_author",
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+    });
+    recorder.failure = { message: 'raise exception "invitation_unavailable"' };
+
+    const res = await request(app)
+      .post("/api/onboarding/join/complete")
+      .send({ token: TOKEN, pin: "246810", name: "Aunt Marie" });
+
+    expect(res.status).toBe(404);
+    expect(recorder.forTable("people").filter((q) => q.op === "insert")).toHaveLength(0);
+  });
+
+  it("judges a spoken code by its own, shorter expiry", async () => {
+    // Link still live, spoken code already dead.
+    recorder.reset({
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          role: "co_author",
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() - 1000).toISOString(),
+        },
+      ],
+    });
+
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+    expect(res.status).toBe(404);
+  });
+
+  it("records every attempt, successful or not", async () => {
+    recorder.reset({ invitations: [] });
+    await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    const [attempt] = recorder.forTable("invitation_attempts");
+    expect(attempt.op).toBe("insert");
+    const payload = attempt.payload as Record<string, unknown>;
+    expect(payload.succeeded).toBe(false);
+    // The fingerprint identifies the attempt without storing the secret.
+    expect(String(payload.code_fingerprint)).not.toContain("ABC234");
+  });
+});
+
+describe("M18 — the lookup stops handing out the family's details", () => {
+  beforeEach(() => {
+    recorder.reset({
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt Marie",
+          relationship: "Aunt",
+          role: "co_author",
+          invited_by: PERSON,
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+      settings: [
+        {
+          display_name: "Christine",
+          full_name: "Christine de Graeve",
+          birth_date: "1955-11-23",
+          residence: "Bruxelles 1000",
+        },
+      ],
+      people: [{ name: "Andy Huizenga" }],
+    });
+  });
+
+  it("never selects the subject's legal name, birth date or address", async () => {
+    await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    const [settingsQuery] = recorder.forTable("settings");
+    expect(settingsQuery.select).toBe("display_name");
+  });
+
+  it("returns only what lets an invitee recognise the family", async () => {
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.subject).toEqual({ display_name: "Christine" });
+    const body = JSON.stringify(res.body);
+    expect(body).not.toContain("de Graeve");
+    expect(body).not.toContain("1955-11-23");
+    expect(body).not.toContain("Bruxelles");
+  });
+
+  it("identifies the inviter by first name only", async () => {
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    expect(res.body.inviter_name).toBe("Andy");
+  });
+});

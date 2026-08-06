@@ -14,6 +14,24 @@ if (sessionSecret.length < 32) {
 }
 
 /**
+ * The key that makes an invitation or verification code unguessable *offline*.
+ *
+ * Lookup hashes have to be deterministic — the row is found by the code — so
+ * they cannot be salted per row. Hashed with a bare SHA-256 and a public
+ * prefix, a stolen `invitations` table could be matched against a precomputed
+ * table of every possible code. With a server-side pepper the stolen table is
+ * worth nothing without this value, which never leaves the environment.
+ *
+ * Required, like SESSION_SECRET: a default would be published in the source
+ * and would therefore be no key at all.
+ */
+const codePepper = required("CODE_PEPPER", process.env.CODE_PEPPER);
+
+if (codePepper.length < 32) {
+  throw new Error("CODE_PEPPER must be at least 32 characters");
+}
+
+/**
  * What this process is.
  *
  * A `kiosk` is one machine in one family's home. It may hold that family's
@@ -43,6 +61,7 @@ export const env = {
   ),
 
   sessionSecret,
+  codePepper,
 
   // Absolute base for media links. They are rendered by a browser served from
   // a different origin, so a relative path would resolve against the frontend.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
@@ -18,29 +18,39 @@ const PIN_LENGTH = 6;
 interface Invitation {
   invitee_name: string;
   relationship: string | null;
-  subject: {
-    display_name: string;
-    full_name: string;
-    birth_date: string | null;
-    residence: string | null;
-  };
+  /**
+   * The familiar first name and nothing else. The subject's legal name,
+   * date of birth and address used to travel here, to an unauthenticated
+   * caller holding a short code — name, birth date and address being the
+   * identity-theft triple, aimed at a population already targeted for it.
+   * A member reads those after joining, through routes that need a session.
+   */
+  subject: { display_name: string };
   inviter_name: string | null;
 }
 
 /**
  * Joining an archive, frames 11d–11e.
  *
- * The emailed code is the whole credential: entering it shows whose archive
- * this is and who you are to them, then asks for the two things only you can
- * choose — a PIN for shared screens, and your name as you want it written.
+ * The invitation link carries a 128-bit token and is the path most people
+ * take — arriving with `?t=` looks itself up immediately. The six-character
+ * code remains for someone reading it aloud over the phone, and expires
+ * sooner because it is so much smaller.
+ *
+ * Either way the credential shows whose archive this is and who you are to
+ * them, then asks for the two things only you can choose — a PIN for shared
+ * screens, and your name as you want it written.
  */
 export function JoinPage() {
   const navigate = useNavigate();
   const { refresh } = useAuth();
 
+  const [params] = useSearchParams();
+  const token = params.get("t") ?? "";
   const [code, setCode] = useState("");
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [checking, setChecking] = useState(false);
+  const [tokenFailed, setTokenFailed] = useState(false);
 
   const [pin, setPin] = useState("");
   const [name, setName] = useState("");
@@ -48,30 +58,35 @@ export function JoinPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // A full code looks itself up; a wrong one clears and says so.
+  // A link looks itself up on arrival; a full code looks itself up as it is
+  // typed. A wrong one clears and says so.
   useEffect(() => {
-    if (code.length !== CODE_LENGTH || invitation || checking) return;
+    const byToken = !!token && !tokenFailed;
+    if (!byToken && code.length !== CODE_LENGTH) return;
+    if (invitation || checking) return;
+
     setChecking(true);
     setError(null);
     api
-      .post<Invitation>("/onboarding/join/lookup", { code })
+      .post<Invitation>("/onboarding/join/lookup", byToken ? { token } : { code })
       .then((data) => {
         setInvitation(data);
         setName(data.invitee_name ?? "");
       })
       .catch((err) => {
-        setError(err instanceof Error ? err.message : "This code is not valid any more.");
-        setCode("");
+        setError(err instanceof Error ? err.message : "This invitation is not valid any more.");
+        if (byToken) setTokenFailed(true);
+        else setCode("");
       })
       .finally(() => setChecking(false));
-  }, [code, invitation, checking]);
+  }, [code, token, tokenFailed, invitation, checking]);
 
   async function complete() {
     setBusy(true);
     setError(null);
     try {
       const result = await api.post<{ redirect_to: string }>("/onboarding/join/complete", {
-        code,
+        ...(token && !tokenFailed ? { token } : { code }),
         pin,
         name: name.trim(),
         address: address.trim() || null,
@@ -120,10 +135,7 @@ export function JoinPage() {
   }
 
   const subject = invitation.subject;
-  const subjectFirst = subject.display_name || subject.full_name;
-  const born = subject.birth_date
-    ? new Date(subject.birth_date).toLocaleDateString("en-GB", { dateStyle: "long" })
-    : null;
+  const subjectFirst = subject.display_name;
   const joinFirst = (invitation.invitee_name || name).trim().split(/\s+/)[0];
 
   return (
@@ -134,11 +146,13 @@ export function JoinPage() {
           className="flex w-[360px] flex-col items-center gap-[18px] rounded-[18px] px-9 py-10 text-center"
           style={{ border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.03)" }}
         >
-          <InitialsAvatar name={subject.full_name || "?"} size={110} />
+          <InitialsAvatar name={subjectFirst || "?"} size={110} />
           <div>
-            <p className="text-2xl font-bold leading-[1.2]">{subject.full_name}</p>
+            <p className="text-2xl font-bold leading-[1.2]">{subjectFirst}</p>
             <p className="mt-1.5 text-[13px] leading-[1.5] text-fg-muted">
-              {[born, subject.residence].filter(Boolean).join(" · ")}
+              {invitation.inviter_name
+                ? `${invitation.inviter_name} invited you to help`
+                : "You have been invited to help"}
             </p>
           </div>
           {invitation.relationship && (
