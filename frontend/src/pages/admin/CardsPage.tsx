@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
 import { MissionBanner } from "@/components/admin/MissionBanner";
+import { Select } from "@/components/admin/Select";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
@@ -231,24 +232,21 @@ export function CardsPage() {
             <StatusPill linked={!!card.channel_id} />
 
             {linking === card.id ? (
-              <select
-                autoFocus
-                defaultValue=""
-                onChange={(e) =>
-                  link.mutate({ id: card.id, channel_id: e.target.value || null })
-                }
-                className="rounded-md bg-[#161311] px-3 py-2 text-sm"
-                style={{ border: "1px solid var(--input)" }}
-              >
-                <option value="" disabled>
-                  Choose a channel…
-                </option>
-                {(channels ?? []).map((channel) => (
-                  <option key={channel.id} value={channel.id}>
-                    {String(channel.number).padStart(2, "0")} · {channel.title}
-                  </option>
-                ))}
-              </select>
+              <div className="-mt-2 w-64">
+                <Select
+                  value=""
+                  placeholder="Choose a channel…"
+                  options={(channels ?? []).map(
+                    (c) => `${String(c.number).padStart(2, "0")} · ${c.title}`
+                  )}
+                  onChange={(label) => {
+                    const chosen = (channels ?? []).find(
+                      (c) => `${String(c.number).padStart(2, "0")} · ${c.title}` === label
+                    );
+                    if (chosen) link.mutate({ id: card.id, channel_id: chosen.id });
+                  }}
+                />
+              </div>
             ) : (
               <div className="flex gap-4 text-sm">
                 <button

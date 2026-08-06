@@ -21,7 +21,39 @@ export function Select({
 }) {
   const [open, setOpen] = useState(false);
   const [other, setOther] = useState(false);
+  // Opens upward when the viewport below is too short — the panel must
+  // never be clipped just because the field sits on the last row of a list.
+  const [openUp, setOpenUp] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  function toggle() {
+    if (!open && root.current) {
+      const rect = root.current.getBoundingClientRect();
+      const needed = Math.min(options.length + (allowOther ? 1 : 0), 8) * 44 + 16;
+      setOpenUp(rect.bottom + needed > window.innerHeight && rect.top > needed);
+    }
+    setOpen((v) => !v);
+  }
+
+  /**
+   * The keyboard drives it like a listbox: arrows move, Enter chooses,
+   * Escape closes. A native <select> gives this away for free; a custom
+   * panel has to earn it, and earning it here covers every call site.
+   */
+  function onPanelKey(e: React.KeyboardEvent) {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    const items = [...(panel.current?.querySelectorAll("button") ?? [])] as HTMLButtonElement[];
+    if (items.length === 0) return;
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      e.key === "Home" ? 0
+      : e.key === "End" ? items.length - 1
+      : e.key === "ArrowDown" ? (at + 1) % items.length
+      : (at - 1 + items.length) % items.length;
+    items[next]?.focus();
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +91,13 @@ export function Select({
     <div ref={root} className="relative mt-2">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            toggle();
+          }
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         className="pressable flex h-[50px] w-full items-center justify-between rounded-[10px] px-4 text-[15px]"
@@ -81,10 +119,12 @@ export function Select({
 
       {open && (
         <div
+          ref={panel}
           role="listbox"
-          className="absolute inset-x-0 z-20 rounded-xl p-1.5"
+          onKeyDown={onPanelKey}
+          className="absolute inset-x-0 z-20 max-h-[352px] overflow-y-auto rounded-xl p-1.5"
           style={{
-            top: "calc(100% + 8px)",
+            ...(openUp ? { bottom: "calc(100% + 8px)" } : { top: "calc(100% + 8px)" }),
             background: "#161311",
             border: "1px solid rgba(255,255,255,.18)",
             boxShadow: "0 20px 44px rgba(0,0,0,.65)",
