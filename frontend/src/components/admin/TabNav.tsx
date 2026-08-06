@@ -21,7 +21,12 @@ const TABS: { to: string; label: string; adminOnly?: boolean; end?: boolean }[] 
   { to: "/admin/cards", label: "NFC Cards" },
   { to: "/admin/missions", label: "Missions" },
   { to: "/admin/insights", label: "Insights" },
-  { to: "/admin/settings", label: "Settings" },
+  // Everyone's own details; for a co-author this is the last tab, which
+  // reads as "the one about me".
+  { to: "/admin/my-info", label: "My Info" },
+  // The archive's own settings stay the admin's — a helper edits themselves
+  // in My Info, not the family's profile here.
+  { to: "/admin/settings", label: "Settings", adminOnly: true },
 ];
 
 export function TabNav() {
