@@ -1,0 +1,152 @@
+import { useEffect, useRef } from "react";
+
+/**
+ * The shared furniture of the onboarding screens (frames 11a–11e): a thin
+ * bar naming the app, a step label, and the fields. Deliberately outside
+ * the admin shell — nobody signing up has an archive to show yet.
+ */
+
+export const LABEL = "block font-mono text-[10px] tracking-[0.16em] text-fg-faint";
+export const INPUT =
+  "mt-2 h-[52px] w-full rounded-[10px] border bg-transparent px-[18px] text-base outline-none focus:border-accent";
+export const INPUT_BORDER = { borderColor: "rgba(255,255,255,.22)" };
+
+export function OnboardingChrome({
+  step,
+  children,
+}: {
+  step?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex h-screen flex-col overflow-hidden" style={{ background: "#0a0a0a" }}>
+      <header
+        className="flex h-[84px] flex-none items-center justify-between px-14"
+        style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
+      >
+        <div className="flex items-baseline gap-3.5">
+          <span className="text-[17px] font-medium">Recall</span>
+          <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
+        </div>
+        {step && (
+          <span className="font-mono text-[11px] tracking-[0.14em] text-fg-faint">{step}</span>
+        )}
+      </header>
+
+      <div className="scroll-thin flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function PrimaryButton({
+  children,
+  disabled,
+  onClick,
+  type = "button",
+}: {
+  children: React.ReactNode;
+  disabled?: boolean;
+  onClick?: () => void;
+  type?: "button" | "submit";
+}) {
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-[54px] w-full items-center justify-center rounded-xl text-[15px] font-medium text-white transition-[filter] hover:brightness-110 disabled:opacity-40"
+      style={{ background: "var(--accent)" }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * A row of entry boxes — the login code and the PIN both live in one hidden
+ * input, the boxes being nothing but its reflection. The box about to be
+ * filled wears the amber border, exactly as the frames draw it.
+ */
+export function CodeBoxes({
+  length,
+  value,
+  onValue,
+  masked = false,
+  digitsOnly = false,
+  boxWidth = 62,
+  boxHeight = 76,
+  autoFocus = true,
+}: {
+  length: number;
+  value: string;
+  onValue: (next: string) => void;
+  masked?: boolean;
+  digitsOnly?: boolean;
+  boxWidth?: number;
+  boxHeight?: number;
+  autoFocus?: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
+
+  function handleChange(raw: string) {
+    const cleaned = (digitsOnly ? raw.replace(/\D/g, "") : raw.replace(/[^a-zA-Z0-9]/g, ""))
+      .toUpperCase()
+      .slice(0, length);
+    onValue(cleaned);
+  }
+
+  return (
+    <div
+      className="relative flex cursor-text justify-center gap-3"
+      onClick={() => input.current?.focus()}
+    >
+      <input
+        ref={input}
+        value={value}
+        onChange={(e) => handleChange(e.target.value)}
+        inputMode={digitsOnly ? "numeric" : "text"}
+        autoComplete="one-time-code"
+        aria-label={masked ? "PIN" : "Login code"}
+        className="absolute inset-0 opacity-0"
+      />
+      {Array.from({ length }).map((_, i) => {
+        const filled = i < value.length;
+        const current = i === value.length;
+        return (
+          <div
+            key={i}
+            aria-hidden
+            className="flex items-center justify-center rounded-xl font-mono"
+            style={{
+              width: boxWidth,
+              height: boxHeight,
+              fontSize: boxWidth / 2,
+              border: current
+                ? "2px solid var(--accent)"
+                : `1px solid rgba(255,255,255,${filled ? ".35" : ".2"})`,
+            }}
+          >
+            {filled ? (
+              masked ? (
+                <span
+                  className="rounded-full"
+                  style={{ width: 10, height: 10, background: "#fff" }}
+                />
+              ) : (
+                value[i]
+              )
+            ) : (
+              ""
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

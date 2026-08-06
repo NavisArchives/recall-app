@@ -51,6 +51,7 @@ const WRITES: [string, string][] = [
   ["post", "/api/nfc-cards"],
   ["put", "/api/settings"],
   ["post", "/api/people"],
+  ["post", "/api/onboarding/invites"],
 ];
 
 describe("nothing is readable without a session", () => {
@@ -96,6 +97,25 @@ describe("a forged or stale cookie is not a session", () => {
       .get("/api/missions")
       .set("Cookie", "recall_profile=x.y.z");
     expect(res.status).toBe(401);
+  });
+});
+
+describe("onboarding is public but never talkative", () => {
+  it("rejects a sign-up that says nothing", async () => {
+    const res = await request(app).post("/api/onboarding/sign-up").send({});
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a malformed invite code before touching anything", async () => {
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "!!" });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects joining with a weak PIN", async () => {
+    const res = await request(app)
+      .post("/api/onboarding/join/complete")
+      .send({ code: "ABCDEF", pin: "12", name: "X" });
+    expect(res.status).toBe(400);
   });
 });
 

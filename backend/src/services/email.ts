@@ -107,6 +107,37 @@ The Recall Team`
   );
 }
 
+/**
+ * The invitation. The code inside it is the whole credential — no password,
+ * no account form — so the email says little else and never names the
+ * archive's contents.
+ */
+export function sendInviteEmail(
+  invite: { name: string; email: string },
+  code: string,
+  context: { subjectName: string; inviterName: string }
+): Promise<EmailResult> {
+  return send(
+    invite.email,
+    `${context.inviterName} invited you to build ${context.subjectName}'s archive`,
+    `Hi ${invite.name},
+
+${context.inviterName} is building a memory archive for ${context.subjectName} on Recall,
+and would like your help filling it with photos and stories.
+
+Your personal login code: ${code}
+
+To join:
+1. Open ${env.frontendOrigin}/join
+2. Enter the code above
+3. Choose a PIN — that's it. No password, no account form.
+
+The code works once and expires in 14 days.
+
+The Recall Team`
+  );
+}
+
 export function sendTestEmail(to: string): Promise<EmailResult> {
   return send(
     to,

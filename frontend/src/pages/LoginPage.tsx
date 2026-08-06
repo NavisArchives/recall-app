@@ -87,6 +87,17 @@ export function LoginPage() {
           {submitting ? "Connexion…" : "Se connecter"}
         </button>
       </form>
+
+      {/* The two doors that need no installation: starting an archive, or
+          joining one with an emailed code. */}
+      <div className="flex gap-8 font-mono text-xs text-fg-faint">
+        <a href="/signup" className="hover:text-fg">
+          Create a new archive →
+        </a>
+        <a href="/join" className="hover:text-fg">
+          I have an invite code →
+        </a>
+      </div>
     </div>
   );
 }
