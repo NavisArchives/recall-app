@@ -142,6 +142,7 @@ const CASES: Case[] = [
   { name: "delete a card", method: "delete", path: `/api/nfc-cards/${FOREIGN_ID}` },
 
   // M03 — media files
+  { name: "caption a media file", method: "patch", path: `/api/media-files/${FOREIGN_ID}`, body: { caption: "A day at the sea" } },
   { name: "archive a media file", method: "delete", path: `/api/media-files/${FOREIGN_ID}` },
   { name: "reorder channel media", method: "patch", path: "/api/media-files/reorder", body: { channel_id: FOREIGN_ID, ordered_ids: [FOREIGN_ID] } },
 

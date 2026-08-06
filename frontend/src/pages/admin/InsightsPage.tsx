@@ -27,7 +27,7 @@ export function InsightsPage() {
   const longest = data?.most_visited?.[0]?.seconds ?? 0;
 
   return (
-    <div className="pt-6">
+    <div className="flex h-full min-h-0 flex-col pt-6">
       <h1 className="text-xl font-semibold">Insights</h1>
       <p className="mt-1 max-w-xl text-sm text-fg-muted">
         How Christine uses her memories. Observations, not conclusions.
@@ -40,7 +40,7 @@ export function InsightsPage() {
           </p>
         </div>
       ) : (
-        <div className="mt-7 grid gap-x-14 gap-y-1 md:grid-cols-2">
+        <div className="scroll-thin mt-7 grid min-h-0 flex-1 gap-x-14 gap-y-1 overflow-y-auto pb-8 pr-2 md:grid-cols-2" style={{ alignContent: "start" }}>
           <section className="py-5" style={{ borderBottom: "1px solid rgba(255,255,255,.08)" }}>
             <p className={LABEL}>THIS WEEK</p>
             <p className="mt-2.5 text-[15px] leading-[1.8]">

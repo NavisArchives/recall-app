@@ -34,7 +34,7 @@ export function MissionCard({
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={(e) => onClick && e.key === "Enter" && onClick()}
-      className="flex h-full flex-col rounded-xl px-5 py-4 transition-colors"
+      className={`flex h-full flex-col rounded-xl px-5 py-4 ${onClick ? "pressable" : ""}`}
       style={{
         border: active
           ? "1px solid var(--accent)"

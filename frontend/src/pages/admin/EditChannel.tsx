@@ -1,53 +1,56 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X, GripVertical } from "lucide-react";
+import { X, GripVertical, ImageIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import type { Author, ChannelWithMedia, MediaFile } from "@/types";
 
-const FIELD =
-  "w-full rounded-md border border-input bg-white/[0.03] px-3 py-2.5 text-base text-fg placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/**
+ * The channel editor, frame 12a: the metadata keeps the left column, and
+ * every photograph becomes a row of its own on the right — drag dots, the
+ * picture, its description, and the way out. A photo's words are edited
+ * where the photo is, not in a separate place.
+ */
+
+const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
+const COUNTER = "font-mono text-[10px] text-white/30";
+const INPUT =
+  "mt-2 w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent";
+const BORDER = { borderColor: "rgba(255,255,255,.22)" };
 
 const TITLE_MAX = 80;
 const DESCRIPTION_MAX = 500;
+const CAPTION_MAX = 200;
 const IMAGE_MAX_BYTES = 20 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const PRIVACY = [
-  { value: 1, icon: "🔒", label: "Private", hint: "Christine and administrators" },
-  { value: 2, icon: "👥", label: "Chosen", hint: "Plus the chosen co-authors" },
-  { value: 3, icon: "🌐", label: "Everyone", hint: "Every profile" },
+  { value: 1, label: "Private", hint: "Subject and administrators" },
+  { value: 2, label: "Chosen", hint: "Plus the chosen co-authors" },
+  { value: 3, label: "Everyone", hint: "Every profile" },
 ] as const;
-
-function selectionStyle(selected: boolean) {
-  return {
-    borderColor: selected ? "var(--accent)" : "var(--line)",
-    background: selected ? "oklch(0.32 0.05 55 / 0.55)" : "rgba(255,255,255,.03)",
-  };
-}
 
 interface PendingFile {
   file: File;
   preview: string;
+  caption: string;
   error: string | null;
 }
 
 /** Client-side gate matching the server's rules, so mistakes fail instantly. */
 function validateNewFile(file: File, isVideoChannel: boolean): string | null {
   if (isVideoChannel) {
-    if (!file.type.startsWith("video/")) {
-      return `${file.name} is not a video.`;
-    }
+    if (!file.type.startsWith("video/")) return `${file.name} is not a video.`;
     return null;
   }
   if (!IMAGE_TYPES.includes(file.type)) {
     return `${file.name} is not an accepted format (JPG, PNG or WEBP).`;
   }
   if (file.size > IMAGE_MAX_BYTES) {
-    return `${file.name} est trop lourde (${(file.size / 1024 / 1024).toFixed(0)} Mo — maximum 20 Mo).`;
+    return `${file.name} is too large (${(file.size / 1024 / 1024).toFixed(0)} MB — 20 MB max).`;
   }
   return null;
 }
@@ -66,8 +69,10 @@ export function EditChannel() {
   const [privacy, setPrivacy] = useState<1 | 2 | 3>(3);
   const [grantedIds, setGrantedIds] = useState<string[]>([]);
 
-  // Media state
+  // Media state — each photo carries its own words now.
   const [mediaOrder, setMediaOrder] = useState<MediaFile[]>([]);
+  const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [removing, setRemoving] = useState<MediaFile | null>(null);
   const dragIndex = useRef<number | null>(null);
@@ -86,7 +91,7 @@ export function EditChannel() {
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   useEffect(() => {
-    setStatus({ hint: "MODIFIER" });
+    setStatus({ hint: "EDIT" });
     return () => setStatus(null);
   }, [setStatus]);
 
@@ -125,12 +130,17 @@ export function EditChannel() {
     setDescription(channel.description ?? "");
     setPrivacy((channel.privacy_level ?? 3) as 1 | 2 | 3);
     setMediaOrder(channel.media);
+    const seededCaptions = Object.fromEntries(
+      channel.media.map((m) => [m.id, m.caption ?? ""])
+    );
+    setCaptions(seededCaptions);
     baseline.current = JSON.stringify({
       title: channel.title,
       date: channel.date ?? "",
       description: channel.description ?? "",
       privacy: channel.privacy_level ?? 3,
       order: channel.media.map((m) => m.id),
+      captions: seededCaptions,
       grants: [] as string[],
     });
   }, [channel]);
@@ -155,10 +165,11 @@ export function EditChannel() {
         description,
         privacy,
         order: mediaOrder.map((m) => m.id),
+        captions,
         grants: [...grantedIds].sort(),
       })
     );
-  }, [channel, title, date, description, privacy, mediaOrder, grantedIds, pending]);
+  }, [channel, title, date, description, privacy, mediaOrder, captions, grantedIds, pending]);
 
   // Leaving with unsaved work should never be silent — unless it was saved.
   useEffect(() => {
@@ -176,6 +187,7 @@ export function EditChannel() {
     const incoming = Array.from(list ?? []).map((file) => ({
       file,
       preview: URL.createObjectURL(file),
+      caption: "",
       error: validateNewFile(file, !!isVideoChannel),
     }));
     setPending((prev) => [...prev, ...incoming]);
@@ -187,11 +199,17 @@ export function EditChannel() {
       await api.delete(`/media-files/${item.id}`);
       setMediaOrder((prev) => {
         const next = prev.filter((m) => m.id !== item.id);
-        // The order baseline must forget the removed photo too, or the page
-        // would count the removal as an unsaved reorder.
+        // The baselines must forget the removed photo too, or the page would
+        // count the removal as an unsaved edit.
         const parsed = JSON.parse(baseline.current || "{}");
         parsed.order = (parsed.order as string[]).filter((x) => x !== item.id);
+        delete (parsed.captions as Record<string, string>)[item.id];
         baseline.current = JSON.stringify(parsed);
+        return next;
+      });
+      setCaptions((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
         return next;
       });
       void queryClient.invalidateQueries({ queryKey: ["channels"] });
@@ -221,8 +239,8 @@ export function EditChannel() {
 
   function validate(): boolean {
     const errors: { title?: string; date?: string } = {};
-    if (!title.trim()) errors.title = "Le titre est obligatoire.";
-    if (!date) errors.date = "La date est obligatoire.";
+    if (!title.trim()) errors.title = "The title is required.";
+    if (!date) errors.date = "The date is required.";
     else if (date > today) errors.date = "The date cannot be in the future.";
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -231,7 +249,7 @@ export function EditChannel() {
   async function handleSave() {
     if (!channel) return;
     if (!validate()) {
-      setError("Corrigez les erreurs ci-dessus avant d'enregistrer.");
+      setError("Fix the errors above before saving.");
       return;
     }
     if (pending.some((p) => p.error)) {
@@ -252,6 +270,16 @@ export function EditChannel() {
         ...(isAdmin ? { privacy_level: privacy } : {}),
       });
 
+      // Only the words that actually changed travel.
+      const parsed = JSON.parse(baseline.current || "{}");
+      const before = (parsed.captions ?? {}) as Record<string, string>;
+      for (const item of mediaOrder) {
+        const now = (captions[item.id] ?? "").trim();
+        if (now !== (before[item.id] ?? "").trim()) {
+          await api.patch(`/media-files/${item.id}`, { caption: now || null });
+        }
+      }
+
       if (mediaOrder.length > 1) {
         await api.patch(`/media-files/reorder`, {
           channel_id: channel.id,
@@ -264,9 +292,7 @@ export function EditChannel() {
       }
     } catch (err) {
       setSaving(false);
-      setError(
-        err instanceof Error ? err.message : "The changes could not be saved."
-      );
+      setError(err instanceof Error ? err.message : "The changes could not be saved.");
       return;
     }
 
@@ -276,7 +302,7 @@ export function EditChannel() {
         form.set("channel_id", channel.id);
         pending.forEach((p) => {
           form.append("files", p.file);
-          form.append("captions", "");
+          form.append("captions", p.caption);
           form.append("taken_on", "");
         });
         await api.post("/media-files", form);
@@ -297,6 +323,7 @@ export function EditChannel() {
       queryClient.invalidateQueries({ queryKey: ["channels"] }),
       queryClient.invalidateQueries({ queryKey: ["channel-detail", id] }),
       queryClient.invalidateQueries({ queryKey: ["channel-access", id] }),
+      queryClient.invalidateQueries({ queryKey: ["suggestions"] }),
     ]);
 
     setSaving(false);
@@ -325,435 +352,486 @@ export function EditChannel() {
     [privacy]
   );
 
+  function requestBack() {
+    if (dirty) setConfirmDiscard(true);
+    else navigate("/admin/shelf");
+  }
+
   if (success) {
-    return <SuccessScreen title={success} />;
+    return <SuccessScreen title={success} to="/admin/shelf" />;
   }
 
   if (isLoading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
+    return <p className="flex min-h-[40vh] items-center justify-center text-fg-muted">Loading…</p>;
   }
 
   if (forbidden) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
         <p className="text-xl font-semibold">This channel is not yours</p>
-        <p className="text-fg-muted">
+        <p className="max-w-lg text-fg-muted">
           You can only edit channels you created. Returning to the dashboard…
         </p>
       </div>
     );
   }
 
-  if (loadError || !channel) {
+  if (!channel) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
         <p className="text-xl font-semibold">Channel not found</p>
-        <button onClick={() => navigate("/admin")} className="rounded-md border border-line px-5 py-3">
-          Retour
-        </button>
       </div>
     );
   }
 
-  const coAuthors = (people ?? []).filter((p) => p.role !== "user");
+  const number = String(channel.number).padStart(2, "0");
+  const co_authors = (people ?? []).filter((p) => p.role === "co_author");
 
   return (
-    <div className="flex min-h-0 flex-col pt-6">
-      {/* ---------- locked identity + archive, one line ---------- */}
-      <div className="flex flex-none flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-baseline gap-2">
-            <span className="label-caps">Channel</span>
-            <span className="t-channel-small italic opacity-60">
-              {String(channel.number).padStart(2, "0")}
-            </span>
-          </span>
-
-          <span className="rounded-full border border-line px-3 py-1 text-sm opacity-60">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      {/* Identity and the three verbs, on one line. */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-[18px] pt-[22px]">
+        <div className="flex items-center gap-3.5">
+          <span className={LABEL}>CHANNEL</span>
+          <span className="text-2xl font-bold italic leading-none">{number}</span>
+          <span
+            className="rounded-full px-3.5 py-1.5 text-xs"
+            style={{ border: "1px solid rgba(255,255,255,.25)", color: "rgba(255,255,255,.75)" }}
+          >
             {isVideoChannel ? "video" : "album"}
           </span>
-
-          {channel.author && (
-            <span className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 opacity-60">
-              {channel.author.profile_picture_url ? (
-                <img
-                  src={channel.author.profile_picture_url}
-                  alt=""
-                  className="h-7 w-7 rounded-full object-cover"
-                />
-              ) : (
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-xs">
-                  {channel.author.name.charAt(0)}
-                </span>
-              )}
-              <span className="text-sm">{channel.author.name}</span>
-            </span>
-          )}
-
-          <span className="text-sm text-fg-faint">
+          <span className="text-[13px] text-fg-faint">
             Number, type and author cannot be changed.
           </span>
         </div>
 
-        {isAdmin &&
-          (confirmArchive ? (
-            <span className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <span
+            className="flex items-center gap-2 rounded-full px-4 py-2 font-mono text-xs tracking-[0.08em]"
+            style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
+          >
+            <span
+              className="rounded-full"
+              style={{ width: 7, height: 7, background: "var(--accent)" }}
+            />
+            CHANNEL LIVE
+          </span>
+
+          {isAdmin &&
+            (confirmArchive ? (
+              <span className="flex items-center gap-3 text-sm">
+                <span className="text-fg-muted">Move to Recently deleted?</span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmArchive(false)}
+                  className="text-fg-faint hover:text-fg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleArchive()}
+                  disabled={archiving}
+                  style={{ color: "var(--accent)" }}
+                >
+                  {archiving ? "Archiving…" : "Archive"}
+                </button>
+              </span>
+            ) : (
               <button
                 type="button"
-                onClick={handleArchive}
-                disabled={archiving}
-                className="rounded-md border border-destructive px-4 py-2 text-destructive disabled:opacity-50"
+                onClick={() => setConfirmArchive(true)}
+                className="rounded-[10px] px-[18px] py-2 text-[13px] transition-colors hover:border-fg"
+                style={{ border: "1px solid rgba(255,255,255,.25)", color: "rgba(255,255,255,.75)" }}
               >
-                {archiving ? "Archivage…" : "Confirmer l'archivage"}
+                Archive channel
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmArchive(false)}
-                className="rounded-md px-3 py-2 text-fg-muted"
-              >
-                Cancel
-              </button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmArchive(true)}
-              className="rounded-md border border-line px-4 py-2 text-fg-muted hover:border-destructive hover:text-destructive"
-            >
-              Archiver
-            </button>
-          ))}
+            ))}
+
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving || !dirty}
+            className="rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40"
+            style={{ background: "var(--accent)" }}
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
       </div>
 
-      {/* ---------- two columns: fields left, media right ---------- */}
-      <div className="mt-[3vh] grid min-h-0 flex-1 gap-[3vw] lg:grid-cols-2">
-        <div className="min-h-0 space-y-5 overflow-y-auto pb-4 pr-1">
-          <div>
-            <div className="flex items-baseline justify-between">
-              <label className="label-caps" htmlFor="title">
-                Title *
-              </label>
-              <span className="text-xs text-fg-faint">
+      {/* One reserved line of feedback for the whole page. */}
+      <p
+        role="alert"
+        className="h-5 text-sm text-destructive"
+        style={{ visibility: error ? "visible" : "hidden" }}
+      >
+        {error || " "}
+      </p>
+
+      <div className="mt-2 flex min-h-0 flex-1 gap-10">
+        {/* The channel itself */}
+        <div className="flex w-[400px] flex-none flex-col gap-[18px]">
+          <label>
+            <span className="flex justify-between">
+              <span className={LABEL}>TITLE *</span>
+              <span className={COUNTER}>
                 {title.length}/{TITLE_MAX}
               </span>
-            </div>
+            </span>
             <input
-              id="title"
               value={title}
               maxLength={TITLE_MAX}
               onChange={(e) => setTitle(e.target.value)}
-              className={`${FIELD} mt-2`}
-              style={fieldErrors.title ? { borderColor: "var(--destructive)" } : undefined}
+              className={INPUT}
+              style={{ ...BORDER, height: 48, borderColor: fieldErrors.title ? "var(--destructive)" : undefined }}
             />
-            {fieldErrors.title && (
-              <p className="mt-1 text-sm text-destructive">{fieldErrors.title}</p>
-            )}
-          </div>
+          </label>
 
-          <div>
-            <label className="label-caps" htmlFor="date">
-              Date *
-            </label>
+          <label>
+            <span className={LABEL}>DATE *</span>
             <input
-              id="date"
               type="date"
-              value={date}
               max={today}
+              value={date}
               onChange={(e) => setDate(e.target.value)}
-              className={`${FIELD} mt-2`}
-              style={fieldErrors.date ? { borderColor: "var(--destructive)" } : undefined}
+              className={INPUT}
+              style={{ ...BORDER, height: 48, borderColor: fieldErrors.date ? "var(--destructive)" : undefined }}
             />
-            {fieldErrors.date && (
-              <p className="mt-1 text-sm text-destructive">{fieldErrors.date}</p>
-            )}
-          </div>
+          </label>
 
-          <div>
-            <div className="flex items-baseline justify-between">
-              <label className="label-caps" htmlFor="description">
-                Description
-              </label>
-              <span className="text-xs text-fg-faint">
+          <label>
+            <span className="flex justify-between">
+              <span className={LABEL}>CHANNEL DESCRIPTION</span>
+              <span className={COUNTER}>
                 {description.length}/{DESCRIPTION_MAX}
               </span>
-            </div>
+            </span>
             <textarea
-              id="description"
               rows={4}
-              value={description}
               maxLength={DESCRIPTION_MAX}
+              value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className={`${FIELD} mt-2`}
+              className={`${INPUT} resize-none py-3 leading-[1.55]`}
+              style={BORDER}
             />
-          </div>
+          </label>
 
           {isAdmin && (
             <div>
-              <span className="label-caps">Qui peut voir ce souvenir</span>
-              <div className="mt-2 grid gap-3 sm:grid-cols-3">
-                {PRIVACY.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={privacy === option.value}
-                    onClick={() => requestPrivacy(option.value)}
-                    className="rounded-md border px-3 py-3 text-left transition-colors"
-                    style={selectionStyle(privacy === option.value)}
-                  >
-                    <span className="block">
-                      {option.icon} {option.label}
-                    </span>
-                    <span className="mt-0.5 block text-sm text-fg-faint">{option.hint}</span>
-                  </button>
-                ))}
-              </div>
+              <span className={LABEL}>WHO CAN SEE THIS MEMORY</span>
+              {confirmAll ? (
+                <div
+                  className="mt-2.5 rounded-[10px] p-3.5 text-sm"
+                  style={{ border: "1px solid var(--accent)" }}
+                >
+                  <p className="text-fg-muted">
+                    Open this memory to every profile in the archive?
+                  </p>
+                  <div className="mt-2.5 flex gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAll(false)}
+                      className="text-fg-faint hover:text-fg"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrivacy(3);
+                        setConfirmAll(false);
+                      }}
+                      style={{ color: "var(--accent)" }}
+                    >
+                      Yes, everyone
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-2.5 flex gap-2.5">
+                  {PRIVACY.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      title={option.hint}
+                      onClick={() => requestPrivacy(option.value)}
+                      className="flex-1 rounded-[10px] p-3 text-center text-[13px] transition-colors"
+                      style={
+                        privacy === option.value
+                          ? { border: "2px solid var(--accent)", color: "#fff", fontWeight: 500 }
+                          : { border: "1px solid rgba(255,255,255,.2)", color: "rgba(255,255,255,.7)" }
+                      }
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-              {privacy === 2 && (
-                <div className="mt-3 space-y-2 rounded-md border border-line p-4">
-                  <p className="label-caps">Co-authors with access</p>
-                  {coAuthors.map((person) => {
-                    const checked = grantedIds.includes(person.id);
-                    return (
-                      <label key={person.id} className="flex items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {
-                            setGrantedIds((prev) =>
-                              checked ? prev.filter((x) => x !== person.id) : [...prev, person.id]
-                            );
-                          }}
-                        />
-                        <span>{person.name}</span>
-                        {person.relationship && (
-                          <span className="text-sm text-fg-faint">{person.relationship}</span>
-                        )}
-                      </label>
-                    );
-                  })}
-                  {coAuthors.length > 0 && grantedIds.length === 0 && (
-                    <p className="text-sm text-fg-faint">
-                      Personne n'est sélectionné : seuls Christine and administrators verront
-                      ce canal.
-                    </p>
+              {privacy === 2 && !confirmAll && (
+                <div className="mt-3 flex flex-col gap-1.5">
+                  {co_authors.map((person) => (
+                    <label key={person.id} className="flex items-center gap-2.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={grantedIds.includes(person.id)}
+                        onChange={(e) =>
+                          setGrantedIds((prev) =>
+                            e.target.checked
+                              ? [...prev, person.id]
+                              : prev.filter((x) => x !== person.id)
+                          )
+                        }
+                      />
+                      {person.name}
+                    </label>
+                  ))}
+                  {co_authors.length === 0 && (
+                    <p className="text-sm text-fg-faint">No co-authors yet.</p>
                   )}
                 </div>
               )}
             </div>
           )}
-        </div>
 
-        {/* ---------- media column ---------- */}
-        <div className="min-h-0 overflow-y-auto pb-4 pr-1">
-          <p className="label-caps">
-            {isVideoChannel ? "Videos" : "Photos"} — {mediaOrder.length}
-          </p>
-          <p className="mt-1 text-sm text-fg-faint">
-            Drag to reorder. A file you remove goes to Recently deleted.
-          </p>
-
-          {mediaOrder.length === 0 && (
-            <p className="mt-3 text-sm text-destructive">
-              Ce canal n'a plus aucun contenu. Ajoutez au moins une photo pour qu'il reste utile.
-            </p>
-          )}
-
-          <div className="mt-4 grid grid-cols-3 gap-3 xl:grid-cols-4">
-            {mediaOrder.map((item, i) => (
-              <div
-                key={item.id}
-                draggable
-                onDragStart={() => handleDragStart(i)}
-                onDragOver={(e) => handleDragOver(e, i)}
-                onDragEnd={() => {
-                  dragIndex.current = null;
-                }}
-                className="group relative aspect-square overflow-hidden rounded-lg border border-line-soft"
-              >
-                {item.file_type === "video" ? (
-                  <video src={item.url ?? undefined} className="h-full w-full object-cover" muted />
-                ) : (
-                  <img src={item.url ?? undefined} alt="" className="h-full w-full object-cover" />
-                )}
-
-                <span className="absolute left-1 top-1 rounded bg-black/60 p-0.5 text-white/70">
-                  <GripVertical className="h-4 w-4" aria-hidden />
-                </span>
-
+          <div className="mt-auto pb-6">
+            {confirmDiscard ? (
+              <div className="flex items-center gap-4 text-sm">
+                <span className="text-fg-muted">Discard unsaved changes?</span>
                 <button
                   type="button"
-                  aria-label="Remove this file"
-                  onClick={() => setRemoving(item)}
-                  className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white/80 hover:text-destructive"
+                  onClick={() => setConfirmDiscard(false)}
+                  className="text-fg-faint hover:text-fg"
                 >
-                  <X className="h-4 w-4" />
+                  Keep editing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/shelf")}
+                  style={{ color: "var(--destructive)" }}
+                >
+                  Discard
                 </button>
               </div>
-            ))}
+            ) : (
+              <button
+                type="button"
+                onClick={requestBack}
+                className="text-sm text-fg-muted hover:text-fg"
+              >
+                ← Back to shelf
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Every photograph, as a row with its own words. The list scrolls;
+            nothing else on the page does. */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div className="flex items-baseline justify-between">
+            <span className={LABEL}>
+              {isVideoChannel ? "FILES" : "PHOTOS"} — {mediaOrder.length}
+            </span>
+            <span className="text-xs text-white/40">
+              Drag to reorder · removed files go to Recently deleted
+            </span>
           </div>
 
-          <label
-            htmlFor="more-files"
-            className="mt-4 flex cursor-pointer items-center justify-center rounded-md border border-dashed border-line px-4 py-6 text-center text-fg-muted hover:border-accent"
-          >
-            {isVideoChannel ? "Add another video" : "Add photos to this channel"}
-          </label>
-          <input
-            id="more-files"
-            type="file"
-            accept={isVideoChannel ? "video/*" : "image/jpeg,image/png,image/webp"}
-            multiple={!isVideoChannel}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => {
-              addFiles(e.target.files);
-              e.target.value = "";
-            }}
-            className="sr-only"
-          />
+          {mediaOrder.map((item, index) => {
+            const caption = captions[item.id] ?? "";
+            const editing = editingId === item.id;
+            const confirming = removing?.id === item.id;
 
-          {pending.length > 0 && (
-            <div className="mt-3 space-y-2">
-              {pending.map((p, i) => (
-                <div
-                  key={`${p.file.name}-${i}`}
-                  className="flex items-center gap-3 rounded-md border p-2"
-                  style={{ borderColor: p.error ? "var(--destructive)" : "var(--line-soft)" }}
+            return (
+              <div
+                key={item.id}
+                onDragOver={(e) => handleDragOver(e, index)}
+                className="flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4"
+                style={
+                  editing
+                    ? { border: "2px solid var(--accent)", background: "rgba(200,121,65,.06)" }
+                    : { border: "1px solid rgba(255,255,255,.16)" }
+                }
+              >
+                {/* Only the handle drags. A draggable row swallows the click
+                    that would put the cursor in the description. */}
+                <span
+                  draggable={!confirming}
+                  onDragStart={() => handleDragStart(index)}
+                  className="flex-none cursor-grab"
                 >
-                  {!isVideoChannel && (
-                    <img src={p.preview} alt="" className="h-12 w-12 rounded object-cover" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{p.file.name}</span>
-                    {p.error ? (
-                      <span className="block text-sm text-destructive">{p.error}</span>
-                    ) : (
-                      <span className="block text-xs text-fg-faint">
-                        Will be added when you save
-                      </span>
-                    )}
+                  <GripVertical className="h-5 w-4 text-white/35" aria-hidden />
+                </span>
+
+                {item.file_type === "video" ? (
+                  <video
+                    src={item.url ?? undefined}
+                    muted
+                    className="h-[88px] w-[88px] flex-none rounded-lg object-cover"
+                  />
+                ) : item.url ? (
+                  <img
+                    src={item.url}
+                    alt=""
+                    className="h-[88px] w-[88px] flex-none rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="flex h-[88px] w-[88px] flex-none items-center justify-center rounded-lg bg-white/[0.06]">
+                    <ImageIcon className="h-6 w-6 text-fg-faint" aria-hidden />
                   </span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${p.file.name}`}
-                    onClick={() => {
-                      URL.revokeObjectURL(p.preview);
-                      setPending((prev) => prev.filter((_, j) => j !== i));
-                    }}
-                    className="flex-none text-fg-faint hover:text-destructive"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+                )}
 
-      {/* ---------- bottom bar ---------- */}
-      <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line-soft py-4">
-        <p role="alert" className="min-w-0 text-sm text-destructive">
-          {error}
-        </p>
+                {confirming ? (
+                  <div className="flex min-w-0 flex-1 items-center justify-between gap-4">
+                    <span className="text-sm text-fg-muted">
+                      Remove this {item.file_type === "video" ? "video" : "photo"} from the
+                      channel? It goes to Recently deleted.
+                    </span>
+                    <span className="flex flex-none gap-4 text-sm">
+                      <button
+                        type="button"
+                        onClick={() => setRemoving(null)}
+                        className="text-fg-faint hover:text-fg"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void removeExisting(item)}
+                        style={{ color: "var(--destructive)" }}
+                      >
+                        Remove
+                      </button>
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex justify-between">
+                        <span
+                          className="font-mono text-[9px] tracking-[0.14em]"
+                          style={{ color: editing ? "var(--accent)" : "rgba(255,255,255,.4)" }}
+                        >
+                          {editing ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
+                        </span>
+                        <span className="font-mono text-[9px] text-white/30">
+                          {caption.length}/{CAPTION_MAX}
+                        </span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        maxLength={CAPTION_MAX}
+                        value={caption}
+                        placeholder="Add a description — where, when, who is in it…"
+                        onFocus={() => setEditingId(item.id)}
+                        onBlur={() => setEditingId((current) => (current === item.id ? null : current))}
+                        onChange={(e) =>
+                          setCaptions((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-white/35"
+                      />
+                    </div>
 
-        <span className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => (dirty ? setConfirmDiscard(true) : navigate("/admin"))}
-            className="rounded-md px-4 py-3 text-fg-muted hover:text-fg"
-          >
-            {dirty ? "Abandonner les modifications" : "Retour"}
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving || !dirty}
-            className="rounded-md bg-accent px-6 py-3 font-medium text-accent-foreground disabled:opacity-40"
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
-        </span>
-      </div>
+                    <button
+                      type="button"
+                      onClick={() => setRemoving(item)}
+                      aria-label="Remove this file"
+                      className="flex-none text-white/45 transition-colors hover:text-fg"
+                    >
+                      <X className="h-4 w-4" aria-hidden />
+                    </button>
+                  </>
+                )}
+              </div>
+            );
+          })}
 
-      {/* ---------- dialogs ---------- */}
-      {removing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
-          <div className="w-full max-w-md rounded-xl border border-line bg-[#131110] p-6">
-            <p className="text-lg">
-              Remove {removing.file_type === "video" ? "this video" : "this photo"} from the channel?
-            </p>
-            <p className="mt-2 text-sm text-fg-muted">
-              It goes to Recently deleted and can be restored.
-            </p>
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setRemoving(null)}
-                className="rounded-md border border-line px-4 py-2.5"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void removeExisting(removing)}
-                className="rounded-md border border-destructive px-4 py-2.5 text-destructive"
-              >
-                Retirer
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {confirmAll && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
-          <div className="w-full max-w-md rounded-xl border border-line bg-[#131110] p-6">
-            <p className="text-lg">Rendre ce canal visible par tous les co-auteurs ?</p>
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmAll(false)}
-                className="rounded-md border border-line px-4 py-2.5"
-              >
-                Cancel
-              </button>
+          {/* New files wait here, words and all, until Save. */}
+          {pending.map((p, i) => (
+            <div
+              key={p.preview}
+              className="flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4"
+              style={{
+                border: p.error
+                  ? "1px solid var(--destructive)"
+                  : "1px dashed rgba(255,255,255,.3)",
+              }}
+            >
+              <span className="w-4 flex-none" />
+              {isVideoChannel ? (
+                <video
+                  src={p.preview}
+                  muted
+                  className="h-[88px] w-[88px] flex-none rounded-lg object-cover"
+                />
+              ) : (
+                <img
+                  src={p.preview}
+                  alt=""
+                  className="h-[88px] w-[88px] flex-none rounded-lg object-cover"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                {p.error ? (
+                  <p className="text-sm text-destructive">{p.error}</p>
+                ) : (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
+                        DESCRIPTION · WILL BE ADDED WHEN YOU SAVE
+                      </span>
+                      <span className="font-mono text-[9px] text-white/30">
+                        {p.caption.length}/{CAPTION_MAX}
+                      </span>
+                    </div>
+                    <textarea
+                      rows={2}
+                      maxLength={CAPTION_MAX}
+                      value={p.caption}
+                      placeholder="Add a description — where, when, who is in it…"
+                      onChange={(e) =>
+                        setPending((prev) =>
+                          prev.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x))
+                        )
+                      }
+                      className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-white/35"
+                    />
+                  </>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => {
-                  setPrivacy(3);
-                  setConfirmAll(false);
+                  URL.revokeObjectURL(p.preview);
+                  setPending((prev) => prev.filter((_, j) => j !== i));
                 }}
-                className="rounded-md bg-accent px-4 py-2.5 font-medium text-accent-foreground"
+                aria-label="Remove this file"
+                className="flex-none text-white/45 transition-colors hover:text-fg"
               >
-                Continuer
+                <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          ))}
 
-      {confirmDiscard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
-          <div className="w-full max-w-md rounded-xl border border-line bg-[#131110] p-6">
-            <p className="text-lg">Discard all unsaved changes?</p>
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmDiscard(false)}
-                className="rounded-md border border-line px-4 py-2.5"
-              >
-                Keep editing
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/admin")}
-                className="rounded-md border border-destructive px-4 py-2.5 text-destructive"
-              >
-                Abandonner
-              </button>
-            </div>
-          </div>
+          <label
+            className="cursor-pointer rounded-[14px] p-5 text-center text-sm text-fg-muted transition-colors hover:border-accent"
+            style={{ border: "1px dashed rgba(255,255,255,.25)" }}
+          >
+            {isVideoChannel ? "Add another video" : "Add photos to this channel"}
+            <input
+              type="file"
+              multiple={!isVideoChannel}
+              accept={isVideoChannel ? "video/*" : IMAGE_TYPES.join(",")}
+              className="hidden"
+              onChange={(e) => {
+                addFiles(e.target.files);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
         </div>
-      )}
+      </div>
     </div>
   );
 }
