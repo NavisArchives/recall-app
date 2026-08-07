@@ -1,4 +1,5 @@
-import { Mic, Search } from "lucide-react";
+import { ChevronDown, Mic, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import {
@@ -16,13 +17,21 @@ function Pill({
   label,
   children,
   width,
+  pushRight = false,
 }: {
   label: string;
   children: React.ReactNode;
   width?: number;
+  /** The first pill carries the gap: the group sits opposite the ask bar. */
+  pushRight?: boolean;
 }) {
   return (
-    <div style={width ? { width, flex: "none" } : undefined}>
+    <div
+      style={{
+        ...(width ? { width, flex: "none" } : null),
+        ...(pushRight ? { marginLeft: "auto" } : null),
+      }}
+    >
       <div className={`${CAPS} px-1 pb-2`} style={{ color: "rgba(242,241,238,.6)" }}>
         {label}
       </div>
@@ -44,6 +53,7 @@ function Pill({
  * literally would be a dashboard that lies to whoever is looking at it.
  */
 export function OverviewMasthead() {
+  const navigate = useNavigate();
   const { profile } = useAuth();
   const { subjectName } = useDisplay();
   const { data: channels } = useChannels();
@@ -92,9 +102,15 @@ export function OverviewMasthead() {
             Welcome back, <em className="italic">{first || "there"}</em>
           </h1>
           <div className="mt-3 flex items-center gap-[9px] text-[13px]">
-            <span className="font-medium" style={{ color: "var(--cream)" }}>
+            <button
+              type="button"
+              onClick={() => navigate("/profiles", { state: { from: "/admin" } })}
+              className="inline-flex items-center gap-[7px] font-medium"
+              style={{ color: "var(--cream)" }}
+            >
               {subject ? `${subject}'s archive` : "This archive"}
-            </span>
+              <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(242,241,238,.7)" }} />
+            </button>
             {/*
               The frame shows "· synced 2 min ago" here. Nothing records when
               the archive last synchronised, so the words are left out rather
@@ -151,7 +167,7 @@ export function OverviewMasthead() {
           </span>
         </div>
 
-        <Pill label="DESCRIBED">
+        <Pill label="DESCRIBED" pushRight>
           <div
             className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
             style={
