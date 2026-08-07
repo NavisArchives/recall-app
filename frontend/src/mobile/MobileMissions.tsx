@@ -7,6 +7,7 @@ import { useChannels, useMissions, usePeople, type Mission } from "@/hooks/useAd
 import { missionDestination } from "@/components/admin/MissionBanner";
 import { Select } from "@/components/admin/Select";
 import { Sheet, SheetCancel } from "@/mobile/Sheet";
+import { SwipeToDismiss } from "@/mobile/SwipeToDismiss";
 
 /**
  * Missions on a phone — one list, not the desktop board in a box (M60).
@@ -120,6 +121,13 @@ export function MobileMissions() {
     onSuccess: refresh,
   });
 
+  // The same action the desktop card got in M96 — the phone reaches it by
+  // swipe rather than by an inline confirm (M98).
+  const remove = useMutation({
+    mutationFn: (id: string) => api.delete(`/missions/${id}`),
+    onSuccess: refresh,
+  });
+
   function launch(mission: Mission) {
     if (mission.status === "suggested") {
       update.mutate({ id: mission.id, body: { status: "in_progress" } });
@@ -187,14 +195,24 @@ export function MobileMissions() {
 
       {/* One flowing list. No inner scroller anywhere on this page. */}
       <div className="flex flex-col gap-3">
-        {shown.map((m) => (
-          <MissionCard
-            key={m.id}
-            mission={m}
-            assigneeName={nameOf(m.assigned_to)}
-            onStart={() => launch(m)}
-          />
-        ))}
+        {shown.map((m) => {
+          const card = (
+            <MissionCard
+              mission={m}
+              assigneeName={nameOf(m.assigned_to)}
+              onStart={() => launch(m)}
+            />
+          );
+          // Dismissing is an admin's act on either surface; a co-author sees
+          // the card exactly as before, with no gesture attached to it.
+          return isAdmin ? (
+            <SwipeToDismiss key={m.id} onDismiss={() => remove.mutate(m.id)}>
+              {card}
+            </SwipeToDismiss>
+          ) : (
+            <div key={m.id}>{card}</div>
+          );
+        })}
       </div>
 
       {!isLoading && shown.length === 0 && (
