@@ -951,3 +951,70 @@ silence. Missions may fold this into the mission template ("which fixture
 exercises this acceptance criterion?") rather than cutting a build mission;
 the scratch scene-writer (`scene.mjs`) now makes fixtures cheap enough
 that "no fixture" stops being an excuse.
+
+---
+
+## 2026-08-07 · F20 addendum — the fourth type joins the fixtures
+
+Commit `ad8401b`: the builder held its own M91 verification against the new
+WRITING-MISSIONS.md rule and found it had passed the *documentary* eyebrow
+criterion by reasoning rather than by fixture — precisely F21's silence.
+Channel 13 ("A life in Rue Verte", documentary) now exists; **advisor
+verified 03:1x**: `/channel/13` reads "documentary", and the archive now
+exercises all four content types (01 album, 03 instruction, 12 video,
+13 documentary). Self-caught, self-fixed, then independently verified —
+the loop working at its best.
+
+**Method addendum to F21, from the builder's note:** a criterion can name
+the right fixture and still be verified through the wrong instrument (the
+outer `<main>` measured instead of the shell's; DOM presence counted as
+visibility; a stale compositor frame trusted over the DOM — all three
+happened tonight). The verification note should name **both** the fixture
+and the probe. Recorded as discipline for the advisor's own passes rather
+than as a change to the missions doc.
+
+---
+
+## 2026-08-07 · F22 — The join flow works, and looks broken doing it
+
+**Status:** MISSIONED → M93 (mobile layout, High) & M94 (session: mint a family session, not a per-joiner trusted device — spec-checked against identity-model.md:45-47/71-80, decided). Split; both High.
+**Fixture:** invitation code MXK2DM minted via POST /api/onboarding/invites
+for "Test Cousin"; **probe:** full walk at 375×812, screenshots at both
+steps, session endpoint after completion.
+
+**Function passes:** code → recognised → PIN + name step prefilled →
+"Enter the archive" → lands on /admin as co_author with a profile session.
+The machinery is sound.
+
+**The screens are not, at 375:**
+1. **Code step:** the headline is clipped on both edges ("…ou've been
+   invited to buil…"), and the six code boxes overflow both sides — the
+   first box half off-screen, the sixth cut. This is the owner's original
+   M37 complaint alive on the one page every invitee must pass through.
+2. **Almost-there step:** headline and labels flush at x=0, the sixth PIN
+   box cut at the right edge, name/address fields bleeding off-screen,
+   "Enter the archive" clipped at both edges — and the whose-archive card
+   (the panel that tells you *whose* shelf you are joining, the emotional
+   center of the page) is absent at phone width rather than stacked.
+3. Neither step sits in the F12 container idiom — these pages render
+   outside both shells and never got their own frame.
+
+**Direction:** the join steps adopt the onboarding-page equivalent of the
+container rule — a centered `max-w`, gutters, code/PIN boxes that scale
+(`clamp`) to fit six with margin at 320px, and the whose-archive card
+stacked above the form on phones, not dropped.
+
+**Second item, spec question before building:** after completing the join
+on this (paired) device the session reads `{device:true, family:false,
+profile:…}` — no family session was minted. On an invitee's own unpaired
+phone, what survives? If join/complete still issues the legacy
+device+profile pair, the joiner may be stranded after their first visit
+(their PIN only opens trusted screens) — exactly the M33-era gap the
+identity model was meant to close. Missions: check join/complete against
+identity-model.md before scoping; if it should mint a family session, that
+is the bigger half of this finding.
+
+**Acceptance sketch:** the full walk at 375 and 320 with nothing clipped
+and the subject card visible; after completion on an unpaired browser, the
+session shape lets the joiner leave and return per the identity spec; both
+fixtures and probes named in the verification.
