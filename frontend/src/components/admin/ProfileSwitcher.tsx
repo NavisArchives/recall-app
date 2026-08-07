@@ -32,7 +32,7 @@ interface ProfileRow {
  * dropdown, which is the better answer to the same complaint and makes M58
  * moot.
  */
-export function ProfileSwitcher() {
+export function ProfileSwitcher({ compact = false }: { compact?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile } = useAuth();
@@ -46,6 +46,37 @@ export function ProfileSwitcher() {
   if (!profile) return null;
   const me = profiles?.find((p) => p.id === profile.id);
   const initial = (profile.name || "?").charAt(0).toUpperCase();
+
+  /*
+    The 20a header's chip is the face alone (M106).
+
+    The design's right cluster is exactly three things — Settings, the bell,
+    the avatar — so the name and role that used to ride alongside are gone
+    from it. They are still one click away: the circle opens the chooser,
+    which is where a person's own identity belongs. The display's header
+    keeps the fuller chip, which is why this is a prop and not a rewrite.
+  */
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={() => navigate("/profiles", { state: { from: location.pathname } })}
+        aria-label={`${profile.name} — switch profile`}
+        className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full text-[14px] font-medium"
+        style={{
+          background: "rgba(200,121,65,.2)",
+          border: "1px solid rgba(255,255,255,.13)",
+          color: "var(--cream)",
+        }}
+      >
+        {me?.photo_url ? (
+          <img src={me.photo_url} alt="" className="h-full w-full object-cover" />
+        ) : (
+          initial
+        )}
+      </button>
+    );
+  }
 
   return (
     <button

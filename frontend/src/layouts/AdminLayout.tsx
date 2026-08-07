@@ -4,6 +4,7 @@ import { MobileShell } from "@/mobile/MobileShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
 import { TopNav } from "@/components/admin/TopNav";
 import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
+import { HeaderBell } from "@/components/admin/HeaderBell";
 import { useAuth } from "@/context/AuthContext";
 
 /**
@@ -73,22 +74,9 @@ function AdminLayoutDesktop() {
         <TopNav />
 
         {/*
-          My Info and Settings are not destinations in the pill: one is about
-          the person and the other about the archive, and both belong beside
-          the profile chip rather than among the places you go to work. They
-          stay in `TABS`, so the phone's More sheet still reaches them.
+          The frame's right cluster, exactly: Settings, the bell, the face.
         */}
         <div className="flex items-center justify-end gap-2">
-          <NavLink
-            to="/admin/my-info"
-            className="rounded-full px-4 py-[10px] text-[13px] leading-none"
-            style={({ isActive }) => ({
-              border: "1px solid rgba(255,255,255,.13)",
-              color: isActive ? "var(--cream)" : "rgba(242,241,238,.75)",
-            })}
-          >
-            My Info
-          </NavLink>
           {isAdmin && (
             <NavLink
               to="/admin/settings"
@@ -102,7 +90,8 @@ function AdminLayoutDesktop() {
               Settings
             </NavLink>
           )}
-          <ProfileSwitcher />
+          <HeaderBell />
+          <ProfileSwitcher compact />
         </div>
       </header>
 
