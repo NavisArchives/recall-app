@@ -103,7 +103,7 @@ export function CodeBoxes({
 
   return (
     <div
-      className="relative flex cursor-text justify-center gap-3"
+      className="relative flex w-full cursor-text justify-center gap-2 sm:gap-3"
       onClick={() => input.current?.focus()}
     >
       <input
@@ -122,11 +122,23 @@ export function CodeBoxes({
           <div
             key={i}
             aria-hidden
-            className="flex items-center justify-center rounded-xl font-mono"
+            className="flex min-w-0 flex-1 items-center justify-center rounded-xl font-mono"
             style={{
-              width: boxWidth,
-              height: boxHeight,
-              fontSize: boxWidth / 2,
+              /*
+                The boxes shrink to fit rather than run off the screen (M93).
+                They were fixed pixels, so six of them plus gaps came to more
+                than a 375px phone has and the last one was cut — on the one
+                page an invitee cannot avoid.
+
+                `flex-1` with a `maxWidth` gives the desktop its exact former
+                size whenever there is room, and lets the row divide what
+                there is when there is not. The aspect ratio carries the
+                height down with the width, so a squeezed box stays a box
+                rather than becoming a slot.
+              */
+              maxWidth: boxWidth,
+              aspectRatio: `${boxWidth} / ${boxHeight}`,
+              fontSize: `clamp(15px, 4.4vw, ${boxWidth / 2}px)`,
               border: current
                 ? "2px solid var(--accent)"
                 : `1px solid rgba(255,255,255,${filled ? ".35" : ".2"})`,
