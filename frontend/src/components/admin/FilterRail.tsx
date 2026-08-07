@@ -47,6 +47,14 @@ export function FilterRail<T extends string>({
 }) {
   const narrowed = filter !== "all" || addedBy !== "anyone" || decade !== "any";
 
+  const activeLabel = [
+    filter !== "all" ? filters.find((f) => f.key === filter)?.label : null,
+    decade !== "any" ? `${decade}s` : null,
+    addedBy !== "anyone" ? people.find((p) => p.id === addedBy)?.name : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="flex flex-none flex-wrap items-end gap-7">
       <div>
@@ -155,11 +163,26 @@ export function FilterRail<T extends string>({
         </div>
       )}
 
+      {/*
+        The line names what is being applied, not just the count (F26).
+
+        A reviewer pressed a contributor's face and reported that nothing
+        happened. The filter was working — it is that the one contributor who
+        has authored anything authored *everything*, so ten of ten came back
+        and the only feedback was a count that had not moved. A control whose
+        effect cannot be seen is indistinguishable from a broken one, so the
+        line says which narrowing is on.
+      */}
       <div className="ml-auto flex items-center gap-3 pb-2 text-[13px]">
         <span style={{ color: "rgba(242,241,238,.6)" }}>
-          {narrowed
-            ? `Showing ${showing} of ${totalCount}`
-            : `Showing all ${totalCount} ${totalCount === 1 ? "channel" : "channels"}`}
+          {narrowed ? (
+            <>
+              Showing {showing} of {totalCount}
+              {activeLabel ? <> · {activeLabel}</> : null}
+            </>
+          ) : (
+            `Showing all ${totalCount} ${totalCount === 1 ? "channel" : "channels"}`
+          )}
         </span>
         {narrowed && (
           <button type="button" onClick={onReset} style={{ color: "var(--accent-soft)" }}>

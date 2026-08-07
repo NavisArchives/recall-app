@@ -70,6 +70,16 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
     because: "no storage or backup state is measured",
     owedBy: "M103 · device stream",
   },
+  "ask.retrieval": {
+    shows: "the ask bar and its mic on the Overview",
+    because: "nothing answers a question about the archive yet",
+    owedBy: "M104 · ask-bar archive search",
+  },
+  "cards.orderMore": {
+    shows: "the “Order more cards” action on NFC Cards",
+    because: "no ordering flow or supplier link exists yet",
+    owedBy: "no mission yet — flagged in the M107 · 1e build report",
+  },
 };
 
 /**
