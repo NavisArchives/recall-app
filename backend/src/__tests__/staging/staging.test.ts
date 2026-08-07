@@ -78,7 +78,7 @@ const FUNCTIONS = [
   },
   {
     name: "accept_invitation",
-    signature: "accept_invitation(uuid, uuid, text, text, text, text, text, text, text, text)",
+    signature: "accept_invitation(uuid, uuid, text, text, text, text, text, text)",
   },
 ];
 
