@@ -1,0 +1,225 @@
+import { Mic, Search } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { useDisplay } from "@/lib/DisplayContext";
+import {
+  useChannels,
+  useMissions,
+  useNfcCards,
+  usePeople,
+  useSuggestions,
+} from "@/hooks/useAdminData";
+
+const CAPS = "font-mono text-[9px] tracking-[0.14em]";
+
+/** A stat pill's label sits above it, quiet and small. */
+function Pill({
+  label,
+  children,
+  width,
+}: {
+  label: string;
+  children: React.ReactNode;
+  width?: number;
+}) {
+  return (
+    <div style={width ? { width, flex: "none" } : undefined}>
+      <div className={`${CAPS} px-1 pb-2`} style={{ color: "rgba(242,241,238,.6)" }}>
+        {label}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The top of the 20a Overview: who is back, whose archive, how far along.
+ *
+ * The counts used to live in a left sidebar that 20a does away with — the
+ * design gives every page its full width and puts the archive's size here
+ * instead, beside the greeting, where it reads as context rather than as a
+ * permanent instrument panel.
+ *
+ * Every number is the archive's own. The design frame shows 6 / 34 / 3 and a
+ * described 71%; those are the mockup's example family, and rendering them
+ * literally would be a dashboard that lies to whoever is looking at it.
+ */
+export function OverviewMasthead() {
+  const { profile } = useAuth();
+  const { subjectName } = useDisplay();
+  const { data: channels } = useChannels();
+  const { data: people } = usePeople();
+  const { data: missions } = useMissions();
+  const { data: cards } = useNfcCards();
+  const { data: suggestions } = useSuggestions();
+
+  const all = channels ?? [];
+  const photographs = all.reduce((n, c) => n + (c.photo_count ?? c.media_count ?? 0), 0);
+  const contributors = (people ?? []).filter((p) => p.role !== "user").length;
+
+  const allCards = cards ?? [];
+  const linked = allCards.filter((c) => c.channel_id).length;
+
+  const openMissions = (missions ?? []).filter((m) => m.status !== "completed").length;
+  const doneMissions = (missions ?? []).filter((m) => m.status === "completed").length;
+  const totalMissions = openMissions + doneMissions;
+  const missionPercent = totalMissions ? Math.round((doneMissions / totalMissions) * 100) : 0;
+
+  /*
+   * "Described" — the share of photographs carrying a caption, which is what
+   * the frame reads aloud when she asks — has no source yet.
+   *
+   * Every `media_files` row has a `caption`, so the number is computable, but
+   * nothing exposes it: it belongs to M103's `content` stream, which owns
+   * this fact and will compute it once. Rather than duplicate that here (two
+   * places deriving one number is how they come to disagree) or hardcode the
+   * frame's 71%, the pill says it does not know. A gap declared is owed; a
+   * gap faked ships a lie.
+   */
+  const described: number | null = null;
+  void suggestions;
+
+  const first = (profile?.name ?? "").trim().split(/\s+/)[0];
+  const subject = subjectName?.trim() || null;
+
+  return (
+    <div className="flex-none">
+      <div className="flex items-end justify-between">
+        <div>
+          <h1
+            className="text-[44px] font-light leading-[1.05]"
+            style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
+          >
+            Welcome back, <em className="italic">{first || "there"}</em>
+          </h1>
+          <div className="mt-3 flex items-center gap-[9px] text-[13px]">
+            <span className="font-medium" style={{ color: "var(--cream)" }}>
+              {subject ? `${subject}'s archive` : "This archive"}
+            </span>
+            {/*
+              The frame shows "· synced 2 min ago" here. Nothing records when
+              the archive last synchronised, so the words are left out rather
+              than invented — an honest gap beats a comforting fiction.
+            */}
+          </div>
+        </div>
+
+        <div className="flex items-end gap-11">
+          {[
+            [all.length, all.length === 1 ? "Channel" : "Channels"],
+            [photographs, photographs === 1 ? "Photograph" : "Photographs"],
+            [contributors, contributors === 1 ? "Contributor" : "Contributors"],
+          ].map(([value, label]) => (
+            <div key={String(label)}>
+              <span
+                className="text-[40px] font-medium leading-none"
+                style={{ color: "var(--cream)", letterSpacing: "-.02em" }}
+              >
+                {value}
+              </span>
+              <div className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                {label}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-end gap-3.5">
+        {/*
+          The ask bar is drawn but inert: its retrieval is M104. It carries no
+          handler rather than a disabled-looking field, because a box that
+          swallows a question and answers nothing is worse than one that
+          plainly is not ready.
+        */}
+        <div
+          className="flex h-[52px] w-[390px] flex-none items-center gap-2.5 rounded-full pl-5 pr-1.5"
+          style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)" }}
+        >
+          <Search size={15} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.6)" }} aria-hidden />
+          <span
+            className="text-[13px] font-light italic"
+            style={{ color: "rgba(242,241,238,.55)" }}
+          >
+            {subject ? `Ask about ${subject}'s archive…` : "Ask about this archive…"}
+          </span>
+          <span
+            aria-hidden
+            className="ml-auto flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full"
+            style={{ background: "#efeae2" }}
+          >
+            <Mic size={18} strokeWidth={1.7} color="#000" />
+          </span>
+        </div>
+
+        <Pill label="DESCRIBED">
+          <div
+            className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
+            style={
+              described == null
+                ? { background: "rgba(255,255,255,.09)", color: "rgba(242,241,238,.6)" }
+                : { background: "var(--accent)", color: "#fff" }
+            }
+          >
+            {described == null ? "—" : `${described}%`}
+          </div>
+        </Pill>
+
+        <Pill label="NFC LINKED">
+          <div
+            className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
+            style={{ background: "rgba(255,255,255,.09)", color: "var(--cream)" }}
+          >
+            {linked} of {allCards.length}
+          </div>
+        </Pill>
+
+        <Pill label="MISSIONS" width={270}>
+          {/*
+            Hatched, not filled: the bar is a texture with the done share laid
+            over it, so a low number reads as "early" rather than as a gauge
+            sitting near empty. Static — the charter defers motion.
+          */}
+          <div
+            className="relative h-[41px] overflow-hidden rounded-full"
+            style={{
+              border: "1px solid rgba(255,255,255,.13)",
+              backgroundImage:
+                "repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 2px, transparent 2px 8px)",
+            }}
+          >
+            <span
+              className="absolute inset-y-0 left-0 rounded-full"
+              style={{ width: `${missionPercent}%`, background: "rgba(200,121,65,.28)" }}
+            />
+            <span
+              className="absolute left-5 top-1/2 -translate-y-1/2 text-[13px] font-medium leading-none"
+              style={{ color: "var(--cream)" }}
+            >
+              {doneMissions} of {totalMissions} done
+            </span>
+          </div>
+        </Pill>
+
+        <Pill label="THIS WEEK">
+          <WeekAdditions />
+        </Pill>
+      </div>
+    </div>
+  );
+}
+
+/** Photographs added in the last seven days, counted from the media's own dates. */
+function WeekAdditions() {
+  const { data: channels } = useChannels();
+  const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const added = (channels ?? []).filter((c) => new Date(c.created_at).getTime() >= since).length;
+
+  return (
+    <div
+      className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
+      style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+    >
+      {added ? `+${added} channels` : "nothing yet"}
+    </div>
+  );
+}

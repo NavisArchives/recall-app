@@ -18,6 +18,14 @@
     --fg-muted: rgba(255, 255, 255, 0.6);
     --fg-faint: rgba(255, 255, 255, 0.45);
 
+    /*
+     * The 20a palette (M106). Taken from the design file rather than
+     * approximated: the ground is a hair warmer than pure black, and the
+     * "white" in that design is a cream that reads softer on it.
+     */
+    --ground: #0b0b0c;
+    --cream: #f2f1ee;
+    --on-cream: #141311;
     --accent: oklch(0.68 0.13 55);
     --accent-soft: oklch(0.78 0.1 55);
     --accent-tint: oklch(0.68 0.13 55 / 0.22);
