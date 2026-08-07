@@ -5,7 +5,7 @@ import { useMissions } from "@/hooks/useAdminData";
 import { MissionBubble } from "@/components/admin/MissionBanner";
 import { GuidedSequence } from "@/components/admin/GuidedSequence";
 import { ChannelReadOnly } from "./ChannelReadOnly";
-import { X, GripVertical, ImageIcon } from "lucide-react";
+import { X, GripVertical, ImageIcon, ArrowLeft } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
@@ -813,18 +813,55 @@ export function EditChannel() {
           pushing the verbs off their corner. Below `md` the wrap stays: it
           is how the phone editor gets its full-width verb row (M74).
         */}
-        <div className="flex min-w-0 items-center gap-3.5">
-          <span className={LABEL}>CHANNEL</span>
-          <span className="text-2xl font-bold italic leading-none">{number}</span>
-          <span
-            className="shrink-0 rounded-full px-3.5 py-1.5 text-xs"
-            style={{ border: "1px solid rgba(255,255,255,.25)", color: "rgba(255,255,255,.75)" }}
+        {/*
+          Frame 1c's identity block: the way back, the number, the channel's
+          own name, and what cannot be changed about it — the title carries
+          the page rather than the word CHANNEL, because on this screen the
+          channel is the subject, not the category.
+        */}
+        <div className="flex min-w-0 items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate("/admin/shelf")}
+            aria-label="Back to the shelf"
+            className="hidden h-11 w-11 flex-none items-center justify-center rounded-full md:flex"
+            style={{ border: "1px solid rgba(255,255,255,.13)" }}
           >
-            {channel.content_type}
-          </span>
-          <span className="hidden truncate text-[13px] text-fg-faint md:inline">
-            Number, type and author cannot be changed.
-          </span>
+            <ArrowLeft size={16} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.75)" }} />
+          </button>
+
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                className="flex-none rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] font-medium leading-none"
+                style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+              >
+                {number}
+              </span>
+              <span
+                className="truncate text-[34px] font-light leading-none"
+                style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
+              >
+                {channel.title}
+              </span>
+              <span
+                className="flex-none rounded-full px-3.5 py-1.5 text-[12px]"
+                style={{ border: "1px solid rgba(255,255,255,.2)", color: "rgba(242,241,238,.75)" }}
+              >
+                {channel.content_type}
+              </span>
+            </div>
+            <div
+              className="mt-2 hidden truncate text-[13px] md:block"
+              style={{ color: "rgba(242,241,238,.55)" }}
+            >
+              {channel.author?.name ? `Added by ${channel.author.name} · ` : ""}
+              {channel.date
+                ? `${new Date(channel.date).toLocaleDateString("en-GB", { dateStyle: "long" })} · `
+                : ""}
+              number, type and author cannot be changed
+            </div>
+          </div>
         </div>
 
         {/* On a phone the verbs take the full width as one even row; on the
@@ -833,10 +870,10 @@ export function EditChannel() {
           <button
             type="button"
             onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
-            className="pressable flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 font-mono text-xs tracking-[0.08em] md:flex-none md:px-4"
-            style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
+            className="pressable flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-[13px] text-[13px] leading-none md:flex-none"
+            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
           >
-            ▶ VIEW
+            View channel
           </button>
 
           {isAdmin &&
@@ -863,8 +900,8 @@ export function EditChannel() {
               <button
                 type="button"
                 onClick={() => setConfirmArchive(true)}
-                className="flex-1 rounded-[10px] px-3 py-2 text-[13px] transition-colors hover:border-fg md:flex-none md:px-[18px]"
-                style={{ border: "1px solid rgba(255,255,255,.25)", color: "rgba(255,255,255,.75)" }}
+                className="flex-1 rounded-full px-5 py-[13px] text-[13px] leading-none transition-colors md:flex-none"
+                style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
               >
                 Archive
               </button>
@@ -876,14 +913,14 @@ export function EditChannel() {
               data-mission-anchor="mission-save"
               onClick={() => void handleSave()}
               disabled={saving || !dirty}
-              className={`w-full rounded-[10px] px-[22px] py-2 text-[13px] font-medium text-white disabled:opacity-40 md:w-auto ${
+              className={`w-full rounded-full px-5 py-[13px] text-[13px] font-medium leading-none disabled:opacity-40 md:w-auto ${
                 (missionMode && emptyIds.length === 0) || (guided && !missionMode && dirty)
                   ? "mission-target mission-lift"
                   : guided
                     ? "mission-lift"
                     : ""
               }`}
-              style={{ background: "var(--accent)" }}
+              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
             >
               {saving ? "Saving…" : "Save"}
             </button>
@@ -903,7 +940,11 @@ export function EditChannel() {
       <div className="mt-2 flex min-h-0 flex-1 flex-col gap-8 md:flex-row md:gap-10">
         {/* The channel itself — resting while a mission is on. */}
         <div
-          className={`flex w-full flex-none flex-col gap-[18px] md:w-[400px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
+          className={`flex w-full flex-none flex-col gap-[18px] rounded-[26px] p-6 md:w-[470px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
+          style={{
+            background: "rgba(255,255,255,.045)",
+            border: "1px solid rgba(255,255,255,.09)",
+          }}
         >
           <label>
             <span className="flex justify-between">
@@ -1066,7 +1107,13 @@ export function EditChannel() {
 
         {/* Every photograph, as a row with its own words. The list scrolls;
             nothing else on the page does. */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <div
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 rounded-[26px] p-6"
+          style={{
+            background: "rgba(255,255,255,.045)",
+            border: "1px solid rgba(255,255,255,.09)",
+          }}
+        >
           {/*
             The count never wraps (M78).
 
@@ -1083,17 +1130,27 @@ export function EditChannel() {
             <span className={`${LABEL} whitespace-nowrap`}>
               {isVideoChannel ? "FILES" : "PHOTOS"} — {mediaOrder.length}
             </span>
-            {missionMode ? (
-              <span className="whitespace-nowrap font-mono text-[11px] tracking-[0.14em]" style={{ color: "var(--accent)" }}>
-                {emptyIds.length === 0
-                  ? "ALL DESCRIBED ✓"
-                  : `${emptyIds.length} NEED${emptyIds.length === 1 ? "S" : ""} A DESCRIPTION`}
-              </span>
-            ) : (
-              <span className="text-xs text-white/40">
+            {/*
+              The count of undescribed photographs is a standing fact, not a
+              mission-mode one (frame 1c). A description is what the frame
+              reads aloud when she asks, so "2 need descriptions" is the most
+              useful thing this header can say — and it says it in amber
+              because it is owed, then goes quiet when nothing is.
+            */}
+            <span className="flex min-w-0 items-center gap-3">
+              {emptyIds.length > 0 && (
+                <span
+                  className="whitespace-nowrap rounded-full px-3 py-1.5 font-mono text-[10px] tracking-[0.14em]"
+                  style={{ background: "rgba(200,121,65,.18)", color: "var(--accent-soft)" }}
+                >
+                  {emptyIds.length} NEED{emptyIds.length === 1 ? "S" : ""} DESCRIPTION
+                  {emptyIds.length === 1 ? "" : "S"}
+                </span>
+              )}
+              <span className="hidden truncate text-xs md:inline" style={{ color: "rgba(242,241,238,.4)" }}>
                 Drag to reorder · removed files go to Recently deleted
               </span>
-            )}
+            </span>
           </div>
 
           {/* Only this list scrolls — the page never does. */}

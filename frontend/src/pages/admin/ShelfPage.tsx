@@ -150,7 +150,7 @@ function ShelfDesktop() {
             <ChannelTile
               key={channel.id}
               channel={channel}
-              to={`/admin/channels/${channel.id}/edit`}
+              to={`/admin/edit-channel/${channel.id}`}
               live={screen?.current_channel_number === channel.number}
               linked={carded.has(channel.id)}
             />

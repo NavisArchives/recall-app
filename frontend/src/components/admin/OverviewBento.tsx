@@ -47,9 +47,17 @@ export function OverviewBento() {
 
   const share = (n: number) => (total ? Math.round((n / total) * 100) : 0);
   const segments = [
-    { key: "done", label: "Done", count: done.length, style: { background: "var(--accent)", color: "#fff" } },
-    { key: "doing", label: "In progress", count: doing.length, style: { background: "rgba(255,255,255,.09)", color: "var(--cream)" } },
-    { key: "todo", label: "To do", count: todo.length, style: { border: "1px solid rgba(255,255,255,.12)", color: "rgba(242,241,238,.75)" } },
+    /*
+      Only the first segment carries a word, as the frame has it.
+
+      Naming all three truncated the middle one to "I.." the moment work was
+      unevenly spread — and a label that cannot be read is worse than none,
+      because the percentage above already says which share this is. The
+      title attribute keeps the name reachable for anyone who wants it.
+    */
+    { key: "done", label: "Done", title: "Done", count: done.length, style: { background: "var(--accent)", color: "#fff" } },
+    { key: "doing", label: "", title: "In progress", count: doing.length, style: { background: "rgba(255,255,255,.09)", color: "var(--cream)" } },
+    { key: "todo", label: "", title: "To do", count: todo.length, style: { border: "1px solid rgba(255,255,255,.12)", color: "rgba(242,241,238,.75)" } },
   ].filter((s) => s.count > 0);
 
   return (
@@ -186,6 +194,7 @@ export function OverviewBento() {
                 {share(s.count)}%
               </div>
               <div
+                title={`${s.title} — ${s.count}`}
                 className="flex h-9 items-center overflow-hidden rounded-[10px] px-3 text-[12px] font-medium"
                 style={s.style}
               >
