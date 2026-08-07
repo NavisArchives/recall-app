@@ -1,0 +1,382 @@
+import { ChevronDown, ImageIcon, ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useChannels, useMissions, useNfcCards, usePeople, useScreenState } from "@/hooks/useAdminData";
+import { useDisplay } from "@/lib/DisplayContext";
+import { placeholderProps } from "@/lib/placeholder";
+
+const CARD =
+  "rounded-[26px] border border-[rgba(255,255,255,.09)] bg-[rgba(255,255,255,.045)] box-border";
+const CAPS = "font-mono text-[10px] tracking-[0.16em]";
+
+/**
+ * The 20a bento: what her screen is doing, how long she sat with it, and
+ * what the family could do next — the three things the Overview exists to
+ * answer, in the frame's own arrangement.
+ *
+ * Where a value has a live source it is the archive's own. Where it does not
+ * yet, the element is drawn as designed and registered in `placeholder.ts`,
+ * so `document.querySelectorAll("[data-placeholder]")` will always name
+ * everything on this screen that is not yet measured.
+ */
+export function OverviewBento() {
+  const { subjectName } = useDisplay();
+  const { data: channels } = useChannels();
+  const { data: screen } = useScreenState();
+  const { data: missions } = useMissions();
+  const { data: cards } = useNfcCards();
+  const { data: people } = usePeople();
+
+  const all = channels ?? [];
+  const liveNumber = screen?.current_channel_number ?? screen?.last_channel_number ?? null;
+  const live = all.find((c) => c.number === liveNumber) ?? null;
+  const subject = subjectName?.trim() || "the archive";
+
+  const open = (missions ?? []).filter((m) => m.status !== "completed");
+  const done = (missions ?? []).filter((m) => m.status === "completed");
+  const total = open.length + done.length;
+  const percent = total ? Math.round((done.length / total) * 100) : 0;
+
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-[290px_1fr_1fr_350px] grid-rows-[1.06fr_.94fr] gap-4">
+      {/* ── On her screen now ─────────────────────────────────────────── */}
+      <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px]`}>
+        <div
+          className="relative w-[250px] flex-none overflow-hidden rounded-[18px]"
+          style={{ border: "1px solid rgba(255,255,255,.1)" }}
+        >
+          {live?.cover_url ? (
+            <img src={live.cover_url} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center bg-white/[0.03]">
+              <ImageIcon className="h-7 w-7" style={{ color: "rgba(242,241,238,.3)" }} aria-hidden />
+            </span>
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className={`${CAPS} flex items-center gap-2.5`} style={{ color: "var(--accent-soft)" }}>
+            <span
+              className="h-[7px] w-[7px] rounded-full"
+              style={{
+                background: "var(--accent-soft)",
+                boxShadow: "0 0 10px rgba(226,154,104,.9)",
+              }}
+            />
+            ON {subject.toUpperCase()}'S SCREEN NOW
+          </div>
+
+          {live ? (
+            <>
+              <div className="mt-4 flex items-center gap-3">
+                <span
+                  className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
+                  style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+                >
+                  {String(live.number).padStart(2, "0")}
+                </span>
+                <span
+                  className="text-[26px] font-semibold leading-[1.05]"
+                  style={{ color: "var(--cream)", letterSpacing: "-.015em" }}
+                >
+                  {live.title}
+                </span>
+              </div>
+              <div className="mt-2.5 text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+                {live.content_type} · {live.photo_count ?? live.media_count ?? 0} photographs
+              </div>
+
+              <div className="mt-auto">
+                <div
+                  {...placeholderProps("screen.photoIndex")}
+                  className="font-mono text-[9px] font-medium tracking-[0.15em]"
+                  style={{ color: "rgba(242,241,238,.55)" }}
+                >
+                  NOW SHOWING · PHOTO 4 OF {live.photo_count ?? live.media_count ?? 9}
+                </div>
+                <p
+                  className="mt-1.5 text-[17px] font-light italic leading-[1.45]"
+                  style={{ color: "rgba(242,241,238,.85)" }}
+                >
+                  {live.description || "—"}
+                </p>
+              </div>
+            </>
+          ) : (
+            <p className="mt-4 text-[15px]" style={{ color: "rgba(242,241,238,.6)" }}>
+              Nothing is on the screen just now.
+            </p>
+          )}
+
+          <div className="mt-4 flex justify-end">
+            <Link
+              to="/admin/shelf"
+              className="rounded-full px-5 py-2.5 text-[13px] font-medium"
+              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+            >
+              Change channel
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Time with the archive ─────────────────────────────────────── */}
+      <div className={`${CARD} col-start-3 row-start-1 flex flex-col p-[22px_24px]`}>
+        <div className="flex items-start justify-between">
+          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+            Time with the archive
+          </span>
+          <Link
+            to="/admin/insights"
+            aria-label="Open Insights"
+            className="flex h-8 w-8 items-center justify-center rounded-full"
+            style={{ border: "1px solid rgba(255,255,255,.13)" }}
+          >
+            <ArrowUpRight size={14} style={{ color: "rgba(242,241,238,.75)" }} aria-hidden />
+          </Link>
+        </div>
+
+        <div className="flex flex-1 items-center justify-center">
+          <DashedRing percent={62} label="1h 24" sub="watched today" />
+        </div>
+
+        <div
+          {...placeholderProps("engagement.longestSit")}
+          className="text-[13px]"
+          style={{ color: "rgba(242,241,238,.72)" }}
+        >
+          Longest sit: 22 min · Channel 02
+        </div>
+      </div>
+
+      {/* ── Missions ──────────────────────────────────────────────────── */}
+      <div className={`${CARD} col-start-4 row-span-2 row-start-1 flex flex-col p-[22px_24px]`}>
+        <div className="flex items-baseline justify-between">
+          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+            Missions
+          </span>
+          <span className="text-[26px] font-medium" style={{ color: "var(--cream)" }}>
+            {percent}%
+          </span>
+        </div>
+
+        <div className="mt-3 flex gap-1.5">
+          <span
+            className="flex h-9 flex-1 items-center justify-center rounded-[10px] text-[12px] font-medium"
+            style={{ background: "var(--accent)", color: "#fff" }}
+          >
+            Done
+          </span>
+          <span className="h-9 flex-[2] rounded-[10px]" style={{ background: "rgba(255,255,255,.07)" }} />
+          <span className="h-9 flex-1 rounded-[10px]" style={{ background: "rgba(255,255,255,.04)" }} />
+        </div>
+
+        {/* The cream inset: the dark card inverted, as the frame draws it. */}
+        <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-[18px] p-4" style={{ background: "#efeae2" }}>
+          <div className="flex items-baseline justify-between">
+            <span className="text-[15px] font-medium" style={{ color: "var(--on-cream)" }}>
+              Mission list
+            </span>
+            <span className="text-[13px]" style={{ color: "rgba(20,19,17,.55)" }}>
+              {done.length}/{total}
+            </span>
+          </div>
+
+          <ul className="scroll-thin mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+            {[...done.slice(0, 1), ...open].slice(0, 5).map((m) => {
+              const isDone = m.status === "completed";
+              return (
+                <li key={m.id} className="flex items-start gap-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="block text-[13px] leading-[1.35]"
+                      style={{
+                        color: "var(--on-cream)",
+                        textDecoration: isDone ? "line-through" : undefined,
+                        opacity: isDone ? 0.55 : 1,
+                      }}
+                    >
+                      {m.title}
+                    </span>
+                  </span>
+                  <span
+                    className="mt-0.5 flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full text-[11px]"
+                    style={
+                      isDone
+                        ? { background: "var(--accent)", color: "#fff" }
+                        : m.status === "in_progress"
+                          ? { border: "2px solid var(--accent)" }
+                          : { border: "1.5px solid rgba(20,19,17,.25)" }
+                    }
+                  >
+                    {isDone ? "✓" : ""}
+                  </span>
+                </li>
+              );
+            })}
+            {total === 0 && (
+              <li className="text-[13px]" style={{ color: "rgba(20,19,17,.55)" }}>
+                Nothing waiting.
+              </li>
+            )}
+          </ul>
+        </div>
+      </div>
+
+      {/* ── Accordions ────────────────────────────────────────────────── */}
+      <div className={`${CARD} col-start-1 row-start-2 flex flex-col p-[18px_20px]`}>
+        <Accordion label="Storage & backup">
+          <div {...placeholderProps("device.storage")} className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            4.2 GB used · last backup 2 days ago
+          </div>
+        </Accordion>
+        <Accordion label="Display" open>
+          <div className="flex items-center gap-2.5">
+            <span
+              className="flex h-9 w-9 flex-none items-center justify-center rounded-[10px]"
+              style={{ background: "rgba(200,121,65,.16)" }}
+            >
+              <span className="h-3 w-4 rounded-[2px]" style={{ border: "1.5px solid var(--accent-soft)" }} />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[13px]" style={{ color: "var(--cream)" }}>
+                Living-room display
+              </span>
+              <span
+                {...placeholderProps("device.software")}
+                className="block text-[11px]"
+                style={{ color: "rgba(242,241,238,.6)" }}
+              >
+                Online · software 2.1
+              </span>
+            </span>
+          </div>
+        </Accordion>
+        <Accordion label="NFC cards">
+          <div className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            {(cards ?? []).filter((c) => c.channel_id).length} of {(cards ?? []).length} linked
+          </div>
+        </Accordion>
+        <Accordion label="Family circle" last>
+          <div className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            {(people ?? []).filter((p) => p.role !== "user").length} contributors
+          </div>
+        </Accordion>
+      </div>
+
+      {/* ── This week ─────────────────────────────────────────────────── */}
+      <div className={`${CARD} col-span-2 col-start-2 row-start-2 flex flex-col p-[18px_22px]`}>
+        <div className="flex items-center justify-between">
+          <span className="rounded-full px-3.5 py-1.5 text-[12px]" style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}>
+            Last week
+          </span>
+          <span className="text-[15px]" style={{ color: "var(--cream)" }}>
+            This week ·{" "}
+            {new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+          </span>
+          <span className="rounded-full px-3.5 py-1.5 text-[12px]" style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}>
+            Next week
+          </span>
+        </div>
+        <WeekStrip />
+      </div>
+    </div>
+  );
+}
+
+/** A static arc — a drawn ring, not a spinner (charter: no motion). */
+function DashedRing({ percent, label, sub }: { percent: number; label: string; sub: string }) {
+  const r = 62;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative" {...placeholderProps("engagement.watchedToday")}>
+      <svg width="160" height="160" viewBox="0 0 160 160" aria-hidden>
+        <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="10" />
+        <circle
+          cx="80"
+          cy="80"
+          r={r}
+          fill="none"
+          stroke="var(--accent-soft)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={`${(c * percent) / 100} ${c}`}
+          transform="rotate(-90 80 80)"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[30px] font-light" style={{ color: "var(--cream)" }}>
+          {label}
+        </span>
+        <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          {sub}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Accordion({
+  label,
+  children,
+  open = false,
+  last = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  open?: boolean;
+  last?: boolean;
+}) {
+  return (
+    <details
+      open={open}
+      className="py-3"
+      style={last ? undefined : { borderBottom: "1px dashed rgba(255,255,255,.12)" }}
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-between text-[14px]" style={{ color: "var(--cream)" }}>
+        {label}
+        <ChevronDown size={14} style={{ color: "rgba(242,241,238,.5)" }} aria-hidden />
+      </summary>
+      <div className="pt-3">{children}</div>
+    </details>
+  );
+}
+
+/** Mon–Sat with the hours down the side, carrying this week's activity. */
+function WeekStrip() {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const monday = new Date();
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const today = new Date().getDate();
+
+  return (
+    <div className="mt-3 grid min-h-0 flex-1 grid-cols-[44px_repeat(6,1fr)] gap-x-2">
+      <div />
+      {days.map((d, i) => {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+        const isToday = date.getDate() === today;
+        return (
+          <div key={d} className="text-center">
+            <div className="text-[12px]" style={{ color: isToday ? "var(--accent-soft)" : "rgba(242,241,238,.6)" }}>
+              {d}
+            </div>
+            <div className="text-[13px]" style={{ color: isToday ? "var(--accent-soft)" : "var(--cream)" }}>
+              {date.getDate()}
+            </div>
+          </div>
+        );
+      })}
+
+      {["9:00", "10:00", "11:00"].map((hour) => (
+        <div key={hour} className="contents">
+          <div className="pt-3 text-right text-[10px]" style={{ color: "rgba(242,241,238,.35)" }}>
+            {hour}
+          </div>
+          {days.map((d) => (
+            <div key={d + hour} style={{ borderLeft: "1px dashed rgba(255,255,255,.07)" }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
