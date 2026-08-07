@@ -21,6 +21,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import ws from "ws";
 import { config } from "dotenv";
+import { SCENES } from "./lib/scene.mjs";
 
 config({ path: ".env.local" });
 config();
@@ -47,6 +48,65 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
   realtime: { transport: ws },
 });
 
+/**
+ * Fills one album and one guide with pictures.
+ *
+ * The guide's steps are ordered and captioned, because that is what a guide
+ * *is* on the display: `display_order` walks them and `caption` is the
+ * instruction. An album's captions are the per-photograph detail instead.
+ */
+async function seedMedia(archiveId, made, personId) {
+  const find = (number) => made.find((c) => c.number === number)?.id;
+
+  const sets = [
+    {
+      channelId: find(3),
+      items: [
+        ["kettle", "Fill the kettle and switch it on.", "1998-06-14"],
+        ["pouring", "Once it clicks off, pour the water over the coffee.", "1998-06-14"],
+        ["cup", "Let it stand a moment, then it is ready.", "1998-06-14"],
+      ],
+    },
+    {
+      channelId: find(1),
+      items: [
+        ["house", "The front of the house, the summer we moved in.", "1998-06-14"],
+        ["garden", "The apple tree at the bottom of the garden.", "1998-10-02"],
+        ["table", "Sunday lunch laid out, before anyone sat down.", "1999-03-21"],
+      ],
+    },
+  ];
+
+  for (const set of sets) {
+    if (!set.channelId) continue;
+    const rows = [];
+
+    for (const [scene, caption, takenOn] of set.items) {
+      const storagePath = `channels/${set.channelId}/${randomBytes(16).toString("hex")}.png`;
+      const { error } = await supabase.storage
+        .from("channel-media")
+        .upload(storagePath, SCENES[scene](), { contentType: "image/png" });
+
+      if (error) {
+        console.error(`  could not upload ${scene}: ${error.message}`);
+        continue;
+      }
+      rows.push({
+        archive_id: archiveId,
+        channel_id: set.channelId,
+        storage_path: storagePath,
+        file_type: "image",
+        caption,
+        taken_on: takenOn,
+        display_order: rows.length,
+        created_by: personId,
+      });
+    }
+
+    if (rows.length) await supabase.from("media_files").insert(rows);
+  }
+}
+
 /** Same domain separation the app uses; a founder token is not an invite. */
 const hashFounder = (token) =>
   createHmac("sha256", process.env.CODE_PEPPER).update(`founder:${token}`).digest("hex");
@@ -60,7 +120,25 @@ async function remove() {
     .ilike("email", `%${MARK}%`);
 
   for (const family of families ?? []) {
-    if (family.archive_id) await supabase.from("archives").delete().eq("id", family.archive_id);
+    /*
+     * The files first, while the rows that name them still exist.
+     *
+     * Deleting the archive cascades the `media_files` rows away, but storage
+     * is a separate world with no foreign keys into it: drop the rows first
+     * and the objects are orphaned in the bucket with nothing left pointing
+     * at them. `remove` is supposed to take it *all* back out.
+     */
+    if (family.archive_id) {
+      const { data: files } = await supabase
+        .from("media_files")
+        .select("storage_path")
+        .eq("archive_id", family.archive_id);
+
+      const paths = (files ?? []).map((f) => f.storage_path).filter(Boolean);
+      if (paths.length) await supabase.storage.from("channel-media").remove(paths);
+
+      await supabase.from("archives").delete().eq("id", family.archive_id);
+    }
     await supabase.from("family_sessions").delete().eq("family_id", family.id);
     await supabase.from("families").delete().eq("id", family.id);
   }
@@ -145,18 +223,38 @@ async function create({ fresh = false } = {}) {
     { number: 1, title: "The house on Rue Verte", content_type: "album" },
     { number: 2, title: "Sunday lunches", content_type: "album" },
     { number: 3, title: "Making coffee", content_type: "instruction" },
+    // A guide with nothing in it yet, for the same reason Marie carries a PIN:
+    // the empty state is a screen somebody will meet, and one that cannot be
+    // looked at is one that ships unlooked-at. This is the only channel that
+    // renders "No steps yet."
+    { number: 5, title: "Watering the plants", content_type: "instruction" },
     { number: 12, title: "The wedding film", content_type: "video" },
   ];
-  await supabase.from("channels").insert(
-    channels.map((c) => ({
-      ...c,
-      archive_id: row.archive_id,
-      created_by: row.person_id,
-      author_id: row.person_id,
-      date: "1998-06-14",
-      privacy_level: 3,
-    }))
-  );
+  const { data: made } = await supabase
+    .from("channels")
+    .insert(
+      channels.map((c) => ({
+        ...c,
+        archive_id: row.archive_id,
+        created_by: row.person_id,
+        author_id: row.person_id,
+        date: "1998-06-14",
+        privacy_level: 3,
+      }))
+    )
+    .select("id, number");
+
+  /*
+   * Two channels with something actually in them (M91).
+   *
+   * Every scratch channel used to be empty, which made the display's whole
+   * behaviour unverifiable: the photo arrows, the caption wrap, the guide —
+   * none of them can be looked at on a channel with nothing to look at. So
+   * one album and one guide are seeded with real PNG bytes, written to the
+   * same bucket and the same path shape the upload route uses, so what the
+   * display serves here is what it would serve for a family.
+   */
+  await seedMedia(row.archive_id, made ?? [], row.person_id);
 
   /*
    * Marie carries a PIN and Paul does not, on purpose.

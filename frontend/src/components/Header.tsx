@@ -99,7 +99,7 @@ export function Header() {
               {status.hint && <p className="t-hint">{status.hint}</p>}
               {status.total != null && status.total > 0 && (
                 <p className="t-position">
-                  {status.current} SUR {status.total}
+                  {status.current} OF {status.total}
                 </p>
               )}
             </>

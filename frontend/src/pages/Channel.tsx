@@ -3,6 +3,7 @@ import { useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ImageGallery } from "@/components/ImageGallery";
 import { ChannelNotFound } from "@/components/ChannelNotFound";
+import { Guide } from "@/components/Guide";
 import { rememberChannel } from "@/lib/lastChannel";
 import { api } from "@/lib/api";
 import { startVisit, endVisit, noteMediaViewed, type EntryMethod } from "@/lib/sessionTracker";
@@ -75,9 +76,49 @@ export function Channel() {
       })
     : null;
 
+  /*
+   * An instruction channel is a guide, not an album (M91).
+   *
+   * The family could create this content type from the day M38 landed; the
+   * display never learned to show it, so "Making coffee" arrived as nine
+   * thumbnails — which is the one thing a guide must not be, because a grid
+   * asks you to choose and choosing is the hard part. Each photograph and its
+   * caption is one step, in the order the channel already stores.
+   *
+   * This sits below every hook and below the loading and not-found returns,
+   * so the visit, the screen-state and the last-channel memory are recorded
+   * exactly as they are for any other channel.
+   */
+  if (channel.content_type === "instruction") {
+    const steps = [...channel.media]
+      .sort((a, b) => a.display_order - b.display_order)
+      .map((item) => ({ id: item.id, text: item.caption, imageUrl: item.url }));
+
+    return (
+      <Guide
+        label={channel.title}
+        steps={steps}
+        // The first step arrives with the channel and is already counted;
+        // every one after it is another she chose to look at.
+        onStepChange={() => {
+          if (firstPhoto.current) firstPhoto.current = false;
+          else noteMediaViewed();
+        }}
+      />
+    );
+  }
+
   const displayText = activePhoto?.caption ?? channel.description;
 
-  const kind = channel.content_type === "album" ? "album" : "video";
+  /*
+   * The eyebrow says what the channel actually is.
+   *
+   * It used to be `album ? "album" : "video"`, so a documentary announced
+   * itself as a video and an instruction did too. The type is already the
+   * display's own vocabulary — album, video, documentary, instruction — so
+   * there is nothing to translate.
+   */
+  const kind = channel.content_type;
 
   return (
     // Both columns start at the top: the title sits level with the top of the
@@ -112,7 +153,7 @@ export function Channel() {
           {channel.author?.profile_picture_url ? (
             <img
               src={channel.author.profile_picture_url}
-              alt={`Photo de ${channel.author.name}`}
+              alt={`Photo of ${channel.author.name}`}
               className="h-[8vh] max-h-[72px] w-[8vh] max-w-[72px] flex-none rounded-full object-cover"
             />
           ) : (
