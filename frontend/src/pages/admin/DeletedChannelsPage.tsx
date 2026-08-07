@@ -42,7 +42,7 @@ export function DeletedChannelsPage() {
   const rows = channels ?? [];
 
   return (
-    <div className="flex min-h-0 flex-col md:h-full">
+    <div className="flex min-h-full flex-col md:h-full md:min-h-0">
       <div className="flex-none">
         {/* Desktop-only (M82) — the More sheet reaches this page on a phone,
             so the back link would only repeat the nav. */}
