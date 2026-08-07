@@ -10,6 +10,7 @@ import {
 } from "@/hooks/useAdminData";
 import { useMobileUI } from "./MobileShell";
 import { ShelfCardFull, NewChannelCard } from "./ShelfCardFull";
+import { ArchiveProgress } from "@/components/admin/ArchiveProgress";
 import type { Channel, SubjectProfile } from "@/types";
 
 /*
@@ -153,7 +154,11 @@ export function MobileOverview() {
         )}
       </section>
 
-      {/* No score, on either surface (M63) — see the note in Sidebar.tsx. */}
+      {/* Same number, same component, same reading as the desktop (M97). */}
+      {typeof suggestions?.health === "number" && (
+        <ArchiveProgress health={suggestions.health} />
+      )}
+
       {lines.length > 0 && (
         <section className="flex flex-col gap-3">
           <span className={LABEL}>NEEDS ATTENTION</span>
