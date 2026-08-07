@@ -102,9 +102,11 @@ export function JoinPage() {
   if (!invitation) {
     return (
       <OnboardingChrome>
-        <div className="flex w-[560px] flex-col items-center gap-8 text-center">
+        {/* A centred max-width with the chrome's gutters, not a fixed 560px
+            slab that bleeds off both edges of a phone (M93). */}
+        <div className="flex w-full max-w-[560px] flex-col items-center gap-8 text-center">
           <div>
-            <h1 className="text-[34px] font-bold leading-[1.3] tracking-[-0.01em]">
+            <h1 className="text-[28px] font-bold leading-[1.3] tracking-[-0.01em] sm:text-[34px]">
               You've been invited to build an archive
             </h1>
             <p className="mt-2.5 text-[15px] leading-[1.5] text-fg-muted">
@@ -140,10 +142,19 @@ export function JoinPage() {
 
   return (
     <OnboardingChrome>
-      <div className="flex items-stretch gap-16">
+      {/*
+        Two columns on the desktop, stacked on a phone (M93). The row never
+        wrapped, so at 375 the archive card overflowed and the fields bled
+        off-screen. The card stays *first*, so stacking puts it above the
+        form: whose shelf you are joining is the reason this page exists,
+        and it should not be the thing that scrolls away.
+      */}
+      {/* 904 = the card's 360 + the gap's 64 + the form's 480, so the desktop
+          row is exactly the width it was before it gained a maximum. */}
+      <div className="flex w-full max-w-[904px] flex-col items-stretch gap-8 lg:flex-row lg:gap-16">
         {/* Whose archive this is */}
         <div
-          className="flex w-[360px] flex-col items-center gap-[18px] rounded-[18px] px-9 py-10 text-center"
+          className="flex w-full flex-none flex-col items-center gap-[18px] rounded-[18px] px-6 py-8 text-center sm:px-9 sm:py-10 lg:w-[360px]"
           style={{ border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.03)" }}
         >
           <InitialsAvatar name={subjectFirst || "?"} size={110} />
@@ -170,9 +181,9 @@ export function JoinPage() {
         </div>
 
         {/* The two things only they can choose */}
-        <div className="flex w-[480px] flex-col gap-[26px]">
+        <div className="flex w-full min-w-0 flex-col gap-[26px] lg:w-[480px]">
           <div>
-            <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.01em]">
+            <h1 className="text-[24px] font-bold leading-[1.2] tracking-[-0.01em] sm:text-[28px]">
               Almost there, {joinFirst}
             </h1>
             <p className="mt-1.5 text-sm leading-[1.5] text-fg-muted">
