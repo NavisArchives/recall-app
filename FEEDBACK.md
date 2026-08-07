@@ -883,3 +883,44 @@ keyboard right now" should never blur).
 **Acceptance sketch:** family session, enter a profile, switch away →
 `/auth/session` answers `profile: null` while `family: true`; entering a
 second profile then answers with that person only; a test pins it.
+
+---
+
+## 2026-08-07 · F20 — Instruction channels still have no display half (M38's oldest debt)
+
+**Status:** MISSIONED → M91 (display half, High, + seeded fixtures) & M92 (channel 11 + steps-table retirement, depends on M91) — split per the advisor's steer
+**Verified on the kiosk, device session, 02:2x:** `/channel/03` ("Making
+coffee", `content_type: "instruction"`) renders the ordinary channel page
+with the eyebrow reading **"video"** — not a guide. The oldest surviving
+gap in the audit trail: M38 decided "a channel's format decides how its
+content is created *and how it is shown*"; the creation half landed
+(instruction step-2, no step dates), the **display half never did**.
+
+What M38's acceptance still owes, unchanged:
+
+1. `content_type === "instruction"` renders the **guide presentation** on
+   the display (step tracker, one instruction large and calm, the next
+   named quietly beneath) driven by the channel's own media — not the
+   gallery. Drivable by the remote's arrows (M27's machinery exists).
+2. The eyebrow vocabulary stops collapsing to "video": an instruction
+   channel names itself (and "documentary" should read as itself, not
+   "video", while in there — same one-line ternary in `Channel.tsx`).
+3. Channel `11` reaches the guides (opens the only one directly; chooser
+   in the Overview idiom if several), and the legacy `steps` table is
+   retired or its retirement re-missioned explicitly.
+
+An empty instruction channel's state ("No memories yet") should also speak
+guide language — "No steps yet."
+
+**Fixture note for the same mission, or for the builder's housekeeping:**
+every scratch channel is currently empty (photos 0 across all five), which
+is why display walks (photo arrows, wrap, backdrop-follows, and this
+finding's guide walk) keep resisting on-screen verification. The scratch
+script should seed one populated album and one populated instruction
+channel — then the display's whole behaviour becomes verifiable against
+fixtures instead of a real family's memories.
+
+**Acceptance sketch:** `/channel/03` with three seeded steps shows the
+guide: tracker, step 1 large, arrows advance, eyebrow says "instruction"
+(or the house word for it); an empty instruction channel says "No steps
+yet"; `11` opens or lists the guides; screenshots at kiosk size.
