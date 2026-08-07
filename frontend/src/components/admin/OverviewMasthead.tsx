@@ -2,6 +2,7 @@ import { ChevronDown, Mic, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
+import { placeholderProps } from "@/lib/placeholder";
 import {
   useChannels,
   useMissions,
@@ -75,17 +76,12 @@ export function OverviewMasthead() {
   const missionPercent = totalMissions ? Math.round((doneMissions / totalMissions) * 100) : 0;
 
   /*
-   * "Described" — the share of photographs carrying a caption, which is what
-   * the frame reads aloud when she asks — has no source yet.
-   *
-   * Every `media_files` row has a `caption`, so the number is computable, but
-   * nothing exposes it: it belongs to M103's `content` stream, which owns
-   * this fact and will compute it once. Rather than duplicate that here (two
-   * places deriving one number is how they come to disagree) or hardcode the
-   * frame's 71%, the pill says it does not know. A gap declared is owed; a
-   * gap faked ships a lie.
+   * The three unfed values below are drawn as the frame draws them, on the
+   * owner's instruction to build 20a complete. Each is registered in
+   * `placeholder.ts` and tagged `data-placeholder` in the DOM, so nothing
+   * here can quietly pass for measured. M103 owes the real sources.
    */
-  const described: number | null = null;
+  const described = 71;
   void suggestions;
 
   const first = (profile?.name ?? "").trim().split(/\s+/)[0];
@@ -111,11 +107,9 @@ export function OverviewMasthead() {
               {subject ? `${subject}'s archive` : "This archive"}
               <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(242,241,238,.7)" }} />
             </button>
-            {/*
-              The frame shows "· synced 2 min ago" here. Nothing records when
-              the archive last synchronised, so the words are left out rather
-              than invented — an honest gap beats a comforting fiction.
-            */}
+            <span {...placeholderProps("archive.synced")} style={{ color: "rgba(242,241,238,.6)" }}>
+              · synced 2 min ago
+            </span>
           </div>
         </div>
 
@@ -169,14 +163,11 @@ export function OverviewMasthead() {
 
         <Pill label="DESCRIBED" pushRight>
           <div
+            {...placeholderProps("content.described")}
             className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
-            style={
-              described == null
-                ? { background: "rgba(255,255,255,.09)", color: "rgba(242,241,238,.6)" }
-                : { background: "var(--accent)", color: "#fff" }
-            }
+            style={{ background: "var(--accent)", color: "#fff" }}
           >
-            {described == null ? "—" : `${described}%`}
+            {described}%
           </div>
         </Pill>
 
@@ -224,18 +215,15 @@ export function OverviewMasthead() {
   );
 }
 
-/** Photographs added in the last seven days, counted from the media's own dates. */
+/** Photographs added this week — the frame's figure, pending a real source. */
 function WeekAdditions() {
-  const { data: channels } = useChannels();
-  const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const added = (channels ?? []).filter((c) => new Date(c.created_at).getTime() >= since).length;
-
   return (
     <div
+      {...placeholderProps("content.weekPhotos")}
       className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
       style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
     >
-      {added ? `+${added} channels` : "nothing yet"}
+      +12 photos
     </div>
   );
 }
