@@ -107,6 +107,26 @@ function MissionsDesktop() {
   const [scope, setScope] = useState<"mine" | "all" | null>(null);
   const [adding, setAdding] = useState(false);
   const [changing, setChanging] = useState<string | null>(null);
+  // Which mission is asking "are you sure?" — the editor's idiom (M96).
+  const [confirmDismiss, setConfirmDismiss] = useState<string | null>(null);
+
+  /*
+    Escape retreats, wherever the focus went.
+
+    The confirm replaces the button that was clicked, so focus is left on a
+    node that no longer exists and a local `onKeyDown` would never fire. A
+    window listener is what makes "press Escape to back out" true rather than
+    merely intended.
+  */
+  useEffect(() => {
+    if (!confirmDismiss) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setConfirmDismiss(null); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmDismiss]);
+
   const [title, setTitle] = useState("");
   const [taskChoice, setTaskChoice] = useState("Custom task");
   const [taskChosenByHand, setTaskChosenByHand] = useState(false);
@@ -480,15 +500,47 @@ function MissionsDesktop() {
                           Mark done
                         </button>
                       )}
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => remove.mutate(mission.id)}
-                          className="pressable rounded-md px-2 py-1 text-[13px] text-fg-faint"
-                        >
-                          Dismiss
-                        </button>
-                      )}
+                      {isAdmin &&
+                        /*
+                          Dismiss asks first (M96).
+                          
+                          A Recall-generated mission grows back, but a human one
+                          is somebody's request and there is no way to restore
+                          it — so a mis-tap here loses a thing a person asked
+                          for. Same inline shape the editor uses for Archive:
+                          the button becomes a question, and only the second
+                          tap acts.
+                        */
+                        (confirmDismiss === mission.id ? (
+                          <span className="flex items-center gap-3 text-[13px]">
+                            <span className="text-fg-muted">Dismiss this mission?</span>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDismiss(null)}
+                              className="font-mono text-xs text-fg-faint hover:text-fg"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                remove.mutate(mission.id);
+                                setConfirmDismiss(null);
+                              }}
+                              style={{ color: "var(--destructive)" }}
+                            >
+                              Dismiss
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDismiss(mission.id)}
+                            className="pressable rounded-md px-2 py-1 text-[13px] text-fg-faint"
+                          >
+                            Dismiss
+                          </button>
+                        ))}
                     </div>
                   </div>
                 );
