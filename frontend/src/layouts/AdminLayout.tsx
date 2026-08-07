@@ -1,19 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { MobileShell } from "@/mobile/MobileShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
 import { Sidebar } from "@/components/admin/Sidebar";
-import { TabNav } from "@/components/admin/TabNav";
+import { TopNav } from "@/components/admin/TopNav";
 import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
-
-function useClock() {
-  const [now, setNow] = useState(new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 15_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
+import { useAuth } from "@/context/AuthContext";
 
 /**
  * The frame every management screen sits in: a thin bar naming the app, a
@@ -33,31 +24,62 @@ export function AdminLayout() {
 }
 
 function AdminLayoutDesktop() {
-  const now = useClock();
-  const time = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const { isAdmin } = useAuth();
 
   return (
     <div className="admin-contrast flex h-screen flex-col overflow-hidden" style={{ background: "#0a0a0a" }}>
       {/* Tall enough that the switcher panel, which opens flush with the chip,
           has room above it and is never clipped by the top of the window. */}
+      {/*
+        20a: the navigation lives in the header as one pill (M106).
+
+        It used to be a bordered tab row under the sidebar, and the header
+        carried a clock in the middle. The clock moves to the Overview's own
+        archive line ("synced HH:MM"), where it belongs to the thing it
+        describes; the middle of the header is now the pill.
+
+        `grid-cols-[1fr_auto_1fr]` rather than three equal columns: the pill
+        is sized by its own content and stays truly centred while the
+        wordmark and the right-hand cluster take what is left.
+      */}
       <header
-        className="grid h-[72px] flex-none grid-cols-3 items-center px-8"
+        className="grid h-[72px] flex-none grid-cols-[1fr_auto_1fr] items-center gap-6 px-8"
         style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
       >
         <div className="flex items-baseline gap-3.5">
           <Link to="/admin" className="text-[17px] font-medium">
             Recall
           </Link>
-          <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
+          <span className="hidden text-[13px] font-light italic text-fg-faint xl:inline">
+            A living archive
+          </span>
         </div>
 
-        <div className="text-center">
-          <p className="font-mono text-[15px] leading-none">{time}</p>
-          <p className="mt-1 text-[11px] text-fg-faint">{date}</p>
-        </div>
+        <TopNav />
 
-        <div className="flex items-center justify-end">
+        {/*
+          My Info and Settings are not destinations in the pill: one is about
+          the person and the other about the archive, and both belong beside
+          the profile chip rather than among the places you go to work. They
+          stay in `TABS`, so the phone's More sheet still reaches them.
+        */}
+        <div className="flex items-center justify-end gap-5">
+          <NavLink
+            to="/admin/my-info"
+            className="text-[13px]"
+            style={({ isActive }) => ({ color: isActive ? "var(--fg)" : "var(--fg-muted)" })}
+          >
+            My Info
+          </NavLink>
+          {isAdmin && (
+            <NavLink
+              to="/admin/settings"
+              className="text-[13px]"
+              style={({ isActive }) => ({ color: isActive ? "var(--fg)" : "var(--fg-muted)" })}
+            >
+              Settings
+            </NavLink>
+          )}
           <ProfileSwitcher />
         </div>
       </header>
@@ -67,7 +89,6 @@ function AdminLayoutDesktop() {
 
         {/* A region inside the document's one `main` (App.tsx), not a second one (M70). */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-14">
-          <TabNav />
           {/*
             The frame never scrolls — a page that has more to show than fits
             scrolls one of its own regions, never itself.
