@@ -1111,3 +1111,132 @@ card's existing inline confirms.
 clipped and one primary action in the house pill idiom; every card's
 relationship line holds one line ("Sister · Co-author" unbroken); names at
 the fold are whole; screenshots at both widths with the frame respected.
+
+---
+
+## 2026-08-07 · F26 — Approval pass, redesigned pages 1a/1b/1c: NOT YET — three drawn controls don't work
+
+**Status:** NEW · Rework (approval withheld)
+**Fixture:** family-three, Claire (admin), 1440×900; **probe:** every named
+control pressed via DOM, navigations asserted by path, mutations counted by
+fetch-wrap, placeholders reconciled against `placeholder.ts`.
+
+**What passes — most of it, and solidly:** all 8 rendered placeholders are
+registered with zero strays (the 9th, "Order more", lives behind its
+accordion); archive chevron → /profiles; Change channel → shelf; ring ↗ →
+Insights; bell → Missions; all four accordions are semantic
+`<details>/<summary>` and toggle; masthead tabs are real links to real
+routes; **all ten shelf tiles reach the editor** (the builder's own bug,
+confirmed fixed); type filters narrow correctly (Instruction → "Showing 2
+of 10"); Reset appears contextually and restores; search narrows ("garden"
+→ 1); the editor's verb row holds one line (M81 intact); Archive shows its
+inline confirm with **zero** mutations and Cancel retreats (M96 intact);
+photo Remove confirms with zero mutations; privacy trio, drag handles,
+caption editing, back affordance all present.
+
+**The faults, all one family — drawn but not working, and none registered:**
+1. **Last week / Next week are dead chrome.** Not `<button>`s, no handler,
+   the day columns never move — and absent from the placeholder registry.
+   By the build's own rule, an unregistered holder is a bug.
+2. **The ask bar (and its mic) is a `<span>` in plain divs** — no input, no
+   handler, not registered. It is the page's most inviting element and it
+   does nothing.
+3. **The added-by filter ("Anyone") is dead** — two presses, no menu, no
+   aria-expanded, nothing rendered, with five contributors available.
+
+**Two smaller notes:** the editor's photo-Remove confirm ignores Escape
+(Cancel works) — the pre-M96 confirm never learned the idiom its siblings
+now share; and the editor carries two back affordances (the new circle and
+the old "← Back to shelf" text link — one should go). **One question:** the
+Missions panel's "Done" chip renders as a non-button — legend or filter?
+Name its intent (or register it).
+
+**Approval:** withheld until 1–3 are either wired or registered as
+placeholders; the smaller notes can ride along. Everything else is
+approved as verified above and need not be re-walked — a re-pass will
+check only the deltas.
+
+---
+
+## 2026-08-07 · F27 — On a PC, the chooser looks like a phone page
+
+**Status:** MISSIONED → M110
+**Owner decision (verbatim intent):** "Once the first-time login is showing
+[the chooser], it should not show the mobile version — it should show the
+actual correct profile page for PC." Screenshot: the owner's real archive
+on desktop Safari, full window — the "Who is this?" chooser renders as a
+narrow centered list of three compact rows adrift in a dark void, reading
+as a phone layout scaled up rather than a desktop page.
+
+The family chooser (M67's list) was designed against phone-first
+proportions; at 2000px it has no desktop presentation. The owner's loved
+design language — the kiosk chooser's halo hero and generous scale — is
+the reference: at desktop widths the family chooser should present at
+desktop scale (larger faces, the halo language, composition that owns the
+canvas), while keeping the list's virtues (roles, invited-state,
+sign-out at the foot). One component, responsive presentation — not a
+third chooser.
+
+**Acceptance sketch:** at 1440+ the chooser reads as a designed desktop
+page (screenshot judged against the kiosk chooser's language); at 375 it
+remains today's list; no third variant exists in the codebase.
+
+---
+
+## 2026-08-07 · F28 — One sign-in page, a device-role switcher, and the end of "installation username"
+
+**Status:** MISSIONED → M111. Spec check DONE — identity-model.md says the family password + electing-as-screen is what mints the trusted device, so the plain reading is the spec's own mechanism (exclusivity is the guard). **Decided, no Q.**
+**Owner decision (verbatim intent):** "There is a remote one and a normal
+one — very confusing. Merge that into one page and just have a switcher,
+just like we had with the sign-up: 'this is the main device' or 'this is
+remote'. And understand why we have a different installation username and
+password — very confusing. Clear that up."
+
+Today there are two sign-in surfaces (family email+password at `/login`;
+installation username+access-code behind "Setting up the family screen")
+carrying two unrelated credential systems. Even the product's owner cannot
+hold the model — a stranger has no chance.
+
+**The direction, per the owner:** one sign-in page with a segmented
+switcher in the signup's idiom — **"This is our family screen"** vs
+**"I'm on my own device"** — where both paths use the *family* credential
+(email + family password), and the switcher decides what gets minted:
+main-device → device session (the screen pairing), own-device → family
+session. The separate installation username/access-code retires as a
+*user-facing* concept; whether installations keep internal identities is
+the spec's business, not the sign-in form's.
+
+**Missions, before scoping:** check identity-model.md and
+front-door-and-founding-invitations.md — pairing-by-family-password has
+security weight (the family password would then unlock the subject's
+screen; the spec may want a pairing code minted from an admin session
+instead, which still fits the owner's one-page-switcher shape). Bring the
+tension to the owner as a Q if the spec disagrees; the switcher UI itself
+is decided either way.
+
+**Acceptance sketch:** one `/login` with the two-way switcher; no page
+anywhere asks for an "installation username"; a family can pair its screen
+and a member can sign in remotely from the same page, each landing in the
+right session shape; the old routes redirect.
+
+---
+
+## 2026-08-07 · F29 — The mission board's column headers must stay put while the cards scroll
+
+**Status:** NEW · Small (owner decision, screenshot of the new board — page 1f, second builder)
+**Owner (verbatim intent):** "IN PROGRESS · SUGGESTED · DONE have to stay
+fixed when scrolling — the cards go underneath the items."
+
+On the new three-column board, scrolling a column slides its cards past the
+column label with no sticky treatment: the label either scrolls away or the
+cards pass beneath it untidily. Each column header ("IN PROGRESS · 7",
+"SUGGESTED · 9", "DONE · 3") should be sticky at the top of its own scroll
+region with an opaque (or scrimmed) background, so cards slide *under and
+out* cleanly and the counts stay readable at any scroll depth — the same
+promise the mobile nav bar made in M71 (the bar is a surface, not floating
+chrome).
+
+**Acceptance sketch:** scroll each column to its bottom — the header stays
+visible with its count, cards disappear beneath it with no bleed-through;
+all three columns behave identically; verified at 1440 and at the page's
+narrow layout if it has one.
