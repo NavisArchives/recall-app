@@ -184,7 +184,17 @@ export function OverviewBento() {
           </span>
         </div>
 
-        <div className="mt-3 flex gap-1.5">
+        {/*
+          One bar divided, not three chips (F26 closure).
+
+          The Done segment wore the amber filled pill this app uses for
+          things you press, so a legend was dressed as a button. It keeps the
+          frame's colour and its word, but the segments now butt together
+          into a single track with only the outer corners rounded, and the
+          cursor stays default — a bar reads as a measurement, a pill reads
+          as an invitation.
+        */}
+        <div className="mt-3 flex cursor-default overflow-hidden rounded-[10px]">
           {segments.map((s) => (
             <div key={s.key} style={{ flex: `${s.count} 1 0%`, minWidth: 0 }}>
               <div
@@ -196,7 +206,9 @@ export function OverviewBento() {
               </div>
               <div
                 title={`${s.title} — ${s.count}`}
-                className="flex h-9 items-center overflow-hidden rounded-[10px] px-3 text-[12px] font-medium"
+                className="flex h-9 items-center overflow-hidden px-3 text-[12px] font-medium"
+                // Square: the track above is rounded and clips, so the ends
+                // come out right and the joins stay flush.
                 style={s.style}
               >
                 <span className="truncate">{s.label}</span>
@@ -204,7 +216,7 @@ export function OverviewBento() {
             </div>
           ))}
           {segments.length === 0 && (
-            <div className="h-9 flex-1 rounded-[10px]" style={{ background: "rgba(255,255,255,.05)" }} />
+            <div className="h-9 flex-1" style={{ background: "rgba(255,255,255,.05)" }} />
           )}
         </div>
 
