@@ -37,7 +37,7 @@ export function ContributorsPage() {
     (channels ?? []).filter((c) => c.author_id === personId || c.created_by === personId).length;
 
   return (
-    <div className="flex min-h-0 flex-col md:h-full">
+    <div className="flex min-h-full flex-col md:h-full md:min-h-0">
       <div className="flex flex-none items-baseline justify-between gap-4">
         <h1 className="text-[26px] font-bold tracking-[-0.01em]">Contributors</h1>
         {!isAdmin && (
