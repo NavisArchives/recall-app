@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useDisplay } from "@/lib/DisplayContext";
 import { useChannels, useNfcCards, useScreenState } from "@/hooks/useAdminData";
 import { MobileShelf } from "@/mobile/MobileShelf";
 import { useIsMobile } from "@/mobile/useIsMobile";
-import { ShelfCard, NewChannelCard, type ScreenBadge } from "@/components/admin/ShelfCard";
-import { useNavigate } from "react-router-dom";
+import { ChannelTile } from "@/components/admin/ChannelTile";
+import { PageHeader, PrimaryPill, SearchField } from "@/components/admin/kit";
 
 type Filter = "all" | "albums" | "videos" | "no-nfc";
 
@@ -25,7 +25,9 @@ export function ShelfPage() {
 
 function ShelfDesktop() {
 
-  const { profile, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
+  const { subjectName } = useDisplay();
+  const subject = subjectName?.trim() || null;
   const { data: channels, isLoading } = useChannels();
   const { data: cards } = useNfcCards();
   const { data: screen } = useScreenState();
@@ -53,90 +55,85 @@ function ShelfDesktop() {
     });
   }, [channels, search, filter, carded]);
 
-  const badgeFor = (number: number): ScreenBadge => {
-    if (screen?.current_channel_number === number) return "live";
-    if (!screen?.current_channel_number && screen?.last_channel_number === number) return "last";
-    return null;
-  };
+  const all = channels ?? [];
+  const photographs = all.reduce((n, c) => n + (c.photo_count ?? c.media_count ?? 0), 0);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-4">
-        <div
-          className="flex h-[42px] min-w-[240px] flex-1 items-center gap-2.5 rounded-[10px] px-4"
-          style={{ border: "1px solid rgba(255,255,255,.18)" }}
-        >
-          <Search className="h-4 w-4 flex-none text-fg-faint" aria-hidden />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search memories…"
-            aria-label="Search memories"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-fg-faint"
-          />
-        </div>
+    <div className="flex h-full min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2">
+      <PageHeader
+        title="Memory Shelf"
+        subtitle={
+          <>
+            {subject ? `${subject}'s archive` : "This archive"} · {all.length}{" "}
+            {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
+            {photographs === 1 ? "photograph" : "photographs"} · {carded.size} card-linked
+          </>
+        }
+        actions={
+          <>
+            <SearchField placeholder="Find a channel…" value={search} onChange={setSearch} />
+            <PrimaryPill onClick={() => navigate("/admin/create-channel")}>
+              + New channel
+            </PrimaryPill>
+          </>
+        }
+      />
 
-        <div className="flex gap-2">
-          {FILTERS.map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              onClick={() => setFilter(option.key)}
-              className="rounded-full px-4 py-2 text-[13px] transition-colors"
-              style={
-                filter === option.key
-                  ? { background: "rgba(255,255,255,.1)", color: "var(--fg)" }
-                  : { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-muted)" }
-              }
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
+      {/* The filters stay: 20a draws the shelf, not the ways of narrowing it,
+          and dropping them would cost a family with forty channels the only
+          way to find one. */}
+      <div className="flex flex-none flex-wrap items-center gap-2">
+        {FILTERS.map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            onClick={() => setFilter(option.key)}
+            className="rounded-full px-4 py-2 text-[12px]"
+            style={
+              filter === option.key
+                ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                : { border: "1px solid rgba(255,255,255,.14)", color: "rgba(242,241,238,.7)" }
+            }
+          >
+            {option.label}
+          </button>
+        ))}
         {isAdmin && (
           <Link
             to="/admin/channels/deleted"
-            className="font-mono text-xs text-fg-faint hover:text-accent"
+            className="ml-auto font-mono text-[11px]"
+            style={{ color: "rgba(242,241,238,.5)" }}
           >
-            Deleted channels →
+            Recently deleted →
           </Link>
         )}
-
-        <Link
-          to="/admin/create-channel"
-          className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
-          style={{ background: "var(--accent)" }}
-        >
-          + Create channel
-        </Link>
       </div>
 
-      {isLoading && <p className="mt-8 text-fg-muted">Loading…</p>}
+      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
       {!isLoading && (
-        <div className="scroll-thin ring-room mt-6 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(186px,1fr))] gap-6 overflow-y-auto pb-8 pr-1" style={{ alignContent: "start" }}>
+        <div
+          className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-3 gap-4 overflow-y-auto pb-2 pr-1"
+          style={{ gridAutoRows: "minmax(210px, 1fr)" }}
+        >
           {rows.map((channel) => (
-            <ShelfCard
+            <ChannelTile
               key={channel.id}
               channel={channel}
-              badge={badgeFor(channel.number)}
-              canEdit={isAdmin || channel.created_by === profile?.id}
-              // Every card opens the channel. Whether it opens as an editor
-              // or as a viewer is the channel screen's business, not the
-              // shelf's — and a locked one is still worth looking at.
-              onOpen={() => navigate(`/admin/edit-channel/${channel.id}`)
-              }
+              to={`/admin/channels/${channel.id}/edit`}
+              live={screen?.current_channel_number === channel.number}
+              linked={carded.has(channel.id)}
             />
           ))}
-          {filter === "all" && !search && <NewChannelCard />}
+
+          {rows.length === 0 && (
+            <p className="col-span-3 py-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+              No channel matches that.
+            </p>
+          )}
         </div>
       )}
-
-      {!isLoading && rows.length === 0 && (search || filter !== "all") && (
-        <p className="mt-8 text-fg-muted">Nothing matches that.</p>
-      )}
-
     </div>
   );
+
 }

@@ -31,10 +31,26 @@ export function OverviewBento() {
   const live = all.find((c) => c.number === liveNumber) ?? null;
   const subject = subjectName?.trim() || "the archive";
 
-  const open = (missions ?? []).filter((m) => m.status !== "completed");
-  const done = (missions ?? []).filter((m) => m.status === "completed");
-  const total = open.length + done.length;
+  /*
+    The board's three states, in the order work moves through them: done,
+    in progress, still to do. The bar is those three shares — a segment is
+    as wide as its share of the whole, so the shape of the bar *is* the
+    shape of the backlog rather than a decoration sized by hand.
+  */
+  const rows = missions ?? [];
+  const done = rows.filter((m) => m.status === "completed");
+  const doing = rows.filter((m) => m.status === "in_progress");
+  const todo = rows.filter((m) => m.status !== "completed" && m.status !== "in_progress");
+  const open = rows.filter((m) => m.status !== "completed");
+  const total = rows.length;
   const percent = total ? Math.round((done.length / total) * 100) : 0;
+
+  const share = (n: number) => (total ? Math.round((n / total) * 100) : 0);
+  const segments = [
+    { key: "done", label: "Done", count: done.length, style: { background: "var(--accent)", color: "#fff" } },
+    { key: "doing", label: "In progress", count: doing.length, style: { background: "rgba(255,255,255,.09)", color: "var(--cream)" } },
+    { key: "todo", label: "To do", count: todo.length, style: { border: "1px solid rgba(255,255,255,.12)", color: "rgba(242,241,238,.75)" } },
+  ].filter((s) => s.count > 0);
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[290px_1fr_1fr_350px] grid-rows-[1.06fr_.94fr] gap-4">
@@ -160,14 +176,26 @@ export function OverviewBento() {
         </div>
 
         <div className="mt-3 flex gap-1.5">
-          <span
-            className="flex h-9 flex-1 items-center justify-center rounded-[10px] text-[12px] font-medium"
-            style={{ background: "var(--accent)", color: "#fff" }}
-          >
-            Done
-          </span>
-          <span className="h-9 flex-[2] rounded-[10px]" style={{ background: "rgba(255,255,255,.07)" }} />
-          <span className="h-9 flex-1 rounded-[10px]" style={{ background: "rgba(255,255,255,.04)" }} />
+          {segments.map((s) => (
+            <div key={s.key} style={{ flex: `${s.count} 1 0%`, minWidth: 0 }}>
+              <div
+                className="flex items-baseline gap-1.5 pb-1.5 text-[12px]"
+                style={{ color: "rgba(242,241,238,.6)" }}
+              >
+                <span style={{ color: "rgba(242,241,238,.28)" }}>|</span>
+                {share(s.count)}%
+              </div>
+              <div
+                className="flex h-9 items-center overflow-hidden rounded-[10px] px-3 text-[12px] font-medium"
+                style={s.style}
+              >
+                <span className="truncate">{s.label}</span>
+              </div>
+            </div>
+          ))}
+          {segments.length === 0 && (
+            <div className="h-9 flex-1 rounded-[10px]" style={{ background: "rgba(255,255,255,.05)" }} />
+          )}
         </div>
 
         {/* The cream inset: the dark card inverted, as the frame draws it. */}
