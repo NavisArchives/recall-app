@@ -386,3 +386,90 @@ describe("switching profile steps the family session back to its chooser", () =>
     expect(recorder.forTable("family_sessions").filter((q) => q.op === "update")).toHaveLength(0);
   });
 });
+
+/**
+ * M95 — `/session` stops greeting a person who no longer exists.
+ *
+ * This endpoint echoed its claim: the profile cookie's name and role went out
+ * with no read at all, and the family-stamp path read the row but fell back
+ * to `name: ""`, so a deleted person came back as a nameless somebody rather
+ * than as nobody. Nothing was ever *reachable* — `requireRole` re-reads the
+ * row and fails closed — but the screen greeted someone the archive no longer
+ * had. The doctrine is already written in this file's own middleware: the
+ * cookie is a claim, the database is the truth.
+ */
+describe("the session endpoint tests its claim against the database", () => {
+  /** A device+profile pair naming someone, as the household screen holds it. */
+  function profileCookies(personId = ADMIN_A, archiveId = ARCHIVE_A) {
+    const device = jwt.sign({ installationId: INSTALL_A, archiveId }, SECRET, { expiresIn: 3600 });
+    const profile = jwt.sign(
+      { personId, name: "Andy", role: "admin", archiveId },
+      SECRET,
+      { expiresIn: 3600 }
+    );
+    return [`recall_device=${device}`, `recall_profile=${profile}`];
+  }
+
+  it("reports nobody when the profile cookie names a deleted person", async () => {
+    recorder.reset({ people: [], family_sessions: [], families: [] });
+    const res = await request(app).get("/api/auth/session").set("Cookie", profileCookies());
+
+    expect(res.status).toBe(200);
+    expect(res.body.profile).toBeNull();
+    // The session's own truth is unaffected — only the claim about a person.
+    expect(res.body.device).toBe(true);
+  });
+
+  it("retires the dead claim so the browser stops presenting it", async () => {
+    recorder.reset({ people: [], family_sessions: [], families: [] });
+    const res = await request(app).get("/api/auth/session").set("Cookie", profileCookies());
+
+    const header = res.headers["set-cookie"];
+    const all = Array.isArray(header) ? header : header ? [String(header)] : [];
+    expect(all.some((c) => /^recall_profile=;/.test(c))).toBe(true);
+    // The device is a separate power and is not touched.
+    expect(all.some((c) => /^recall_device=;/.test(c))).toBe(false);
+  });
+
+  it("reports nobody for a deactivated or archived person", async () => {
+    for (const dead of [{ status: "deactivated" }, { archived_at: new Date().toISOString() }]) {
+      recorder.reset({ people: [personRow(dead)], family_sessions: [], families: [] });
+      const res = await request(app).get("/api/auth/session").set("Cookie", profileCookies());
+      expect(res.body.profile).toBeNull();
+    }
+  });
+
+  it("still names a live person, from the row rather than the token", async () => {
+    // The cookie says "Andy, admin"; the row is the truth and says otherwise.
+    recorder.reset({
+      people: [personRow({ name: "Andrea", role: "co_author" })],
+      family_sessions: [],
+      families: [],
+    });
+    const res = await request(app).get("/api/auth/session").set("Cookie", profileCookies());
+
+    expect(res.body.profile).toEqual({ id: ADMIN_A, name: "Andrea", role: "co_author" });
+  });
+
+  /*
+   * The family-stamp path, and what this actually proves.
+   *
+   * M95 was written believing both claim paths could echo a dead person. They
+   * cannot: `readFamilySession` re-reads the stamped person and returns null
+   * if they are missing, archived, deactivated or moved — so the whole
+   * session goes before `/session` ever reaches its fallback. The bug was
+   * only ever in the profile-cookie path, which did no read at all.
+   *
+   * This pins that fact rather than claiming a fix: a dead stamped person
+   * ends the session itself, so both `family` and `profile` report nobody.
+   * The validation now in `/session` is defence in depth on this path, not a
+   * live gap it closed.
+   */
+  it("loses the whole family session when its stamped person is gone", async () => {
+    world({ person: null });
+    const res = await request(app).get("/api/auth/session").set("Cookie", remoteCookie);
+
+    expect(res.body.family).toBe(false);
+    expect(res.body.profile).toBeNull();
+  });
+});
