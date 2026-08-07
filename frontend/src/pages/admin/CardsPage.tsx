@@ -81,7 +81,45 @@ export function CardsPage() {
   const [label, setLabel] = useState("");
   const [object, setObject] = useState("");
   const [linking, setLinking] = useState<string | null>(null);
+  // Which card is asking "are you sure?" before it lets go (M96).
+  const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
+
+  /*
+    Escape retreats, wherever the focus went.
+
+    The confirm replaces the button that was clicked, so focus is left on a
+    node that no longer exists and a local `onKeyDown` would never fire. A
+    window listener is what makes "press Escape to back out" true rather than
+    merely intended.
+  */
+  useEffect(() => {
+    if (!confirmUnlink && !linking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setConfirmUnlink(null); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmUnlink, linking]);
+
   const [error, setError] = useState<string | null>(null);
+
+  /*
+    Escape retreats, wherever the focus went.
+
+    The confirm replaces the button that was clicked, so focus is left on a
+    node that no longer exists and a local `onKeyDown` would never fire. A
+    window listener is what makes "press Escape to back out" true rather than
+    merely intended.
+  */
+  useEffect(() => {
+    if (!linking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setLinking(null); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [linking]);
+
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["nfc-cards"] });
@@ -252,7 +290,11 @@ export function CardsPage() {
             <StatusPill linked={!!card.channel_id} />
 
             {linking === card.id ? (
-              <div className="-mt-2 w-64">
+              /* Opening the select was not a decision, so backing out of it
+                 must be possible — Escape, or the cancel beside it (M96). */
+              <div
+                className="-mt-2 flex w-64 flex-col gap-2"
+              >
                 <Select
                   value=""
                   placeholder="Choose a channel…"
@@ -266,6 +308,13 @@ export function CardsPage() {
                     if (chosen) link.mutate({ id: card.id, channel_id: chosen.id });
                   }}
                 />
+                <button
+                  type="button"
+                  onClick={() => setLinking(null)}
+                  className="self-start font-mono text-xs text-fg-faint hover:text-fg"
+                >
+                  Cancel
+                </button>
               </div>
             ) : (
               <div className="flex gap-4 text-sm">
@@ -276,15 +325,45 @@ export function CardsPage() {
                 >
                   {card.channel_id ? "Relink" : "Link"}
                 </button>
-                {card.channel_id && (
-                  <button
-                    type="button"
-                    onClick={() => link.mutate({ id: card.id, channel_id: null })}
-                    className="text-fg-faint hover:text-fg"
-                  >
-                    Unlink
-                  </button>
-                )}
+                {card.channel_id &&
+                  /*
+                    Unlink asks first (M96). The card is a physical object in
+                    the room: unlinking it means the next time somebody puts it
+                    on the reader, nothing opens. That is a change to what her
+                    screen does, made from a different building.
+                  */
+                  (confirmUnlink === card.id ? (
+                    <span
+                      className="flex items-center gap-3"
+                    >
+                      <span className="text-fg-muted">Unlink this card?</span>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmUnlink(null)}
+                        className="font-mono text-xs text-fg-faint hover:text-fg"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          link.mutate({ id: card.id, channel_id: null });
+                          setConfirmUnlink(null);
+                        }}
+                        style={{ color: "var(--destructive)" }}
+                      >
+                        Unlink
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmUnlink(card.id)}
+                      className="text-fg-faint hover:text-fg"
+                    >
+                      Unlink
+                    </button>
+                  ))}
               </div>
             )}
           </div>
