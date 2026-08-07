@@ -1039,3 +1039,42 @@ half-does) should retire dead claims instead of repeating them.
 **Acceptance sketch:** delete a person; a browser with their cookie asks
 `/session` and gets `profile: null` (immediately or after its first
 authenticated request); no screen greets the deleted person by name.
+
+---
+
+## 2026-08-07 · Charter sweep — confirm/cancel, the full pass
+
+**Probe:** `grep -n "confirm" across every destructive call site`, plus the
+night's accumulated screen walks. What **passes** (each verified earlier on
+screen or in code): channel archive (two-step), photo removal (inline
+confirm, to Recently deleted), both discard-unsaved confirms + beforeunload
+guards, privacy widening, installation sign-out (Settings confirm), PIN
+reset (confirm), deactivation (confirm), permanent channel deletion
+(**twice-confirmed** — the product's most destructive act is its
+best-guarded, as it should be), and contributor deletion deliberately has
+no UI at all — deactivate is the offered verb. Every mobile nav
+destination has a way back (M82); every create/edit flow can retreat
+(M47/M36).
+
+## 2026-08-07 · F24 — Two one-tap losses: Dismiss and Unlink
+
+**Status:** MISSIONED → M96
+**Probe:** `grep -n -B2 "remove.mutate(mission.id)" MissionsPage.tsx` and
+`grep -n "Unlink|confirm" CardsPage.tsx`.
+
+Two destructive actions act on first tap with no confirm and no undo path
+in the UI:
+
+1. **Mission Dismiss** (admin-only): one tap soft-deletes a mission — and
+   while a Recall-generated mission regrows, a *human* mission is somebody's
+   request; there is no UI to restore it. An inline confirm in the house
+   idiom ("Dismiss this mission?" · Cancel · Dismiss) matches every sibling
+   action on the same card.
+2. **NFC card Unlink**: one tap and the physical object on the shelf stops
+   opening its memory on the family screen — a display-affecting act. Same
+   inline confirm idiom; and the Relink select still has no cancel
+   affordance (an old observation, same row, same fix).
+
+**Acceptance sketch:** both actions ask inline before acting, Escape/Cancel
+retreats cleanly; a mis-tap changes nothing; the confirm idiom matches the
+card's existing inline confirms.
