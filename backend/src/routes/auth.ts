@@ -228,33 +228,66 @@ authRouter.get("/session", async (req, res) => {
   const profile = readProfile(req);
   const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
 
-  // A family session that has reached a profile carries the person on it;
-  // one that has only cleared the password does not, and that difference is
-  // exactly the chooser step.
-  let person = profile;
+  /*
+   * Which claim names a person — and then, whether that person still exists.
+   *
+   * A family session that has reached a profile carries the person on it; one
+   * that has only cleared the password does not, and that difference is
+   * exactly the chooser step. Either way it is a *claim*.
+   *
+   * This endpoint used to echo the claim. The profile cookie's name and role
+   * went straight out with no read at all, and the family-stamp path read the
+   * row but fell back to `name: ""` — so a deleted person came back as a
+   * nameless somebody rather than as nobody (M95). Nothing was reachable —
+   * `requireRole` re-reads the row and fails closed — but the screen greeted
+   * a person the archive no longer had.
+   *
+   * So `/session` applies the same test the protected routes do: the cookie
+   * is a claim, the database is the truth. One read, the same shape
+   * `requireRole` makes, and the answer decides whether there is anybody to
+   * report.
+   */
+  const claim = profile
+    ? {
+        personId: profile.personId,
+        archiveId: profile.archiveId ?? family?.archiveId,
+        role: profile.role,
+      }
+    : family?.personId && family.role
+      ? { personId: family.personId, archiveId: family.archiveId, role: family.role as Role }
+      : null;
 
-  if (!person && family?.personId && family.role) {
-    /*
-     * The name is read, not left blank.
-     *
-     * A family session stores who you are as an id; every screen that greets
-     * somebody wants the name. Leaving it empty here is what made the phone's
-     * profile chip render as an unlabelled empty circle — the session was
-     * perfectly valid and looked broken. One read, only when a family session
-     * has actually reached a profile.
-     */
-    const { data: who } = await supabase
+  let person: { personId: string; name: string; role: Role } | null = null;
+
+  if (claim) {
+    let query = supabase
       .from("people")
-      .select("name")
-      .eq("id", family.personId)
-      .eq("archive_id", family.archiveId)
-      .maybeSingle();
+      .select("name, role, status, archived_at")
+      .eq("id", claim.personId);
+    // A cookie minted before profiles carried their archive names none; it is
+    // still checked for existence, just not for belonging.
+    if (claim.archiveId) query = query.eq("archive_id", claim.archiveId);
 
-    person = {
-      personId: family.personId,
-      name: who?.name ?? "",
-      role: family.role as Role,
-    };
+    const { data: who } = await query.maybeSingle();
+
+    if (who && !who.archived_at && who.status !== "deactivated") {
+      // The role comes off the row too — a token signed hours ago may name a
+      // person since demoted, and the row is what the rest of the app obeys.
+      person = {
+        personId: claim.personId,
+        name: who.name as string,
+        role: ((who.role as Role) ?? claim.role) as Role,
+      };
+    } else if (profile) {
+      /*
+       * Retire the dead claim rather than carry it into the next request.
+       * M77's error-redirect already clears it on the first failed protected
+       * call; doing it here means the browser stops presenting it at once.
+       * Only the profile cookie — the device and the family session are
+       * separate powers and report their own truth below.
+       */
+      clearSessions(res, { device: false });
+    }
   }
 
   res.json({
