@@ -9,7 +9,6 @@ import { env } from "./config/env.js";
 import { peopleRouter } from "./routes/people.js";
 import { channelsRouter } from "./routes/channels.js";
 import { mediaFilesRouter } from "./routes/mediaFiles.js";
-import { stepsRouter } from "./routes/steps.js";
 import { authRouter } from "./routes/auth.js";
 import { settingsRouter } from "./routes/settings.js";
 import { mediaRouter } from "./routes/media.js";
@@ -76,7 +75,6 @@ export function createApp() {
   app.use("/api/people", peopleRouter);
   app.use("/api/channels", channelsRouter);
   app.use("/api/media-files", mediaFilesRouter);
-  app.use("/api/steps", stepsRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/settings", settingsRouter);
   app.use("/api/media", mediaRouter);

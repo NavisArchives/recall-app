@@ -98,7 +98,6 @@ describe("every write rejects anonymous callers", () => {
     ["reorder media", "patch", "/api/media-files/reorder"],
     ["read channel access", "get", "/api/channels/some-id/access"],
     ["replace channel access", "put", "/api/channels/some-id/access"],
-    ["create step", "post", "/api/steps"],
     ["update settings", "put", "/api/settings"],
     ["upload subject photo", "post", "/api/settings/photo"],
     ["edit person", "patch", "/api/people/some-id"],

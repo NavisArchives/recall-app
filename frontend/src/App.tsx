@@ -17,7 +17,7 @@ import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
 import { Overview } from "@/pages/Overview";
 import { Social } from "@/pages/Social";
-import { Steps } from "@/pages/Steps";
+import { Guides } from "@/pages/Guides";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { OverviewPage } from "@/pages/admin/OverviewPage";
 import { ShelfPage } from "@/pages/admin/ShelfPage";
@@ -208,7 +208,7 @@ function App() {
           <Route path="/channel/:number" element={<Display><Channel /></Display>} />
           <Route path="/overview" element={<Display><Overview /></Display>} />
           <Route path="/social" element={<Display><Social /></Display>} />
-          <Route path="/steps" element={<Display><Steps /></Display>} />
+          <Route path="/guides" element={<Display><Guides /></Display>} />
 
           {/* Management — one shell, tabs inside it */}
           <Route

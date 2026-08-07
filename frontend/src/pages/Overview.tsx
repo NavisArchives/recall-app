@@ -138,7 +138,7 @@ export function Overview() {
             </span>
             <span className="-mt-1 block leading-tight">{channel.title}</span>
             <span className="-mt-1 block text-sm italic text-fg-faint">
-              {channel.content_type === "album" ? "album" : "video"}
+              {channel.content_type}
             </span>
           </Link>
         ))}

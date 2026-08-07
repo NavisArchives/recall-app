@@ -125,7 +125,7 @@ describe("every table the code names still exists", () => {
     "families", "archives", "settings", "people", "channels", "media_files",
     "installations", "invitations", "email_verifications", "nfc_cards",
     "missions", "suggestions", "activity_log", "channel_visits",
-    "device_sessions", "channel_access", "steps", "step_items",
+    "device_sessions", "channel_access", 
     "access_codes", "family_sessions", "family_recovery_tokens",
     "invitation_attempts",
   ];

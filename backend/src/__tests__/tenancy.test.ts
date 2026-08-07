@@ -50,8 +50,6 @@ const FAMILY_TABLES = new Set([
   "device_sessions",
   "channel_access",
   "suggestions",
-  "steps",
-  "step_items",
   "missions",
   "activity_log",
   "access_codes",
@@ -111,9 +109,6 @@ function archiveARows() {
     media_files: [
       { id: FOREIGN_ID, channel_id: FOREIGN_ID, archive_id: ARCHIVE_A, storage_path: "x/y.jpg" },
     ],
-    // `step_items` is embedded by the list route's select, so it has to be
-    // present or the handler maps over undefined and never answers.
-    steps: [{ id: FOREIGN_ID, archive_id: ARCHIVE_A, step_items: [] }],
     missions: [{ id: FOREIGN_ID, archive_id: ARCHIVE_A }],
     nfc_cards: [{ id: FOREIGN_ID, archive_id: ARCHIVE_A, channel_number: 1 }],
     device_sessions: [{ id: FOREIGN_ID, archive_id: ARCHIVE_A, installation_id: INSTALL_A }],
@@ -162,11 +157,6 @@ const CASES: Case[] = [
   { name: "end a session", method: "post", path: `/api/sessions/${FOREIGN_ID}/end` },
   { name: "end a visit", method: "post", path: `/api/sessions/visits/${FOREIGN_ID}/end` },
 
-  // M04 — steps
-  { name: "create a step", method: "post", path: "/api/steps", body: { name: "A step" } },
-  { name: "add a step item", method: "post", path: `/api/steps/${FOREIGN_ID}/items`, body: { name: "An item" } },
-  { name: "delete a step", method: "delete", path: `/api/steps/${FOREIGN_ID}` },
-
   // M05 — channel access
   { name: "read channel access", method: "get", path: `/api/channels/${FOREIGN_ID}/access` },
   { name: "replace channel access", method: "put", path: `/api/channels/${FOREIGN_ID}/access`, body: { person_ids: [ADMIN_A] } },
@@ -183,7 +173,6 @@ const CASES: Case[] = [
   { name: "list archived channels", method: "get", path: "/api/channels/archived/list" },
   { name: "list people", method: "get", path: "/api/people" },
   { name: "read a person", method: "get", path: `/api/people/${FOREIGN_ID}` },
-  { name: "list steps", method: "get", path: "/api/steps" },
   { name: "list missions", method: "get", path: "/api/missions" },
   { name: "list cards", method: "get", path: "/api/nfc-cards" },
   { name: "read settings", method: "get", path: "/api/settings" },

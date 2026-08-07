@@ -18,7 +18,7 @@ export function resolveChannelPath(rawNumber: string): string | null {
     case "10":
       return "/social";
     case "11":
-      return "/steps";
+      return "/guides";
     default:
       return `/channel/${number}`;
   }
