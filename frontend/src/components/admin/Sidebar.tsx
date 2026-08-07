@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
+import { ArchiveProgress } from "@/components/admin/ArchiveProgress";
 import {
   useActivity,
   useChannels,
@@ -93,16 +94,11 @@ export function Sidebar() {
 
       <Divider />
 
-      {/*
-        No score (M63).
-        
-        This was "ARCHIVE HEALTH 32%" over an amber-to-red bar, which greets a
-        family two days in with a failing mark on their mother's archive. A
-        percentage is a verdict, and it invites optimising the archive instead
-        of filling it with what matters — the same reasoning that keeps the
-        rule engine from nagging (M30). The observations below already say
-        everything useful, and they say it without grading anyone's grief.
-      */}
+      {/* The number is back, turned around — progress, not a verdict (M97). */}
+      {typeof suggestions?.health === "number" && (
+        <ArchiveProgress health={suggestions.health} className="mb-5" />
+      )}
+
       <div>
         <p className={LABEL}>NEEDS ATTENTION</p>
         {groups.length === 0 ? (
