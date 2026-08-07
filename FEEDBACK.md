@@ -1078,3 +1078,36 @@ in the UI:
 **Acceptance sketch:** both actions ask inline before acting, Escape/Cancel
 retreats cleanly; a mis-tap changes nothing; the confirm idiom matches the
 card's existing inline confirms.
+
+---
+
+## 2026-08-07 · F25 — Mobile Contributors: clipped actions, a circle fighting its words, cards too narrow for their names
+
+**Status:** MISSIONED → M101 (layout: items 1–3, High) & M102 (one way to add a person: item 4, checked against M33/M41/identity-model — decided). Split.
+**Fixture:** the seeded Fournier family, signed in as Claire (admin);
+**probe:** owner screenshot at phone width.
+
+1. **"+ Add a contributor" is clipped off the right edge** — the page's
+   primary action, half off-screen. The header row (title + two buttons)
+   does not fit the width and overflows instead of wrapping; the container
+   rule (F12) frames the page, but this row's content overflows its frame.
+2. **"Invite by email" renders as a circle** wrapping three stacked words —
+   an idiom that exists nowhere else in the product (the house pattern is a
+   rounded-full pill with horizontal padding). It reads as broken.
+3. **The cards are too narrow for their content**: "Sister · Co-author"
+   breaks across three lines including a mid-word "Co-/author" split;
+   "0 channels" wraps; the names at the fold clip. A three-across grid at
+   this width leaves ~180px per card, which these labels cannot live in.
+   Two-across with breathing room (the shelf's own mobile pattern), or
+   compact list rows like the overview's contributor rows, would both fit.
+4. **Two ways to add a person, side by side.** "Invite by email" and
+   "+ Add a contributor" as separate primary actions resurrects exactly the
+   duplication M33 was cutting — under the identity model, adding *is*
+   inviting for anyone with an email. One primary action ("+ Invite a
+   contributor"), with the no-email/display-only case inside that flow,
+   not beside it.
+
+**Acceptance sketch:** at 375 and 768, the header row fits with nothing
+clipped and one primary action in the house pill idiom; every card's
+relationship line holds one line ("Sister · Co-author" unbroken); names at
+the fold are whole; screenshots at both widths with the frame respected.
