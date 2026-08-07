@@ -7,6 +7,7 @@ import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { MobileOverview } from "@/mobile/MobileOverview";
 import { useIsMobile } from "@/mobile/useIsMobile";
 import { StatusPill } from "@/components/admin/StatusPill";
+import { OverviewMasthead } from "@/components/admin/OverviewMasthead";
 
 import { roleLabel } from "@/lib/labels";
 
@@ -70,7 +71,9 @@ function OverviewDesktop() {
     .slice(0, 3);
 
   return (
-    <div className="flex h-full min-h-0 flex-col justify-between overflow-hidden py-4">
+    <div className="scroll-thin flex h-full min-h-0 flex-col gap-6 overflow-y-auto pb-8 pt-2">
+      <OverviewMasthead />
+
       <p className={LABEL}>MEMORY SHELF</p>
 
       {/* Small enough that the missions and the people fit under them without

@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { Settings } from "lucide-react";
 import { MobileShell } from "@/mobile/MobileShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
-import { Sidebar } from "@/components/admin/Sidebar";
 import { TopNav } from "@/components/admin/TopNav";
 import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
 import { useAuth } from "@/context/AuthContext";
@@ -27,7 +27,15 @@ function AdminLayoutDesktop() {
   const { isAdmin } = useAuth();
 
   return (
-    <div className="admin-contrast flex h-screen flex-col overflow-hidden" style={{ background: "#0a0a0a" }}>
+    <div
+      className="admin-contrast flex h-screen flex-col overflow-hidden"
+      style={{
+        background: "var(--ground)",
+        backgroundImage:
+          "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%)," +
+          "radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
+      }}
+    >
       {/* Tall enough that the switcher panel, which opens flush with the chip,
           has room above it and is never clipped by the top of the window. */}
       {/*
@@ -46,14 +54,21 @@ function AdminLayoutDesktop() {
         className="grid h-[72px] flex-none grid-cols-[1fr_auto_1fr] items-center gap-6 px-8"
         style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
       >
-        <div className="flex items-baseline gap-3.5">
-          <Link to="/admin" className="text-[17px] font-medium">
+        <Link
+          to="/admin"
+          className="flex w-fit items-baseline gap-[9px] rounded-full px-5 py-[11px]"
+          style={{ border: "1px solid rgba(255,255,255,.13)" }}
+        >
+          <span className="text-[16px] font-medium leading-none" style={{ color: "var(--cream)" }}>
             Recall
-          </Link>
-          <span className="hidden text-[13px] font-light italic text-fg-faint xl:inline">
+          </span>
+          <span
+            className="hidden text-[11px] font-light italic leading-none xl:inline"
+            style={{ color: "rgba(242,241,238,.6)" }}
+          >
             A living archive
           </span>
-        </div>
+        </Link>
 
         <TopNav />
 
@@ -63,20 +78,27 @@ function AdminLayoutDesktop() {
           the profile chip rather than among the places you go to work. They
           stay in `TABS`, so the phone's More sheet still reaches them.
         */}
-        <div className="flex items-center justify-end gap-5">
+        <div className="flex items-center justify-end gap-2">
           <NavLink
             to="/admin/my-info"
-            className="text-[13px]"
-            style={({ isActive }) => ({ color: isActive ? "var(--fg)" : "var(--fg-muted)" })}
+            className="rounded-full px-4 py-[10px] text-[13px] leading-none"
+            style={({ isActive }) => ({
+              border: "1px solid rgba(255,255,255,.13)",
+              color: isActive ? "var(--cream)" : "rgba(242,241,238,.75)",
+            })}
           >
             My Info
           </NavLink>
           {isAdmin && (
             <NavLink
               to="/admin/settings"
-              className="text-[13px]"
-              style={({ isActive }) => ({ color: isActive ? "var(--fg)" : "var(--fg-muted)" })}
+              className="flex items-center gap-2 rounded-full px-4 py-[10px] text-[13px] leading-none"
+              style={({ isActive }) => ({
+                border: "1px solid rgba(255,255,255,.13)",
+                color: isActive ? "var(--cream)" : "rgba(242,241,238,.75)",
+              })}
             >
+              <Settings size={14} strokeWidth={1.7} aria-hidden />
               Settings
             </NavLink>
           )}
@@ -84,11 +106,18 @@ function AdminLayoutDesktop() {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <Sidebar />
+      {/*
+        No sidebar (M106).
 
+        20a gives every page the full width: the identity column's counts move
+        into the Overview's own masthead, where they read as context beside
+        the greeting rather than as an instrument panel bolted to every
+        screen. The pages that wanted the extra room — the shelf grid, the
+        contributor cards, the NFC tiles — get it.
+      */}
+      <div className="flex min-h-0 flex-1">
         {/* A region inside the document's one `main` (App.tsx), not a second one (M70). */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-14">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-[34px]">
           {/*
             The frame never scrolls — a page that has more to show than fits
             scrolls one of its own regions, never itself.
