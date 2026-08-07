@@ -1018,3 +1018,24 @@ is the bigger half of this finding.
 and the subject card visible; after completion on an unpaired browser, the
 session shape lets the joiner leave and return per the identity spec; both
 fixtures and probes named in the verification.
+
+---
+
+## 2026-08-07 · F23 — `/session` repeats a dead cookie's claim
+
+**Status:** MISSIONED → M95
+**Observed by the builder during M94 housekeeping, advisor concurs:** after
+deleting a person, a browser still holding their profile cookie gets that
+person's name and role back from `/api/auth/session`. Nothing is
+*reachable* — `requireRole` re-reads the row on every protected request and
+fails closed — but `/session` echoes the cookie's claim without asking the
+database, so the UI greets a person who no longer exists. The
+claim-versus-truth doctrine (`auth.ts`'s own comment) applied to one more
+endpoint: `/session` may stay cheap, but when the claim names a person, a
+periodic or on-mount validation (or simply letting the first failed
+protected request clear the cookie, which M77's error redirect already
+half-does) should retire dead claims instead of repeating them.
+
+**Acceptance sketch:** delete a person; a browser with their cookie asks
+`/session` and gets `profile: null` (immediately or after its first
+authenticated request); no screen greets the deleted person by name.
