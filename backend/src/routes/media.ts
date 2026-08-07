@@ -105,14 +105,6 @@ mediaRouter.get("/person/:id/photo", requireDevice, async (req, res) => {
   );
 });
 
-/** The illustrations on the step-by-step guide. */
-mediaRouter.get("/step-item/:id/image", requireDevice, async (req, res) => {
-  await serve(
-    res,
-    await resolve(req.params.id, "step_items", "image_path", CHANNEL_MEDIA_BUCKET, archiveOf(req))
-  );
-});
-
 /** Operational detail about this machine — an administrator's business. */
 mediaRouter.get("/cache/stats", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
   res.json(await cacheStats());

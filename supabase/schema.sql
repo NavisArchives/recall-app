@@ -55,20 +55,9 @@ create table if not exists media_files (
   created_at timestamptz not null default now()
 );
 
-create table if not exists steps (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  description_whole text,
-  created_at timestamptz not null default now()
-);
-
-create table if not exists step_items (
-  id uuid primary key default gen_random_uuid(),
-  step_id uuid not null references steps (id) on delete cascade,
-  image_path text,
-  description text,
-  display_order integer not null default 0
-);
+-- Guides are ordinary channels (`content_type = 'instruction'`), not a table
+-- of their own. `steps` and `step_items` were a parallel store no family could
+-- write to; they were dropped in migration 035 (M92). One format, one storage.
 
 -- ============================================================
 -- Indexes
@@ -76,7 +65,6 @@ create table if not exists step_items (
 create index if not exists idx_channels_number on channels (number);
 create index if not exists idx_channels_author_id on channels (author_id);
 create index if not exists idx_media_files_channel_id on media_files (channel_id);
-create index if not exists idx_step_items_step_id on step_items (step_id);
 
 -- ============================================================
 -- Row Level Security
@@ -86,8 +74,6 @@ create index if not exists idx_step_items_step_id on step_items (step_id);
 alter table authors enable row level security;
 alter table channels enable row level security;
 alter table media_files enable row level security;
-alter table steps enable row level security;
-alter table step_items enable row level security;
 
 -- ============================================================
 -- Storage buckets (private — the backend issues short-lived signed URLs)

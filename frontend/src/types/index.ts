@@ -82,19 +82,3 @@ export type ChannelWithMedia = Channel & {
   /** Who may change it, by name — for the lock a non-editor sees. */
   created_by_name?: string | null;
 };
-
-export interface StepItem {
-  id: string;
-  step_id: string;
-  image_url: string | null;
-  description: string | null;
-  display_order: number;
-}
-
-export interface Step {
-  id: string;
-  name: string;
-  description_whole: string | null;
-  created_at: string;
-  step_items: StepItem[];
-}

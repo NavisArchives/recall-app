@@ -18,7 +18,7 @@ function useCurrentChannelCode(): string {
 
   if (pathname.startsWith("/overview")) return "00";
   if (pathname.startsWith("/social")) return "10";
-  if (pathname.startsWith("/steps")) return "11";
+  if (pathname.startsWith("/guides")) return "11";
   if (pathname.startsWith("/admin")) return "99";
   return "98";
 }

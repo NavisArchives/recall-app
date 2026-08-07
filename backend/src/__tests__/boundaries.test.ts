@@ -23,11 +23,9 @@ const DISPLAY_READS = [
   "/api/people",
   "/api/people/00000000-0000-0000-0000-000000000000",
   "/api/settings",
-  "/api/steps",
   "/api/screen-state",
   "/api/media/00000000-0000-0000-0000-000000000000/file",
   "/api/media/person/00000000-0000-0000-0000-000000000000/photo",
-  "/api/media/step-item/00000000-0000-0000-0000-000000000000/image",
 ];
 
 const MEMBER_READS = [

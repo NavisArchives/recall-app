@@ -31,7 +31,7 @@ export async function prefetchMedia(archive: string): Promise<void> {
   if (!archive) throw new Error("prefetchMedia requires an archive");
 
   try {
-    const [{ data: media }, { data: people }, { data: stepItems }] = await Promise.all([
+    const [{ data: media }, { data: people }] = await Promise.all([
       supabase
         .from("media_files")
         .select("id, storage_path")
@@ -40,11 +40,6 @@ export async function prefetchMedia(archive: string): Promise<void> {
       supabase
         .from("people")
         .select("id, profile_picture_path")
-        .eq("archive_id", archive)
-        .is("archived_at", null),
-      supabase
-        .from("step_items")
-        .select("id, image_path")
         .eq("archive_id", archive)
         .is("archived_at", null),
     ]);
@@ -61,11 +56,6 @@ export async function prefetchMedia(archive: string): Promise<void> {
       if (!row.profile_picture_path) continue;
       await rememberMedia(row.id, PROFILE_PICTURES_BUCKET, row.profile_picture_path, archive);
       wanted.push([PROFILE_PICTURES_BUCKET, row.profile_picture_path]);
-    }
-    for (const row of stepItems ?? []) {
-      if (!row.image_path) continue;
-      await rememberMedia(row.id, CHANNEL_MEDIA_BUCKET, row.image_path, archive);
-      wanted.push([CHANNEL_MEDIA_BUCKET, row.image_path]);
     }
 
     let fetched = 0;
