@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ChevronDown, ImageIcon, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useChannels, useMissions, useNfcCards, usePeople, useScreenState } from "@/hooks/useAdminData";
@@ -301,21 +302,7 @@ export function OverviewBento() {
       </div>
 
       {/* ── This week ─────────────────────────────────────────────────── */}
-      <div className={`${CARD} col-span-2 col-start-2 row-start-2 flex flex-col p-[18px_22px]`}>
-        <div className="flex items-center justify-between">
-          <span className="rounded-full px-3.5 py-1.5 text-[12px]" style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}>
-            Last week
-          </span>
-          <span className="text-[15px]" style={{ color: "var(--cream)" }}>
-            This week ·{" "}
-            {new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
-          </span>
-          <span className="rounded-full px-3.5 py-1.5 text-[12px]" style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}>
-            Next week
-          </span>
-        </div>
-        <WeekStrip />
-      </div>
+      <WeekCard />
     </div>
   );
 }
@@ -378,12 +365,58 @@ function Accordion({
   );
 }
 
-/** Mon–Sat with the hours down the side, carrying this week's activity. */
-function WeekStrip() {
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/**
+ * The week, and the two buttons that move it.
+ *
+ * Last and Next were text in pills — they looked pressable and were not,
+ * which is the fault F26 caught three of. They are buttons now, and the
+ * strip below actually shifts: the offset is the card's own state, and every
+ * date is derived from it rather than from today.
+ */
+function WeekCard() {
+  const [offset, setOffset] = useState(0);
+
   const monday = new Date();
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const today = new Date().getDate();
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + offset * 7);
+
+  const label =
+    offset === 0 ? "This week" : offset === -1 ? "Last week" : offset === 1 ? "Next week" : null;
+
+  return (
+    <div className={`${CARD} col-span-2 col-start-2 row-start-2 flex flex-col p-[18px_22px]`}>
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setOffset((o) => o - 1)}
+          className="rounded-full px-3.5 py-1.5 text-[12px]"
+          style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}
+        >
+          Last week
+        </button>
+        <span className="text-[15px]" style={{ color: "var(--cream)" }}>
+          {label ? `${label} · ` : ""}
+          {monday.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+        </span>
+        <button
+          type="button"
+          onClick={() => setOffset((o) => o + 1)}
+          className="rounded-full px-3.5 py-1.5 text-[12px]"
+          style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}
+        >
+          Next week
+        </button>
+      </div>
+      <WeekStrip monday={monday} />
+    </div>
+  );
+}
+
+/** Mon–Sat with the hours down the side, carrying that week's activity. */
+function WeekStrip({ monday }: { monday: Date }) {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   return (
     <div className="mt-3 grid min-h-0 flex-1 grid-cols-[44px_repeat(6,1fr)] gap-x-2">
@@ -391,7 +424,9 @@ function WeekStrip() {
       {days.map((d, i) => {
         const date = new Date(monday);
         date.setDate(monday.getDate() + i);
-        const isToday = date.getDate() === today;
+        // The same *day*, not merely the same date number — otherwise the 7th
+        // of every month lights up as though it were today.
+        const isToday = date.getTime() === today.getTime();
         return (
           <div key={d} className="text-center">
             <div className="text-[12px]" style={{ color: isToday ? "var(--accent-soft)" : "rgba(242,241,238,.6)" }}>

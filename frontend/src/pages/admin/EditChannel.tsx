@@ -142,6 +142,23 @@ export function EditChannel() {
   const [describing, setDescribing] = useState(false);
   const [describeIndex, setDescribeIndex] = useState(0);
 
+  /*
+    The photo-remove confirm learns the M96 idiom (F26).
+
+    It predates that mission and never got its Escape: Cancel worked, the key
+    did not. A window listener rather than a local handler, for the reason
+    M96 found — the confirm replaces the control that opened it, so focus is
+    left on a node that no longer exists.
+  */
+  useEffect(() => {
+    if (!removing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRemoving(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [removing]);
+
   useEffect(() => {
     if (!guided) return;
     document.body.classList.add("mission-mode");
@@ -822,7 +839,7 @@ export function EditChannel() {
         <div className="flex min-w-0 items-center gap-4">
           <button
             type="button"
-            onClick={() => navigate("/admin/shelf")}
+            onClick={requestBack}
             aria-label="Back to the shelf"
             className="hidden h-11 w-11 flex-none items-center justify-center rounded-full md:flex"
             style={{ border: "1px solid rgba(255,255,255,.13)" }}
@@ -1072,8 +1089,16 @@ export function EditChannel() {
             </div>
           )}
 
-          {/* The phone's way back is the nav's Shelf tab — a second door
-              here would just be furniture. Desktop keeps it. */}
+          {/*
+            One way back, and it is the circle in the header (F26).
+
+            This footer used to carry a second "← Back to shelf". Removing it
+            was nearly a mistake: it called `requestBack`, which asks before
+            discarding unsaved work, while the new circle navigated away
+            outright — deleting the link would have quietly kept the door
+            that loses your edits. The circle now goes through the same
+            guard, and what remains here is only the confirm itself.
+          */}
           <div className="mt-auto hidden pb-6 md:block">
             {confirmDiscard ? (
               <div className="flex items-center gap-4 text-sm">
@@ -1093,15 +1118,7 @@ export function EditChannel() {
                   Discard
                 </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={requestBack}
-                className="text-sm text-fg-muted hover:text-fg"
-              >
-                ← Back to shelf
-              </button>
-            )}
+            ) : null}
           </div>
         </div>
 
