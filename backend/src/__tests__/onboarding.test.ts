@@ -490,9 +490,23 @@ describe("M16 — invitations", () => {
           out_archive_id: ARCHIVE,
           out_role: "co_author",
           out_account_id: "acc",
-          out_installation_id: INSTALL,
         },
       ],
+      // What the joiner's new family session is read back as (M94).
+      families: [{ id: "fam-1", archive_id: ARCHIVE, session_version: 1, status: "active" }],
+      family_sessions: [
+        {
+          id: "sess-join",
+          family_id: "fam-1",
+          archive_id: ARCHIVE,
+          person_id: null,
+          role: null,
+          session_version: 1,
+          expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+          revoked_at: null,
+        },
+      ],
+      people: [{ id: "p1", name: "Aunt Marie", role: "co_author", status: "active", archive_id: ARCHIVE, archived_at: null }],
     });
 
     const res = await request(app)
@@ -504,11 +518,102 @@ describe("M16 — invitations", () => {
     // The route no longer writes the person, the membership, or the consume.
     expect(recorder.forTable("people").filter((q) => q.op === "insert")).toHaveLength(0);
     expect(recorder.forTable("archive_memberships")).toHaveLength(0);
+    /*
+     * No trusted device is born by joining (M94).
+     *
+     * The route used to mint an installation and hand the invitee's browser a
+     * device cookie. A family may have exactly one trusted device, and a
+     * joined member is meant to sign in from anywhere with the family
+     * password and their PIN — so the joiner leaves with a family session
+     * and nothing else.
+     */
     expect(recorder.forTable("installations")).toHaveLength(0);
-    // Both cookies or nothing — a joiner is never half-admitted.
     const cookies = String(res.headers["set-cookie"] ?? "");
-    expect(cookies).toContain("recall_device=");
-    expect(cookies).toContain("recall_profile=");
+    expect(cookies).toContain("recall_family=");
+    expect(cookies).not.toContain("recall_device=");
+
+    // And it is elevated to them, so their next request knows who they are
+    // without a second sign-in.
+    const elevated = recorder
+      .forTable("family_sessions")
+      .filter((q) => q.op === "update" && (q.payload as Record<string, unknown>)?.person_id === "p1");
+    expect(elevated).toHaveLength(1);
+  });
+
+  /*
+   * M94, adversarial: the joiner is seated in the archive that invited them
+   * and no other.
+   *
+   * The join now opens a family session, which means the route picks a family
+   * row — and picking the wrong one would seat an invitee inside somebody
+   * else's archive with a live, elevated session. The recorder answers
+   * without honouring filters, so the answer proves nothing; what is checked
+   * is that the *question* named the archive the transaction returned, and
+   * that no query in the whole path ever named another one.
+   */
+  it("opens the joiner's session in the inviting archive and no other", async () => {
+    const OTHER = "bbbbbbbb-0000-0000-0000-00000000000b";
+    const live = {
+      id: "inv-1",
+      archive_id: ARCHIVE,
+      email: "aunt@example.com",
+      name: "Aunt",
+      relationship: "Aunt",
+      role: "co_author",
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    };
+    recorder.reset({
+      invitations: [live],
+      "rpc:accept_invitation": [
+        { out_person_id: "p1", out_archive_id: ARCHIVE, out_role: "co_author", out_account_id: "acc" },
+      ],
+      families: [{ id: "fam-1", archive_id: ARCHIVE, session_version: 1, status: "active" }],
+      family_sessions: [
+        {
+          id: "sess-join",
+          family_id: "fam-1",
+          archive_id: ARCHIVE,
+          person_id: null,
+          role: null,
+          session_version: 1,
+          expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+          revoked_at: null,
+        },
+      ],
+      people: [
+        { id: "p1", name: "Aunt Marie", role: "co_author", status: "active", archive_id: ARCHIVE, archived_at: null },
+      ],
+    });
+
+    const res = await request(app)
+      .post("/api/onboarding/join/complete")
+      .send({ token: TOKEN, pin: "246810", name: "Aunt Marie" });
+
+    expect(res.status).toBe(201);
+
+    // The family was looked up by the archive the transaction returned.
+    const lookups = recorder.forTable("families").filter((q) => q.op === "select");
+    expect(lookups.length).toBeGreaterThan(0);
+    expect(
+      lookups.some((q) => q.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE))
+    ).toBe(true);
+
+    // The session row that was written names that archive too.
+    const opened = recorder
+      .forTable("family_sessions")
+      .filter((q) => q.op === "insert")
+      .map((q) => q.payload as Record<string, unknown>);
+    expect(opened).toHaveLength(1);
+    expect(opened[0].archive_id).toBe(ARCHIVE);
+
+    // And nothing anywhere in the join ever mentioned the other family.
+    const namedOther = recorder.queries.some(
+      (q) =>
+        q.filters.some((f) => f.value === OTHER) ||
+        JSON.stringify(q.payload ?? {}).includes(OTHER)
+    );
+    expect(namedOther).toBe(false);
   });
 
   it("refuses when the transaction says somebody else won the race", async () => {

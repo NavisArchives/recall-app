@@ -36,6 +36,11 @@ import {
 import { logActivity, actorName } from "../services/activityLog.js";
 import { fail } from "../lib/errors.js";
 import argon2 from "argon2";
+import {
+  openFamilySession,
+  readFamilySession,
+  elevateSession,
+} from "../services/familyAuth.js";
 
 export const onboardingRouter = Router();
 
@@ -728,14 +733,6 @@ onboardingRouter.post("/join/complete", publicLimiter, async (req, res) => {
     p_name: name.trim(),
     p_address: typeof address === "string" ? address : null,
     p_pin_hash: await hashPin(pin),
-    // The browser joining becomes the contributor's trusted device in the
-    // same breath: a joiner handed a profile cookie and no device cookie is
-    // welcomed and then turned away on their next request.
-    p_install_name: `${firstName(name)}'s browser`,
-    p_install_username: `web-${randomBytes(6).toString("hex")}`,
-    p_install_secret: await argon2.hash(randomBytes(32).toString("hex"), {
-      type: argon2.argon2id,
-    }),
     // Which deadline the transaction should enforce: the link's fortnight,
     // or the spoken code's two days.
     p_secret_kind: secret.token ? "token" : "code",
@@ -761,23 +758,55 @@ onboardingRouter.post("/join/complete", publicLimiter, async (req, res) => {
       message: "empty rpc result",
     });
   }
-  if (!joined.out_installation_id) {
+  const role = (joined.out_role === "admin" ? "admin" : "co_author") as "admin" | "co_author";
+
+  /*
+   * The joiner leaves with a family session, not a trusted device (M94).
+   *
+   * This used to mint an installation and issue a device cookie — "the
+   * browser joining becomes the contributor's trusted device in the same
+   * breath". Two things in identity-model.md forbid it: a family may have
+   * exactly one trusted device (:71-80), and a joined member signs in with
+   * the family password and their PIN *from anywhere* (:45-47). A device
+   * cookie on the phone they happened to accept on is the wrong tier, and
+   * strands them the moment it lapses or they pick up another device.
+   *
+   * The invitation is a single-use, email-bound credential, so spending it
+   * to open the remote tier they just earned is the shape the model wants —
+   * and it saves asking for the family password in the same breath as the
+   * PIN they have only just chosen.
+   *
+   * Elevated straight away, because they have proved who they are twice
+   * over: the code proved the address, the PIN is one they just set. Landing
+   * them on the chooser to pick themselves out of a list would be theatre.
+   */
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, archive_id, session_version")
+    .eq("archive_id", joined.out_archive_id)
+    .maybeSingle();
+
+  if (!family) {
     return fail(res, 500, "Joining did not work. Try the code again.", {
-      message: "join produced no installation",
+      message: "no family for the joined archive",
     });
   }
 
-  const role = (joined.out_role === "admin" ? "admin" : "co_author") as "admin" | "co_author";
-  issueDeviceCookie(res, {
-    installationId: joined.out_installation_id,
-    archiveId: joined.out_archive_id,
-  });
-  issueProfileCookie(res, {
-    personId: joined.out_person_id,
-    name: name.trim(),
-    role,
-    archiveId: joined.out_archive_id,
-  });
+  const token = await openFamilySession(
+    res,
+    {
+      id: family.id,
+      archive_id: family.archive_id as string,
+      session_version: family.session_version as number,
+    },
+    { userAgent: req.get("user-agent") ?? undefined }
+  );
+  const opened = token ? await readFamilySession(token) : null;
+  if (!opened || !(await elevateSession(res, opened, { id: joined.out_person_id, role }))) {
+    return fail(res, 500, "Joining did not work. Try the code again.", {
+      message: "session not opened for the joiner",
+    });
+  }
 
   logActivity(
     { personId: joined.out_person_id, name: name.trim(), role, archiveId: joined.out_archive_id },
