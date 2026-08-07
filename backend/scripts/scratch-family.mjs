@@ -229,6 +229,11 @@ async function create({ fresh = false } = {}) {
     // renders "No steps yet."
     { number: 5, title: "Watering the plants", content_type: "instruction" },
     { number: 12, title: "The wedding film", content_type: "video" },
+    // The fourth content type, present for one reason: the eyebrow used to
+    // call this "video" (M91), and a type with no channel is a type whose
+    // display nobody can look at. Which fixture exercises the criterion?
+    // This one.
+    { number: 13, title: "A life in Rue Verte", content_type: "documentary" },
   ];
   const { data: made } = await supabase
     .from("channels")
