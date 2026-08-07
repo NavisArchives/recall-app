@@ -2,19 +2,28 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
-import { useChannels, useNfcCards, useScreenState } from "@/hooks/useAdminData";
+import { useChannels, useNfcCards, usePeople, useScreenState } from "@/hooks/useAdminData";
 import { MobileShelf } from "@/mobile/MobileShelf";
 import { useIsMobile } from "@/mobile/useIsMobile";
 import { ChannelTile } from "@/components/admin/ChannelTile";
 import { PageHeader, PrimaryPill, SearchField } from "@/components/admin/kit";
+import { FilterRail } from "@/components/admin/FilterRail";
 
-type Filter = "all" | "albums" | "videos" | "no-nfc";
+/*
+  The product's four real content types, and All.
+
+  The old set was All / Albums / Videos / No NFC — two types out of four,
+  plus a card-state filter wearing the same clothes as a type. The frame
+  draws the types, so the types are what these are.
+*/
+type Filter = "all" | "album" | "video" | "instruction" | "documentary";
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "All" },
-  { key: "albums", label: "Albums" },
-  { key: "videos", label: "Videos" },
-  { key: "no-nfc", label: "No NFC" },
+  { key: "album", label: "Album" },
+  { key: "video", label: "Video" },
+  { key: "instruction", label: "Instruction" },
+  { key: "documentary", label: "Documentary" },
 ];
 
 /** Every memory in the archive, and the one place a new one is started. */
@@ -31,10 +40,13 @@ function ShelfDesktop() {
   const { data: channels, isLoading } = useChannels();
   const { data: cards } = useNfcCards();
   const { data: screen } = useScreenState();
+  const { data: people } = usePeople();
 
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [addedBy, setAddedBy] = useState<string>("anyone");
+  const [decade, setDecade] = useState<string>("any");
 
   const carded = useMemo(
     () => new Set((cards ?? []).map((c) => c.channel_id).filter(Boolean) as string[]),
@@ -44,19 +56,37 @@ function ShelfDesktop() {
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase();
     return (channels ?? []).filter((channel) => {
-      if (filter === "albums" && channel.content_type !== "album") return false;
-      if (filter === "videos" && channel.content_type !== "video") return false;
-      if (filter === "no-nfc" && carded.has(channel.id)) return false;
+      if (filter !== "all" && channel.content_type !== filter) return false;
+      if (addedBy !== "anyone" && channel.author_id !== addedBy && channel.created_by !== addedBy)
+        return false;
+      if (decade !== "any") {
+        const year = channel.date ? new Date(channel.date).getFullYear() : null;
+        if (year === null || Math.floor(year / 10) * 10 !== Number(decade)) return false;
+      }
       if (!term) return true;
       return (
         channel.title.toLowerCase().includes(term) ||
         String(channel.number).padStart(2, "0").includes(term)
       );
     });
-  }, [channels, search, filter, carded]);
+  }, [channels, search, filter, carded, addedBy, decade]);
 
   const all = channels ?? [];
   const photographs = all.reduce((n, c) => n + (c.photo_count ?? c.media_count ?? 0), 0);
+
+  /* Only people who actually made something appear in "added by" — a filter
+     that can only ever return nothing is a dead control. */
+  const contributors = (people ?? []).filter(
+    (p) => p.role !== "user" && all.some((c) => c.author_id === p.id || c.created_by === p.id)
+  );
+
+  const decades = [
+    ...new Set(
+      all
+        .map((c) => (c.date ? Math.floor(new Date(c.date).getFullYear() / 10) * 10 : null))
+        .filter((d): d is number => d !== null)
+    ),
+  ].sort((a, b) => b - a);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2">
@@ -79,35 +109,35 @@ function ShelfDesktop() {
         }
       />
 
-      {/* The filters stay: 20a draws the shelf, not the ways of narrowing it,
-          and dropping them would cost a family with forty channels the only
-          way to find one. */}
-      <div className="flex flex-none flex-wrap items-center gap-2">
-        {FILTERS.map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            onClick={() => setFilter(option.key)}
-            className="rounded-full px-4 py-2 text-[12px]"
-            style={
-              filter === option.key
-                ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
-                : { border: "1px solid rgba(255,255,255,.14)", color: "rgba(242,241,238,.7)" }
-            }
-          >
-            {option.label}
-          </button>
-        ))}
-        {isAdmin && (
-          <Link
-            to="/admin/channels/deleted"
-            className="ml-auto font-mono text-[11px]"
-            style={{ color: "rgba(242,241,238,.5)" }}
-          >
-            Recently deleted →
-          </Link>
-        )}
-      </div>
+      <FilterRail
+        filter={filter}
+        onFilter={setFilter}
+        addedBy={addedBy}
+        onAddedBy={setAddedBy}
+        decade={decade}
+        onDecade={setDecade}
+        filters={FILTERS}
+        people={contributors}
+        decades={decades}
+        showing={rows.length}
+        totalCount={all.length}
+        onReset={() => {
+          setFilter("all");
+          setAddedBy("anyone");
+          setDecade("any");
+          setSearch("");
+        }}
+      />
+
+      {isAdmin && (
+        <Link
+          to="/admin/channels/deleted"
+          className="flex-none self-end font-mono text-[11px]"
+          style={{ color: "rgba(242,241,238,.5)" }}
+        >
+          Recently deleted →
+        </Link>
+      )}
 
       {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
