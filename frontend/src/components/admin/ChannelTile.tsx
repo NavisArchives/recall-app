@@ -3,22 +3,27 @@ import { Link } from "react-router-dom";
 import type { Channel } from "@/types";
 
 /**
- * A channel as the 20a shelf draws it: the photograph fills the tile, and
+ * A channel as the 20a shelf draws it: the photograph fills the tile and
  * everything else sits on top of it.
  *
  * The scrim is what makes that safe. A title laid straight onto a photograph
  * is legible until somebody uploads a bright one, so the gradient is part of
- * the tile rather than a nicety — the same reasoning as the display's own
- * scrim.
+ * the tile rather than a nicety — the same reasoning as the display's scrim.
+ *
+ * The channel on her screen is the exception the frame makes: it takes the
+ * amber border and the LIVE badge stands where the number chip would, with
+ * the number moving inline beside the title. One channel can be live, so one
+ * tile is allowed to shout.
  */
 export function ChannelTile({
   channel,
   live = false,
   linked = false,
+  linking = false,
+  needsDescriptions = 0,
   to,
 }: {
   channel: Channel;
-  /** On the family's screen right now — the one badge that outranks the rest. */
   live?: boolean;
   /*
     Whether a card opens this channel. It comes from the caller because the
@@ -26,20 +31,38 @@ export function ChannelTile({
     inventing a field on it here would put the same fact in two places.
   */
   linked?: boolean;
+  linking?: boolean;
+  needsDescriptions?: number;
   to: string;
 }) {
   const count = channel.photo_count ?? channel.media_count ?? 0;
+  const number = String(channel.number).padStart(2, "0");
+
+  /*
+    The meta line reads type · count · state, and the state is where the
+    tile earns its keep: a warning is the reason somebody would open this
+    channel rather than another. Amber only when something is owed.
+  */
+  const state: { text: string; warn: boolean } = linking
+    ? { text: "card linking in progress", warn: true }
+    : needsDescriptions > 0
+      ? { text: `${needsDescriptions} need descriptions`, warn: true }
+      : linked
+        ? { text: "card linked", warn: false }
+        : { text: "no card yet", warn: true };
 
   return (
     <Link
       to={to}
       className="pressable relative block overflow-hidden rounded-[26px]"
-      style={{ border: "1px solid rgba(255,255,255,.09)" }}
+      style={{
+        border: live ? "1px solid var(--accent)" : "1px solid rgba(255,255,255,.09)",
+      }}
     >
       {channel.cover_url ? (
         <img src={channel.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center bg-white/[0.03]">
+        <span className="absolute inset-0 flex items-center justify-center bg-white/[0.02]">
           <ImageIcon className="h-7 w-7" style={{ color: "rgba(242,241,238,.28)" }} aria-hidden />
         </span>
       )}
@@ -54,26 +77,36 @@ export function ChannelTile({
       />
 
       <span className="absolute inset-x-3.5 top-3.5 flex items-center justify-between">
-        <span
-          className="rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] font-medium leading-none"
-          style={{
-            background: "rgba(11,11,12,.55)",
-            backdropFilter: "blur(6px)",
-            color: "rgba(242,241,238,.9)",
-          }}
-        >
-          {String(channel.number).padStart(2, "0")}
-        </span>
+        {live ? (
+          <span
+            className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 font-mono text-[10px] tracking-[0.16em]"
+            style={{ background: "var(--accent)", color: "#fff" }}
+          >
+            <span className="h-[6px] w-[6px] rounded-full" style={{ background: "#fff" }} />
+            LIVE · ON SCREEN
+          </span>
+        ) : (
+          <span
+            className="rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] font-medium leading-none"
+            style={{
+              background: "rgba(11,11,12,.55)",
+              backdropFilter: "blur(6px)",
+              color: "rgba(242,241,238,.9)",
+            }}
+          >
+            {number}
+          </span>
+        )}
 
         {/*
-          The NFC state is a ring, and its border says which state: solid when
-          a card opens this channel, dashed when none does. A colour alone
-          would not survive somebody printing the page, or a photograph that
-          happens to be amber.
+          The NFC state is a ring whose *border* says which state it is —
+          solid when a card opens this channel, dashed when none does. A
+          colour alone would not survive a printed page or an amber
+          photograph behind it.
         */}
         <span
           aria-label={linked ? "A card opens this channel" : "No card linked"}
-          className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-full"
+          className="inline-flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full"
           style={{
             border: linked
               ? "1.5px solid rgba(242,241,238,.75)"
@@ -85,30 +118,27 @@ export function ChannelTile({
         </span>
       </span>
 
-      {live && (
-        <span
-          className="absolute left-5 top-[62px] inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 font-mono text-[10px] tracking-[0.16em]"
-          style={{ background: "var(--accent)", color: "#fff" }}
-        >
-          <span className="h-[6px] w-[6px] rounded-full" style={{ background: "#fff" }} />
-          LIVE · ON SCREEN
-        </span>
-      )}
-
       <span className="absolute inset-x-5 bottom-[18px] block">
-        <span
-          className="block text-[21px] font-semibold leading-[1.15]"
-          style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
-        >
-          {channel.title}
+        <span className="flex items-baseline gap-2.5">
+          {live && (
+            <span className="font-mono text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+              {number}
+            </span>
+          )}
+          <span
+            className="text-[21px] font-semibold leading-[1.15]"
+            style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
+          >
+            {channel.title}
+          </span>
         </span>
         <span
           className="mt-1.5 block text-[12px] leading-[1.4]"
           style={{ color: "rgba(242,241,238,.75)" }}
         >
           {channel.content_type} · {count} {count === 1 ? "photograph" : "photographs"} ·{" "}
-          <span style={{ color: linked ? "rgba(242,241,238,.75)" : "var(--accent-soft)" }}>
-            {linked ? "card linked" : "no card yet"}
+          <span style={{ color: state.warn ? "var(--accent-soft)" : "rgba(242,241,238,.75)" }}>
+            {state.text}
           </span>
         </span>
       </span>
