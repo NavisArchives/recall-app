@@ -1223,7 +1223,7 @@ right session shape; the old routes redirect.
 
 ## 2026-08-07 · F29 — The mission board's column headers must stay put while the cards scroll
 
-**Status:** NEW · Small (owner decision, screenshot of the new board — page 1f, second builder)
+**Status:** MISSIONED → M112 (routes to whichever session owns 1f; standard F-contract: BUILT → advisor verify → DONE)
 **Owner (verbatim intent):** "IN PROGRESS · SUGGESTED · DONE have to stay
 fixed when scrolling — the cards go underneath the items."
 
