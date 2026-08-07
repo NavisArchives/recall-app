@@ -924,3 +924,30 @@ fixtures instead of a real family's memories.
 guide: tracker, step 1 large, arrows advance, eyebrow says "instruction"
 (or the house word for it); an empty instruction channel says "No steps
 yet"; `11` opens or lists the guides; screenshots at kiosk size.
+
+---
+
+## 2026-08-07 · F21 — Empty fixtures were hiding a whole class of defect
+
+**Status:** ADOPTED — template change on Missions' side, no build mission. The
+rule now lives in `docs/missions/WRITING-MISSIONS.md` (F21 section) with a
+pointer from the README: every acceptance criterion names the fixture that
+exercises it, or declares the state unexercised rather than passing it by
+silence. The one-line prompt: "which fixture exercises this?"
+
+Three French survivors were found tonight only *after* fixtures gained real
+content: "1 SUR 3" in the header's photo position, "Photo de" in an alt,
+and the guide's MAINTENANT vocabulary — all invisible for the whole night
+of English-sweep missions because **no fixture ever exercised the states
+that render them**. The defect class is broader than language: any state
+that only appears with content (counters, wraps, captions, alt text,
+last-step behaviour) was unverifiable until 02:40 tonight.
+
+**The standing rule this asks for:** every display state a screen can
+render ships with a fixture that exercises it — populated album, populated
+guide, empty guide, single-item edge — and a verification that walks a
+state not exercised by fixtures says so out loud instead of passing by
+silence. Missions may fold this into the mission template ("which fixture
+exercises this acceptance criterion?") rather than cutting a build mission;
+the scratch scene-writer (`scene.mjs`) now makes fixtures cheap enough
+that "no fixture" stops being an excuse.
