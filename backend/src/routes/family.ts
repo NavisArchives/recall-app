@@ -1,7 +1,10 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
+import { randomBytes, randomUUID } from "node:crypto";
+import argon2 from "argon2";
 import { supabase } from "../config/supabase.js";
 import { fail } from "../lib/errors.js";
+import { issueDeviceCookie, issueProfileCookie } from "../middleware/auth.js";
 import { LANDING_PATH } from "../services/accessCodes.js";
 import { hashPin, isValidPinFormat, verifyPin, lockoutUntil, MAX_FAILED_ATTEMPTS } from "../services/pins.js";
 import {
@@ -123,6 +126,127 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
   if (!opened) return fail(res, 500, "Could not sign in.", { message: "session not opened" });
 
   res.json({ ok: true, next: family.archive_id ? "/profiles" : "/owner" });
+});
+
+/**
+ * Pairing the family screen — the other half of the one sign-in page (M111).
+ *
+ * The same family credential as `/login`, electing this machine as the family
+ * screen. Per `docs/specs/identity-model.md` § "The one trusted device": it
+ * mints the long-lived `recall_device` credential and starts the subject's
+ * year-long profile session. The "installation username" that used to guard
+ * this is gone as a user-facing concept — the installation row keeps an
+ * internal identity, auto-minted exactly as signup's is, and nobody ever
+ * types it.
+ *
+ * Exclusivity carries the security weight: while a trusted device exists, no
+ * other device can become one. The check below gives the kind answer; the
+ * partial unique index from migration 027 referees the race two browsers can
+ * win against any check, and its 23505 is translated into the same refusal.
+ */
+const SCREEN_TAKEN = {
+  error:
+    "Your family already has its screen. To move Recall to a new one, start from a link sent to the family email — replacing the screen retires the old one.",
+};
+
+familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
+    return res.status(401).json(REFUSED);
+  }
+  if (typeof password !== "string" || !password) {
+    return res.status(401).json(REFUSED);
+  }
+
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, archive_id, password_hash, session_version, status, platform_owner")
+    .ilike("email", email.trim().toLowerCase())
+    .maybeSingle();
+
+  // Same timing discipline as /login: the work is comparable whether or not
+  // the family exists, so the response never answers what it refuses to.
+  const hash = family?.password_hash ?? "$argon2id$v=19$m=65536,t=3,p=4$" + "x".repeat(22) + "$" + "y".repeat(43);
+  const ok = await verifyPassword(hash, password);
+
+  if (!family || !family.password_hash || !ok) return res.status(401).json(REFUSED);
+  if (family.status !== "active") return res.status(401).json(REFUSED);
+
+  // The platform owner's row owns no archive on purpose (M55) — there is no
+  // living room behind this credential, so there is no screen to pair. The
+  // caller has proved the password, so an honest answer is safe here.
+  if (!family.archive_id) {
+    return res.status(409).json({ error: "This sign-in has no family screen to set up." });
+  }
+
+  // The kind refusal. The index below is the rule; this is the sentence —
+  // and it must refuse exactly where the insert would fail, so the flag is
+  // re-checked on the returned rows too, not only in the query. Revoked rows
+  // deliberately count: the index does not exclude them.
+  const { data: trusted, error: trustedError } = await supabase
+    .from("installations")
+    .select("id, is_trusted")
+    .eq("archive_id", family.archive_id)
+    .eq("is_trusted", true)
+    .limit(1);
+
+  if (trustedError) return fail(res, 500, "The screen could not be set up.", trustedError);
+  if ((trusted ?? []).some((row) => row.is_trusted === true)) {
+    return res.status(409).json(SCREEN_TAKEN);
+  }
+
+  /*
+   * The internal identity, auto-minted as signup's is: a random username the
+   * family never sees and a secret hashed and thrown away — the device
+   * cookie is the actual credential. The id is minted here rather than read
+   * back so the insert is one statement the unique index can referee.
+   */
+  const installationId = randomUUID();
+  const { error: insertError } = await supabase.from("installations").insert({
+    id: installationId,
+    name: "The family screen",
+    username: `web-${randomBytes(6).toString("hex")}`,
+    secret_hash: await argon2.hash(randomBytes(32).toString("hex"), { type: argon2.argon2id }),
+    archive_id: family.archive_id,
+    is_trusted: true,
+    trusted_at: new Date().toISOString(),
+  });
+
+  if (insertError) {
+    // The race was lost: another browser became the screen between the check
+    // and the insert. Same situation, same kind answer.
+    if ((insertError as { code?: string }).code === "23505") {
+      return res.status(409).json(SCREEN_TAKEN);
+    }
+    return fail(res, 500, "The screen could not be set up.", insertError);
+  }
+
+  issueDeviceCookie(res, { installationId, archiveId: family.archive_id });
+
+  // The subject's world begins here: her year-long session starts with the
+  // screen, per the spec, so the display greets her without another step. An
+  // archive that has no subject yet still gets its screen.
+  const { data: subjects } = await supabase
+    .from("people")
+    .select("id, name, role")
+    .eq("archive_id", family.archive_id)
+    .eq("role", "user")
+    .neq("status", "deactivated")
+    .is("archived_at", null)
+    .order("created_at")
+    .limit(1);
+
+  const subject = subjects?.[0];
+  if (subject) {
+    issueProfileCookie(res, {
+      personId: subject.id as string,
+      name: subject.name as string,
+      role: "user",
+      archiveId: family.archive_id,
+    });
+  }
+
+  res.json({ ok: true, next: "/" });
 });
 
 /**

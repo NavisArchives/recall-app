@@ -3,28 +3,37 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
 /**
- * Signing in from anywhere — a phone, a laptop, a train (M40's other half).
+ * One sign-in page, one credential (M111).
  *
- * The backend has accepted a family password since M40; nothing ever asked
- * for one. So the route existed, the sessions existed, and there was no way
- * in: an admin away from the house could not reach their own archive, and the
- * platform owner could not reach `/owner` at all.
+ * There used to be two doors on two unrelated credential systems: this page
+ * asking for the family password, and `/login/device` asking for an
+ * "installation username" nobody could explain. Merged, in the signup idiom:
+ * a switcher says *where* you are, and both ways in ask for the same family
+ * email and password.
  *
- * This is deliberately **not** the installation login. That one pairs a
- * machine the family trusts, lasts thirty days, and exists so her display is
- * never interrupted — it belongs to the screen in the living room and is
- * reached at `/login/device` when a new one is being set up. This page is
- * about a person, on whatever they are holding, and its session is revocable
- * the moment somebody says so.
- *
- * One password for the family, then a PIN for the person: the password gets
- * you the chooser and nothing more, so a shared password never means a shared
- * identity.
+ * "I'm on my own device" signs a person in remotely — a revocable family
+ * session, then the chooser. "This is our family screen" elects this machine
+ * as the one trusted device: the spec's own pairing mechanism
+ * (identity-model.md § "The one trusted device"), minting the long-lived
+ * device credential and starting the subject's session.
  */
+type Where = "remote" | "screen";
+
+const FIELD =
+  "w-full rounded-md border border-input bg-white/[0.04] px-4 py-3.5 text-base outline-none focus:border-accent";
+
 export function SignInPage() {
   const navigate = useNavigate();
-  const { signInFamily } = useAuth();
+  const { signInFamily, pairScreen } = useAuth();
 
+  /*
+   * "Remote" is first and preselected, though the owner named the screen
+   * first, because the cost of a wrong default is asymmetric: a family
+   * member who pairs their own laptop by accident has spent the family's
+   * one screen slot, and getting it back is the email ceremony. Signing in
+   * remotely by accident costs a sign-out.
+   */
+  const [where, setWhere] = useState<Where>("remote");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,10 +44,16 @@ export function SignInPage() {
     setBusy(true);
     setError(null);
     try {
-      const { next } = await signInFamily(email.trim(), password);
-      // Where to go is the server's answer, not this page's guess: a family
-      // goes to its chooser, the platform owner to the page that is theirs.
-      navigate(next || "/profiles", { replace: true });
+      if (where === "screen") {
+        await pairScreen(email.trim(), password);
+        // The machine is now the family screen; its front door is her display.
+        navigate("/", { replace: true });
+      } else {
+        const { next } = await signInFamily(email.trim(), password);
+        // Where to go is the server's answer, not this page's guess: a family
+        // goes to its chooser, the platform owner to the page that is theirs.
+        navigate(next || "/profiles", { replace: true });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
       setPassword("");
@@ -50,17 +65,55 @@ export function SignInPage() {
   return (
     /*
      * Sized for a phone first and centred on anything larger. Whoever is
-     * signing in remotely is, by definition, not at the family screen — most
-     * often standing up, holding a phone, following a link from an email.
+     * signing in remotely is most often holding a phone; whoever is pairing
+     * the family screen is standing in front of it.
      */
     <div className="flex h-full flex-col items-center justify-center px-6">
       <div className="w-full max-w-[380px]">
         <p className="text-center text-2xl font-bold tracking-tight">Recall</p>
 
-        <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-5">
+        {/* The switcher, in the signup idiom (M46): choosing changes only
+            what signing in *does*, and nothing typed is lost by toggling. */}
+        <div
+          className="mt-10 flex gap-1 rounded-xl p-1"
+          style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)" }}
+        >
+          {(
+            [
+              ["remote", "I'm on my own device"],
+              ["screen", "This is our family screen"],
+            ] as [Where, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setWhere(key);
+                setError(null);
+              }}
+              className="flex-1 rounded-[9px] px-2.5 py-3.5 text-center text-sm transition-colors"
+              style={
+                where === key
+                  ? { background: "var(--accent)", color: "#fff", fontWeight: 500 }
+                  : { color: "var(--fg-muted)" }
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Reserved to two lines, so the words change but the form stays put. */}
+        <p className="mt-3 min-h-10 text-center text-[13px] leading-[1.55] text-fg-faint">
+          {where === "remote"
+            ? "Sign in from anywhere — your session is yours and can be ended any time."
+            : "This machine becomes the family's one screen — the display in the living room."}
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <label className="label-caps" htmlFor="email">
-              Your email
+              Family email
             </label>
             <input
               id="email"
@@ -72,7 +125,7 @@ export function SignInPage() {
               spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-input bg-white/[0.04] px-4 py-3.5 text-base outline-none focus:border-accent"
+              className={FIELD}
             />
           </div>
 
@@ -87,15 +140,16 @@ export function SignInPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-input bg-white/[0.04] px-4 py-3.5 text-base outline-none focus:border-accent"
+              className={FIELD}
             />
           </div>
 
           {/* Reserved, so a wrong password does not move the button under a
-              thumb that is already on its way to it. */}
+              thumb already on its way — but allowed to grow, because the
+              "screen already exists" refusal is a sentence, not a word. */}
           <p
             role="alert"
-            className="h-5 text-sm text-destructive"
+            className="min-h-5 text-sm leading-[1.45] text-destructive"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}
@@ -106,7 +160,13 @@ export function SignInPage() {
             disabled={busy}
             className="w-full rounded-[12px] bg-accent px-8 py-[15px] text-[15px] font-medium leading-none text-accent-foreground disabled:opacity-40"
           >
-            {busy ? "Signing in…" : "Sign in"}
+            {busy
+              ? where === "screen"
+                ? "Setting up…"
+                : "Signing in…"
+              : where === "screen"
+                ? "Set up the family screen"
+                : "Sign in"}
           </button>
         </form>
 
@@ -120,16 +180,6 @@ export function SignInPage() {
             Use the code from your email
           </button>
           .
-        </p>
-
-        <p className="mt-3 text-center text-[13px] text-fg-faint">
-          <button
-            type="button"
-            onClick={() => navigate("/login/device")}
-            className="underline underline-offset-2 hover:text-fg"
-          >
-            Setting up the family screen
-          </button>
         </p>
       </div>
     </div>

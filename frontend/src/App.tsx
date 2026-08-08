@@ -4,7 +4,6 @@ import { Header } from "@/components/Header";
 import { AuthGuard } from "@/components/AuthGuard";
 import { useAuth } from "@/context/AuthContext";
 import { configureTracking } from "@/lib/sessionTracker";
-import { LoginPage } from "@/pages/LoginPage";
 import { SignInPage } from "@/pages/SignInPage";
 import { SignUpPage } from "@/pages/onboarding/SignUpPage";
 import { JoinPage } from "@/pages/onboarding/JoinPage";
@@ -165,13 +164,14 @@ function App() {
       <main className="min-h-0 flex-1 overflow-hidden">
         <Routes>
           {/*
-           * /login is a *person* signing in; pairing a screen lives one level
-           * down. The machine login used to own this path, which meant the
-           * only sign-in a stranger could find asked them for an installation
-           * name they had never heard of.
+           * One sign-in page for both kinds of arrival (M111): a person on
+           * their own device, or the family screen being set up. The switcher
+           * on the page is the whole difference, and both ask for the family
+           * credential — the "installation username" retired with the page
+           * that used to live at /login/device, so the old path redirects.
            */}
           <Route path="/login" element={<SignInPage />} />
-          <Route path="/login/device" element={<LoginPage />} />
+          <Route path="/login/device" element={<Navigate to="/login" replace />} />
           {/*
            * The public front door, frame 15a. It lives at /welcome rather than
            * / because / is Christine's display and she is using it: M44 moves

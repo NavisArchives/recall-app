@@ -46,20 +46,25 @@ interface AuthContextValue {
   isUser: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
-  signInInstallation: (username: string, secret: string) => Promise<void>;
   /**
    * A person signing in from anywhere with the family password (M40).
    *
-   * Different from `signInInstallation` in kind, not degree: that one pairs a
-   * *machine* the family trusts and lasts thirty days so her display is never
-   * interrupted. This one says a *person* is here, on whatever they happen to
-   * be holding, and it is revocable server-side the moment somebody says so.
+   * Says a *person* is here, on whatever they happen to be holding, and it is
+   * revocable server-side the moment somebody says so.
    *
    * Returns where to go, because the answer depends on who signed in — a
    * family lands on its chooser, the platform owner on the one page that is
    * theirs.
    */
   signInFamily: (email: string, password: string) => Promise<{ next: string }>;
+  /**
+   * The same family credential, electing this machine as the family screen
+   * (M111). Different from `signInFamily` in kind, not degree: this pairs the
+   * *machine* — the one trusted device per family — and starts the subject's
+   * own session, so her display is never interrupted. The old installation
+   * username that used to do this is gone as a user-facing concept.
+   */
+  pairScreen: (email: string, password: string) => Promise<void>;
   unlockProfile: (id: string, pin?: string) => Promise<{ role: Role; redirect_to: string }>;
   /** Leaves the machine trusted; the next person only needs their PIN. */
   switchProfile: () => Promise<void>;
@@ -104,14 +109,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh().finally(() => setLoading(false));
   }, [refresh]);
 
-  const signInInstallation = useCallback(
-    async (username: string, secret: string) => {
-      await api.post("/auth/installation/sign-in", { username, secret });
-      await refresh();
-    },
-    [refresh]
-  );
-
   const signInFamily = useCallback(
     async (email: string, password: string) => {
       const res = await api.post<{ ok: true; next: string }>("/family/login", {
@@ -120,6 +117,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       await refresh();
       return { next: res.next };
+    },
+    [refresh]
+  );
+
+  const pairScreen = useCallback(
+    async (email: string, password: string) => {
+      await api.post("/family/pair-screen", { email, password });
+      /*
+       * A paired machine is her screen, whether or not her profile exists
+       * yet: the mark decides what "leaving" means here, and on the family
+       * screen the way out must lead back to her display.
+       */
+      try {
+        localStorage.setItem(SUBJECT_DEVICE_KEY, "1");
+      } catch {
+        /* a device that cannot remember stays an ordinary one */
+      }
+      await refresh();
     },
     [refresh]
   );
@@ -170,13 +185,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isUser: state.profile?.role === "user",
       loading,
       refresh,
-      signInInstallation,
       signInFamily,
+      pairScreen,
       unlockProfile,
       switchProfile,
       signOut,
     }),
-    [state, loading, refresh, signInInstallation, signInFamily, unlockProfile, switchProfile, signOut]
+    [state, loading, refresh, signInFamily, pairScreen, unlockProfile, switchProfile, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
