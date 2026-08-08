@@ -76,10 +76,19 @@ function pair(body: Record<string, unknown>) {
 
 const GOOD = { email: "family@example.invalid", password: PASSWORD };
 
-/** The set-cookie header, as the cookie strings a browser would send back. */
+/**
+ * The set-cookie header, as a browser's jar would resolve it: the last
+ * Set-Cookie for a name wins (RFC 6265), and a cleared cookie is not sent
+ * back. Eviction clears before issuing, so both rules matter here.
+ */
 function cookiesOf(res: request.Response): string[] {
   const raw = (res.headers["set-cookie"] ?? []) as unknown as string[];
-  return raw.map((line) => line.split(";")[0]);
+  const jar = new Map<string, string>();
+  for (const line of raw) {
+    const pair = line.split(";")[0];
+    jar.set(pair.split("=")[0], pair);
+  }
+  return [...jar.values()].filter((pair) => pair.split("=").slice(1).join("=").length > 0);
 }
 
 beforeEach(() => world());
@@ -105,8 +114,15 @@ describe("pairing a screen on a family with none", () => {
     expect(cookies.some((c) => c.startsWith("recall_profile="))).toBe(true);
 
     // And /auth/session agrees: this is now a trusted machine with the
-    // subject at the keyboard — the acceptance criterion's own probe.
-    const session = await request(app).get("/api/auth/session").set("Cookie", cookiesOf(res));
+    // subject at the keyboard — the acceptance criterion's own probe. The
+    // jar is applied the way a browser applies Set-Cookie: in order, later
+    // lines winning — the M116 eviction clears the profile *before* the
+    // subject's fresh cookie is issued, and only the final state is real.
+    const jar = new Map(cookiesOf(res).map((c) => c.split("=") as [string, string]));
+    const browserJar = [...jar.entries()]
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}=${v}`);
+    const session = await request(app).get("/api/auth/session").set("Cookie", browserJar);
     expect(session.body.device).toBe(true);
     expect(session.body.profile).toMatchObject({ name: "Christine", role: "user" });
   });
@@ -118,12 +134,17 @@ describe("pairing a screen on a family with none", () => {
     expect(res.status).toBe(200);
     const cookies = cookiesOf(res);
     expect(cookies.some((c) => c.startsWith("recall_device="))).toBe(true);
-    expect(cookies.some((c) => c.startsWith("recall_profile="))).toBe(false);
+    // No profile session is minted. A bare clearing line ("recall_profile=")
+    // is allowed — since M116 this path evicts any stale claim in the jar —
+    // but a *valued* profile cookie here would be an invented person.
+    expect(cookies.some((c) => c.startsWith("recall_profile=") && c !== "recall_profile=")).toBe(
+      false
+    );
   });
 });
 
 describe("exclusivity — one screen per family", () => {
-  it("refuses when a trusted screen already exists, pointing to the family email", async () => {
+  it("refuses when a trusted screen already exists, pointing at signing the old one out", async () => {
     world({
       installations: [
         { id: "existing", archive_id: ARCHIVE_A, is_trusted: true, revoked_at: null },
@@ -132,7 +153,10 @@ describe("exclusivity — one screen per family", () => {
     const res = await pair(GOOD);
 
     expect(res.status).toBe(409);
-    expect(res.body.error).toMatch(/family email/i);
+    // Today's real path (F32): the old screen signs itself out. The email
+    // ceremony is not built, and no refusal may point at an unbuilt door.
+    expect(res.body.error).toMatch(/sign the old screen out/i);
+    expect(res.body.error).not.toMatch(/family email/i);
 
     // Verified by mechanism: no second recall_device is minted.
     expect(recorder.forTable("installations").filter((q) => q.op === "insert")).toHaveLength(0);
@@ -150,7 +174,10 @@ describe("exclusivity — one screen per family", () => {
     const res = await pair(GOOD);
 
     expect(res.status).toBe(409);
-    expect(res.body.error).toMatch(/family email/i);
+    // Today's real path (F32): the old screen signs itself out. The email
+    // ceremony is not built, and no refusal may point at an unbuilt door.
+    expect(res.body.error).toMatch(/sign the old screen out/i);
+    expect(res.body.error).not.toMatch(/family email/i);
     expect(cookiesOf(res).some((c) => c.startsWith("recall_device="))).toBe(false);
   });
 });
@@ -250,6 +277,83 @@ describe("the credential is refused without detail", () => {
 
     expect(res.status).toBe(409);
     expect(recorder.forTable("installations").filter((q) => q.op === "insert")).toHaveLength(0);
+  });
+});
+
+describe("stale keys do not survive a sign-in that changes who the browser is (M116/F33)", () => {
+  /*
+   * The bug class: one cookie jar, two families. `requireRole` prefers the
+   * family session and `requireDevice` prefers the device, so a browser
+   * holding family A's remote session beside family B's fresh device answers
+   * some questions as A and some as B — observed live on the Overview, half
+   * a page each. /family/login evicts since M116; these pin the two other
+   * doors that re-decide identity.
+   */
+  // A remote session left on the browser that is becoming the screen. (The
+  // recorder answers every table with its fixture rows, so the session is
+  // staged as the pairing family's own — the eviction path is identical for
+  // a foreign one: read, revoke, clear.)
+  const STALE_SESSION = {
+    id: "stale-1",
+    family_id: FAMILY_A,
+    archive_id: ARCHIVE_A,
+    person_id: null,
+    role: null,
+    session_version: 1,
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    revoked_at: null,
+  };
+
+  it("pairing a screen revokes and clears any remote family session it finds", async () => {
+    world();
+    recorder.responses.family_sessions = [STALE_SESSION];
+
+    const res = await request(app)
+      .post("/api/family/pair-screen")
+      .set("Cookie", ["recall_family=left-over-token"])
+      .send(GOOD);
+    expect(res.status).toBe(200);
+
+    // Revoked server-side, not merely forgotten by this browser…
+    const revokes = recorder
+      .forTable("family_sessions")
+      .filter((q) => q.op === "update")
+      .filter((q) => !!(q.payload as Record<string, unknown>)?.revoked_at);
+    expect(revokes.length).toBeGreaterThan(0);
+
+    // …and the cookie cleared, so the jar holds one identity, not two.
+    const raw = (res.headers["set-cookie"] ?? []) as unknown as string[];
+    expect(raw.some((c) => c.startsWith("recall_family=;"))).toBe(true);
+  });
+
+  it("an installation sign-in evicts a stale family session too", async () => {
+    recorder.reset({
+      installations: [
+        {
+          id: "aaaaaaaa-0000-0000-0000-0000000000f1",
+          username: "the-screen",
+          secret_hash: await argon2.hash("ABCD12345678", { type: argon2.argon2id }),
+          revoked_at: null,
+          archive_id: ARCHIVE_A,
+        },
+      ],
+      families: [familyRow()],
+      family_sessions: [STALE_SESSION],
+    });
+
+    const res = await request(app)
+      .post("/api/auth/installation/sign-in")
+      .set("Cookie", ["recall_family=left-over-token"])
+      .send({ username: "the-screen", secret: "ABCD-12345678" });
+
+    expect(res.status).toBe(200);
+    const revokes = recorder
+      .forTable("family_sessions")
+      .filter((q) => q.op === "update")
+      .filter((q) => !!(q.payload as Record<string, unknown>)?.revoked_at);
+    expect(revokes.length).toBeGreaterThan(0);
+    const raw = (res.headers["set-cookie"] ?? []) as unknown as string[];
+    expect(raw.some((c) => c.startsWith("recall_family=;"))).toBe(true);
   });
 });
 

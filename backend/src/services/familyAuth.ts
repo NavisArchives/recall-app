@@ -271,6 +271,20 @@ export async function readFamilySession(token: string | undefined): Promise<Fami
   };
 }
 
+/**
+ * Ends whichever session row the presented cookie names — valid, expired,
+ * version-bumped or suspended alike. The doors that re-decide what a browser
+ * is (pairing, installation sign-in) use this instead of resolving first:
+ * a stale key is evicted for being presented, not for being believable.
+ */
+export async function revokeSessionByToken(token: string): Promise<void> {
+  await supabase
+    .from("family_sessions")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("token_hash", hashToken(token))
+    .is("revoked_at", null);
+}
+
 export async function revokeSession(sessionId: string): Promise<void> {
   await supabase
     .from("family_sessions")
