@@ -9,7 +9,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { PageHeader, CreamInset } from "@/components/admin/kit";
+import { PageFrame, PageHeader, CreamInset } from "@/components/admin/kit";
 import type { Author, Channel } from "@/types";
 
 /**
@@ -86,22 +86,24 @@ export function ContributorsPage() {
   );
 
   return (
-    <div className="flex min-h-full flex-col md:h-full md:min-h-0">
-      <PageHeader
-        title="Contributors"
-        subtitle={
-          <>
-            The people who feed {subject ? `${subject}'s` : "this"} archive · {photographs}{" "}
-            {photographs === 1 ? "photograph" : "photographs"} between them
-          </>
-        }
-        actions={
-          !isAdmin ? (
-            <LockedNotice what="Everyone helping with this archive. Adding or changing a person is an administrator's to do." />
-          ) : undefined
-        }
-      />
-
+    <PageFrame
+      header={
+        <PageHeader
+          title="Contributors"
+          subtitle={
+            <>
+              The people who feed {subject ? `${subject}'s` : "this"} archive · {photographs}{" "}
+              {photographs === 1 ? "photograph" : "photographs"} between them
+            </>
+          }
+          actions={
+            !isAdmin ? (
+              <LockedNotice what="Everyone helping with this archive. Adding or changing a person is an administrator's to do." />
+            ) : undefined
+          }
+        />
+      }
+    >
       {isLoading && <p className="mt-8 text-fg-muted">Loading…</p>}
 
       {!isLoading && contributors.length === 0 && (
@@ -111,7 +113,7 @@ export function ContributorsPage() {
       )}
 
       {contributors.length > 0 && (
-        <div className="scroll-thin mt-[3vh] min-h-0 flex-1 md:overflow-y-auto pr-1">
+        <div className="scroll-thin min-h-0 flex-1 md:overflow-y-auto pr-1">
           {/* Two across at phone width: three gave each card ~130px, which
               broke "Co-author" across a hyphen and stacked every name. */}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">
@@ -205,6 +207,6 @@ export function ContributorsPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageFrame>
   );
 }

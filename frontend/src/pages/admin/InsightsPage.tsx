@@ -4,7 +4,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { useAuth } from "@/context/AuthContext";
 import { useChannels, useInsights } from "@/hooks/useAdminData";
 import { LockedNotice } from "@/components/admin/LockedNotice";
-import { BentoCard, CreamInset, PageHeader } from "@/components/admin/kit";
+import { BentoCard, CreamInset, PageFrame, PageHeader } from "@/components/admin/kit";
 import { placeholderProps } from "@/lib/placeholder";
 
 const CAPS = "font-mono text-[10px] tracking-[0.16em]";
@@ -47,46 +47,49 @@ export function InsightsPage() {
   );
 
   return (
-    <div className="scroll-thin ring-room flex h-full min-h-0 flex-col gap-6 overflow-y-auto pb-[30px] pr-1 pt-2">
-      <PageHeader
-        title="Insights"
-        subtitle={`How ${subject} uses the archive, and where it needs feeding`}
-        actions={
-          /*
-            The range segment is drawn because the frame draws it, but only
-            "This week" has a source: `/insights` computes a week and nothing
-            else. Rather than three tabs where two silently show the same
-            numbers — the worst kind of lie, because it looks like an answer —
-            the two without data are disabled and say why.
-          */
-          <div
-            className="flex items-center gap-1 rounded-full p-1"
-            style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
-          >
-            {RANGES.map((r) => {
-              const available = r === "This week";
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  disabled={!available}
-                  title={available ? undefined : `${r} is not measured yet — M103 owes the range`}
-                  onClick={() => setRange(r)}
-                  className="rounded-full px-4 py-1.5 text-[13px] leading-none disabled:cursor-not-allowed disabled:opacity-40"
-                  style={
-                    range === r
-                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
-                      : { color: "rgba(242,241,238,.75)" }
-                  }
-                >
-                  {r}
-                </button>
-              );
-            })}
-          </div>
-        }
-      />
-
+    <PageFrame
+      scroll
+      header={
+        <PageHeader
+          title="Insights"
+          subtitle={`How ${subject} uses the archive, and where it needs feeding`}
+          actions={
+            /*
+              The range segment is drawn because the frame draws it, but only
+              "This week" has a source: `/insights` computes a week and nothing
+              else. Rather than three tabs where two silently show the same
+              numbers — the worst kind of lie, because it looks like an answer —
+              the two without data are disabled and say why.
+            */
+            <div
+              className="flex items-center gap-1 rounded-full p-1"
+              style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
+            >
+              {RANGES.map((r) => {
+                const available = r === "This week";
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    disabled={!available}
+                    title={available ? undefined : `${r} is not measured yet — M103 owes the range`}
+                    onClick={() => setRange(r)}
+                    className="rounded-full px-4 py-1.5 text-[13px] leading-none disabled:cursor-not-allowed disabled:opacity-40"
+                    style={
+                      range === r
+                        ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                        : { color: "rgba(242,241,238,.75)" }
+                    }
+                  >
+                    {r}
+                  </button>
+                );
+              })}
+            </div>
+          }
+        />
+      }
+    >
       {!isAdmin && (
         <LockedNotice what="How the archive is used. Reading it is open to everyone helping." />
       )}
@@ -233,7 +236,7 @@ export function InsightsPage() {
           </div>
         </CreamInset>
       </div>
-    </div>
+    </PageFrame>
   );
 }
 

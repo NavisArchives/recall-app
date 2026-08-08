@@ -7,7 +7,7 @@ import { useChannels, useMissions, usePeople, type Mission } from "@/hooks/useAd
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { Select } from "@/components/admin/Select";
 import { missionDestination } from "@/components/admin/MissionBanner";
-import { PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
+import { PageFrame, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
 import { MobileMissions } from "@/mobile/MobileMissions";
 import { useIsMobile } from "@/mobile/useIsMobile";
 
@@ -459,63 +459,67 @@ function MissionsDesktop() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2">
-      <PageHeader
-        title="Missions"
-        subtitle={
-          <>
-            Small, finishable tasks that keep the archive alive · {doneThisMonth} done this month
-          </>
-        }
-        actions={
-          <div className="flex items-end gap-3.5">
-            {monthTotal > 0 && (
-              <div className="w-[270px]">
-                <div
-                  className="px-1 pb-2 font-mono text-[9px] tracking-[0.14em]"
-                  style={{ color: "rgba(242,241,238,.6)" }}
-                >
-                  THIS MONTH
-                </div>
-                <div
-                  className="relative box-border h-[41px] overflow-hidden rounded-full"
-                  style={{
-                    border: "1px solid rgba(255,255,255,.13)",
-                    backgroundImage:
-                      "repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 2px, transparent 2px 8px)",
-                  }}
-                >
-                  <span
-                    className="absolute inset-y-0 left-0 rounded-full"
-                    style={{
-                      width: `${Math.round((doneThisMonth / monthTotal) * 100)}%`,
-                      background: "rgba(200,121,65,.28)",
-                    }}
-                  />
-                  <span
-                    className="absolute left-5 top-1/2 -translate-y-1/2 text-[13px] font-medium leading-none"
-                    style={{ color: "var(--cream)" }}
-                  >
-                    {doneThisMonth} of {monthTotal} done
-                  </span>
-                </div>
+    <PageFrame
+      header={
+        <>
+          <PageHeader
+            title="Missions"
+            subtitle={
+              <>
+                Small, finishable tasks that keep the archive alive · {doneThisMonth} done this month
+              </>
+            }
+            actions={
+              <div className="flex items-end gap-3.5">
+                {monthTotal > 0 && (
+                  <div className="w-[270px]">
+                    <div
+                      className="px-1 pb-2 font-mono text-[9px] tracking-[0.14em]"
+                      style={{ color: "rgba(242,241,238,.6)" }}
+                    >
+                      THIS MONTH
+                    </div>
+                    <div
+                      className="relative box-border h-[41px] overflow-hidden rounded-full"
+                      style={{
+                        border: "1px solid rgba(255,255,255,.13)",
+                        backgroundImage:
+                          "repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 2px, transparent 2px 8px)",
+                      }}
+                    >
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-full"
+                        style={{
+                          width: `${Math.round((doneThisMonth / monthTotal) * 100)}%`,
+                          background: "rgba(200,121,65,.28)",
+                        }}
+                      />
+                      <span
+                        className="absolute left-5 top-1/2 -translate-y-1/2 text-[13px] font-medium leading-none"
+                        style={{ color: "var(--cream)" }}
+                      >
+                        {doneThisMonth} of {monthTotal} done
+                      </span>
+                    </div>
+                  </div>
+                )}
+                <PrimaryPill onClick={() => setAdding((v) => !v)}>
+                  {adding ? "Cancel" : "+ New mission"}
+                </PrimaryPill>
               </div>
-            )}
-            <PrimaryPill onClick={() => setAdding((v) => !v)}>
-              {adding ? "Cancel" : "+ New mission"}
-            </PrimaryPill>
-          </div>
-        }
-      />
+            }
+          />
 
-      <p
-        role="alert"
-        className="-my-3 h-5 flex-none text-sm text-destructive"
-        style={{ visibility: error ? "visible" : "hidden" }}
-      >
-        {error || " "}
-      </p>
-
+          <p
+            role="alert"
+            className="-my-3 h-5 flex-none text-sm text-destructive"
+            style={{ visibility: error ? "visible" : "hidden" }}
+          >
+            {error || " "}
+          </p>
+        </>
+      }
+    >
       {adding && (
         <div
           className="box-border grid flex-none gap-3 rounded-[22px] p-5 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
@@ -715,6 +719,6 @@ function MissionsDesktop() {
           </div>
         </>
       )}
-    </div>
+    </PageFrame>
   );
 }

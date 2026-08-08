@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/admin/kit";
 import { OverviewMasthead } from "@/components/admin/OverviewMasthead";
 import { OverviewBento } from "@/components/admin/OverviewBento";
 import { MobileOverview } from "@/mobile/MobileOverview";
@@ -22,18 +23,21 @@ export function OverviewPage() {
 function OverviewDesktop() {
   return (
     /*
-      The page fits its height first, and scrolls only as a last resort.
+      The masthead is this page's sub-nav, not part of its content (M114).
 
-      The bento's rows stretch to fill whatever the viewport offers (see the
-      minmax note in OverviewBento), so on any normal desktop the whole
-      Overview is on screen at once, the way the frame draws it. The
-      `overflow-y-auto` stays as the floor for genuinely short screens —
-      below the rows' minimums the page scrolls rather than clipping, which
-      is what kept the bottom row reachable on a 720px laptop (M113).
+      That is the owner's model rather than a rearrangement: the welcome line,
+      the counts, the ask bar and the stat pills are all *about* the archive,
+      and the bento is where things actually happen. Handing the masthead to
+      the frame's header slot is what puts the Overview's first card on the
+      same line as every other page's first card.
+
+      `scroll` stays as the floor for short screens (M113): the bento's rows
+      stretch to fill whatever the viewport offers, so on a normal desktop
+      there is nothing to scroll, but below the rows' minimums the page
+      scrolls rather than clipping its bottom row.
     */
-    <div className="scroll-thin ring-room flex h-full min-h-0 flex-col gap-6 overflow-y-auto pb-[30px] pr-1 pt-2">
-      <OverviewMasthead />
+    <PageFrame scroll header={<OverviewMasthead />}>
       <OverviewBento />
-    </div>
+    </PageFrame>
   );
 }

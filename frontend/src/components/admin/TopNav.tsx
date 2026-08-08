@@ -40,7 +40,7 @@ export function TopNav() {
 
   return (
     <nav
-      className="flex items-center gap-1 rounded-full p-1"
+      className="flex items-center gap-0.5 rounded-full p-1"
       style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
     >
       {items.map((item) => (
@@ -48,13 +48,18 @@ export function TopNav() {
           key={item.to}
           to={item.to}
           end={item.end}
-          className="flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 text-[13px]"
+          className="flex items-center gap-[7px] whitespace-nowrap rounded-full text-[13px] leading-none"
           style={({ isActive }) =>
             isActive
               ? // Cream, not amber: the active tab is where you are, which is a
                 // fact rather than an alarm. Amber stays for things that ask.
-                { background: "var(--fg)", color: "#0a0a0a", fontWeight: 500 }
-              : { color: "var(--fg-muted)" }
+                {
+                  background: "var(--cream)",
+                  color: "var(--on-cream)",
+                  fontWeight: 500,
+                  padding: "9px 17px",
+                }
+              : { color: "rgba(242,241,238,.75)", padding: "9px 15px" }
           }
         >
           {({ isActive }) => (
@@ -62,11 +67,15 @@ export function TopNav() {
               <span>{item.label}</span>
               {item.badge ? (
                 <span
-                  className="rounded-full px-1.5 py-px font-mono text-[10px] leading-[1.4]"
+                  className="rounded-full font-mono text-[10px] font-medium leading-none"
                   style={
                     isActive
-                      ? { background: "rgba(0,0,0,.12)", color: "#0a0a0a" }
-                      : { background: "var(--accent-tint)", color: "var(--accent-soft)" }
+                      ? { background: "rgba(0,0,0,.12)", color: "var(--on-cream)", padding: "3px 7px" }
+                      : {
+                          background: "rgba(200,121,65,.18)",
+                          color: "var(--accent-soft)",
+                          padding: "3px 7px",
+                        }
                   }
                 >
                   {item.badge}
