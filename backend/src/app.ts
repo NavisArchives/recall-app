@@ -23,6 +23,7 @@ import { ownerRouter } from "./routes/owner.js";
 import { sessionsRouter } from "./routes/sessions.js";
 import { insightsRouter } from "./routes/insights.js";
 import { streamsRouter } from "./routes/streams.js";
+import { searchRouter } from "./routes/search.js";
 
 const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof multer.MulterError) {
@@ -87,6 +88,7 @@ export function createApp() {
   app.use("/api/sessions", sessionsRouter);
   app.use("/api/insights", insightsRouter);
   app.use("/api/streams", streamsRouter);
+  app.use("/api/search", searchRouter);
   app.use("/api/onboarding", onboardingRouter);
   app.use("/api/family", familyRouter);
   // The platform owner's surface, not a family's. Every refusal inside is

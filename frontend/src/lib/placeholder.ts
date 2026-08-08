@@ -30,31 +30,13 @@ export interface PlaceholderNote {
 }
 
 export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
-  "archive.synced": {
-    shows: "“synced 2 min ago” on the archive line",
-    because: "nothing records when an archive last synchronised with the display",
-    owedBy: "M103 · device stream",
-  },
-  "content.described": {
-    shows: "DESCRIBED — the share of photographs carrying a caption",
-    because: "every media row has a caption, but no endpoint aggregates them",
-    owedBy: "M103 · content stream",
-  },
-  "content.weekPhotos": {
-    shows: "THIS WEEK +N photographs",
-    because: "the channels list carries no per-photograph dates",
-    owedBy: "M103 · content stream",
-  },
-  "engagement.watchedToday": {
-    shows: "“Nh NN watched today” and the ring",
-    because: "channel_visits holds the durations; nothing sums them for a day",
-    owedBy: "M103 · engagement stream",
-  },
-  "engagement.longestSit": {
-    shows: "“Longest sit: NN min · Channel NN”",
-    because: "same source as watched-today, not yet aggregated",
-    owedBy: "M103 · engagement stream",
-  },
+  /*
+   * M103 paid five debts from this register: archive.synced (device stream),
+   * content.described and content.weekPhotos (content stream),
+   * engagement.watchedToday and engagement.longestSit (engagement stream).
+   * Their keys are gone because the values are measured now — the check is
+   * the key's absence, not the screen looking plausible.
+   */
   "screen.photoIndex": {
     shows: "“NOW SHOWING · PHOTO n OF m” and the dot strip",
     because: "screen state records the channel, not which photograph is up",
@@ -101,7 +83,7 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
  * Spread onto the element that shows an unfed value.
  *
  * ```tsx
- * <span {...placeholderProps("content.described")}>71%</span>
+ * <span {...placeholderProps("device.software")}>software 2.1</span>
  * ```
  */
 export function placeholderProps(key: keyof typeof PLACEHOLDERS) {

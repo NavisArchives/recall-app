@@ -306,7 +306,11 @@ export interface PeopleStream {
     role: string;
     status: string;
     joined_at: string | null;
+    /** Channels carrying this person as `author_id` — whose channel it is. */
     channels_authored: number;
+    /** Channels this person `created_by` — who did the work. The live data
+     *  records authorship here; the tree family is 10/10 created, 0 authored. */
+    channels_created: number;
     media_added: number;
   }[];
 }
@@ -323,7 +327,7 @@ export async function peopleStream(archiveId: string): Promise<PeopleStream> {
       .order("name"),
     supabase
       .from("channels")
-      .select("id, author_id")
+      .select("id, author_id, created_by")
       .eq("archive_id", archiveId)
       .is("archived_at", null),
     supabase
@@ -343,12 +347,17 @@ export async function peopleStream(archiveId: string): Promise<PeopleStream> {
       joined_at: string | null;
     }[]
   >(peopleRes, "people");
-  const channels = must<{ id: string; author_id: string | null }[]>(channelsRes, "people: channels");
+  const channels = must<{ id: string; author_id: string | null; created_by: string | null }[]>(
+    channelsRes,
+    "people: channels"
+  );
   const media = must<{ id: string; created_by: string | null }[]>(mediaRes, "people: media");
 
   const authored = new Map<string, number>();
+  const created = new Map<string, number>();
   for (const c of channels) {
     if (c.author_id) authored.set(c.author_id, (authored.get(c.author_id) ?? 0) + 1);
+    if (c.created_by) created.set(c.created_by, (created.get(c.created_by) ?? 0) + 1);
   }
   const added = new Map<string, number>();
   for (const m of media) {
@@ -365,6 +374,7 @@ export async function peopleStream(archiveId: string): Promise<PeopleStream> {
       status: p.status,
       joined_at: p.joined_at ?? null,
       channels_authored: authored.get(p.id) ?? 0,
+      channels_created: created.get(p.id) ?? 0,
       media_added: added.get(p.id) ?? 0,
     })),
   };
