@@ -77,6 +77,12 @@ export function FamilyProfilesPage() {
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /*
+   * Where the desktop strip's held selection stands (F27b). Null until the
+   * pointer or keyboard first moves it, so the ring opens on the signed-in
+   * face — and then it stays wherever it was last put.
+   */
+  const [held, setHeld] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["family", "profiles"],
@@ -350,10 +356,20 @@ export function FamilyProfilesPage() {
                   disabled={p.locked}
                   aria-label={label(p)}
                   onClick={() => press(p)}
+                  /*
+                    Hover holds (M80/F27b). The strong ring is a selection
+                    that *stays* where the pointer last stood — state moved
+                    by the enter events, not a `:hover` glow that leaves
+                    with the pointer. Focus moves it too, so a keyboard
+                    walks the strip the same way a mouse does. It starts on
+                    whoever is signed in, which is also who YOU names.
+                  */
+                  onMouseEnter={() => setHeld(p.id)}
+                  onFocus={() => setHeld(p.id)}
                   className="profile-pick flex flex-none flex-col items-center gap-4 disabled:opacity-40"
                 >
                   <span className="profile-face">
-                    <HaloRing strong={p.id === signedIn?.id} wide>
+                    <HaloRing strong={p.id === (held ?? signedIn?.id)} wide>
                       <InitialsAvatar name={p.name} size={104} ring={p.role === "admin"} />
                     </HaloRing>
                   </span>
