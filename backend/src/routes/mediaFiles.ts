@@ -118,10 +118,34 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files")
   }
 
   const count = data.length;
+
+  /*
+    The log names what was actually added (M120/F34).
+  
+    "added 2 files" was both bland and load-bearing: the mobile Overview
+    builds its "+2" mark by finding a count and a noun in this sentence, and
+    "files" is not one of the nouns it knows — so a real two-photo upload
+    rendered no mark at all and the feature was unreachable. Nobody would
+    find that by reading either side on its own; the prose *is* the contract
+    between them, which is the argument for M103 eventually carrying a
+    structured count and kind so nothing has to parse English.
+  
+    The kind is the magic-byte-verified `file_type`, not the client's claim
+    about its own upload. A mixed batch says "memories" rather than picking
+    a side.
+  */
+  const kinds = new Set(rows.map((r) => r.file_type));
+  const noun =
+    kinds.size !== 1
+      ? count === 1 ? "memory" : "memories"
+      : kinds.has("video")
+        ? count === 1 ? "film" : "films"
+        : count === 1 ? "photograph" : "photographs";
+
   logActivity(
     req.profile,
     "media_added",
-    `${actorName(req.profile)} added ${count} file${count === 1 ? "" : "s"}`,
+    `${actorName(req.profile)} added ${count} ${noun}`,
     channel_id
   );
   void evaluateChannel(channel_id, archive);

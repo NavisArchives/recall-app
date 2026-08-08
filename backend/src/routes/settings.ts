@@ -19,6 +19,28 @@ export const settingsRouter = Router();
 const COLUMNS =
   "display_name, full_name, birth_date, residence, note, photo_path";
 
+/**
+ * Whose archive this is, for the activity log (M120/F35).
+ *
+ * These lines used to say "Christine's profile" in every family's log,
+ * because the first archive's subject was written into the sentence as a
+ * constant. Every family that has joined since read another household's
+ * name in their own history. The subject is a row in *their* archive; the
+ * log asks the row.
+ *
+ * "the subject" is the fallback rather than any name — a log line that
+ * cannot name the person should say so, not guess.
+ */
+async function subjectPossessive(archive: string): Promise<string> {
+  const { data } = await supabase
+    .from("settings")
+    .select("display_name, full_name")
+    .eq("archive_id", archive)
+    .maybeSingle();
+  const name = (data?.full_name || data?.display_name || "").trim();
+  return name ? `${name}'s` : "the subject's";
+}
+
 /** The person the archive is for. Shown at the top of every admin view. */
 settingsRouter.get("/", requireDevice, async (req, res) => {
   const archive = requireArchive(req, res);
@@ -68,7 +90,13 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
 
   if (error) return fail(res, 500, "The profile could not be saved.", error);
 
-  logActivity(req.profile, "profile_edited", `${actorName(req.profile)} updated Christine's profile`);
+  // The row we just wrote already carries the name — no second query.
+  const whose = (data.full_name || data.display_name || "").trim();
+  logActivity(
+    req.profile,
+    "profile_edited",
+    `${actorName(req.profile)} updated ${whose ? `${whose}'s` : "the subject's"} profile`
+  );
 
   const { photo_path, ...rest } = data;
   res.json({ ...rest, photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
@@ -111,7 +139,11 @@ settingsRouter.post(
 
     if (error) return fail(res, 500, "The photo could not be saved.", error);
 
-    logActivity(req.profile, "profile_edited", `${actorName(req.profile)} changed Christine's photo`);
+    logActivity(
+      req.profile,
+      "profile_edited",
+      `${actorName(req.profile)} changed ${await subjectPossessive(archive)} photo`
+    );
     res.json({ photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
   }
 );
