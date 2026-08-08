@@ -62,7 +62,15 @@ export function OverviewBento() {
   ].filter((s) => s.count > 0);
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[290px_1fr_1fr_350px] grid-rows-[1.06fr_.94fr] gap-4">
+    /*
+      Rows have a floor now, not a fraction of whatever is left.
+
+      `1.06fr .94fr` divides the available height, so on a short screen every
+      card shrank until its contents spilled. A minimum lets the grid grow
+      past the fold and the page carry it, which is what makes the bottom row
+      reachable at all.
+    */
+    <div className="grid flex-none grid-cols-[290px_1fr_1fr_350px] grid-rows-[minmax(300px,auto)_minmax(260px,auto)] gap-4">
       {/* ── On her screen now ─────────────────────────────────────────── */}
       <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px]`}>
         <div
