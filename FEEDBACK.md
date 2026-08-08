@@ -1175,7 +1175,7 @@ check only the deltas.
 
 ## 2026-08-07 · F27 — On a PC, the chooser looks like a phone page
 
-**Status:** MISSIONED → M110
+**Status:** BUILT — M110, commit 5b2f7c3 (N3). Awaiting Feedback verify: the signed-in chooser at 1440/375 needs a credentialed session N3 can't mint; pre-auth is browser-verified.
 **Owner decision (verbatim intent):** "Once the first-time login is showing
 [the chooser], it should not show the mobile version — it should show the
 actual correct profile page for PC." Screenshot: the owner's real archive
@@ -1200,7 +1200,7 @@ remains today's list; no third variant exists in the codebase.
 
 ## 2026-08-07 · F28 — One sign-in page, a device-role switcher, and the end of "installation username"
 
-**Status:** MISSIONED → M111. Spec check DONE — identity-model.md says the family password + electing-as-screen is what mints the trusted device, so the plain reading is the spec's own mechanism (exclusivity is the guard). **Decided, no Q.**
+**Status:** BUILT — M111, commit 6022d2d (N3 verified in place, not rebuilt). Exclusivity refusal asserts by mechanism (no installation insert, no recall_device); 23505 race pinned; adversarial archive-smuggling tests both paths; /login/device redirects; no installation-username field; 223 backend tests + typechecks green; recall-security clean. Awaiting Feedback verify of the pair/refuse flows with real credentials (needs a session N3 can't mint). (Spec check earlier confirmed decided, no Q.)
 **Owner decision (verbatim intent):** "There is a remote one and a normal
 one — very confusing. Merge that into one page and just have a switcher,
 just like we had with the sign-up: 'this is the main device' or 'this is
@@ -1427,3 +1427,86 @@ backend that restarts on every save proves nothing about the product.
 One real instrument note kept from the wreckage: 1×1 sr-only spans pass an
 `offsetParent` visibility check and appear in text extraction — "this copy is
 visibly repeated" claims need a bounding-box size check before filing.
+
+## 2026-08-08 · M111 walked (`6022d2d`) — the page is right, and it uncovered the jar of old keys · F32, F33 filed
+
+**Fixture:** scratch family credentials from `backend/.scratch-family.json`,
+desktop, this browser carrying **Fournier cookies from earlier fixtures** —
+which turned out to be the most valuable prop in the walk.
+
+**What passes, control by control:** `/login/device` redirects to `/login`;
+zero `data-placeholder` on the page and zero is the correct number; the
+switcher carries both postures and the submit button renames itself per tab
+("Sign in" vs "Set up the family screen" — the button names the consequence);
+the join-code door is present under both; wrong password, unknown email, and
+both passwordless families all get the identical "That email and password do
+not match." — no account-existence oracle; own-device sign-in lands on the
+chooser with the right cast; family-screen with a held slot gets the kind 409
+instead of a silent failure. The installation-username form is gone and not
+missed.
+
+**The scope call (sign-out also untrusts the installation): ACCEPTED.** Without
+it, retiring the username form turns "Sign this screen out" into a permanent
+lockout — a worse property than the one it trades away. Security agent read it
+self-scoped; backend pins it in tests. Declared honestly per F21: I could not
+press this on a real paired screen — the scratch slot is held by a script-made
+installation no browser of mine holds, so the UI-side press of "Sign this
+screen out" on a paired display is **unexercised state**, covered at the API
+level only. The replacement ceremony's mission should bring the fixture that
+finally exercises it.
+
+**Still owed before DONE:** the Settings sign-out copy check (blocked mid-walk
+by F33 below), and M101's row-press pass (tree still mid-write on M114).
+
+---
+
+### F32 · The 409 explains a ceremony that does not exist — NEW
+
+**Where:** the family-screen tab's held-slot message on `/login`.
+**Probe:** paired-slot 409 with scratch credentials. The copy reads: "To move
+Recall to a new one, start from a link sent to the family email — replacing
+the screen retires the old one." **No such link is ever sent — the builder's
+own report says the replacement ceremony doesn't exist yet.** A family that
+actually needs to move screens today will search an inbox for an email that
+never comes. The path that DOES exist today is the one the same commit built:
+sign the old screen out (Settings → Sign this screen out), which frees the
+slot. **Fix direction:** until the ceremony ships, the 409 tells today's
+truth; when the ceremony's mission lands, this copy becomes true and moves
+with it. Small, but it is the "ignorance rendered as fact" family wearing
+polite clothes.
+
+**Status: NEW** — for Missions (fits inside the ceremony mission, or as a
+one-line copy fix ahead of it).
+
+---
+
+### F33 · Signing in as one family leaves the previous family's keys working — NEW, serious
+
+**Fixture and probe:** this browser held valid Fournier cookies (Anne's
+profile + the device pair) from earlier fixture work. I signed in at `/login`
+as the **Scratch** family. Then, one cookie jar, one instant:
+`GET /api/family/profiles` → 200, **Scratch Admin, Sophie Scratch, Marie
+Scratch**. `GET /api/channels` → 200, **"The garden at Vaux", "Summer in
+Brittany"** — Margaret Fournier's archive. On screen: `/profiles` shows the
+Scratch cast; `/admin` shows Anne (co-author) inside the Fournier shelf.
+One browser, two families, and which one answers depends on which route you
+ask.
+
+**Mechanism attributed:** `requireRole` (backend/src/middleware/auth.ts:314)
+consults the family session first, but only honours it when it carries an
+elevated `personId` — otherwise it **falls back to the profile+device JWT
+pair**, and those are still the previous family's: nothing in the family
+sign-in path evicts them (`familyAuth.ts` clears only `FAMILY_COOKIE`, and
+only at sign-out). Every cookie involved is individually legitimate; the jar
+as a whole is incoherent. The lived version: a family signs in on a laptop a
+previous family once used — the chooser greets them with their own names,
+and the workspace quietly opens the other family's memories.
+
+**Fix direction for Missions:** family sign-in must leave a coherent jar —
+evict `recall_profile` always; evict `recall_device` **only when its archive
+differs** from the family that just signed in (a carer signing into their own
+family on the household screen must not unpair Christine's display). Worth a
+test in tenancy.test.ts: sign in as family B with family A's pair present,
+then every route answers B or 401 — never A.
+
+**Status: NEW** — for Missions, ahead of F32 in severity.
