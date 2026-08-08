@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { upload } from "../middleware/upload.js";
-import { requireRole, readProfile, requireDevice, requireArchive } from "../middleware/auth.js";
+import { requireRole, actingProfile, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -32,7 +32,8 @@ export const peopleRouter = Router();
 peopleRouter.get("/", requireDevice, async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const profile = readProfile(req);
+  // Family-session members are people, not the display (M125/F39).
+  const profile = await actingProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   const columns = canManage
     ? PERSON_ADMIN_COLUMNS
@@ -54,7 +55,8 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
 peopleRouter.get("/:id", requireDevice, async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const profile = readProfile(req);
+  // Family-session members are people, not the display (M125/F39).
+  const profile = await actingProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
   // Reading yourself is not reading somebody else: My Info has to be able to
   // show you the phone number and address you entered.
