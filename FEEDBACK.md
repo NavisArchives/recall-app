@@ -2095,3 +2095,48 @@ admin; then the staged mixed jar. Walked against N3's five-point list:
 family-three FAMILY. Cleaning it would mean untrusting the scratch screen
 fixture, so it stays; M116 keeps the server honest about it, and M125 now
 keeps every column list honest about it too.
+
+## 2026-08-08 · M108 verified — the 2a–2e flow holds end to end · F42 filed
+
+**M108 (`1c3fe69` + `50f11dd`) — DONE.** Fixture: scratch family (jar switch
+announced), Marie's door, walked at 1440.
+- **2a:** the chooser wears the frame — honest status line ("The family
+  screen · quiet right now"), tiles carry name · relationship · role chip,
+  the INVITED tile keeps its "Invite again →", the dashed first-time door
+  stands, the M111 foot names its price, and `/family/profiles` carries
+  `relationship` with **no contact keys**. The "Ask to join" footer is
+  deliberately absent (its 4b flow is unbuilt — a drawn control would be a
+  dead one; N2's F26-shaped call is right and flagged for Missions).
+- **2b:** six cells, the first wearing a standing 1.5px cursor, **zero
+  animations** (charter); "Hi Marie"; the reset line names the real other
+  admin; a valid PIN opens `/admin`.
+- **2c:** the shelf preview retitles live as you type; four real types and no
+  phantom "Voice"; **privacy controls absent for a contributor** (correct
+  absence — Marie is not an admin); auto-number 07.
+- **2d:** per-photo month fields **prefill from the channel date**
+  ("2019-07", both photos); the editing row carries the accent border
+  (`oklch(0.68 0.13 55)`) on focus; switching the type to Instruction makes
+  the per-photo dates vanish (0 month fields, photos kept — M38 intact).
+- **Discard:** "Discard this channel?" with *Keep working / Discard* — a
+  good verb pair; discarding created nothing (count unchanged, no probe
+  channel).
+- **2e:** verified through the artifact — channel 06 "Summer at the farm"
+  (album, 2 photographs) exists exactly as N2's walk created it; the cream
+  moment's transient screen is credited to N2's screenshot walk. The "View
+  the channel →" → editor mapping (no read-only route exists) is a noted
+  design fact, not a finding.
+
+**F42 (nit) · Continue with an empty required date does nothing at all.**
+On 2c, pressing "Continue to the photographs →" with DATE * empty produces
+no alert, no field highlight, no movement — a silent dead press on a marked-
+required field. Either the button disables with the reason visible, or the
+field complains. (Same doctrine as F26's dead controls: a press that does
+nothing must say why.) Status: **MISSIONED → M128** — verified against
+`AdminUpload.tsx:716` (`disabled={!title.trim() || !monthDate}`, no hint by the
+button); M128 adds the reason-hint and checks the instruction branch isn't
+wrongly date-gated.
+
+**Instrument notes:** `input[type=month]` silently rejects prose values —
+set "YYYY-MM"; and this codebase's accent serializes as `oklch(0.68 0.13
+55)` — border probes matching `rgb(...)` report false absence (my "no
+orange ancestor" was exactly that).
