@@ -712,6 +712,24 @@ export function AdminUpload() {
                   Cancel
                 </button>
               )}
+              {/*
+                A blocked button says what it is waiting for (F42).
+
+                Continue was simply `disabled` while the title or date was
+                empty, so pressing it did nothing and said nothing — and the
+                two required fields are marked only with an asterisk. The
+                sentence appears before the press rather than after it, so
+                nobody has to press a dead control to learn why it is dead.
+              */}
+              {(!title.trim() || !monthDate) && (
+                <span className="text-[13px]" style={{ color: "rgba(242,241,238,.5)" }}>
+                  {!title.trim() && !monthDate
+                    ? "A title and a date first"
+                    : !title.trim()
+                      ? "A title first"
+                      : "A date first"}
+                </span>
+              )}
               <PrimaryPill
                 disabled={!title.trim() || !monthDate}
                 onClick={() => setStep(2)}
