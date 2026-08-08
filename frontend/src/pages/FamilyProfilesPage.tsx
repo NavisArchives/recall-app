@@ -293,7 +293,7 @@ export function FamilyProfilesPage() {
             }}
             className="w-full text-center font-mono text-[10px] tracking-[0.14em] text-fg-faint hover:text-fg"
           >
-            SIGN OUT OF RECALL ON THIS DEVICE
+            SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN
           </button>
         </div>
       </div>
@@ -423,7 +423,7 @@ export function FamilyProfilesPage() {
           }}
           className="font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
         >
-          SIGN OUT OF RECALL ON THIS DEVICE
+          SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN
         </button>
       </div>
     </div>

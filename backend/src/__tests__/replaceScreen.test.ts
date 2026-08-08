@@ -192,6 +192,67 @@ describe("completing the ceremony on the new screen", () => {
     expect((mint!.payload as Record<string, unknown>).archive_id).toBe(ARCHIVE_A);
   });
 
+  it("no ordinary path reaches the revocation — only the ceremony retires a screen", async () => {
+    /*
+      The 30-day recall_device session exists so her display is never
+      interrupted; the emailed token is the ONLY door to revoking it. Every
+      everyday act a family performs — signing in (same family), stepping a
+      profile back out, entering a profile — must leave the installations
+      table untouched. The one deliberate exception outside the ceremony is
+      the device's own /auth/sign-out, which relinquishes only the
+      presenting machine's slot (pinned in pairScreen.test.ts).
+    */
+    const argonHash = await argon2.hash("a-long-family-passphrase", { type: argon2.argon2id });
+    recorder.reset({
+      families: [
+        {
+          id: FAMILY_A,
+          archive_id: ARCHIVE_A,
+          password_hash: argonHash,
+          session_version: 1,
+          status: "active",
+          platform_owner: false,
+        },
+      ],
+      family_sessions: [
+        {
+          id: "sess-1",
+          family_id: FAMILY_A,
+          archive_id: ARCHIVE_A,
+          person_id: null,
+          role: "admin",
+          session_version: 1,
+          expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+          revoked_at: null,
+        },
+      ],
+      installations: [
+        { id: OLD_SCREEN, archive_id: ARCHIVE_A, is_trusted: true, revoked_at: null },
+      ],
+      people: [],
+    });
+    const sameFamilyDevice = `recall_device=${jwt.sign(
+      { installationId: OLD_SCREEN, archiveId: ARCHIVE_A },
+      SECRET,
+      { expiresIn: 3600 }
+    )}`;
+
+    // A same-family sign-in on the household screen.
+    await request(app)
+      .post("/api/family/login")
+      .set("Cookie", [sameFamilyDevice])
+      .send({ email: "family@example.invalid", password: "a-long-family-passphrase" });
+    // A person stepping back to the chooser.
+    await request(app)
+      .post("/api/auth/profiles/sign-out")
+      .set("Cookie", [sameFamilyDevice, "recall_family=any-opaque-token"]);
+
+    const writes = recorder
+      .forTable("installations")
+      .filter((q) => q.op === "update" || q.op === "delete");
+    expect(writes).toHaveLength(0);
+  });
+
   it("the old screen's cookie stops answering once its row is retired", async () => {
     /*
       The two halves of the acceptance criterion, by mechanism. The ceremony
