@@ -104,11 +104,15 @@ export function ContributorsPage() {
         />
       }
     >
-      {isLoading && <p className="mt-8 text-fg-muted">Loading…</p>}
+      {isLoading && (
+        <p className="mt-8" style={{ color: "rgba(242,241,238,.6)" }}>
+          Loading…
+        </p>
+      )}
 
       {!isLoading && contributors.length === 0 && (
         <div className="flex flex-1 items-center justify-center">
-          <p className="text-fg-muted">No contributors yet.</p>
+          <p style={{ color: "rgba(242,241,238,.6)" }}>No contributors yet.</p>
         </div>
       )}
 
@@ -177,7 +181,10 @@ export function ContributorsPage() {
                 {/* One line, never split mid-word: "Co-/author" across a
                     hyphen is the fault M101 names. Truncating is honest;
                     hyphenating a role is not. */}
-                <span className="w-full truncate text-[12px] text-fg-muted md:text-sm">
+                <span
+                  className="w-full truncate text-[12px] md:text-sm"
+                  style={{ color: "rgba(242,241,238,.6)" }}
+                >
                   {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
                 </span>
                 <span className="w-full truncate text-[11px] text-fg-faint md:text-xs">
