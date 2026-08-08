@@ -1,8 +1,15 @@
 import { useState } from "react";
 import { ChevronDown, ImageIcon, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useChannels, useMissions, useNfcCards, usePeople, useScreenState } from "@/hooks/useAdminData";
+import {
+  useChannels,
+  useEngagementStream,
+  useMissions,
+  useNfcCards,
+  useScreenState,
+} from "@/hooks/useAdminData";
 import { useDisplay } from "@/lib/DisplayContext";
+import { durationLabel } from "@/lib/labels";
 import { placeholderProps } from "@/lib/placeholder";
 
 const CARD =
@@ -25,7 +32,29 @@ export function OverviewBento() {
   const { data: screen } = useScreenState();
   const { data: missions } = useMissions();
   const { data: cards } = useNfcCards();
-  const { data: people } = usePeople();
+
+  /*
+    Which settings section is unfolded. One at a time (M113) — see the note
+    on the accordion card below. "Display" is the one that matters first: it
+    is the answer to "is her screen alive?".
+  */
+  const [section, setSection] = useState("Display");
+  const { data: engagement } = useEngagementStream();
+
+  /*
+   * Fed by M103's engagement stream — the register entries retire.
+   *
+   * The ring's arc is today against her own best day of the last seven, so
+   * it speaks only of her rhythm: no invented denominator, no target she is
+   * being measured toward. A quiet week draws an empty ring honestly.
+   */
+  const watchedSeconds = engagement?.watched_today.seconds ?? 0;
+  const bestDaySeconds = Math.max(
+    watchedSeconds,
+    ...(engagement?.by_day ?? []).map((d) => d.seconds)
+  );
+  const ringPercent = bestDaySeconds > 0 ? Math.round((watchedSeconds / bestDaySeconds) * 100) : 0;
+  const sit = engagement?.longest_sit ?? null;
 
   const all = channels ?? [];
   const liveNumber = screen?.current_channel_number ?? screen?.last_channel_number ?? null;
@@ -67,15 +96,19 @@ export function OverviewBento() {
 
       This line has been both extremes. Pure fractions (`1.06fr .94fr`)
       shrank every card until its contents spilled on a short screen; pure
-      minimums (`minmax(300px,auto)` on a flex-none grid) pushed the bottom
-      row past the fold on exactly the screens the frame was drawn for, and
-      made the whole Overview a scrolling page. `minmax(floor, fr)` is the
-      synthesis: when the viewport has room, the rows stretch and the whole
-      board fits it exactly — nothing off screen, nothing to scroll — and
-      when it genuinely does not, the floor holds and the page carries the
-      overflow (M113) instead of letting cards crush their contents.
+      minimums (`minmax(300px,auto)`) pushed the bottom row past the fold, so
+      the page grew a scrollbar. `minmax(280px,13fr)` then kept the floors and
+      merely moved the failure: below the floors the grid overflowed its
+      clipping parent and the bottom row was sliced off — the black bar the
+      owner is pointing at.
+
+      A dashboard is read, not scrolled, so the floors are gone. `minmax(0,fr)`
+      lets both rows shrink to whatever the viewport actually offers, and the
+      cards inside are built to survive it: the settings card shows one open
+      section (M113), and the ring and mission list clip their own overflow.
+      13:11 keeps the frame's proportion at every height.
     */
-    <div className="grid min-h-0 flex-1 grid-cols-[290px_1fr_1fr_350px] grid-rows-[minmax(280px,13fr)_minmax(240px,11fr)] gap-4">
+    <div className="grid min-h-0 flex-1 grid-cols-[290px_1fr_1fr_350px] grid-rows-[minmax(0,13fr)_minmax(0,11fr)] gap-4">
       {/* ── On her screen now ─────────────────────────────────────────── */}
       <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px]`}>
         <div
@@ -174,15 +207,16 @@ export function OverviewBento() {
         </div>
 
         <div className="flex flex-1 items-center justify-center">
-          <DashedRing percent={62} label="1h 24" sub="watched today" />
+          <DashedRing percent={ringPercent} label={durationLabel(watchedSeconds)} sub="watched today" />
         </div>
 
-        <div
-          {...placeholderProps("engagement.longestSit")}
-          className="text-[13px]"
-          style={{ color: "rgba(242,241,238,.72)" }}
-        >
-          Longest sit: 22 min · Channel 02
+        <div className="text-[13px]" style={{ color: "rgba(242,241,238,.72)" }}>
+          {sit
+            ? `Longest sit: ${Math.max(1, Math.round(sit.seconds / 60))} min` +
+              (sit.channel_number !== null
+                ? ` · Channel ${String(sit.channel_number).padStart(2, "0")}`
+                : "")
+            : "No time at the screen yet today"}
         </div>
       </div>
 
@@ -287,19 +321,27 @@ export function OverviewBento() {
 
       {/* ── Accordions ────────────────────────────────────────────────── */}
       {/*
-        The cell's height comes from the grid row, not from what is open —
-        so with two or three sections unfolded the contents overran the
-        card's own rounded edge. `min-h-0 overflow-y-auto` keeps every open
-        section inside the card and gives the card its own scrollbar,
-        the same containment the mission list next door already has.
+        One section open at a time, and no scrollbar (M113).
+
+        The card's height comes from its grid row, so two or three sections
+        unfolded used to overrun its rounded edge; the first fix gave the card
+        its own scrollbar, which is the thing the owner is objecting to. A
+        scrollbar inside a dashboard card hides content behind an interaction
+        nobody performs — you read a dashboard, you do not scroll it.
+
+        Single-open is what makes containment structural instead: exactly one
+        body is ever rendered, so the tallest the card can be is four summary
+        rows plus the one open body, which fits its slot by construction.
+        Dropping "Family circle" (the owner's call — too many elements) buys
+        the remaining three the room to breathe.
       */}
-      <div className={`${CARD} scroll-thin col-start-1 row-start-2 flex min-h-0 flex-col overflow-y-auto p-[18px_20px]`}>
-        <Accordion label="Storage & backup">
+      <div className={`${CARD} col-start-1 row-start-2 flex min-h-0 flex-col overflow-hidden p-[18px_20px]`}>
+        <Accordion label="Storage & backup" openSection={section} onOpen={setSection}>
           <div {...placeholderProps("device.storage")} className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
             4.2 GB used · last backup 2 days ago
           </div>
         </Accordion>
-        <Accordion label="Display" open>
+        <Accordion label="Display" openSection={section} onOpen={setSection}>
           <div className="flex items-center gap-2.5">
             <span
               className="flex h-9 w-9 flex-none items-center justify-center rounded-[10px]"
@@ -321,14 +363,9 @@ export function OverviewBento() {
             </span>
           </div>
         </Accordion>
-        <Accordion label="NFC cards">
+        <Accordion label="NFC cards" openSection={section} onOpen={setSection} last>
           <div className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
             {(cards ?? []).filter((c) => c.channel_id).length} of {(cards ?? []).length} linked
-          </div>
-        </Accordion>
-        <Accordion label="Family circle" last>
-          <div className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
-            {(people ?? []).filter((p) => p.role !== "user").length} contributors
           </div>
         </Accordion>
       </div>
@@ -344,7 +381,7 @@ function DashedRing({ percent, label, sub }: { percent: number; label: string; s
   const r = 62;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative" {...placeholderProps("engagement.watchedToday")}>
+    <div className="relative">
       <svg width="160" height="160" viewBox="0 0 160 160" aria-hidden>
         <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="10" />
         <circle
@@ -371,21 +408,40 @@ function DashedRing({ percent, label, sub }: { percent: number; label: string; s
   );
 }
 
+/*
+  A section of the settings card. Controlled, because "only one open" is a
+  fact about the card rather than about any one section — `<details open>`
+  left to itself lets all four stand open at once, which is how the card
+  outgrew its slot in the first place.
+
+  It stays a real <details>/<summary>: the disclosure semantics, keyboard
+  behaviour and screen-reader announcement are already correct there, and
+  re-implementing them on a <div> would lose all three. `onToggle` is where
+  the single-open rule is enforced — the browser tells us it opened, and we
+  make that the only open one.
+*/
 function Accordion({
   label,
   children,
-  open = false,
+  openSection,
+  onOpen,
   last = false,
 }: {
   label: string;
   children: React.ReactNode;
-  open?: boolean;
+  openSection: string;
+  onOpen: (next: string) => void;
   last?: boolean;
 }) {
+  const isOpen = openSection === label;
   return (
     <details
-      open={open}
-      className="group py-3"
+      open={isOpen}
+      onToggle={(e) => {
+        if ((e.currentTarget as HTMLDetailsElement).open) onOpen(label);
+        else if (isOpen) onOpen("");
+      }}
+      className="group flex-none py-3"
       style={last ? undefined : { borderBottom: "1px dashed rgba(255,255,255,.12)" }}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between text-[14px]" style={{ color: "var(--cream)" }}>

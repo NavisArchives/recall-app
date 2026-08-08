@@ -31,12 +31,17 @@ function OverviewDesktop() {
       the frame's header slot is what puts the Overview's first card on the
       same line as every other page's first card.
 
-      `scroll` stays as the floor for short screens (M113): the bento's rows
-      stretch to fill whatever the viewport offers, so on a normal desktop
-      there is nothing to scroll, but below the rows' minimums the page
-      scrolls rather than clipping its bottom row.
+      The Overview does not scroll (M113). It is the page you glance at, and
+      a glance does not include finding a scrollbar — anything below the fold
+      is, for this page's purpose, not there.
+
+      An earlier pass answered "the bottom row is off screen" by adding
+      scroll. That was the wrong direction: it made the page longer instead
+      of making it fit, and below the grid's floors it still clipped, leaving
+      the black bar at the foot. The bento fits by construction now (see the
+      grid note in OverviewBento), so there is nothing to scroll to.
     */
-    <PageFrame scroll header={<OverviewMasthead />}>
+    <PageFrame header={<OverviewMasthead />}>
       <OverviewBento />
     </PageFrame>
   );
