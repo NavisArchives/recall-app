@@ -36,11 +36,26 @@ export class SupabaseRecorder {
   responses: ResponseMap = {};
   /** Set to simulate an unreachable database, which is what the fallback is for. */
   failure: { message: string } | null = null;
+  /**
+   * Fail exactly the next query matching this table and op, then clear.
+   *
+   * `failure` is an outage — every query dies. This is a single refusal, for
+   * the cases where one statement loses a race the database referees: two
+   * screens pairing at once resolve to one winner because the unique index
+   * answers the loser with 23505, and that answer is what the route must
+   * translate kindly.
+   */
+  failNext: {
+    table: string;
+    op: RecordedQuery["op"];
+    error: { message: string; code?: string };
+  } | null = null;
 
   reset(responses: ResponseMap = {}) {
     this.queries.length = 0;
     this.responses = responses;
     this.failure = null;
+    this.failNext = null;
   }
 
   /** Queries issued against `table`, in order. */
@@ -58,6 +73,15 @@ export class SupabaseRecorder {
     const result = () => {
       if (this.failure) {
         return { data: null, error: this.failure, count: 0, status: 503 };
+      }
+      if (
+        this.failNext &&
+        this.failNext.table === record.table &&
+        this.failNext.op === record.op
+      ) {
+        const { error } = this.failNext;
+        this.failNext = null;
+        return { data: null, error, count: 0, status: 409 };
       }
       const rows = this.rowsFor(record.table);
       const data = wantsSingle ? (rows[0] ?? null) : rows;

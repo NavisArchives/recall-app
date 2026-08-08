@@ -317,8 +317,8 @@ export function SettingsPage() {
         {confirmingSignOut ? (
           <div className="mt-3 flex items-center gap-4 text-sm">
             <span className="text-fg-muted">
-              Sign this screen out of the archive? It will need the access code
-              to come back{isSubjectDevice() ? ` — ${who}'s display stops until then` : ""}.
+              Sign this screen out of the archive? It will need the family
+              password to come back{isSubjectDevice() ? ` — ${who}'s display stops until then` : ""}.
             </span>
             <button
               type="button"
@@ -346,8 +346,8 @@ export function SettingsPage() {
           </button>
         )}
         <p className="mt-2 text-xs text-fg-faint">
-          It will ask for the installation name and access code the next time
-          anyone uses it.
+          It will ask for the family email and password the next time anyone
+          uses it.
         </p>
       </section>
     </div>

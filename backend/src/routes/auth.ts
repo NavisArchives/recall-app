@@ -326,6 +326,32 @@ authRouter.post("/profiles/sign-out", async (req, res) => {
 authRouter.post("/sign-out", async (req, res) => {
   const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
   if (family) await revokeSession(family.id);
+
+  /*
+   * The machine's own row closes too (M111, in M89's spirit).
+   *
+   * "Sign this screen out of the archive" used to leave the installation row
+   * standing, because the access code could always open it again. That door
+   * retired with M111: the way back is now the family password electing a
+   * screen — and the one-trusted-per-family index would count this row and
+   * refuse forever. So a deliberate sign-out relinquishes the slot: the row
+   * is revoked (a stolen copy of the old cookie dies with it) and untrusted
+   * (the family can pair a screen again with no ceremony). The email
+   * ceremony remains the answer for a device that was *lost* — a machine
+   * nobody can sign out of.
+   */
+  const device = readDevice(req);
+  if (device) {
+    let unTrust = supabase
+      .from("installations")
+      .update({ is_trusted: false, revoked_at: new Date().toISOString() })
+      .eq("id", device.installationId);
+    // Scoped when the cookie names its archive; the id alone is already a
+    // signed claim, but a query that can say which family it means, says so.
+    if (device.archiveId) unTrust = unTrust.eq("archive_id", device.archiveId);
+    await unTrust;
+  }
+
   clearSessions(res);
   res.json({ ok: true });
 });
