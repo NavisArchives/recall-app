@@ -1,61 +1,71 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Camera, X } from "lucide-react";
+import { Camera, Check, ImageIcon, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { fileProblem, IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/mediaTypes";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
-import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import { MissionBanner } from "@/components/admin/MissionBanner";
-import { StepIndicator } from "@/components/admin/StepIndicator";
+import { PageFrame, PrimaryPill, CAPS } from "@/components/admin/kit";
 import { useMissions } from "@/hooks/useAdminData";
 import type { Channel } from "@/types";
 
 /**
- * Creating a channel, frames 14a–14b: the same language as the editor.
+ * Creating a channel, frames 2c–2e (M108, absorbing 14a–14b's mechanics).
  *
  * Step one is the channel — title, type, a date that may be as loose as a
- * month, who may see it. Step two is the memories, as the same rows the
- * editor uses: the photograph, its words beside it, its own date. No
- * filenames anywhere; you describe what you see. Empty descriptions are
- * fine — they surface later as suggestions.
+ * month, who may see it — beside a live shelf preview, so the admin sees
+ * exactly what lands on the shelf while they type it. Step two is the
+ * photographs, as the same describe rows the editor uses: no filenames
+ * anywhere; you describe what you see, and empty descriptions surface later
+ * as a suggested mission. The confirmation is the cream moment: what just
+ * happened, in plain words, with the real new tile standing beside it.
  */
 
-const LABEL = "block font-mono text-[10px] tracking-[0.16em] text-fg-faint";
-const COUNTER = "font-mono text-[10px] text-white/30";
-const INPUT =
-  "mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent";
-const BORDER = { borderColor: "rgba(255,255,255,.22)" };
+const LABEL = "block font-mono text-[9px] tracking-[0.16em]";
+const LABEL_COLOR = { color: "rgba(242,241,238,.55)" };
+const COUNTER = "font-mono text-[9px] text-white/30";
+const FIELD =
+  "mt-2 h-12 w-full rounded-[12px] px-4 text-[15px] outline-none focus:border-accent";
+const FIELD_STYLE = {
+  background: "rgba(255,255,255,.05)",
+  border: "1px solid rgba(255,255,255,.14)",
+  color: "var(--cream, #F2F1EE)",
+};
 
 const TITLE_MAX = 80;
 const DESCRIPTION_MAX = 500;
 const CAPTION_MAX = 200;
 
+// The app's real content types, in the frame's order. There is no "Voice"
+// type — audio would be a product + backend decision (M104), not a segment.
 const TYPES = [
   ["album", "Album"],
   ["video", "Video"],
-  ["documentary", "Documentary"],
   ["instruction", "Instruction"],
+  ["documentary", "Documentary"],
 ] as const;
 type ChannelType = (typeof TYPES)[number][0];
 
 const VIDEO_TYPES: ChannelType[] = ["video", "documentary"];
 
 /**
- * Whether a typed month will actually be stored.
- *
- * Safari and Firefox do not implement type="month" — the field falls back to
- * a plain text box, so anything can be typed into it ("regregre" was, in
- * three fields at once). Chrome renders a real picker, which is why nobody
- * testing there ever saw it. The server silently drops what does not parse,
- * so without this check a person types something, the field looks accepted,
- * and nothing is stored.
+ * Whether a typed month will actually be stored. Safari and Firefox fall
+ * back to a plain text box for type="month", and the server silently drops
+ * what does not parse — so the shape is checked here, in words.
  */
 const MONTH_SHAPE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function badMonth(value: string): boolean {
   return value !== "" && !MONTH_SHAPE.test(value);
+}
+
+/** "2026-08" → "August 2026", the way the shelf says it. */
+function monthLabel(value: string): string | null {
+  if (!MONTH_SHAPE.test(value)) return null;
+  const [y, m] = value.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
 /** Channel numbers the display reserves for its own screens. */
@@ -67,6 +77,10 @@ const PRIVACY = [
   { value: 3, label: "Everyone" },
 ] as const;
 
+function privacyWord(value: 1 | 2 | 3): string {
+  return value === 1 ? "only you" : value === 2 ? "chosen people" : "everyone";
+}
+
 interface PendingItem {
   file: File;
   preview: string;
@@ -75,12 +89,108 @@ interface PendingItem {
   error: string | null;
 }
 
+/** What the cream moment reports — the real post-create state, held before
+ *  the form's own state is torn down. */
+interface Created {
+  id: string;
+  number: string;
+  title: string;
+  typeLabel: string;
+  isVideo: boolean;
+  count: number;
+  undescribed: number;
+  privacy: string;
+  monthText: string | null;
+  cover: string | null;
+}
+
+/** The two-step marker, in the frame's vocabulary: cream for the active
+ *  step, an orange check for the finished one. Local on purpose — the
+ *  shared StepIndicator serves four other pages and M124's conversion. */
+function Steps({
+  current,
+  onBack,
+}: {
+  current: 1 | 2;
+  onBack: () => void;
+}) {
+  const doneStyle = { border: "1px solid rgba(200,121,65,.65)" };
+  return (
+    <div className="flex flex-none items-center gap-3">
+      <button
+        type="button"
+        disabled={current === 1}
+        onClick={onBack}
+        className="flex items-center gap-2.5 disabled:cursor-default"
+      >
+        <span
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
+          style={
+            current === 1
+              ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+              : doneStyle
+          }
+        >
+          {current === 1 ? "1" : <Check size={13} strokeWidth={2.5} style={{ color: "var(--accent-soft)" }} aria-hidden />}
+        </span>
+        <span
+          className="text-[13px]"
+          style={{ color: current === 1 ? "var(--cream, #F2F1EE)" : "rgba(242,241,238,.6)" }}
+        >
+          The channel
+        </span>
+      </button>
+      <span
+        className="h-px w-14"
+        style={{ background: current === 2 ? "rgba(200,121,65,.65)" : "rgba(255,255,255,.2)" }}
+      />
+      <div className="flex items-center gap-2.5">
+        <span
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
+          style={
+            current === 2
+              ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+              : { border: "1px solid rgba(255,255,255,.3)", color: "rgba(242,241,238,.5)" }
+          }
+        >
+          2
+        </span>
+        <span
+          className="text-[13px]"
+          style={{ color: current === 2 ? "var(--cream, #F2F1EE)" : "rgba(242,241,238,.5)" }}
+        >
+          The photographs
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The round back button the frames put before every title. */
+function BackCircle({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="flex h-11 w-11 flex-none items-center justify-center rounded-full"
+      style={{ border: "1px solid rgba(255,255,255,.14)" }}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(242,241,238,.8)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </svg>
+    </button>
+  );
+}
+
 export function AdminUpload() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
   const { isAdmin } = useAuth();
-  const { setStatus } = useDisplay();
+  const { setStatus, subjectName } = useDisplay();
+  const subject = subjectName?.trim() || null;
 
   const arrival = location.state as { missionId?: string; presetType?: ChannelType } | null;
   const { data: allMissions } = useMissions();
@@ -89,10 +199,6 @@ export function AdminUpload() {
     : undefined;
 
   const [step, setStep] = useState<1 | 2>(1);
-  // How far they have been: pressing "✓ The channel" must not lose the
-  // photographs already chosen or the words already typed, and the step
-  // they came from stays one press away.
-  const [furthestStep, setFurthestStep] = useState<1 | 2>(1);
   const [title, setTitle] = useState("");
   const [type, setType] = useState<ChannelType>(arrival?.presetType ?? "album");
   const [monthDate, setMonthDate] = useState("");
@@ -104,7 +210,7 @@ export function AdminUpload() {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const [creating, setCreating] = useState(false);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [created, setCreated] = useState<Created | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // Percent of the media upload that has left the device, or null outside one.
@@ -121,13 +227,13 @@ export function AdminUpload() {
     !!title.trim() || !!description.trim() || !!monthDate || items.length > 0;
 
   useEffect(() => {
-    if (!dirty || success || creating) return;
+    if (!dirty || created || creating) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, success, creating]);
+  }, [dirty, created, creating]);
 
   function requestCancel() {
     if (dirty) setConfirmDiscard(true);
@@ -149,6 +255,9 @@ export function AdminUpload() {
   }, [channels]);
 
   const isVideo = VIDEO_TYPES.includes(type);
+  const number = nextNumber ? String(nextNumber).padStart(2, "0") : "—";
+  const mediaWord = isVideo ? "videos" : "photos";
+  const typeLabel = TYPES.find(([v]) => v === type)?.[1] ?? type;
 
   function acceptFiles(list: FileList | File[] | null) {
     const incoming = Array.from(list ?? []).map((file) => {
@@ -176,9 +285,6 @@ export function AdminUpload() {
       setError("Remove the rejected files before creating.");
       return;
     }
-    // Browsers without a month picker hand back plain text — catch it here
-    // with a clear sentence instead of letting the server refuse a date
-    // like "03 August-01".
     if (badMonth(monthDate) || items.some((i) => badMonth(i.taken_on))) {
       setError("Fix the red dates first — year, then month, like 2026-08.");
       return;
@@ -206,7 +312,6 @@ export function AdminUpload() {
         });
         await api.upload("/media-files", form, setUploadPercent);
         setUploadPercent(null);
-        items.forEach((item) => URL.revokeObjectURL(item.preview));
       }
 
       await queryClient.invalidateQueries({ queryKey: ["channels"] });
@@ -220,10 +325,29 @@ export function AdminUpload() {
         } catch {
           /* the channel exists either way */
         }
+        items.forEach((item) => URL.revokeObjectURL(item.preview));
         navigate("/admin/missions", { state: { focusId: mission.id } });
         return;
       }
-      setSuccess("Channel created");
+
+      /*
+       * The cream moment reports the real post-create state (2e). The cover
+       * object-URL stays alive for the tile beside the card; everything is
+       * revoked when this page unmounts.
+       */
+      setCreated({
+        id: channel.id,
+        number,
+        title: title.trim(),
+        typeLabel,
+        isVideo,
+        count: items.length,
+        undescribed: items.filter((i) => !i.caption.trim()).length,
+        privacy: privacyWord(isAdmin ? privacy : 3),
+        monthText: monthLabel(monthDate),
+        cover: items[0]?.preview ?? null,
+      });
+      setCreating(false);
     } catch (err) {
       setCreating(false);
       setUploadPercent(null);
@@ -231,15 +355,194 @@ export function AdminUpload() {
     }
   }
 
-  if (success) {
-    return <SuccessScreen title={success} to="/admin/shelf" />;
+  // Object URLs live for the page, die with it.
+  useEffect(() => {
+    return () => {
+      items.forEach((item) => URL.revokeObjectURL(item.preview));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ─────────────────────────────────────────────── 2e · the cream moment
+  if (created) {
+    return (
+      <div className="flex h-full min-h-0 items-center justify-center gap-4 overflow-hidden px-8">
+        <div
+          className="flex w-[560px] max-w-full flex-col rounded-[26px] p-9 pb-[30px]"
+          style={{ background: "#EFEAE2", color: "#1A1917" }}
+        >
+          <span
+            className="flex h-14 w-14 items-center justify-center rounded-full"
+            style={{ background: "var(--accent)" }}
+          >
+            <Check size={22} strokeWidth={2.4} color="#fff" aria-hidden />
+          </span>
+          <p className="mt-[22px] text-[36px] font-light leading-[1.15]" style={{ letterSpacing: "-.01em" }}>
+            Channel {created.number} is on the shelf
+          </p>
+          <p className="mt-3 text-[14px] leading-[1.55]" style={{ color: "rgba(26,25,23,.65)" }}>
+            {created.title} · {created.typeLabel}
+            {created.count > 0 &&
+              ` · ${created.count} ${created.isVideo ? (created.count === 1 ? "film" : "films") : created.count === 1 ? "photograph" : "photographs"}`}{" "}
+            · visible to {created.privacy}. It joins the rotation the next time{" "}
+            {subject ?? "the family"} changes channels.
+          </p>
+          {created.undescribed > 0 && (
+            <div
+              className="mt-[22px] flex items-center gap-2 rounded-[14px] px-4 py-3"
+              style={{ background: "rgba(0,0,0,.06)" }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1A1917" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              {/* No invented assignee: the suggestion engine files it for the
+                  family, and whoever takes it takes it. */}
+              <span className="text-[12px] leading-[1.45]" style={{ color: "rgba(26,25,23,.75)" }}>
+                {created.undescribed} {created.undescribed === 1 ? "photo has" : "photos have"} no
+                description yet — saved as a suggested mission.
+              </span>
+            </div>
+          )}
+          <div className="mt-[26px] flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={() => navigate("/admin/cards")}
+              className="rounded-full px-6 py-3.5 text-[13px] font-medium"
+              style={{ background: "#1A1917", color: "#F2F1EE" }}
+            >
+              Link an NFC card
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/admin/shelf")}
+              className="rounded-full px-[22px] py-3.5 text-[13px] font-medium"
+              style={{ border: "1px solid rgba(0,0,0,.2)", color: "#1A1917" }}
+            >
+              Back to the shelf
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/admin/edit-channel/${created.id}`)}
+              className="ml-auto text-[12px]"
+              style={{ color: "rgba(26,25,23,.55)" }}
+            >
+              View the channel →
+            </button>
+          </div>
+        </div>
+
+        {/* The real tile, wearing its NEW badge. */}
+        <div
+          className="relative hidden h-[420px] w-[340px] flex-none overflow-hidden rounded-[26px] lg:block"
+          style={{ border: "1px solid rgba(200,121,65,.55)" }}
+        >
+          {created.cover ? (
+            created.isVideo ? (
+              <video src={created.cover} muted className="absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              <img src={created.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            )
+          ) : (
+            <span className="absolute inset-0 flex items-center justify-center bg-white/[0.03]">
+              <ImageIcon className="h-7 w-7" style={{ color: "rgba(242,241,238,.3)" }} aria-hidden />
+            </span>
+          )}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(to top, rgba(11,11,12,.85), rgba(11,11,12,.2) 48%, transparent 68%)",
+            }}
+          />
+          <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between">
+            <span
+              className="rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] leading-none"
+              style={{ background: "rgba(11,11,12,.55)", color: "rgba(242,241,238,.9)" }}
+            >
+              {created.number}
+            </span>
+            <span
+              className="rounded-full px-3 py-[7px] font-mono text-[9px] leading-none tracking-[0.13em]"
+              style={{ background: "rgba(11,11,12,.55)", color: "var(--accent-soft)" }}
+            >
+              NEW
+            </span>
+          </div>
+          <div className="absolute bottom-[18px] left-5 right-5">
+            <p className="text-[21px] font-semibold leading-[1.15]" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
+              {created.title}
+            </p>
+            <p className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.75)" }}>
+              {created.typeLabel}
+              {created.count > 0 && ` · ${created.count} ${created.isVideo ? "films" : "photographs"}`}
+              {created.monthText && ` · ${created.monthText}`}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
-  const number = nextNumber ? String(nextNumber).padStart(2, "0") : "—";
-  const mediaWord = isVideo ? "videos" : "photos";
+  // ────────────────────────────────────────────────── the two form steps
+  const header =
+    step === 1 ? (
+      <div className="flex flex-none items-end justify-between gap-6">
+        <div className="flex items-center gap-[18px]">
+          <BackCircle onClick={requestCancel} label="Cancel and go back" />
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-[44px] font-light leading-none" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
+                Create a channel
+              </h1>
+              <span
+                className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
+                style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+              >
+                {number}
+              </span>
+            </div>
+            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(242,241,238,.6)" }}>
+              The number is assigned automatically — it stays with the channel forever.
+            </p>
+          </div>
+        </div>
+        <Steps current={1} onBack={() => setStep(1)} />
+      </div>
+    ) : (
+      <div className="flex flex-none items-end justify-between gap-6">
+        <div className="flex items-center gap-[18px]">
+          <BackCircle onClick={() => setStep(1)} label="Back to the channel" />
+          <div>
+            <div className="flex items-center gap-3">
+              <span
+                className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
+                style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+              >
+                {number}
+              </span>
+              <h1 className="max-w-xl truncate text-[44px] font-light leading-none" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
+                {title.trim()}
+              </h1>
+              <span
+                className="rounded-full px-3.5 py-[7px] text-[12px] leading-none"
+                style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.75)" }}
+              >
+                {typeLabel.toLowerCase()}
+              </span>
+            </div>
+            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(242,241,238,.6)" }}>
+              {[monthLabel(monthDate), `visible to ${privacyWord(isAdmin ? privacy : 3)}`, "not on the shelf yet"]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+        </div>
+        <Steps current={2} onBack={() => setStep(1)} />
+      </div>
+    );
 
   return (
-    <div className="flex h-full min-h-0 justify-center overflow-hidden pt-8">
+    <PageFrame header={header}>
       {mission && (
         <MissionBanner
           title={mission.title}
@@ -247,148 +550,140 @@ export function AdminUpload() {
           onExit={() => navigate(location.pathname, { replace: true, state: {} })}
         />
       )}
-      <div className="flex w-[880px] max-w-full flex-col gap-6">
-        {/* ── Step 1 · the channel ─────────────────────────────────────── */}
-        {step === 1 && (
-          <>
-            <div className="flex flex-none items-center justify-between">
-              <div className="flex items-center gap-4">
-                <h1 className="text-[26px] font-bold tracking-[-0.01em]">Create a channel</h1>
-                <span className="font-mono text-[11px] tracking-[0.16em] text-fg-muted">
-                  CHANNEL
+
+      {/* ── 2c · step 1: the channel, beside what it becomes ─────────────── */}
+      {step === 1 && (
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_430px]">
+          <div
+            className="scroll-thin box-border grid content-start gap-x-[22px] gap-y-5 overflow-y-auto rounded-[26px] p-6 sm:grid-cols-2"
+            style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+          >
+            <label>
+              <span className="flex justify-between">
+                <span className={LABEL} style={LABEL_COLOR}>
+                  TITLE *
                 </span>
-                <span className="text-2xl font-bold italic text-fg-muted">{number}</span>
-              </div>
-              <StepIndicator
-                steps={["The channel", "The memories"]}
-                current={step - 1}
-                furthest={furthestStep - 1}
-                onSelect={(i) => setStep((i + 1) as 1 | 2)}
+                <span className={COUNTER}>
+                  {title.length}/{TITLE_MAX}
+                </span>
+              </span>
+              <input
+                autoFocus
+                maxLength={TITLE_MAX}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className={FIELD}
+                style={FIELD_STYLE}
               />
+            </label>
+
+            <div>
+              <span className={LABEL} style={LABEL_COLOR}>
+                TYPE
+              </span>
+              <div
+                className="mt-2 flex h-12 gap-1 rounded-full p-1"
+                style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.14)" }}
+              >
+                {TYPES.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setType(value)}
+                    className="pressable flex-1 rounded-full text-[12px]"
+                    style={
+                      type === value
+                        ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+                        : { color: "rgba(242,241,238,.7)" }
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="grid gap-x-7 gap-y-[22px] sm:grid-cols-2">
-              <label>
-                <span className="flex justify-between">
-                  <span className={LABEL}>TITLE *</span>
-                  <span className={COUNTER}>
-                    {title.length}/{TITLE_MAX}
-                  </span>
-                </span>
-                <input
-                  autoFocus
-                  maxLength={TITLE_MAX}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className={INPUT}
-                  style={BORDER}
-                />
-              </label>
+            <div>
+              <span className={LABEL} style={LABEL_COLOR}>
+                DATE *
+              </span>
+              <input
+                type="month"
+                placeholder="2026-08"
+                max={new Date().toISOString().slice(0, 7)}
+                value={monthDate}
+                onChange={(e) => setMonthDate(e.target.value)}
+                className={FIELD}
+                style={
+                  badMonth(monthDate)
+                    ? { ...FIELD_STYLE, border: "1px solid var(--destructive)" }
+                    : FIELD_STYLE
+                }
+              />
+              <p
+                className="mt-[7px] text-[11px] leading-[1.4]"
+                style={{ color: badMonth(monthDate) ? "var(--destructive)" : "rgba(242,241,238,.4)" }}
+              >
+                {badMonth(monthDate)
+                  ? "Write it as year, then month — like 2026-08."
+                  : "A month or a year is enough."}
+              </p>
+            </div>
 
+            {isAdmin && (
               <div>
-                <span className={LABEL}>TYPE</span>
-                <div
-                  className="mt-2 flex h-[50px] gap-1 rounded-[10px] p-1"
-                  style={{
-                    background: "rgba(255,255,255,.06)",
-                    border: "1px solid rgba(255,255,255,.12)",
-                  }}
-                >
-                  {TYPES.map(([value, label]) => (
+                <span className={LABEL} style={LABEL_COLOR}>
+                  WHO CAN SEE THIS MEMORY
+                </span>
+                <div className="mt-2 flex gap-2">
+                  {PRIVACY.map((option) => (
                     <button
-                      key={value}
+                      key={option.value}
                       type="button"
-                      onClick={() => setType(value)}
-                      className="pressable flex-1 rounded-[7px] text-[13px]"
+                      onClick={() => setPrivacy(option.value)}
+                      className="pressable flex-1 rounded-full py-3.5 text-center text-[13px]"
                       style={
-                        type === value
-                          ? { background: "var(--accent)", color: "#fff", fontWeight: 500 }
-                          : { color: "var(--fg-muted)" }
+                        privacy === option.value
+                          ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+                          : { border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.75)" }
                       }
                     >
-                      {label}
+                      {option.label}
                     </button>
                   ))}
                 </div>
               </div>
+            )}
 
-              <div>
-                <span className={LABEL}>DATE *</span>
-                <input
-                  type="month"
-                  placeholder="2026-08"
-                  max={new Date().toISOString().slice(0, 7)}
-                  value={monthDate}
-                  onChange={(e) => setMonthDate(e.target.value)}
-                  className={INPUT}
-                  style={badMonth(monthDate) ? { borderColor: "var(--destructive)" } : BORDER}
-                />
-                <p
-                  className="mt-1.5 text-[11px] leading-[1.4]"
-                  style={{
-                    color: badMonth(monthDate) ? "var(--destructive)" : "rgba(255,255,255,.35)",
-                  }}
-                >
-                  {badMonth(monthDate)
-                    ? "Write it as year, then month — like 2026-08."
-                    : "A month or a year is enough."}
-                </p>
-              </div>
-
-              {isAdmin && (
-                <div>
-                  <span className={LABEL}>WHO CAN SEE THIS MEMORY</span>
-                  <div className="mt-2 flex gap-2.5">
-                    {PRIVACY.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        onClick={() => setPrivacy(option.value)}
-                        className="pressable flex-1 rounded-[10px] p-3.5 text-center text-[13px]"
-                        style={
-                          privacy === option.value
-                            ? { border: "2px solid var(--accent)", color: "#fff", fontWeight: 500 }
-                            : {
-                                border: "1px solid rgba(255,255,255,.2)",
-                                color: "rgba(255,255,255,.7)",
-                              }
-                        }
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <label className="sm:col-span-2">
-                <span className="flex justify-between">
-                  <span className={LABEL}>CHANNEL DESCRIPTION</span>
-                  <span className={COUNTER}>
-                    {description.length}/{DESCRIPTION_MAX}
-                  </span>
+            <label className="sm:col-span-2">
+              <span className="flex justify-between">
+                <span className={LABEL} style={LABEL_COLOR}>
+                  CHANNEL DESCRIPTION
                 </span>
-                <textarea
-                  rows={3}
-                  maxLength={DESCRIPTION_MAX}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="What is this channel about? A summer, a place, a person…"
-                  className="mt-2 min-h-[96px] w-full resize-none rounded-[10px] border bg-transparent px-4 py-3 text-sm leading-[1.55] outline-none placeholder:italic placeholder:text-white/35 focus:border-accent"
-                  style={BORDER}
-                />
-              </label>
-            </div>
+                <span className={COUNTER}>
+                  {description.length}/{DESCRIPTION_MAX}
+                </span>
+              </span>
+              <textarea
+                rows={3}
+                maxLength={DESCRIPTION_MAX}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="What is this channel about? A summer, a place, a person…"
+                className="mt-2 min-h-[110px] w-full resize-none rounded-[12px] px-4 py-3 text-sm leading-[1.55] outline-none placeholder:font-light placeholder:italic placeholder:text-white/35 focus:border-accent"
+                style={FIELD_STYLE}
+              />
+            </label>
 
             <p
               role="alert"
-              className="h-5 flex-none text-sm text-destructive"
+              className="h-5 text-sm text-destructive sm:col-span-2"
               style={{ visibility: error ? "visible" : "hidden" }}
             >
               {error || " "}
             </p>
 
-            <div className="flex flex-none items-center justify-end gap-[18px]">
+            <div className="flex items-center justify-end gap-[18px] sm:col-span-2">
               {confirmDiscard ? (
                 <span className="flex items-center gap-4 text-sm">
                   <span className="text-fg-muted">Discard this channel?</span>
@@ -408,240 +703,268 @@ export function AdminUpload() {
                   </button>
                 </span>
               ) : (
-                <button type="button" onClick={requestCancel} className="text-sm text-fg-muted">
+                <button
+                  type="button"
+                  onClick={requestCancel}
+                  className="text-[13px]"
+                  style={{ color: "rgba(242,241,238,.6)" }}
+                >
                   Cancel
                 </button>
               )}
-              <button
-                type="button"
+              <PrimaryPill
                 disabled={!title.trim() || !monthDate}
-                onClick={() => { setStep(2); setFurthestStep(2); }}
-                className="pressable rounded-[10px] px-7 py-3.5 text-sm font-medium text-white disabled:opacity-40"
-                style={{ background: "var(--accent)" }}
+                onClick={() => setStep(2)}
               >
-                Continue to memories →
-              </button>
+                Continue to the photographs →
+              </PrimaryPill>
             </div>
-          </>
-        )}
+          </div>
 
-        {/* ── Step 2 · the memories ────────────────────────────────────── */}
-        {step === 2 && (
-          <>
-            <div className="flex flex-none items-center justify-between">
-              <div className="flex items-center gap-4">
-                <h1 className="max-w-md truncate text-[26px] font-bold tracking-[-0.01em]">
-                  {title.trim()}
-                </h1>
-                <span className="font-mono text-[11px] tracking-[0.16em] text-fg-muted">
-                  CHANNEL {number} · {type.toUpperCase()}
-                </span>
-              </div>
-              <StepIndicator
-                steps={["The channel", "The memories"]}
-                current={step - 1}
-                furthest={furthestStep - 1}
-                onSelect={(i) => setStep((i + 1) as 1 | 2)}
-              />
-            </div>
-
-            <label
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOver(true);
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragOver(false);
-                acceptFiles(e.dataTransfer.files);
-              }}
-              className="pressable flex flex-none cursor-pointer items-center justify-center gap-3.5 rounded-[14px] p-[22px]"
-              style={{
-                border: `1px dashed rgba(255,255,255,${dragOver ? ".6" : ".3"})`,
-                background: dragOver ? "rgba(200,121,65,.08)" : undefined,
-              }}
+          {/* The live shelf preview: exactly what lands on the shelf. */}
+          <div
+            className="box-border hidden flex-col rounded-[26px] px-6 py-[22px] lg:flex"
+            style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+          >
+            <span className={CAPS} style={LABEL_COLOR}>
+              ON THE SHELF IT BECOMES
+            </span>
+            <div
+              className="relative mt-3.5 min-h-0 flex-1 overflow-hidden rounded-[18px]"
+              style={{ border: "1px solid rgba(255,255,255,.1)" }}
             >
-              <Camera className="h-5 w-5 text-white/55" strokeWidth={1.8} aria-hidden />
-              <span className="text-sm text-white/70">
-                Drop {mediaWord} here, or <span style={{ color: "var(--accent)" }}>browse</span>
-              </span>
-              <input
-                type="file"
-                multiple={!isVideo}
-                accept={isVideo ? VIDEO_ACCEPT : IMAGE_ACCEPT}
-                className="hidden"
-                onChange={(e) => {
-                  acceptFiles(e.target.files);
-                  e.currentTarget.value = "";
+              {items[0] && !isVideo ? (
+                <img src={items[0].preview} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center text-[13px] italic" style={{ color: "rgba(242,241,238,.4)" }}>
+                  {isVideo ? "The film becomes the cover" : "First photo becomes the cover"}
+                </span>
+              )}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(to top, rgba(11,11,12,.85), rgba(11,11,12,.2) 48%, transparent 68%)",
                 }}
               />
-            </label>
-
-            <div className="flex flex-none items-baseline justify-between">
-              <span className={LABEL}>
-                {mediaWord.toUpperCase()} — {items.length}
+              <span
+                className="absolute left-3.5 top-3.5 rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] leading-none"
+                style={{ background: "rgba(11,11,12,.55)", color: "rgba(242,241,238,.9)" }}
+              >
+                {number}
               </span>
-              <span className="text-xs text-white/40">
-                Descriptions are optional — you can add them later as a mission
-              </span>
-            </div>
-
-            <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-2 pr-1">
-              {items.map((item, index) => (
-                <div
-                  key={item.preview}
-                  className="flex flex-none items-center gap-3.5 rounded-[14px] py-2.5 pl-2.5 pr-3.5"
-                  style={
-                    item.error
-                      ? { border: "1px solid var(--destructive)" }
-                      : editingIndex === index
-                        ? { border: "2px solid var(--accent)", background: "rgba(200,121,65,.06)" }
-                        : { border: "1px solid rgba(255,255,255,.16)" }
-                  }
+              <div className="absolute bottom-[18px] left-5 right-5">
+                <p
+                  className="text-[21px] font-semibold leading-[1.15]"
+                  style={{
+                    color: title.trim() ? "var(--cream, #F2F1EE)" : "rgba(242,241,238,.4)",
+                    letterSpacing: "-.01em",
+                  }}
                 >
-                  {isVideo ? (
-                    <video
-                      src={item.preview}
-                      muted
-                      className="h-[72px] w-[72px] flex-none rounded-lg object-cover"
-                    />
-                  ) : (
-                    <img
-                      src={item.preview}
-                      alt=""
-                      className="h-[72px] w-[72px] flex-none rounded-lg object-cover"
-                    />
-                  )}
+                  {title.trim() || "Untitled"}
+                </p>
+                <p className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.75)" }}>
+                  {[typeLabel, monthLabel(monthDate), privacyWord(isAdmin ? privacy : 3)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            </div>
+            <p
+              className="mt-4 border-t border-dashed pt-3.5 text-[12px] leading-[1.5]"
+              style={{ borderColor: "rgba(255,255,255,.14)", color: "rgba(242,241,238,.6)" }}
+            >
+              {subject ?? "She"} hears the title read aloud when she opens it — write it the way
+              she'd say it.
+            </p>
+          </div>
+        </div>
+      )}
 
-                  {item.error ? (
-                    <p className="flex-1 text-sm text-destructive">{item.error}</p>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1">
+      {/* ── 2d · step 2: the photographs ─────────────────────────────────── */}
+      {step === 2 && (
+        <div
+          className="box-border flex min-h-0 flex-1 flex-col gap-3 rounded-[26px] px-6 py-[22px]"
+          style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+        >
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              acceptFiles(e.dataTransfer.files);
+            }}
+            className="pressable flex flex-none cursor-pointer items-center justify-center gap-3 rounded-[16px] p-[18px]"
+            style={{
+              border: `1px dashed rgba(255,255,255,${dragOver ? ".6" : ".25"})`,
+              background: dragOver ? "rgba(200,121,65,.08)" : undefined,
+            }}
+          >
+            <Camera className="h-[18px] w-[18px] text-white/60" strokeWidth={1.7} aria-hidden />
+            <span className="text-sm text-white/70">
+              Drop {mediaWord} here, or <span style={{ color: "var(--accent-soft)" }}>browse</span>
+            </span>
+            <input
+              type="file"
+              multiple={!isVideo}
+              accept={isVideo ? VIDEO_ACCEPT : IMAGE_ACCEPT}
+              className="hidden"
+              onChange={(e) => {
+                acceptFiles(e.target.files);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
+
+          <div className="flex flex-none items-baseline justify-between">
+            <span className={CAPS} style={LABEL_COLOR}>
+              {mediaWord.toUpperCase()} — {items.length}
+            </span>
+            <span className="text-[12px]" style={{ color: "rgba(242,241,238,.45)" }}>
+              Descriptions are optional — empty ones become a suggested mission
+            </span>
+          </div>
+
+          {/* The editor's own describe rows (M81): no filenames, you
+              describe what you see. Two columns, as the frame lays them. */}
+          <div className="scroll-thin ring-room grid min-h-0 flex-1 content-start gap-3 overflow-y-auto pb-2 pr-1 lg:grid-cols-2">
+            {items.map((item, index) => (
+              <div
+                key={item.preview}
+                className="flex items-center gap-3.5 rounded-[16px] py-2.5 pl-2.5 pr-4"
+                style={
+                  item.error
+                    ? { border: "1px solid var(--destructive)" }
+                    : editingIndex === index
+                      ? { border: "1.5px solid var(--accent)", background: "rgba(200,121,65,.07)" }
+                      : { border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.04)" }
+                }
+              >
+                {isVideo ? (
+                  <video src={item.preview} muted className="h-[70px] w-[70px] flex-none rounded-[10px] object-cover" />
+                ) : (
+                  <img src={item.preview} alt="" className="h-[70px] w-[70px] flex-none rounded-[10px] object-cover" />
+                )}
+
+                {item.error ? (
+                  <p className="flex-1 text-sm text-destructive">{item.error}</p>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <span
+                        className="font-mono text-[9px] tracking-[0.14em]"
+                        style={{
+                          color: editingIndex === index ? "var(--accent-soft)" : "rgba(242,241,238,.45)",
+                        }}
+                      >
+                        {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
+                      </span>
+                      <textarea
+                        rows={2}
+                        maxLength={CAPTION_MAX}
+                        value={item.caption}
+                        placeholder="Add a description — where, when, who is in it…"
+                        onFocus={() => setEditingIndex(index)}
+                        onBlur={() => setEditingIndex((cur) => (cur === index ? null : cur))}
+                        onChange={(e) =>
+                          setItems((prev) =>
+                            prev.map((x, j) => (j === index ? { ...x, caption: e.target.value } : x))
+                          )
+                        }
+                        className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:font-light placeholder:italic placeholder:text-white/35"
+                        style={{ color: "var(--cream, #F2F1EE)" }}
+                      />
+                    </div>
+
+                    {type !== "instruction" && (
+                      <label className="w-[110px] flex-none">
                         <span
                           className="font-mono text-[9px] tracking-[0.14em]"
                           style={{
-                            color:
-                              editingIndex === index ? "var(--accent)" : "rgba(255,255,255,.4)",
+                            color: badMonth(item.taken_on) ? "var(--destructive)" : "rgba(242,241,238,.45)",
                           }}
                         >
-                          {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
+                          {badMonth(item.taken_on) ? "DATE · LIKE 2026-08" : "DATE"}
                         </span>
-                        <textarea
-                          rows={2}
-                          maxLength={CAPTION_MAX}
-                          value={item.caption}
-                          placeholder="Add a description — where, when, who is in it…"
-                          onFocus={() => setEditingIndex(index)}
-                          onBlur={() =>
-                            setEditingIndex((cur) => (cur === index ? null : cur))
-                          }
+                        <input
+                          type="month"
+                          placeholder="2026-08"
+                          value={item.taken_on}
+                          max={new Date().toISOString().slice(0, 7)}
                           onChange={(e) =>
                             setItems((prev) =>
-                              prev.map((x, j) =>
-                                j === index ? { ...x, caption: e.target.value } : x
-                              )
+                              prev.map((x, j) => (j === index ? { ...x, taken_on: e.target.value } : x))
                             )
                           }
-                          className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-white/35"
+                          className="mt-1 w-full bg-transparent text-[13px] outline-none"
+                          style={{
+                            color: "var(--cream, #F2F1EE)",
+                            ...(badMonth(item.taken_on)
+                              ? { borderBottom: "1px solid var(--destructive)" }
+                              : {}),
+                          }}
                         />
-                      </div>
+                      </label>
+                    )}
+                  </>
+                )}
 
-                      {type !== "instruction" && (
-                        <label className="w-[130px] flex-none">
-                          <span
-                            className="font-mono text-[9px] tracking-[0.14em]"
-                            style={{
-                              color: badMonth(item.taken_on)
-                                ? "var(--destructive)"
-                                : "rgba(255,255,255,.4)",
-                            }}
-                          >
-                            {badMonth(item.taken_on) ? "DATE · LIKE 2026-08" : "DATE"}
-                          </span>
-                          <input
-                            type="month"
-                            placeholder="2026-08"
-                            value={item.taken_on}
-                            max={new Date().toISOString().slice(0, 7)}
-                            onChange={(e) =>
-                              setItems((prev) =>
-                                prev.map((x, j) =>
-                                  j === index ? { ...x, taken_on: e.target.value } : x
-                                )
-                              )
-                            }
-                            className="mt-1 w-full bg-transparent text-[13px] outline-none"
-                            style={
-                              badMonth(item.taken_on)
-                                ? { borderBottom: "1px solid var(--destructive)" }
-                                : undefined
-                            }
-                          />
-                        </label>
-                      )}
-                    </>
-                  )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    URL.revokeObjectURL(item.preview);
+                    setItems((prev) => prev.filter((_, j) => j !== index));
+                  }}
+                  aria-label="Remove this file"
+                  className="flex-none text-white/45 transition-colors hover:text-fg"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            ))}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      URL.revokeObjectURL(item.preview);
-                      setItems((prev) => prev.filter((_, j) => j !== index));
-                    }}
-                    aria-label="Remove this file"
-                    className="flex-none text-white/45 transition-colors hover:text-fg"
-                  >
-                    <X className="h-4 w-4" aria-hidden />
-                  </button>
-                </div>
-              ))}
+            {items.length === 0 && (
+              <p className="py-6 text-center text-sm text-fg-faint lg:col-span-2">
+                Nothing yet — a channel can also start empty.
+              </p>
+            )}
+          </div>
 
-              {items.length === 0 && (
-                <p className="py-6 text-center text-sm text-fg-faint">
-                  Nothing yet — a channel can also start empty.
-                </p>
-              )}
-            </div>
+          <p
+            role="alert"
+            className="h-5 flex-none text-sm text-destructive"
+            style={{ visibility: error ? "visible" : "hidden" }}
+          >
+            {error || " "}
+          </p>
 
-            <p
-              role="alert"
-              className="h-5 flex-none text-sm text-destructive"
-              style={{ visibility: error ? "visible" : "hidden" }}
+          <div className="flex flex-none items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="text-[13px]"
+              style={{ color: "rgba(242,241,238,.6)" }}
             >
-              {error || " "}
-            </p>
-
-            <div className="flex flex-none items-center justify-between pb-6">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="text-sm text-fg-muted"
-              >
-                ← The channel
-              </button>
-              <button
-                type="button"
-                disabled={creating}
-                onClick={() => void create()}
-                className="pressable rounded-[10px] px-7 py-3.5 text-sm font-medium text-white disabled:opacity-40"
-                style={{ background: "var(--accent)" }}
-              >
-                {creating
-                  ? uploadPercent !== null
-                    ? uploadPercent < 100
-                      ? `Uploading… ${uploadPercent}%`
-                      : "Almost there…"
-                    : "Creating…"
-                  : items.length > 0
-                    ? `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`
-                    : "Create channel"}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+              ← The channel
+            </button>
+            <PrimaryPill disabled={creating} onClick={() => void create()}>
+              {creating
+                ? uploadPercent !== null
+                  ? uploadPercent < 100
+                    ? `Uploading… ${uploadPercent}%`
+                    : "Almost there…"
+                  : "Creating…"
+                : items.length > 0
+                  ? `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`
+                  : "Create channel"}
+            </PrimaryPill>
+          </div>
+        </div>
+      )}
+    </PageFrame>
   );
 }
