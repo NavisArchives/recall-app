@@ -2140,3 +2140,54 @@ wrongly date-gated.
 set "YYYY-MM"; and this codebase's accent serializes as `oklch(0.68 0.13
 55)` — border probes matching `rgb(...)` report false absence (my "no
 orange ancestor" was exactly that).
+
+### F43 · Owner decision: two sub-navigation heights — MAX where the band works, DEFAULT where it doesn't — and Settings joins the title standard — MISSIONED → M129
+
+**Source:** the owner, deliberately ("think about this really well"), after reviewing
+the M114 pages. They like the title system ("really well constructed, same
+length, same font") — the decision builds on it, in three parts:
+
+1. **Settings gets the same title treatment** as every other page — same
+   height, width, color, size as the 44px standard at (34,101). Settings was
+   never one of M114's six pages; it joins the shared frame now.
+
+2. **The sub-nav band becomes two named variants:**
+   - **Sub-nav MAX** — today's tall band, kept exactly as it is, for pages
+     that genuinely need the room: **Overview and Memory Shelf** (the filter
+     rail earns its height). Hero and sub-nav widths unchanged there.
+   - **Sub-nav DEFAULT** — a shorter band for **Insights, Contributors, NFC
+     Cards, and Missions**: those pages "do not have a really big need for a
+     tall sub navigation," and today they carry a lot of dead room between
+     the band and the cards.
+
+3. **Applied on all pages** — every page declares which of the two variants
+   it uses; nothing improvises a third.
+
+**Interplay the mission must respect:** F37's chips/labels stay in the
+Missions band (they just ride the shorter variant); F38's Insights rows fill
+whatever section the shorter band leaves (they are section-relative, so they
+grow); M124 (1c) and M119's detail pages should inherit the correct variant
+when built, not retrofit later. M114's law evolves from "identical
+everywhere" to "**two named variants, identical within their class**" — the
+next page written must still be unable to improvise.
+
+**The owner offered a screenshot of the intended look** — it should set the
+DEFAULT band's exact height when it arrives; the decision itself is already
+actionable and does not wait on it.
+
+**Status: NEW** — owner-decided, straight to a mission.
+
+**F43 amendment — the owner's four reference frames arrived (1d/1e/1f/1g), and
+they define Sub-nav DEFAULT precisely:**
+- The page's controls sit **at the title's right, inside the hero band
+  itself** — Insights' Today/This-week/This-month segment, Missions' THIS
+  MONTH progress + "+ New mission", Cards' "Order more cards + Register a
+  card", Contributors' nothing — and the content begins **directly below the
+  title block**, with no separate tall band and none of today's dead room.
+- Missions' IN PROGRESS/SUGGESTED/DONE labels sit tight on their columns just
+  under the hero (the F37 relocation survives; the band around it thins).
+- The frames also confirm the built pages' content treatments are already
+  right (cream tiles, mission cards, insight cards) — this is a vertical-
+  rhythm change, not a redraw.
+- **Sub-nav MAX** (Overview, Memory Shelf) is untouched: hero and band
+  exactly as built.
