@@ -1175,7 +1175,7 @@ check only the deltas.
 
 ## 2026-08-07 · F27 — On a PC, the chooser looks like a phone page
 
-**Status:** BUILT — M110, commit 5b2f7c3 (N3). Awaiting Feedback verify: the signed-in chooser at 1440/375 needs a credentialed session N3 can't mint; pre-auth is browser-verified.
+**Status:** BUILT — M110, commit 5b2f7c3 (N3); **REWORK → F27b** (hover doesn't hold — the persistent ring stays on the first face; needs `onMouseEnter` to move it). Everything else passes at both widths. Routed back to C.
 **Owner decision (verbatim intent):** "Once the first-time login is showing
 [the chooser], it should not show the mobile version — it should show the
 actual correct profile page for PC." Screenshot: the owner's real archive
@@ -1509,3 +1509,103 @@ test in tenancy.test.ts: sign in as family B with family A's pair present,
 then every route answers B or 401 — never A.
 
 **Status: MISSIONED → M116** (SECURITY, highest priority; builder C, who owns the M111 sign-in). Evict recall_profile always, recall_device iff archive differs; tenancy test pins B-or-401-never-A. M111's DONE is held on this.
+
+## 2026-08-08 · M110 walked (`5b2f7c3`) · M105 walked (`bde1495`) · F27b, F34, F35 filed · F33 seen growing
+
+**M110 — the chooser owns the desktop: passes, with one rework (F27b).**
+Fixture: Scratch family session, 1440×900 and 375×812. At 1440 the page is
+genuinely the kiosk language — three 122px halo faces centred on the canvas,
+roles in small caps, the amber "Invite again →" on the invited person, warmth
+at the floor, spaced-caps sign-out at the foot; F27's "phone column in a void"
+is gone. At 375 the compact list returns with every fact intact. One responsive
+component (`grep` finds no third chooser); the sessionless guard lives at
+`FamilyProfilesPage.tsx:97` (refused session → `/login`, code-verified;
+live sessionless press not exercised — no way to shed cookies without
+side effects under F33, see below).
+
+**F27b · Hover does not hold on the desktop chooser — REWORK of M110.** *(Status: routed to C as an M110 rework — `onMouseEnter` moves the persistent ring; M110 → REWORK.)*
+Probe: real pointer (not synthetic events — they cannot set `:hover`, an
+instrument lesson now on record). Hovering Marie lights a transient glow
+(`0 0 44px` accent) that vanishes the moment the pointer leaves; the
+persistent 4px ring stays parked on the first face throughout. The kiosk
+idiom M110's acceptance names — hover sets a selection that *stays* — did not
+come across: on the kiosk, a trembling hand's pointer drifting off a face
+must not un-choose it. Mechanism: glow is CSS `:hover`; the ring is state
+that nothing updates on hover. Small fix: `onMouseEnter` moves the
+selection, ring follows and holds.
+
+**M105 — the mobile Overview reads as 16h: passes structurally; two findings.**
+Fixture: 375 and 320, on a page that is itself F33's chimera (below) — so
+widget-local checks stand, whole-page data coherence is declared unverifiable
+until F33 lands. The missions pair is per frame: two side-by-side buttons,
+lead **filled amber** (`oklch(0.68 0.13 55)`), second quiet (1px white/16%
+border), same 24px radius; statuses derive from real `created_at`
+("SUGGESTED FRIDAY"); meta lines quote real channel titles; "See all →"
+carries `/admin/missions`. Activity rows are "description · relative time".
+At 320: no horizontal overflow, and the last activity row bottoms out 96px
+above the nav — nothing clipped. LIVE badge: absent, and under the chimera I
+cannot say whether absence is honest — re-verify with a coherent jar.
+
+**F34 · The +N pill waits for words the archive never says — MISSIONED → M120 (B).**
+The Mobile session declared the pill unexercised (no counted rows in the
+fixture) — correctly, per the doctrine. I exercised it: two real PNGs minted
+in-page and uploaded through `POST /api/media-files` (201, `{"count":2}`).
+The row renders **"Scratch added 2 files · just now" — no pill.** Mechanism,
+both ends named: `MobileOverview.tsx:69` matches
+`(\d+)\s+(photos?|videos?|memories)`; `mediaFiles.ts:124` writes
+`added N file(s)` — and a sweep of every `logActivity` call shows **"added N
+file(s)" is the only counted wording the backend ever emits.** The pill's
+vocabulary exists nowhere; the feature is unreachable. Fix direction: the
+upload route already knows what it verified (`verifyFile` returns the kind) —
+log "2 photographs", which fixes the pill AND reads better; longer-term
+M103's streams should carry a count field so no one parses prose with a
+regex again.
+
+**F35 · The activity log says "Christine" to every family — MISSIONED → M120 (B).**
+`settings.ts:71` and `:114` hardcode "updated **Christine's** profile" /
+"changed **Christine's** photo". The Scratch family's subject is Margaret;
+every archive's activity would still name Christine. The subject's name is a
+row in their archive — read it. (Two-line fix; found by the F34 vocabulary
+sweep.)
+
+**F33, witnessed growing:** the mobile Overview rendered as a chimera — the
+portrait and shelf answered as Fournier (device-pair-auth'd routes), while
+missions, activity and health answered as Scratch (family-session-auth'd
+routes). Not just per-route as first filed: **per-widget, on one screen.**
+The severity stands as filed; this is the lived screenshot of it.
+
+*Fixture hygiene:* the probe left `probe-1.png` / `probe-2.png` (40×40 PNGs)
+in the Scratch "Rue Verte" channel `fedd02b5…` plus one activity row — kept
+deliberately: they are the ready-made fixture for the owed removal-management
+sweep (remove → Recently deleted → restore, on files nobody mourns).
+
+### F37 · Owner decision: the Missions page's filters and column labels move into the sub-nav band — NEW (owner, direct)
+
+**Source:** the owner, mid-verification, with a screenshot of their live archive
+on the M114 Missions page (`478ba35`). Their words, lightly cleaned: the fixed
+height for the action section looks good on some pages — on the Missions page
+it doesn't. "My missions" and "All open" act as a filter, so they can go into
+the sub-navigation — move the two buttons into the sub-navigation. "I would
+even dare to say the In progress, Suggested and Done can also be moved into
+the sub-navigation, so that when you scroll the cards you can still see In
+progress, Suggested and Done."
+
+**What the screenshot shows (and why the decision is right):** at 1440-class
+width the Missions page has the title band, then a ~150px void, then the
+MY MISSIONS · 7 / ALL OPEN · 16 chips floating above the three columns. The
+fixed band M114 built is spent on emptiness while the page's real controls
+crowd the scrolling region below it.
+
+**Shape of the fix (for Missions to mission):**
+- The MY MISSIONS / ALL OPEN filter chips live in the sub-nav band.
+- The IN PROGRESS · n / SUGGESTED · n / DONE · n column labels also live in
+  the fixed band, aligned over their columns — fixed **by construction**, so
+  cards scroll beneath them. **This supersedes M112's approach to F29**
+  (sticky-inside-the-scroller): same goal, better mechanism — a label in the
+  fixed band cannot un-stick, and the owner asked for exactly this.
+- "+ New mission" and the 3-of-19 chip already sit in the header band; the
+  disclosure form behavior (opens at the content line, pushes not clips) was
+  verified on the Cards page this hour and must hold here too.
+
+**Status: NEW** — owner-decided, so no question detour: straight to a mission
+(amend M112 or successor it; M114's Missions-page band gets its contents).
