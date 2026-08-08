@@ -12,18 +12,25 @@ import { Search } from "lucide-react";
  * borders below are lifted from the frames rather than eyeballed.
  */
 
-/** The dark rounded surface every bento cell and page card sits on. */
+/**
+ * The dark rounded surface every bento cell and page card sits on.
+ *
+ * It forwards whatever else it is given to the element. That is not
+ * politeness: a card tagged `data-placeholder` had its tag swallowed here,
+ * so three registered holders on Insights were invisible to
+ * `document.querySelectorAll("[data-placeholder]")` — the audit that is
+ * supposed to be the last word on what is real. A wrapper that quietly eats
+ * attributes can make the register lie.
+ */
 export function BentoCard({
   className = "",
   children,
   style,
-}: {
-  className?: string;
-  children: React.ReactNode;
-  style?: React.CSSProperties;
-}) {
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      {...rest}
       className={`box-border rounded-[26px] ${className}`}
       style={{
         background: "rgba(255,255,255,.045)",
@@ -47,13 +54,11 @@ export function CreamInset({
   className = "",
   children,
   style,
-}: {
-  className?: string;
-  children: React.ReactNode;
-  style?: React.CSSProperties;
-}) {
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      {...rest}
       className={`box-border rounded-[18px] ${className}`}
       style={{ background: "#efeae2", color: "var(--on-cream)", ...style }}
     >

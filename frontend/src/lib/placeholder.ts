@@ -75,6 +75,21 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
     because: "nothing answers a question about the archive yet",
     owedBy: "M104 · ask-bar archive search",
   },
+  "insights.watchRhythm": {
+    shows: "the Mon–Sun bars and “sits down after lunch, around 14:00”",
+    because: "channel_visits holds start times; nothing buckets them by day or hour",
+    owedBy: "M103 · engagement stream",
+  },
+  "insights.additions": {
+    shows: "the by-month additions bars",
+    because: "no endpoint returns photographs grouped by the month they arrived",
+    owedBy: "M103 · content stream",
+  },
+  "insights.nudge": {
+    shows: "this week's nudge, and “Make it a mission”",
+    because: "nothing derives a pattern from the last four weeks",
+    owedBy: "no mission yet — flagged in the M107 · 1g build report",
+  },
   "cards.orderMore": {
     shows: "the “Order more cards” action on NFC Cards",
     because: "no ordering flow or supplier link exists yet",
