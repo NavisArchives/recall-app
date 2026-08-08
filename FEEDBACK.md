@@ -1475,8 +1475,7 @@ truth; when the ceremony's mission lands, this copy becomes true and moves
 with it. Small, but it is the "ignorance rendered as fact" family wearing
 polite clothes.
 
-**Status: NEW** — for Missions (fits inside the ceremony mission, or as a
-one-line copy fix ahead of it).
+**Status: MISSIONED → M116** (folded with F33 — same sign-in code, builder C; the copy points at "sign the old screen out" until the ceremony ships).
 
 ---
 
@@ -1509,4 +1508,4 @@ family on the household screen must not unpair Christine's display). Worth a
 test in tenancy.test.ts: sign in as family B with family A's pair present,
 then every route answers B or 401 — never A.
 
-**Status: NEW** — for Missions, ahead of F32 in severity.
+**Status: MISSIONED → M116** (SECURITY, highest priority; builder C, who owns the M111 sign-in). Evict recall_profile always, recall_device iff archive differs; tenancy test pins B-or-401-never-A. M111's DONE is held on this.
