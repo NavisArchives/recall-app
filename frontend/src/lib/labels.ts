@@ -13,6 +13,23 @@ export function accessLabel(privacy?: number): string {
   return "All contributors";
 }
 
+/** "2h 05" past the hour, "24 min" under it, "0 min" honestly. */
+export function durationLabel(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** "just now", "4 min ago", "2 h ago", then the date. */
+export function agoLabel(iso: string): string {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
 /** "8 photos · 1 video" — whichever parts exist. */
 export function mediaLabel(channel: Channel): string {
   const parts: string[] = [];

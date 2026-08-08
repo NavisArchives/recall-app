@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDisplay } from "@/lib/DisplayContext";
 import { useAuth } from "@/context/AuthContext";
-import { useChannels, useInsights } from "@/hooks/useAdminData";
+import { useChannels, useContentStream, useInsights } from "@/hooks/useAdminData";
 import { LockedNotice } from "@/components/admin/LockedNotice";
 import { BentoCard, CreamInset, PageFrame, PageHeader } from "@/components/admin/kit";
 import { placeholderProps } from "@/lib/placeholder";
@@ -31,6 +31,7 @@ export function InsightsPage() {
   const { isAdmin } = useAuth();
   const { data: insights, isLoading } = useInsights();
   const { data: channels } = useChannels();
+  const { data: content } = useContentStream();
   const [range, setRange] = useState<Range>("This week");
 
   useEffect(() => {
@@ -224,21 +225,26 @@ export function InsightsPage() {
           />
         </BentoCard>
 
-        {/* ── Described — no source ────────────────────────────────────── */}
-        <BentoCard className="flex flex-col p-6" {...placeholderProps("content.described")}>
+        {/* ── Described — the content stream's own share (M103) ─────────── */}
+        <BentoCard className="flex flex-col p-6">
           <div className="flex items-baseline justify-between">
             <span className="text-[17px]" style={{ color: "var(--cream)" }}>
               Described
             </span>
             <span className="text-[30px] font-light" style={{ color: "var(--cream)" }}>
-              71%
+              {content?.described.pct === null || content === undefined
+                ? "—"
+                : `${content.described.pct}%`}
             </span>
           </div>
           <div
             className="mt-4 h-1.5 overflow-hidden rounded-full"
             style={{ background: "rgba(255,255,255,.09)" }}
           >
-            <div className="h-full rounded-full" style={{ width: "71%", background: "var(--accent)" }} />
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${content?.described.pct ?? 0}%`, background: "var(--accent)" }}
+            />
           </div>
           <p className="mt-4 text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
             Descriptions are what the frame reads aloud when {subject} asks.

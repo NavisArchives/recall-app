@@ -127,6 +127,74 @@ export const useSuggestions = () =>
 export const useInsights = (enabled = true) =>
   useQuery({ queryKey: ["insights"], queryFn: () => api.get<InsightsPayload>("/insights"), enabled });
 
+/*
+ * M103 — the upgraded backend's streams, as the frontend reads them.
+ * Shapes mirror `backend/src/services/streams.ts`, the one source of every
+ * fact below; only the fields the workspace consumes are typed here.
+ */
+export interface ContentStreamPayload {
+  channels: number;
+  photos: number;
+  videos: number;
+  described: { captioned: number; photos: number; pct: number | null };
+  additions: {
+    total: number;
+    this_week: number;
+    this_month: number;
+    by_month: { month: string; count: number }[];
+  };
+  shelf: {
+    id: string;
+    number: number;
+    title: string;
+    content_type: string;
+    photo_count: number;
+    video_count: number;
+    cover_media_id: string | null;
+    live: boolean;
+  }[];
+}
+
+export interface EngagementStreamPayload {
+  watched_today: { seconds: number; visits: number };
+  longest_sit: {
+    seconds: number;
+    channel_id: string | null;
+    channel_number: number | null;
+    channel_title: string | null;
+  } | null;
+  by_day: { day: string; seconds: number; visits: number }[];
+  has_data: boolean;
+}
+
+export interface DeviceStreamPayload {
+  display: { paired: boolean; online: boolean; last_seen_at: string | null };
+  /** Declared gaps — null means "not measured", never zero. */
+  software_version: null;
+  storage: null;
+  backup: null;
+}
+
+export const useContentStream = () =>
+  useQuery({
+    queryKey: ["streams", "content"],
+    queryFn: () => api.get<ContentStreamPayload>("/streams/content"),
+  });
+
+export const useEngagementStream = () =>
+  useQuery({
+    queryKey: ["streams", "engagement"],
+    queryFn: () => api.get<EngagementStreamPayload>("/streams/engagement"),
+  });
+
+/** The synced line breathes with the display, so it asks again each minute. */
+export const useDeviceStream = () =>
+  useQuery({
+    queryKey: ["streams", "device"],
+    queryFn: () => api.get<DeviceStreamPayload>("/streams/device"),
+    refetchInterval: 60_000,
+  });
+
 /** The shelf marks one card ON SCREEN, so it asks again every half minute. */
 export const useScreenState = () =>
   useQuery({

@@ -5,11 +5,14 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { placeholderProps } from "@/lib/placeholder";
 import {
   useChannels,
+  useContentStream,
+  useDeviceStream,
   useMissions,
   useNfcCards,
   usePeople,
   useSuggestions,
 } from "@/hooks/useAdminData";
+import { agoLabel } from "@/lib/labels";
 
 const CAPS = "font-mono text-[9px] tracking-[0.14em]";
 
@@ -62,6 +65,8 @@ export function OverviewMasthead() {
   const { data: missions } = useMissions();
   const { data: cards } = useNfcCards();
   const { data: suggestions } = useSuggestions();
+  const { data: content } = useContentStream();
+  const { data: device } = useDeviceStream();
 
   const all = channels ?? [];
   const photographs = all.reduce((n, c) => n + (c.photo_count ?? c.media_count ?? 0), 0);
@@ -76,12 +81,12 @@ export function OverviewMasthead() {
   const missionPercent = totalMissions ? Math.round((doneMissions / totalMissions) * 100) : 0;
 
   /*
-   * The three unfed values below are drawn as the frame draws them, on the
-   * owner's instruction to build 20a complete. Each is registered in
-   * `placeholder.ts` and tagged `data-placeholder` in the DOM, so nothing
-   * here can quietly pass for measured. M103 owes the real sources.
+   * Fed by M103's streams: the described share and the week's additions from
+   * `content`, the synced line from `device`. Their placeholder-register
+   * entries are retired — these are the archive's own numbers now.
    */
-  const described = 71;
+  const described = content?.described.pct ?? null;
+  const lastSeen = device?.display.last_seen_at ?? null;
   void suggestions;
 
   const first = (profile?.name ?? "").trim().split(/\s+/)[0];
@@ -107,9 +112,12 @@ export function OverviewMasthead() {
               {subject ? `${subject}'s archive` : "This archive"}
               <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(242,241,238,.7)" }} />
             </button>
-            <span {...placeholderProps("archive.synced")} style={{ color: "rgba(242,241,238,.6)" }}>
-              · synced 2 min ago
-            </span>
+            {/* Silent while loading rather than wrong for a frame. */}
+            {device && (
+              <span style={{ color: "rgba(242,241,238,.6)" }}>
+                {lastSeen ? `· synced ${agoLabel(lastSeen)}` : "· not synced yet"}
+              </span>
+            )}
           </div>
         </div>
 
@@ -171,12 +179,12 @@ export function OverviewMasthead() {
         </div>
 
         <Pill label="DESCRIBED" pushRight>
+          {/* An archive with no photographs has no share to describe: "—". */}
           <div
-            {...placeholderProps("content.described")}
             className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
             style={{ background: "var(--accent)", color: "#fff" }}
           >
-            {described}%
+            {described === null ? "—" : `${described}%`}
           </div>
         </Pill>
 
@@ -217,22 +225,21 @@ export function OverviewMasthead() {
         </Pill>
 
         <Pill label="THIS WEEK">
-          <WeekAdditions />
+          <WeekAdditions added={content?.additions.this_week ?? 0} />
         </Pill>
       </div>
     </div>
   );
 }
 
-/** Photographs added this week — the frame's figure, pending a real source. */
-function WeekAdditions() {
+/** Photographs and videos added this week — the content stream's own count. */
+function WeekAdditions({ added }: { added: number }) {
   return (
     <div
-      {...placeholderProps("content.weekPhotos")}
       className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
       style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
     >
-      +12 photos
+      {added > 0 ? `+${added} photos` : "None this week"}
     </div>
   );
 }

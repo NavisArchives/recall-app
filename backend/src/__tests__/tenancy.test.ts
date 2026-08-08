@@ -181,6 +181,17 @@ const CASES: Case[] = [
   { name: "read activity", method: "get", path: "/api/activity" },
   { name: "read suggestions", method: "get", path: "/api/suggestions" },
   { name: "read insights", method: "get", path: "/api/insights" },
+
+  // M103/M104 — the upgraded backend's streams and the archive search.
+  { name: "read the subject stream", method: "get", path: "/api/streams/subject" },
+  { name: "read the content stream", method: "get", path: "/api/streams/content" },
+  { name: "read the people stream", method: "get", path: "/api/streams/people" },
+  { name: "read the nfc stream", method: "get", path: "/api/streams/nfc" },
+  { name: "read the missions stream", method: "get", path: "/api/streams/missions" },
+  { name: "read the engagement stream", method: "get", path: "/api/streams/engagement" },
+  { name: "read the activity stream", method: "get", path: "/api/streams/activity" },
+  { name: "read the device stream", method: "get", path: "/api/streams/device" },
+  { name: "search the archive", method: "get", path: "/api/search?q=garden" },
 ];
 
 function expectEveryQueryScoped() {

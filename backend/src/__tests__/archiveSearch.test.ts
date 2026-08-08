@@ -1,0 +1,165 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import jwt from "jsonwebtoken";
+import { recorder } from "./support/supabaseRecorder.js";
+
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => recorder.client,
+}));
+
+const { createApp } = await import("../app.js");
+const app = createApp();
+
+/**
+ * M104 — the ask bar's roots: a read-only search over her archive.
+ *
+ * A query comes in; matching archive content comes back with its provenance
+ * — never a write, never a navigation, never a change to the display.
+ * "Recall never changes her screen" is a hard invariant, and here it is
+ * proven by mechanism: the recorder sees every query the route issues, so
+ * zero write operations is a fact of the transcript, not a promise.
+ *
+ * Voice notes are a declared gap: no audio media type, no transcripts. The
+ * corpus says so, and no result ever claims a voice-note source.
+ */
+
+const SECRET = "test-session-secret-that-is-long-enough-32";
+const ARCHIVE_A = "aaaaaaaa-0000-0000-0000-00000000000a";
+const INSTALL_A = "aaaaaaaa-0000-0000-0000-0000000000f1";
+const ADMIN_A = "aaaaaaaa-0000-0000-0000-0000000000ad";
+const CH_GARDEN = "aaaaaaaa-0000-0000-0000-00000000ch03";
+
+function cookies() {
+  const device = jwt.sign({ installationId: INSTALL_A, archiveId: ARCHIVE_A }, SECRET, {
+    expiresIn: 3600,
+  });
+  const profile = jwt.sign(
+    { personId: ADMIN_A, name: "Claire", role: "admin", archiveId: ARCHIVE_A },
+    SECRET,
+    { expiresIn: 3600 }
+  );
+  return [`recall_device=${device}`, `recall_profile=${profile}`];
+}
+
+function world() {
+  recorder.reset({
+    installations: [{ id: INSTALL_A, archive_id: ARCHIVE_A, revoked_at: null, is_trusted: true }],
+    people: [
+      {
+        id: ADMIN_A,
+        name: "Claire",
+        relationship: "Daughter",
+        description: "Keeps the archive",
+        birthday: null,
+        role: "admin",
+        status: "active",
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+        email: "claire@example.invalid",
+        contact_number: "+3222222222",
+      },
+    ],
+    channels: [
+      {
+        id: CH_GARDEN,
+        number: 3,
+        title: "The garden",
+        description: "Her roses, every June since 1975",
+        date: "2020-06-01",
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+      },
+    ],
+    media_files: [
+      {
+        id: "m3",
+        channel_id: CH_GARDEN,
+        archive_id: ARCHIVE_A,
+        file_type: "image",
+        caption: "Roses in June, the year the arbour went up",
+        taken_on: "1998-06-15",
+        archived_at: null,
+      },
+    ],
+  });
+}
+
+function search(q: string) {
+  return request(app).get("/api/search").query({ q }).set("Cookie", cookies());
+}
+
+beforeEach(() => world());
+
+describe("the archive answers a question", () => {
+  it("returns a matching caption with its provenance", async () => {
+    const res = await search("roses arbour");
+
+    expect(res.status).toBe(200);
+    const hit = res.body.results.find((r: { source: string }) => r.source === "photo");
+    expect(hit).toBeTruthy();
+    expect(hit.text).toContain("arbour");
+    expect(hit.provenance).toMatchObject({
+      channel_id: CH_GARDEN,
+      channel_number: 3,
+      channel_title: "The garden",
+      media_id: "m3",
+    });
+  });
+
+  it("returns channel and person snippets with their own provenance", async () => {
+    const res = await search("garden");
+    const channelHit = res.body.results.find((r: { source: string }) => r.source === "channel");
+    expect(channelHit.provenance).toMatchObject({ channel_id: CH_GARDEN, channel_number: 3 });
+
+    const who = await search("daughter archive");
+    const personHit = who.body.results.find((r: { source: string }) => r.source === "person");
+    expect(personHit.provenance).toMatchObject({ person_id: ADMIN_A, name: "Claire" });
+  });
+
+  it("answers nonsense with an honest empty result, not an invention", async () => {
+    const res = await search("zeppelin marmalade");
+
+    expect(res.status).toBe(200);
+    expect(res.body.results).toEqual([]);
+  });
+
+  it("refuses a missing or blank query in words", async () => {
+    const res = await request(app).get("/api/search").set("Cookie", cookies());
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("the hard invariants", () => {
+  it("never writes — her screen is untouched, proven from the transcript", async () => {
+    await search("roses");
+
+    const writes = recorder.queries.filter((q) => q.op !== "select");
+    expect(writes).toEqual([]);
+    // And specifically nothing touched what the display runs on.
+    expect(recorder.forTable("screen_state")).toHaveLength(0);
+    expect(recorder.forTable("settings")).toHaveLength(0);
+    expect(recorder.forTable("channel_visits")).toHaveLength(0);
+  });
+
+  it("carries no contact details, though the rows offered them", async () => {
+    const res = await search("daughter archive claire");
+
+    const text = JSON.stringify(res.body);
+    expect(text).not.toContain("example.invalid");
+    expect(text).not.toContain("+32");
+  });
+
+  it("declares the voice-note gap instead of papering over it", async () => {
+    const res = await search("roses");
+
+    expect(res.body.corpus.voice_notes).toMatchObject({ available: false });
+    for (const r of res.body.results) {
+      expect(r.source).not.toBe("voice_note");
+    }
+  });
+
+  it("refuses an anonymous caller", async () => {
+    const res = await request(app).get("/api/search").query({ q: "roses" });
+    expect(res.status).toBe(401);
+  });
+});

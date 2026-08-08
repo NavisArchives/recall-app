@@ -89,22 +89,8 @@ function world(over: Record<string, Record<string, unknown>[]> = {}) {
       },
     ],
     people: [
-      {
-        id: SUBJECT_A,
-        name: "Margaret",
-        relationship: null,
-        description: null,
-        birthday: "1942-03-01",
-        role: "user",
-        status: "active",
-        joined_at: null,
-        archived_at: null,
-        archive_id: ARCHIVE_A,
-        // Present in the row, must never surface in a stream.
-        email: "margaret@example.invalid",
-        contact_number: "+3211111111",
-        profile_picture_path: null,
-      },
+      // The caller first: the recorder answers `requireRole`'s session
+      // reload with the first row, whatever the filters said.
       {
         id: ADMIN_A,
         name: "Claire",
@@ -116,8 +102,24 @@ function world(over: Record<string, Record<string, unknown>[]> = {}) {
         joined_at: "2026-01-15T00:00:00.000Z",
         archived_at: null,
         archive_id: ARCHIVE_A,
+        // Present in the row, must never surface in a stream.
         email: "claire@example.invalid",
         contact_number: "+3222222222",
+        profile_picture_path: null,
+      },
+      {
+        id: SUBJECT_A,
+        name: "Margaret",
+        relationship: null,
+        description: null,
+        birthday: "1942-03-01",
+        role: "user",
+        status: "active",
+        joined_at: null,
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+        email: "margaret@example.invalid",
+        contact_number: "+3211111111",
         profile_picture_path: null,
       },
     ],
@@ -279,7 +281,15 @@ describe("the people stream", () => {
     expect(res.status).toBe(200);
     expect(res.body.contributors).toBe(1); // Claire; Margaret is the subject
     const claire = res.body.circle.find((p: { id: string }) => p.id === ADMIN_A);
-    expect(claire).toMatchObject({ name: "Claire", role: "admin", channels_authored: 2 });
+    // Two different facts: `author_id` says whose channel it is,
+    // `created_by` says who did the work. The tree family's real rows carry
+    // authorship only on created_by, so the circle must count both.
+    expect(claire).toMatchObject({
+      name: "Claire",
+      role: "admin",
+      channels_authored: 2,
+      channels_created: 2,
+    });
 
     // The fixture rows carry emails and phone numbers; the stream must not.
     const text = JSON.stringify(res.body);
