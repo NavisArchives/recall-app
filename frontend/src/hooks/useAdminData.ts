@@ -73,7 +73,18 @@ export interface ScreenState {
 }
 
 export interface InsightsPayload {
-  week: { seconds: number; sessions: number; visits: number; channels: number };
+  /*
+    `seconds` is screen-awake time (device_sessions); `channel_seconds` is
+    time inside channels (channel_visits). Two measurements, never one
+    sentence — see the note on EngagementStream in backend streams.ts.
+  */
+  week: {
+    seconds: number;
+    sessions: number;
+    channel_seconds: number;
+    visits: number;
+    channels: number;
+  };
   most_visited: { id: string; number: number; title: string; seconds: number; visits: number }[];
   quiet: { id: string; number: number; title: string }[];
   entry_methods: { key: string; label: string; count: number; percent: number }[];

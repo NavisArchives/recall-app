@@ -106,15 +106,31 @@ export function InsightsPage() {
             <Ring seconds={week?.seconds ?? 0} />
           </div>
 
-          <div className="text-[13px]" style={{ color: "rgba(242,241,238,.72)" }}>
-            {week && week.seconds > 0 ? (
+          {/*
+            Two sentences, because they are two measurements (M115/F31).
+
+            This used to read "daily average X · N visits across M channels",
+            gluing screen-awake minutes to channel-visit counts — one number
+            that sounded like an hour spent inside those channels. It wasn't:
+            the screen being awake and someone looking at a channel are
+            different events in different tables, and they disagreed by half
+            an hour. Each fact now carries its own total.
+          */}
+          <div className="text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+            {week && (week.seconds > 0 || week.visits > 0) ? (
               <>
-                Daily average {hoursMinutes(week.seconds / 7)} · {week.visits}{" "}
-                {week.visits === 1 ? "visit" : "visits"} across {week.channels}{" "}
-                {week.channels === 1 ? "channel" : "channels"}
+                <span className="block">
+                  Screen on for {hoursMinutes(week.seconds)} across {week.sessions}{" "}
+                  {week.sessions === 1 ? "session" : "sessions"}.
+                </span>
+                <span className="block" style={{ color: "rgba(242,241,238,.55)" }}>
+                  {hoursMinutes(week.channel_seconds)} of that inside channels — {week.visits}{" "}
+                  {week.visits === 1 ? "visit" : "visits"} across {week.channels}{" "}
+                  {week.channels === 1 ? "channel" : "channels"}.
+                </span>
               </>
             ) : (
-              <>Nothing watched this week.</>
+              <>The screen has not been on this week.</>
             )}
           </div>
         </BentoCard>
@@ -138,9 +154,17 @@ export function InsightsPage() {
 
         {/* ── What she returns to — real ───────────────────────────────── */}
         <BentoCard className="flex flex-col p-6">
-          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
-            What {subject} returns to
-          </span>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+              What {subject} returns to
+            </span>
+            {/* The window, said out loud — it was a 30-day list under a tab
+                that said "This week". It is scoped to the week now, and the
+                label is here so the next range change cannot go silent. */}
+            <span className="text-[11px]" style={{ color: "rgba(242,241,238,.5)" }}>
+              this week
+            </span>
+          </div>
 
           <ul className="mt-4 flex flex-1 flex-col gap-3.5">
             {returns.map((c) => (
@@ -266,8 +290,14 @@ function Ring({ seconds }: { seconds: number }) {
         <span className="text-[32px] font-light" style={{ color: "var(--cream)" }}>
           {hoursMinutes(seconds)}
         </span>
+        {/*
+          "Screen on", not "watched". This dial sums device_sessions — how
+          long the display was awake. Whether anyone was in the room, let
+          alone looking, is not something the archive measures, and the old
+          label claimed it did.
+        */}
         <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
-          watched this week
+          screen on this week
         </span>
       </div>
     </div>

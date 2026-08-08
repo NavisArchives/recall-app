@@ -23,9 +23,18 @@ import { supabase } from "../config/supabase.js";
 // ───────────────────────────────────────────────────────────────── shared
 
 /** A query error is thrown to the route, which answers with `fail()`. */
-function must<T>(result: { data: T | null; error: { message: string } | null }, what: string): T {
+function must<T>(
+  result: { data: unknown; error: { message: string } | null },
+  what: string
+): T {
   if (result.error) throw new Error(`${what}: ${result.error.message}`);
   return (result.data ?? []) as T;
+}
+
+/** PostgREST types an embedded row as an array; it is one row here. */
+function one<T>(embed: T | T[] | null | undefined): T | null {
+  if (!embed) return null;
+  return Array.isArray(embed) ? (embed[0] ?? null) : embed;
 }
 
 /**
@@ -434,8 +443,8 @@ export async function missionsStream(archiveId: string): Promise<MissionsStream>
       title: string;
       status: string;
       created_at: string;
-      assignee?: { id: string; name: string } | null;
-      channel?: { id: string; number: number; title: string } | null;
+      assignee?: unknown;
+      channel?: unknown;
     }[]
   >(missionsRes, "missions");
 
@@ -448,16 +457,18 @@ export async function missionsStream(archiveId: string): Promise<MissionsStream>
     total: rows.length,
     done: by_status.completed,
     by_status,
-    list: rows.map((m) => ({
-      id: m.id,
-      title: m.title,
-      status: m.status,
-      created_at: m.created_at,
-      channel: m.channel
-        ? { id: m.channel.id, number: m.channel.number, title: m.channel.title }
-        : null,
-      assignee: m.assignee ? { id: m.assignee.id, name: m.assignee.name } : null,
-    })),
+    list: rows.map((m) => {
+      const channel = one(m.channel as { id: string; number: number; title: string } | null);
+      const assignee = one(m.assignee as { id: string; name: string } | null);
+      return {
+        id: m.id,
+        title: m.title,
+        status: m.status,
+        created_at: m.created_at,
+        channel: channel ? { id: channel.id, number: channel.number, title: channel.title } : null,
+        assignee: assignee ? { id: assignee.id, name: assignee.name } : null,
+      };
+    }),
   };
 }
 
@@ -472,7 +483,29 @@ export interface EngagementStream {
     channel_title: string | null;
   } | null;
   by_day: { day: string; seconds: number; visits: number }[];
-  week: { seconds: number; sessions: number; visits: number; channels: number };
+  /*
+    Two different measurements, kept apart on purpose (M115/F31).
+
+    `seconds` is device_sessions — how long the *screen was awake*. The rest
+    come from channel_visits — time spent *inside* channels. They answer
+    different questions and they do not agree: one response had 61 awake
+    minutes over a returns-list totalling 30. Welded into one sentence that
+    reads as an hour spent in one channel, which nothing measured.
+  */
+  week: {
+    /** Screen-awake time. Not "watched" — nobody knows if she was looking. */
+    seconds: number;
+    sessions: number;
+    /** Time inside channels, the returns-list's own total. */
+    channel_seconds: number;
+    visits: number;
+    channels: number;
+  };
+  /*
+    The returns-list, scoped to the same seven days the week block reports.
+    It was built from the thirty-day fetch — a month's list sitting under a
+    tab that says "This week".
+  */
   per_channel: { id: string; number: number; title: string; seconds: number; visits: number }[];
   quiet: { id: string; number: number; title: string }[];
   entry_methods: { key: string; label: string; count: number; percent: number }[];
@@ -554,6 +587,11 @@ export async function engagementStream(archiveId: string): Promise<EngagementStr
     }
   }
 
+  /*
+    `totals` stays on the thirty-day fetch because `quiet` is derived from it:
+    a channel nobody has opened in a month is quiet, and narrowing that to a
+    week would call an ordinary fortnight's gap neglect.
+  */
   const totals = new Map<string, { seconds: number; visits: number }>();
   for (const v of visits) {
     if (!v.channel_id) continue;
@@ -564,6 +602,16 @@ export async function engagementStream(archiveId: string): Promise<EngagementStr
   }
 
   const weekVisits = visits.filter((v) => v.started_at >= week);
+
+  // What the returns-list reports: the same seven days as the week block.
+  const weekTotals = new Map<string, { seconds: number; visits: number }>();
+  for (const v of weekVisits) {
+    if (!v.channel_id) continue;
+    const entry = weekTotals.get(v.channel_id) ?? { seconds: 0, visits: 0 };
+    entry.seconds += elapsed(v);
+    entry.visits += 1;
+    weekTotals.set(v.channel_id, entry);
+  }
 
   // The reader types the channel number exactly as a person would, so a tag
   // and a keypress are the same event here.
@@ -598,6 +646,7 @@ export async function engagementStream(archiveId: string): Promise<EngagementStr
     week: {
       seconds: sessions.reduce((sum, s) => sum + elapsed(s), 0),
       sessions: sessions.length,
+      channel_seconds: weekVisits.reduce((sum, v) => sum + elapsed(v), 0),
       visits: weekVisits.length,
       channels: new Set(weekVisits.map((v) => v.channel_id).filter(Boolean)).size,
     },
@@ -606,8 +655,8 @@ export async function engagementStream(archiveId: string): Promise<EngagementStr
         id: c.id,
         number: c.number,
         title: c.title,
-        seconds: totals.get(c.id)?.seconds ?? 0,
-        visits: totals.get(c.id)?.visits ?? 0,
+        seconds: weekTotals.get(c.id)?.seconds ?? 0,
+        visits: weekTotals.get(c.id)?.visits ?? 0,
       }))
       .filter((row) => row.visits > 0)
       .sort((a, b) => b.seconds - a.seconds || b.visits - a.visits),
@@ -657,19 +706,22 @@ export async function activityStream(archiveId: string, limit = 100): Promise<Ac
       description: string;
       target_channel_id: string | null;
       created_at: string;
-      author?: { id: string; name: string } | null;
+      author?: unknown;
     }[]
   >(res, "activity");
 
   return {
-    events: rows.map((e) => ({
-      id: e.id,
-      action_type: e.action_type,
-      description: e.description,
-      target_channel_id: e.target_channel_id ?? null,
-      created_at: e.created_at,
-      author: e.author ? { id: e.author.id, name: e.author.name } : null,
-    })),
+    events: rows.map((e) => {
+      const author = one(e.author as { id: string; name: string } | null);
+      return {
+        id: e.id,
+        action_type: e.action_type,
+        description: e.description,
+        target_channel_id: e.target_channel_id ?? null,
+        created_at: e.created_at,
+        author: author ? { id: author.id, name: author.name } : null,
+      };
+    }),
   };
 }
 
