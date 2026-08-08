@@ -48,7 +48,7 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
   let query = supabase
     .from("channels")
     .select(
-      `${CHANNEL_COLUMNS}, media_files(id, display_order, file_type, caption), author:people!channels_author_id_fkey(id, name)`
+      `${CHANNEL_COLUMNS}, media_files(id, display_order, file_type, caption, archived_at), author:people!channels_author_id_fkey(id, name)`
     )
     .eq("archive_id", archive)
     .is("archived_at", null);
@@ -59,12 +59,23 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
 
   // The first photo doubles as the channel's cover on the overview shelf.
   let rows = data.map(({ media_files, ...channel }) => {
-    const items = (media_files ?? []) as unknown as {
+    /*
+     * A photograph in the bin has left the shelf (M127).
+     *
+     * This embed carried no archived filter, so a removed photograph still
+     * counted in `photo_count`, still asked to be described through
+     * `undescribed_count`, and — because the cover is simply the
+     * lowest-ordered image — could still *be* the channel's cover. Removing
+     * the first photo of a channel left it on her display. The detail route
+     * has always filtered; only this list did not.
+     */
+    const items = ((media_files ?? []) as unknown as {
       id: string;
       display_order: number;
       file_type: string;
       caption: string | null;
-    }[];
+      archived_at: string | null;
+    }[]).filter((m) => !m.archived_at);
     const cover = items
       .filter((m) => m.file_type === "image")
       .sort((a, b) => a.display_order - b.display_order)[0];
