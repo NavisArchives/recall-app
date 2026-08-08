@@ -72,13 +72,18 @@ export interface ScreenState {
   last_seen_at: string | null;
 }
 
+export type InsightsRange = "today" | "week" | "month";
+
 export interface InsightsPayload {
+  range: InsightsRange;
   /*
     `seconds` is screen-awake time (device_sessions); `channel_seconds` is
     time inside channels (channel_visits). Two measurements, never one
     sentence — see the note on EngagementStream in backend streams.ts.
+    The block covers the asked-for window (M115 strand 3).
   */
-  week: {
+  window: {
+    range: InsightsRange;
     seconds: number;
     sessions: number;
     channel_seconds: number;
@@ -124,8 +129,12 @@ export const useSuggestions = () =>
     queryFn: () => api.get<SuggestionsPayload>("/suggestions"),
   });
 
-export const useInsights = (enabled = true) =>
-  useQuery({ queryKey: ["insights"], queryFn: () => api.get<InsightsPayload>("/insights"), enabled });
+export const useInsights = (range: InsightsRange = "week", enabled = true) =>
+  useQuery({
+    queryKey: ["insights", range],
+    queryFn: () => api.get<InsightsPayload>(`/insights?range=${range}`),
+    enabled,
+  });
 
 /*
  * M103 — the upgraded backend's streams, as the frontend reads them.

@@ -161,9 +161,15 @@ function world(over: Record<string, Record<string, unknown>[]> = {}) {
       { id: "v2", archive_id: ARCHIVE_A, channel_id: CH_WEDDING, channel_number: 1, started_at: todayEarly(), ended_at: todayEarly(), duration_seconds: 1200, entry_method: "overview" },
       // Two days ago, outside "today" but inside the week and month.
       { id: "v3", archive_id: ARCHIVE_A, channel_id: CH_GARDEN, channel_number: 3, started_at: iso(2 * DAY), ended_at: iso(2 * DAY), duration_seconds: 300, entry_method: "keyboard" },
+      // Twenty days ago: only the month window sees it (M115 strand 3).
+      { id: "v4", archive_id: ARCHIVE_A, channel_id: CH_WEDDING, channel_number: 1, started_at: iso(20 * DAY), ended_at: iso(20 * DAY), duration_seconds: 500, entry_method: "keyboard" },
     ],
     device_sessions: [
-      { id: "s1", archive_id: ARCHIVE_A, started_at: iso(3 * HOUR), ended_at: iso(2 * HOUR), duration_seconds: 3600 },
+      // Unambiguously today, so the "today" window is deterministic whatever
+      // the clock reads when the suite runs.
+      { id: "s1", archive_id: ARCHIVE_A, started_at: todayEarly(), ended_at: todayEarly(), duration_seconds: 3600 },
+      // Twenty days ago: only the month window sees it.
+      { id: "s2", archive_id: ARCHIVE_A, started_at: iso(20 * DAY), ended_at: iso(20 * DAY), duration_seconds: 1000 },
     ],
     nfc_cards: [
       { id: "card1", archive_id: ARCHIVE_A, label: "The wedding card", channel_id: CH_WEDDING, archived_at: null },
@@ -339,13 +345,45 @@ describe("the engagement stream", () => {
     });
   });
 
-  it("carries the week block and per-channel totals Insights needs", async () => {
+  it("carries the window block and per-channel totals Insights needs", async () => {
     const res = await get("/api/streams/engagement");
 
-    expect(res.body.week).toMatchObject({ seconds: 3600, sessions: 1, visits: 3, channels: 2 });
+    expect(res.body.window).toMatchObject({
+      range: "week",
+      seconds: 3600,
+      sessions: 1,
+      visits: 3,
+      channels: 2,
+    });
     const garden = res.body.per_channel.find((c: { number: number }) => c.number === 3);
     expect(garden.seconds).toBe(900); // 600 today + 300 two days ago
     expect(res.body.has_data).toBe(true);
+  });
+
+  it("honours ?range — today, week and month answer differently (M115)", async () => {
+    const today = await get("/api/streams/engagement?range=today");
+    expect(today.body.window).toMatchObject({ range: "today", visits: 2, channel_seconds: 1800 });
+
+    const month = await get("/api/streams/engagement?range=month");
+    expect(month.body.window).toMatchObject({
+      range: "month",
+      visits: 4,
+      channel_seconds: 2600,
+      seconds: 4600, // both sessions: today's hour + the old 1000s
+    });
+
+    // The month window's returns-list carries the old wedding visit too.
+    const wedding = month.body.per_channel.find((c: { number: number }) => c.number === 1);
+    expect(wedding.seconds).toBe(1700);
+    const weddingThisWeek = (await get("/api/streams/engagement")).body.per_channel.find(
+      (c: { number: number }) => c.number === 1
+    );
+    expect(weddingThisWeek.seconds).toBe(1200);
+  });
+
+  it("refuses an unknown range in words", async () => {
+    const res = await get("/api/streams/engagement?range=fortnight");
+    expect(res.status).toBe(400);
   });
 
   it("answers a day with no visits honestly", async () => {
@@ -437,8 +475,23 @@ describe("the streams hold the boundary", () => {
 
     expect(res.status).toBe(200);
     // The same arithmetic the stream returned — computed once, in one place.
-    expect(res.body.week).toMatchObject({ seconds: 3600, sessions: 1, visits: 3, channels: 2 });
+    expect(res.body.range).toBe("week");
+    expect(res.body.window).toMatchObject({ seconds: 3600, sessions: 1, visits: 3, channels: 2 });
     expect(res.body.most_visited[0]).toMatchObject({ number: 1, seconds: 1200 });
     expect(res.body.has_data).toBe(true);
+  });
+
+  it("Insights honours ?range, so the three tabs stop answering identically (M115)", async () => {
+    const today = await get("/api/insights?range=today");
+    const month = await get("/api/insights?range=month");
+
+    expect(today.body.range).toBe("today");
+    expect(month.body.range).toBe("month");
+    expect(today.body.window.visits).toBe(2);
+    expect(month.body.window.visits).toBe(4);
+    // The returns-list follows its window rather than wearing a fixed month.
+    const wedding = (n: { number: number }) => n.number === 1;
+    expect(today.body.most_visited.find(wedding).seconds).toBe(1200);
+    expect(month.body.most_visited.find(wedding).seconds).toBe(1700);
   });
 });

@@ -11,6 +11,12 @@ const CAPS = "font-mono text-[10px] tracking-[0.16em]";
 const RANGES = ["Today", "This week", "This month"] as const;
 type Range = (typeof RANGES)[number];
 
+/** Tab label → the key the route speaks, and the phrase the copy speaks. */
+const RANGE_KEY = { Today: "today", "This week": "week", "This month": "month" } as const;
+const RANGE_PHRASE = { Today: "today", "This week": "this week", "This month": "this month" } as const;
+/** What fills the dial: an hour a day, per window. */
+const DIAL_HOURS = { Today: 1, "This week": 7, "This month": 30 } as const;
+
 function hoursMinutes(seconds: number) {
   const m = Math.round(seconds / 60);
   return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
@@ -29,10 +35,11 @@ export function InsightsPage() {
   const { setStatus } = useDisplay();
   const { subjectName } = useDisplay();
   const { isAdmin } = useAuth();
-  const { data: insights, isLoading } = useInsights();
+  const [range, setRange] = useState<Range>("This week");
+  const { data: insights, isLoading } = useInsights(RANGE_KEY[range]);
   const { data: channels } = useChannels();
   const { data: content } = useContentStream();
-  const [range, setRange] = useState<Range>("This week");
+  const phrase = RANGE_PHRASE[range];
 
   useEffect(() => {
     setStatus({ hint: "INSIGHTS" });
@@ -40,7 +47,7 @@ export function InsightsPage() {
   }, [setStatus]);
 
   const subject = subjectName?.trim() || "the family";
-  const week = insights?.week;
+  const period = insights?.window;
   const returns = insights?.most_visited ?? [];
   const photographs = (channels ?? []).reduce(
     (n, c) => n + (c.photo_count ?? c.media_count ?? 0),
@@ -55,36 +62,30 @@ export function InsightsPage() {
           subtitle={`How ${subject} uses the archive, and where it needs feeding`}
           actions={
             /*
-              The range segment is drawn because the frame draws it, but only
-              "This week" has a source: `/insights` computes a week and nothing
-              else. Rather than three tabs where two silently show the same
-              numbers — the worst kind of lie, because it looks like an answer —
-              the two without data are disabled and say why.
+              Live since M115 strand 3: the route honours ?range, so each tab
+              asks its own question and gets its own answer. These were
+              disabled while only the week had a source — three tabs silently
+              showing one number being the exact lie the mission ends.
             */
             <div
               className="flex items-center gap-1 rounded-full p-1"
               style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
             >
-              {RANGES.map((r) => {
-                const available = r === "This week";
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    disabled={!available}
-                    title={available ? undefined : `${r} is not measured yet — M103 owes the range`}
-                    onClick={() => setRange(r)}
-                    className="rounded-full px-4 py-1.5 text-[13px] leading-none disabled:cursor-not-allowed disabled:opacity-40"
-                    style={
-                      range === r
-                        ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
-                        : { color: "rgba(242,241,238,.75)" }
-                    }
-                  >
-                    {r}
-                  </button>
-                );
-              })}
+              {RANGES.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRange(r)}
+                  className="rounded-full px-4 py-1.5 text-[13px] leading-none"
+                  style={
+                    range === r
+                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                      : { color: "rgba(242,241,238,.75)" }
+                  }
+                >
+                  {r}
+                </button>
+              ))}
             </div>
           }
         />
@@ -116,7 +117,7 @@ export function InsightsPage() {
           </span>
 
           <div className="flex flex-1 items-center justify-center">
-            <Ring seconds={week?.seconds ?? 0} />
+            <Ring seconds={period?.seconds ?? 0} dialHours={DIAL_HOURS[range]} phrase={phrase} />
           </div>
 
           {/*
@@ -130,11 +131,11 @@ export function InsightsPage() {
             an hour. Each fact now carries its own total.
           */}
           <div className="text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
-            {week && (week.seconds > 0 || week.visits > 0) ? (
+            {period && (period.seconds > 0 || period.visits > 0) ? (
               <>
                 <span className="block">
-                  Screen on for {hoursMinutes(week.seconds)} across {week.sessions}{" "}
-                  {week.sessions === 1 ? "session" : "sessions"}.
+                  Screen on for {hoursMinutes(period.seconds)} across {period.sessions}{" "}
+                  {period.sessions === 1 ? "session" : "sessions"}.
                 </span>
                 {/*
                   "Of that" would be the same mistake in smaller print. The
@@ -145,13 +146,13 @@ export function InsightsPage() {
                   Neither is wrong; they are simply not the same quantity.
                 */}
                 <span className="block" style={{ color: "rgba(242,241,238,.55)" }}>
-                  Channels open for {hoursMinutes(week.channel_seconds)} — {week.visits}{" "}
-                  {week.visits === 1 ? "visit" : "visits"} across {week.channels}{" "}
-                  {week.channels === 1 ? "channel" : "channels"}.
+                  Channels open for {hoursMinutes(period.channel_seconds)} — {period.visits}{" "}
+                  {period.visits === 1 ? "visit" : "visits"} across {period.channels}{" "}
+                  {period.channels === 1 ? "channel" : "channels"}.
                 </span>
               </>
             ) : (
-              <>The screen has not been on this week.</>
+              <>The screen has not been on {phrase}.</>
             )}
           </div>
         </BentoCard>
@@ -180,10 +181,10 @@ export function InsightsPage() {
               What {subject} returns to
             </span>
             {/* The window, said out loud — it was a 30-day list under a tab
-                that said "This week". It is scoped to the week now, and the
+                that said "This week". It follows the live range now, and the
                 label is here so the next range change cannot go silent. */}
             <span className="text-[11px]" style={{ color: "rgba(242,241,238,.5)" }}>
-              this week
+              {phrase}
             </span>
           </div>
 
@@ -211,7 +212,7 @@ export function InsightsPage() {
             ))}
             {returns.length === 0 && (
               <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
-                Nothing has been opened yet this week.
+                Nothing has been opened yet {phrase}.
               </li>
             )}
           </ul>
@@ -290,11 +291,20 @@ export function InsightsPage() {
   );
 }
 
-/** A drawn arc — static, per the charter. The dial is a week of seven hours. */
-function Ring({ seconds }: { seconds: number }) {
+/** A drawn arc — static, per the charter. The dial is an hour a day of the
+ *  live window, so every tab's arc means the same thing at its own scale. */
+function Ring({
+  seconds,
+  dialHours,
+  phrase,
+}: {
+  seconds: number;
+  dialHours: number;
+  phrase: string;
+}) {
   const r = 62;
   const c = 2 * Math.PI * r;
-  const percent = Math.max(0, Math.min(100, (seconds / (7 * 3600)) * 100));
+  const percent = Math.max(0, Math.min(100, (seconds / (dialHours * 3600)) * 100));
 
   return (
     <div className="relative">
@@ -323,7 +333,7 @@ function Ring({ seconds }: { seconds: number }) {
           label claimed it did.
         */}
         <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
-          screen on this week
+          screen on {phrase}
         </span>
       </div>
     </div>
