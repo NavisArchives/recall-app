@@ -23,7 +23,9 @@ import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
 import {
   readFamilySession,
   revokeSession,
+  revokeSessionByToken,
   demoteSession,
+  clearFamilyCookie,
   FAMILY_COOKIE,
 } from "../services/familyAuth.js";
 import { fail } from "../lib/errors.js";
@@ -65,7 +67,23 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
     .update({ last_used_at: new Date().toISOString() })
     .eq("id", data.id);
 
-    // The archive travels with the machine, so every later request knows whose
+  /*
+   * A machine signing in as an installation is re-deciding what this browser
+   * is, so keys from its previous life go (M116/F33, this door). A remote
+   * family session left beside a fresh device cookie answers `requireRole`
+   * while the device answers `requireDevice` — one jar, two archives, half
+   * a page each. Revoked server-side, then cleared.
+   */
+  const staleToken = req.cookies?.[FAMILY_COOKIE];
+  if (staleToken) {
+    // By token, not by resolving first: a key is evicted for being
+    // presented at this door, not for still being believable.
+    await revokeSessionByToken(staleToken);
+    clearFamilyCookie(res);
+  }
+  clearSessions(res, { device: false });
+
+  // The archive travels with the machine, so every later request knows whose
   // home it is answering without asking the database again.
   issueDeviceCookie(res, {
     installationId: data.id,

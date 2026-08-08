@@ -4,7 +4,13 @@ import { randomBytes, randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import { supabase } from "../config/supabase.js";
 import { fail } from "../lib/errors.js";
-import { issueDeviceCookie, issueProfileCookie } from "../middleware/auth.js";
+import {
+  DEVICE_COOKIE,
+  PROFILE_COOKIE,
+  issueDeviceCookie,
+  issueProfileCookie,
+  readDevice,
+} from "../middleware/auth.js";
 import { LANDING_PATH } from "../services/accessCodes.js";
 import { hashPin, isValidPinFormat, verifyPin, lockoutUntil, MAX_FAILED_ATTEMPTS } from "../services/pins.js";
 import {
@@ -19,6 +25,7 @@ import {
   readFamilySession,
   revokeAllSessions,
   revokeSession,
+  revokeSessionByToken,
   verifyPassword,
   type FamilySession,
 } from "../services/familyAuth.js";
@@ -125,6 +132,32 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
   );
   if (!opened) return fail(res, 500, "Could not sign in.", { message: "session not opened" });
 
+  /*
+   * The previous family's keys do not survive the switch (M116 / F33).
+   *
+   * One browser, two families: whoever signed into family A here earlier
+   * left A's `recall_profile` — and possibly A's `recall_device` — in this
+   * jar, and `requireRole`'s fallback serves them whenever the new session
+   * is un-elevated. The pinned probe had one jar answering two archives in
+   * the same instant. So the profile claim is evicted on every family
+   * sign-in — the person at the keyboard is being re-decided — and the
+   * device credential is evicted only when its archive is not this
+   * family's: a same-family sign-in on the household screen must not
+   * unpair her display.
+   *
+   * The cookies are named one by one rather than through `clearSessions`,
+   * because that helper also clears the family cookie — and the fresh
+   * `recall_family` for the family that just proved its password was set
+   * two lines up, in this same response. Two Set-Cookie lines for one name
+   * resolve to the later one (RFC 6265), so routing this through the helper
+   * signed the family in and out in a single reply.
+   */
+  const staleDevice = readDevice(req);
+  res.clearCookie(PROFILE_COOKIE, { path: "/" });
+  if (staleDevice && staleDevice.archiveId !== family.archive_id) {
+    res.clearCookie(DEVICE_COOKIE, { path: "/" });
+  }
+
   res.json({ ok: true, next: family.archive_id ? "/profiles" : "/owner" });
 });
 
@@ -144,9 +177,14 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
  * partial unique index from migration 027 referees the race two browsers can
  * win against any check, and its 23505 is translated into the same refusal.
  */
+/*
+ * Today's real path, not a promised one (F32). The email replacement
+ * ceremony is not built yet, so the refusal points at the door that
+ * exists: the old screen signs itself out (Settings), which frees the slot.
+ */
 const SCREEN_TAKEN = {
   error:
-    "Your family already has its screen. To move Recall to a new one, start from a link sent to the family email — replacing the screen retires the old one.",
+    'Your family already has its screen. To move Recall to a new one, first sign the old screen out — on that screen, Settings → "Sign this screen out of the archive".',
 };
 
 familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
@@ -220,6 +258,29 @@ familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
     }
     return fail(res, 500, "The screen could not be set up.", insertError);
   }
+
+  /*
+   * The jar holds one identity from here on (M116/F33, the pairing door).
+   *
+   * A remote family session left on this browser — whoever's — would keep
+   * answering `requireRole` while the fresh device cookie answers
+   * `requireDevice`, and the two disagree about precedence: half a page
+   * from each family, observed live. This machine is becoming the family
+   * screen, which runs on device + subject and nothing else; the remote
+   * session is revoked server-side, not merely forgotten.
+   */
+  const staleToken = req.cookies?.[FAMILY_COOKIE];
+  if (staleToken) {
+    // By token, not by resolving first: a key is evicted for being
+    // presented at this door, not for still being believable.
+    await revokeSessionByToken(staleToken);
+    clearFamilyCookie(res);
+  }
+  // The stale person goes too — named directly rather than via
+  // `clearSessions`, which would also clear cookies this response is about
+  // to set. If the archive has a subject, their fresh cookie lands below
+  // and wins; if not, the jar simply ends up without a profile claim.
+  res.clearCookie(PROFILE_COOKIE, { path: "/" });
 
   issueDeviceCookie(res, { installationId, archiveId: family.archive_id });
 
