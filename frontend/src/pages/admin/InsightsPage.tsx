@@ -111,12 +111,20 @@ export function InsightsPage() {
       */}
       <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-4">
         {/* ── Time with the archive — real ─────────────────────────────── */}
-        <BentoCard className="flex flex-col p-6">
-          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+        {/*
+          `overflow-hidden` + `min-h-0` on the ring row: M122's rows are
+          `minmax(0, 1fr)`, so at exactly the frame's height this card is a
+          few pixels shorter than its content wanted — and without a clip
+          the two sentences rendered on top of the Additions card below.
+          The squeeze lands on the ring row's whitespace; the sentences are
+          facts and stay whole.
+        */}
+        <BentoCard className="flex flex-col overflow-hidden p-6">
+          <span className="flex-none text-[17px]" style={{ color: "var(--cream)" }}>
             Time with the archive
           </span>
 
-          <div className="flex flex-1 items-center justify-center">
+          <div className="flex min-h-0 flex-1 items-center justify-center">
             <Ring seconds={period?.seconds ?? 0} dialHours={DIAL_HOURS[range]} phrase={phrase} />
           </div>
 
@@ -130,7 +138,7 @@ export function InsightsPage() {
             different events in different tables, and they disagreed by half
             an hour. Each fact now carries its own total.
           */}
-          <div className="text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+          <div className="flex-none text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
             {period && (period.seconds > 0 || period.visits > 0) ? (
               <>
                 <span className="block">
