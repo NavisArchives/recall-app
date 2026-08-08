@@ -1804,7 +1804,7 @@ this same bug wearing a coincidence.
 
 ---
 
-### F39 · Family-session admins are served the display's column list — MISSIONED → M125 (→ N3, auth corridor)
+### F39 · Family-session admins are served the display's column list — DONE (M125, 7c9ddbb; +recall-security HIGH closed, no residual)
 
 **Fixture and probe:** clean post-M116 jar, Scratch **Admin** family session;
 `/admin/contributors` renders every person as "· User", lists the subject
@@ -2066,3 +2066,32 @@ adversarial cases after the security audit caught an archive-B family
 session on archive-A's device widening A's columns — the read-side twin of
 requireRole's cross-check). Commit held for the auditor's re-confirmation;
 verification walk queued for when the hash arrives.
+
+## 2026-08-08 · M125 verified — every door now asks the same "who is asking" · F39 closes
+
+**M125 (`7c9ddbb`) — DONE.** Fixture: family-three, Claire family-session
+admin; then the staged mixed jar. Walked against N3's five-point list:
+1. **The F39 reproduction is healed:** `/api/people` returns real roles
+   (`admin`, `co_author`, `user` — not absent), contact columns present for
+   the admin; the Contributors page shows the five real contributors with
+   real role labels, no "· User" anywhere, and **Margaret excluded** (the API
+   rightly still lists her — Social needs her — and the page's role filter
+   works now that role exists).
+2. Kiosk-anonymous columns: declared, covered by `whoIsAsking.test.ts` (no
+   pure device-only jar stageable here without touching the fixture screen).
+3. **Her measurement stays hers:** as Claire, `POST /api/sessions` → 204 and
+   the week's session count stayed 7 before and after — a family member
+   opening pages does not become screen time.
+4. **The adversarial jar, live:** scratch's device cookie minted over the
+   family-three family session (installation door, announced) —
+   `/api/people` resolved to the DEVICE's archive and served the
+   display-grade columns: Scratch cast, no role, no email. A foreign
+   family session widens nothing — the auditor's HIGH finding closed on
+   screen, not just in tests.
+5. `/auth/session` names Claire with her real role — the same person
+   `requireRole` obeys.
+
+**Jar state for the next walker (announced):** mixed — scratch DEVICE +
+family-three FAMILY. Cleaning it would mean untrusting the scratch screen
+fixture, so it stays; M116 keeps the server honest about it, and M125 now
+keeps every column list honest about it too.
