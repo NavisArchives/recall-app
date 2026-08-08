@@ -386,12 +386,18 @@ export function ProfilesPage() {
 
         {/*
           The old dropdown's Sign out, rehoused (M61).
-          
+
           Absent on her screen. Christine's display signs itself out of
           nothing — the machine stays trusted so her screen is never
           interrupted, and the installation's own sign-out lives in Settings
           where an admin is already looking (M29). Offering it here would put
           the one irreversible thing on the page she taps every day.
+
+          The label carries the price since M111: sign-out relinquishes the
+          machine's installation row, and the way back is the family
+          password — the access code that used to reopen it is retired. A
+          button that got stronger without saying so would read as "done for
+          today" and mean "this machine forgets us".
         */}
         {!onHerScreen && (
           <button
@@ -401,7 +407,7 @@ export function ProfilesPage() {
             }}
             className="font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
           >
-            SIGN OUT OF RECALL ON THIS DEVICE
+            SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN
           </button>
         )}
       </div>
