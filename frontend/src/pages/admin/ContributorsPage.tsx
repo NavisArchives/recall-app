@@ -112,7 +112,9 @@ export function ContributorsPage() {
 
       {contributors.length > 0 && (
         <div className="scroll-thin mt-[3vh] min-h-0 flex-1 md:overflow-y-auto pr-1">
-          <div className="grid grid-cols-3 gap-5 xl:grid-cols-4">
+          {/* Two across at phone width: three gave each card ~130px, which
+              broke "Co-author" across a hyphen and stacked every name. */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">
             {contributors.map((person) => (
               <button
                 key={person.id}
@@ -130,7 +132,7 @@ export function ContributorsPage() {
                   if (person.id === profile?.id) navigate("/admin/my-info");
                   else if (isAdmin) navigate(`/admin/contributors/${person.id}`);
                 }}
-                className="pressable relative flex flex-col items-center gap-3 rounded-[26px] p-6 text-left"
+                className="pressable relative flex flex-col items-center gap-2.5 rounded-[20px] p-4 text-center md:gap-3 md:rounded-[26px] md:p-6"
                 style={{
                   background: "rgba(255,255,255,.045)",
                   border: "1px solid rgba(255,255,255,.09)",
@@ -150,7 +152,7 @@ export function ContributorsPage() {
                   <img
                     src={person.profile_picture_url}
                     alt=""
-                    className="h-24 w-24 rounded-full object-cover"
+                    className="h-16 w-16 rounded-full object-cover md:h-24 md:w-24"
                     style={
                       person.role === "admin"
                         ? { boxShadow: "0 0 0 4px var(--accent-tint)" }
@@ -158,13 +160,25 @@ export function ContributorsPage() {
                     }
                   />
                 ) : (
-                  <InitialsAvatar name={person.name} size={96} ring={person.role === "admin"} />
+                  <>
+                    <span className="md:hidden">
+                      <InitialsAvatar name={person.name} size={64} ring={person.role === "admin"} />
+                    </span>
+                    <span className="hidden md:inline">
+                      <InitialsAvatar name={person.name} size={96} ring={person.role === "admin"} />
+                    </span>
+                  </>
                 )}
-                <span className="text-lg font-medium">{person.name}</span>
-                <span className="text-sm text-fg-muted">
+                <span className="w-full truncate text-[15px] font-medium md:text-lg">
+                  {person.name}
+                </span>
+                {/* One line, never split mid-word: "Co-/author" across a
+                    hyphen is the fault M101 names. Truncating is honest;
+                    hyphenating a role is not. */}
+                <span className="w-full truncate text-[12px] text-fg-muted md:text-sm">
                   {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
                 </span>
-                <span className="text-xs text-fg-faint">
+                <span className="w-full truncate text-[11px] text-fg-faint md:text-xs">
                   {channelsBy(person.id)} channel{channelsBy(person.id) === 1 ? "" : "s"}
                 </span>
                 <StatusPill status={person.status} />
