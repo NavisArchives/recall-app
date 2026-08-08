@@ -1293,14 +1293,21 @@ trade and is hereby the doctrine phrasing for it.
 (Per the builder's observation that credentials living only inside seed
 scripts keep being rediscovered. Update this block when a fixture rotates.)
 
-- **family-three (Fournier, "the tree family")** — pairing:
-  `family-three` / `TEST-FAMTHREE` at `/login/device`. Profiles: Claire
+- **family-three (Fournier, "the tree family")** — ⚠ **M111 retired the
+  installation form**: `/login/device` now just redirects to `/login`, and the
+  old `family-three` / `TEST-FAMTHREE` pair opens nothing anywhere. Both
+  `/login` paths take the **family email + password** — and family-three's
+  email (`family-three@example.invalid`) **has no password set (Q8)**, so this
+  family currently cannot sign in remotely or pair a screen at all. Its
+  already-trusted device/profile sessions keep working. Profiles: Claire
   (admin) and Anne, Paul, Sophie, Thomas (co-authors), **all PIN 010101**.
   Margaret is the subject, no PIN. Claire authored all 10 channels.
-- **scratch family** — credentials in `backend/.scratch-family.json`
-  (create reuses; `--fresh` rotates). Admin PIN 123456, Marie 010101.
-  Populated channels: 01 album, 03 instruction, 05 empty guide, 12 video,
-  13 documentary.
+- **scratch family** — sign in at `/login` with the credentials in
+  `backend/.scratch-family.json` (create reuses; `--fresh` rotates — don't,
+  while builders hold sessions). "I'm on my own device" → chooser; "This is
+  our family screen" → 409 while its script-made installation holds the slot.
+  Admin PIN 123456, Marie 010101. Populated channels: 01 album,
+  03 instruction, 05 empty guide, 12 video, 13 documentary.
 
 ---
 
@@ -1546,7 +1553,7 @@ At 320: no horizontal overflow, and the last activity row bottoms out 96px
 above the nav — nothing clipped. LIVE badge: absent, and under the chimera I
 cannot say whether absence is honest — re-verify with a coherent jar.
 
-**F34 · The +N pill waits for words the archive never says — MISSIONED → M120 (B).**
+**F34 · The +N pill waits for words the archive never says — DONE (M120, advisor-verified: +2 pill live).**
 The Mobile session declared the pill unexercised (no counted rows in the
 fixture) — correctly, per the doctrine. I exercised it: two real PNGs minted
 in-page and uploaded through `POST /api/media-files` (201, `{"count":2}`).
@@ -1561,7 +1568,7 @@ log "2 photographs", which fixes the pill AND reads better; longer-term
 M103's streams should carry a count field so no one parses prose with a
 regex again.
 
-**F35 · The activity log says "Christine" to every family — MISSIONED → M120 (B).**
+**F35 · The activity log says "Christine" to every family — DONE (M120; Christine now only a comment).**
 `settings.ts:71` and `:114` hardcode "updated **Christine's** profile" /
 "changed **Christine's** photo". The Scratch family's subject is Margaret;
 every archive's activity would still name Christine. The subject's name is a
@@ -1609,3 +1616,133 @@ crowd the scrolling region below it.
 
 **Status: NEW** — owner-decided, so no question detour: straight to a mission
 (amend M112 or successor it; M114's Missions-page band gets its contents).
+
+## 2026-08-08 · M114 walked as far as the tree allows · M115 strands 1–2 verified · F36, F38 filed · Contributors declared contaminated
+
+**M114 (`478ba35`) — the three bands, walked page by page:**
+- **Memory Shelf: PASS.** Title 44px at (34,101), content at y=285 exactly as
+  claimed; every rail pill pressed — All 10 / Album 7 / Video 1 / Instruction 2 /
+  Documentary 0 — tile 1 held 446×211 at the same coordinates through every
+  state; zero-match filters render "No channel matches that." (honest, though
+  it offers no way back but the rail itself). Reset restores 10.
+- **NFC Cards: PASS on the band, with findings on the card menu (F36).**
+  Title 44px at (34,101); "+ Register a card" opens its form **at the content
+  line (y=285)** and the card list below moved down by exactly the form's
+  118px — **pushes, does not clip**, precisely what the builder asked pressed.
+  Registering "Advisor probe card" worked end to end (form closed, count
+  updated, and the Missions chip ticked up by one — an auto-mission born from
+  the registration, observed live). Linking pressed: PATCH → 200, card shows
+  "→ CH 01". Probe card deleted afterwards via the API (204).
+- **Contributors: geometry passes (44px, 34, 101) — everything else DECLARED
+  CONTAMINATED, no findings filed.** The page rendered every person as
+  "· User" and listed the subject among contributors; but the payload matched
+  display-grade columns while `/auth/session` simultaneously reported an
+  admin profile, `dto.ts` is unchanged, and the backend was running dirty
+  M116 (sign-in eviction) mid-write — it went down and came back during the
+  probe. A surface whose auth layer is being rewritten under the server
+  cannot be verified; **mandatory re-test of Contributors (roles, subject
+  exclusion, card-open) with a clean single-family jar after M116 lands.**
+- **Missions page: overtaken by the owner (F37)** — filters and column labels
+  move into the sub-nav band; the band walk resumes after that lands.
+- **Overview / Insights bands: not walked** — both pages carry uncommitted
+  M103-stream work on the running server.
+
+**M115 strands 1–2 (`a9a3523`, `dfe5b3b`) — VERIFIED, twice over.** The owner's
+own screenshot of their live archive shows the fixed copy in the wild: the
+dial says "**screen on this week**" (not "watched"), beneath it **two
+sentences with two totals** — "Screen on for 1h 33 across 6 sessions." /
+"Channels open for 31 min — 5 visits across 3 channels." — no nesting
+implied, and the returns-list carries its own "this week" scope label. The
+placeholder tooltip (Watch rhythm → "Owed by M103 · engagement stream") was
+visibly doing its job in the same screenshot. Strand 3 (`?range=`) correctly
+not built and not passed. Sweep for other nesting copy: none found in
+rendered text. **Strands 1–2 DONE.** F31 closes when strand 3 lands with the
+tabs (M103).
+
+---
+
+### F36 · A card, once registered, cannot be removed — one dead control, one missing — NEW
+
+**Fixture and probe:** the Scratch card list, register → link → unlink cycle.
+The card-actions menu offers exactly **Relink** and **Unlink**:
+- **Unlink is dead.** Pressed twice, in two separate page states: no
+  confirmation, no network request, card still linked (API-confirmed both
+  times). Link, by contrast, works (PATCH → 200).
+- **Remove does not exist in the UI at all** — while
+  `DELETE /api/nfc-cards/:id` works today, admin-gated (`nfc.ts:127`; my
+  probe card deleted with a 204). A family that registers a card with a typo,
+  or loses the physical card, keeps a ghost "SPARE" row forever.
+
+Removal management, the owner's standing beat, fails both halves here. Fix:
+wire Unlink to the PATCH it never sends, add "Remove card" to the menu with
+the charter's confirm step.
+
+**Status: NEW** — for Missions.
+
+---
+
+### F38 · Owner decision: Insights cards size to half the action section — NEW (owner, direct)
+
+**Source:** the owner, same review, screenshot of their live Insights. Their
+words: Insights "is also struggling with the new format" — the cards within
+the action section should have a height that is **half of the total action
+section's height** — i.e. the two bento rows share the fixed band exactly,
+rather than floating above ~100px of dead space. This **answers the
+builder's own flag** on M114 ("Insights has ~100px of deliberate empty
+space… flag it if it reads as broken") — the owner read it, and it reads as
+broken. Rows = section/2; the band fills by construction.
+
+**Status: NEW** — owner-decided, straight to a mission alongside F37.
+
+## 2026-08-08 · M113 re-verified as FIT · M120 verified end-to-end · M98 verified within instrument limits · FIXTURES refreshed · Q9 parked
+
+**M113 (`82c9e29`) — DONE, superseding my earlier scroll-era record.** Fixture:
+1440×900, then 1280×720. At 1440: the page does not scroll and **no element in
+main scrolls** (enumerated, empty list); the accordion cycled through all three
+sections — exactly one open at every step, card overflow 0 every time, real
+`<details>/<summary>` semantics; Family circle gone, and nothing of value left
+with it (its faces live on Contributors). Judgment calls the builder asked for:
+**"Display" defaulting open is right** — it answers "is her screen alive?", the
+question a family opens this page carrying; and the three sections read
+cleanly with one open, since the shut summaries stay visible as a table of
+contents. One 3px clip traced to the *uncommitted* masthead edits (M103), not
+filed. At 1280×720 the builder's disclosure reproduces: the settings card
+clips 45px — the fixed band and the fit rule competing for a short viewport.
+**Parked as Q9** with three options; owner picks.
+
+**M120 (`bda6a42` + `1050ed3`) — DONE; F34 and F35 close.** The end-to-end the
+builder could not run, run: two real PNGs through `POST /api/media-files` →
+the log wrote "**added 2 photographs**" (the magic-byte-verified kind, not the
+client's claim) → the mobile Overview rendered "added photographs · just now"
+with a **+2 pill**, count out of the sentence, uncounted rows unmarked.
+`grep Christine backend/src/routes/settings.ts` returns only the comment
+explaining the fix. **The builder's deviation is approved**: widening the
+pill's nouns (frontend, outside M120's stated backend-only blast radius) was
+the difference between fixing the unreachable-pill defect and relocating it
+one noun over — "3 films" would have matched nothing. Deviation disclosed
+before I found it, which is the right order. Their "photographs matched by
+accident" catch (prefix + reassembly luck) is the fixture-and-probe doctrine
+applied to a regex.
+
+**M98 (SwipeToDismiss) — verified within instrument limits.** Fixture: two
+API-created victim missions on the mobile board at 375, admin session.
+Verified: a leftward gesture deleted victim 1 **exactly once** (DB-confirmed
+single deletion); a full swipe carried victim 2 off in one gesture with
+exactly **one DELETE → 204** (counter armed throughout); a mostly-vertical
+drag on a real card scrolled the list and **never moved the card** (x
+unchanged, transform none, zero mutations) — the scroll-wins branch works; no
+kebab anywhere on mobile cards. Declared, not verified: the rest-open-at-88px
+*visual* state under a real finger, and the co-author no-gesture rule (no
+co-author session available under the current jar). Instrument notes for the
+record: the pane's drag input hangs on this component (two 30s timeouts), and
+synthetic PointerEvents die at `setPointerCapture` on an inactive pointerId
+(`SwipeToDismiss.tsx:77`) until capture is stubbed — **on real hardware
+neither applies**. The Mobile session's own handler-driven verification plus
+this pass cover every path in logic; one true-device pass remains the open
+gap, same one they declared.
+
+**Housekeeping:** the FIXTURES block no longer documents the dead
+`/login/device` door — family-three's entry now says what M111 made true
+(email+password at `/login`, and that this family has no password until Q8 is
+answered); the scratch entry documents both switcher outcomes. Q9 (short-
+viewport clipping) parked for the owner with three options.
