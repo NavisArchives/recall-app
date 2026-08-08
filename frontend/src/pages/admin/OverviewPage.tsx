@@ -21,7 +21,21 @@ export function OverviewPage() {
 
 function OverviewDesktop() {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2">
+    /*
+      The page scrolls (M113).
+
+      It was `overflow-hidden` on a fixed-height workspace, which is fine at
+      the 1440x900 the frame was drawn for and cuts the bottom row off at
+      anything shorter — the accordions, the week strip and the mission list
+      were unreachable on a 720px laptop, with nothing to scroll. M76's rule
+      is an anchored frame *and* a bounded scroll region; this had the first
+      and not the second.
+
+      Whole-page scroll rather than a scrolling bento: the masthead is only
+      two rows, and keeping it pinned while the cards move costs more height
+      than it earns on exactly the short screens this is fixing.
+    */
+    <div className="scroll-thin ring-room flex h-full min-h-0 flex-col gap-6 overflow-y-auto pb-[30px] pr-1 pt-2">
       <OverviewMasthead />
       <OverviewBento />
     </div>
