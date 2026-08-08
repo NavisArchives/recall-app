@@ -501,8 +501,13 @@ export interface EngagementStream {
     different questions and they do not agree: one response had 61 awake
     minutes over a returns-list totalling 30. Welded into one sentence that
     reads as an hour spent in one channel, which nothing measured.
+
+    The block is the *asked-for* window (M115 strand 3): today, the last
+    seven days, or the last thirty — `range` names which, so three tabs can
+    stop answering identically.
   */
-  week: {
+  window: {
+    range: EngagementRange;
     /** Screen-awake time. Not "watched" — nobody knows if she was looking. */
     seconds: number;
     sessions: number;
@@ -512,7 +517,7 @@ export interface EngagementStream {
     channels: number;
   };
   /*
-    The returns-list, scoped to the same seven days the week block reports.
+    The returns-list, scoped to the same window the block above reports.
     It was built from the thirty-day fetch — a month's list sitting under a
     tab that says "This week".
   */
@@ -522,22 +527,32 @@ export interface EngagementStream {
   has_data: boolean;
 }
 
+/** The three windows a consumer may ask for. */
+export type EngagementRange = "today" | "week" | "month";
+
+export function isEngagementRange(value: unknown): value is EngagementRange {
+  return value === "today" || value === "week" || value === "month";
+}
+
 /**
  * How the archive is used, descriptively — nothing here scores Christine.
  * "Today" is the server's own calendar day; a visit still open counts for
  * the time it has actually lasted, capped at the screen's sleep threshold.
  */
-export async function engagementStream(archiveId: string): Promise<EngagementStream> {
-  const week = daysAgoIso(7);
+export async function engagementStream(
+  archiveId: string,
+  range: EngagementRange = "week"
+): Promise<EngagementStream> {
   const month = daysAgoIso(30);
   const today = todayStartIso();
+  const windowStart = range === "today" ? today : range === "week" ? daysAgoIso(7) : month;
 
   const [sessionsRes, visitsRes, channelsRes] = await Promise.all([
     supabase
       .from("device_sessions")
       .select("id, started_at, ended_at, duration_seconds")
       .eq("archive_id", archiveId)
-      .gte("started_at", week),
+      .gte("started_at", windowStart),
     supabase
       .from("channel_visits")
       .select("id, channel_id, channel_number, started_at, ended_at, duration_seconds, entry_method")
@@ -611,16 +626,19 @@ export async function engagementStream(archiveId: string): Promise<EngagementStr
     totals.set(v.channel_id, entry);
   }
 
-  const weekVisits = visits.filter((v) => v.started_at >= week);
+  // Re-asserted on the rows as well as in the query, so the window is a
+  // property of the arithmetic and not only of the fetch that fed it.
+  const windowSessions = sessions.filter((s) => s.started_at >= windowStart);
+  const windowVisits = visits.filter((v) => v.started_at >= windowStart);
 
-  // What the returns-list reports: the same seven days as the week block.
-  const weekTotals = new Map<string, { seconds: number; visits: number }>();
-  for (const v of weekVisits) {
+  // What the returns-list reports: exactly the asked-for window.
+  const windowTotals = new Map<string, { seconds: number; visits: number }>();
+  for (const v of windowVisits) {
     if (!v.channel_id) continue;
-    const entry = weekTotals.get(v.channel_id) ?? { seconds: 0, visits: 0 };
+    const entry = windowTotals.get(v.channel_id) ?? { seconds: 0, visits: 0 };
     entry.seconds += elapsed(v);
     entry.visits += 1;
-    weekTotals.set(v.channel_id, entry);
+    windowTotals.set(v.channel_id, entry);
   }
 
   // The reader types the channel number exactly as a person would, so a tag
@@ -653,20 +671,21 @@ export async function engagementStream(archiveId: string): Promise<EngagementStr
         }
       : null,
     by_day,
-    week: {
-      seconds: sessions.reduce((sum, s) => sum + elapsed(s), 0),
-      sessions: sessions.length,
-      channel_seconds: weekVisits.reduce((sum, v) => sum + elapsed(v), 0),
-      visits: weekVisits.length,
-      channels: new Set(weekVisits.map((v) => v.channel_id).filter(Boolean)).size,
+    window: {
+      range,
+      seconds: windowSessions.reduce((sum, s) => sum + elapsed(s), 0),
+      sessions: windowSessions.length,
+      channel_seconds: windowVisits.reduce((sum, v) => sum + elapsed(v), 0),
+      visits: windowVisits.length,
+      channels: new Set(windowVisits.map((v) => v.channel_id).filter(Boolean)).size,
     },
     per_channel: channels
       .map((c) => ({
         id: c.id,
         number: c.number,
         title: c.title,
-        seconds: weekTotals.get(c.id)?.seconds ?? 0,
-        visits: weekTotals.get(c.id)?.visits ?? 0,
+        seconds: windowTotals.get(c.id)?.seconds ?? 0,
+        visits: windowTotals.get(c.id)?.visits ?? 0,
       }))
       .filter((row) => row.visits > 0)
       .sort((a, b) => b.seconds - a.seconds || b.visits - a.visits),

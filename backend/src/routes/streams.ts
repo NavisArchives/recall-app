@@ -7,6 +7,7 @@ import {
   contentStream,
   deviceStream,
   engagementStream,
+  isEngagementRange,
   missionsStream,
   nfcStream,
   peopleStream,
@@ -27,10 +28,31 @@ const STREAMS = {
   people: peopleStream,
   nfc: nfcStream,
   missions: missionsStream,
-  engagement: engagementStream,
   activity: activityStream,
   device: deviceStream,
 } as const;
+
+/**
+ * Engagement is the one stream that takes a window (M115 strand 3):
+ * `?range=today|week|month`, defaulting to the week. An unknown range is
+ * refused in words rather than silently answered with the default — three
+ * tabs quietly returning the same data is the exact lie this exists to end.
+ */
+streamsRouter.get("/engagement", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const range = req.query.range ?? "week";
+  if (!isEngagementRange(range)) {
+    return res.status(400).json({ error: "The range must be today, week or month." });
+  }
+
+  try {
+    res.json(await engagementStream(archive, range));
+  } catch (err) {
+    fail(res, 500, "That could not be read right now.", err);
+  }
+});
 
 for (const [name, stream] of Object.entries(STREAMS)) {
   streamsRouter.get(`/${name}`, requireRole(CAN_WRITE_CONTENT), async (req, res) => {

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
-import { engagementStream } from "../services/streams.js";
+import { engagementStream, isEngagementRange } from "../services/streams.js";
 import { fail } from "../lib/errors.js";
 
 export const insightsRouter = Router();
@@ -24,11 +24,20 @@ insightsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
 
+  // M115 strand 3: the route honours ?range, so Today / This week / This
+  // month stop being three tabs over one answer. Unknown ranges are refused
+  // in words — a silent fallback would be the same lie in a quieter voice.
+  const range = req.query.range ?? "week";
+  if (!isEngagementRange(range)) {
+    return res.status(400).json({ error: "The range must be today, week or month." });
+  }
+
   try {
-    const engagement = await engagementStream(archive);
+    const engagement = await engagementStream(archive, range);
 
     res.json({
-      week: engagement.week,
+      range: engagement.window.range,
+      window: engagement.window,
       most_visited: engagement.per_channel.slice(0, 5),
       quiet: engagement.quiet,
       entry_methods: engagement.entry_methods,
