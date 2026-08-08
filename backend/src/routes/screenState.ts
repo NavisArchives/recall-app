@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { requireDevice, requireArchive } from "../middleware/auth.js";
+import { screenNow } from "../services/streams.js";
 import { fail } from "../lib/errors.js";
 
 export const screenStateRouter = Router();
@@ -15,35 +16,21 @@ export const screenStateRouter = Router();
 screenStateRouter.get("/", requireDevice, async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const [{ data, error }, { data: lastVisit }] = await Promise.all([
-    supabase
-      .from("settings")
-      .select("current_channel_number, screen_synced_at")
-      .eq("archive_id", archive)
-      .maybeSingle(),
-    supabase
-      .from("channel_visits")
-      .select("channel_number, started_at")
-      .eq("archive_id", archive)
-      .order("started_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
 
-  if (error) return fail(res, 500, "The screen state could not be read.", error);
-
-  // The screen is only "on" while it is being watched; after a few minutes
-  // of silence the dashboard should say what she saw last, not what is
-  // technically still loaded.
-  const syncedAt = data?.screen_synced_at ? new Date(data.screen_synced_at).getTime() : 0;
-  const live = Date.now() - syncedAt < 5 * 60 * 1000;
-
-  res.json({
-    current_channel_number: live ? (data?.current_channel_number ?? null) : null,
-    screen_synced_at: data?.screen_synced_at ?? null,
-    last_channel_number: lastVisit?.channel_number ?? data?.current_channel_number ?? null,
-    last_seen_at: lastVisit?.started_at ?? null,
-  });
+  // The liveness rule ("on" only while watched, silent after five minutes)
+  // lives in `screenNow` since M103, shared with the subject and device
+  // streams — one rule, wherever "on screen" is said.
+  try {
+    const screen = await screenNow(archive);
+    res.json({
+      current_channel_number: screen.channel_number,
+      screen_synced_at: screen.synced_at,
+      last_channel_number: screen.last_channel_number,
+      last_seen_at: screen.last_seen_at,
+    });
+  } catch (err) {
+    fail(res, 500, "The screen state could not be read.", err);
+  }
 });
 
 screenStateRouter.post("/", requireDevice, async (req, res) => {

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 
 /** How far the card must rest at to hold the delete action open. */
 const ACTION_WIDTH = 88;
@@ -23,7 +24,7 @@ const DRAG_SLOP = 8;
  */
 export function SwipeToDismiss({
   onDismiss,
-  label = "Dismiss",
+  label = "Delete",
   children,
 }: {
   onDismiss: () => void;
@@ -114,9 +115,10 @@ export function SwipeToDismiss({
           tabIndex={offset < -DRAG_SLOP ? 0 : -1}
           onClick={dismissOnce}
           disabled={gone}
-          className="flex items-center justify-center px-6 text-[13px] font-medium text-white"
+          className="flex flex-col items-center justify-center gap-1 px-6 text-[13px] font-medium text-white"
           style={{ width: ACTION_WIDTH, background: "var(--destructive)" }}
         >
+          <Trash2 className="h-[18px] w-[18px]" aria-hidden />
           {label}
         </button>
       </div>

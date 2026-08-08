@@ -231,3 +231,72 @@ export function StatPill({
 
 /** The small mono caption the frames use above a group. */
 export const CAPS = "font-mono text-[10px] tracking-[0.16em]";
+
+/*
+ * The three bands (M114).
+ *
+ * Every page is NAV (the pill bar, owned by AdminLayout) → SUB-NAV (this
+ * page's title and its own controls) → ACTION SECTION (the cards, the grid,
+ * the insight). Two things are fixed and identical everywhere, and they live
+ * here rather than in six page wrappers: where the title sits, and the line
+ * the action section starts on.
+ *
+ * They had drifted by eight pixels — 93 on Contributors, 98 on the Overview,
+ * 101 on the reference pages — because each page set its own top padding and
+ * two of them carried `ring-room`, whose -3px margin quietly moved the whole
+ * band. Nobody would call that a bug looking at one page; you only see it
+ * flipping between them, which is exactly when the eye notices.
+ *
+ * The sub-nav is a fixed height rather than its content's height. That is the
+ * cost of the owner's rule: a page with fewer controls has empty space beneath
+ * its title instead of pulling its cards upward. It buys a content line that
+ * never moves.
+ *
+ * 184 is chosen, not inherited. The mission calls Missions and NFC Cards the
+ * reference, but measured they do not agree with each other or with the shelf:
+ * their content began at 274, 308 and 282. There was no existing line to adopt,
+ * so this is the middle of that cluster — the shelf and the Overview barely
+ * move, Missions comes down eleven pixels. It also has to clear the tallest
+ * sub-nav any page carries, which is the Overview's stat-pill row (78 + 63),
+ * because a band shorter than its contents would clip them.
+ */
+export const SUBNAV_HEIGHT = 184;
+
+export function PageFrame({
+  header,
+  children,
+  scroll = false,
+}: {
+  /** The sub-nav's contents: a PageHeader, plus this page's own controls. */
+  header: React.ReactNode;
+  children: React.ReactNode;
+  /** Whether the action section scrolls internally or is handed a fixed box. */
+  scroll?: boolean;
+}) {
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden pb-[30px] pt-2">
+      <div
+        className="flex flex-none flex-col justify-start gap-4 md:h-[var(--subnav)] md:overflow-hidden"
+        style={{ ["--subnav" as string]: `${SUBNAV_HEIGHT}px` }}
+      >
+        {header}
+      </div>
+
+      {/*
+        The action section. A flex column either way, so a page whose content
+        scrolls itself (the shelf's grid, the mission board) keeps working
+        exactly as it did — `flex-1` inside still means "the rest of the box".
+        `scroll` is for the pages that hand over a tall stack instead.
+      */}
+      <div
+        className={
+          scroll
+            ? "scroll-thin ring-room flex min-h-0 flex-1 flex-col overflow-y-auto pr-1"
+            : "flex min-h-0 flex-1 flex-col overflow-hidden"
+        }
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import { useChannels, useNfcCards, usePeople, useScreenState } from "@/hooks/use
 import { MobileShelf } from "@/mobile/MobileShelf";
 import { useIsMobile } from "@/mobile/useIsMobile";
 import { ChannelTile } from "@/components/admin/ChannelTile";
-import { PageHeader, PrimaryPill, SearchField } from "@/components/admin/kit";
+import { PageFrame, PageHeader, PrimaryPill, SearchField } from "@/components/admin/kit";
 import { FilterRail } from "@/components/admin/FilterRail";
 
 /*
@@ -89,59 +89,63 @@ function ShelfDesktop() {
   ].sort((a, b) => b - a);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2">
-      <PageHeader
-        title="Memory Shelf"
-        subtitle={
-          <>
-            {subject ? `${subject}'s archive` : "This archive"} · {all.length}{" "}
-            {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
-            {photographs === 1 ? "photograph" : "photographs"} · {carded.size} card-linked
-          </>
-        }
-        actions={
-          <>
-            <SearchField placeholder="Find a channel…" value={search} onChange={setSearch} />
-            <PrimaryPill onClick={() => navigate("/admin/create-channel")}>
-              + New channel
-            </PrimaryPill>
-          </>
-        }
-      />
+    <PageFrame
+      header={
+        <>
+          <PageHeader
+            title="Memory Shelf"
+            subtitle={
+              <>
+                {subject ? `${subject}'s archive` : "This archive"} · {all.length}{" "}
+                {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
+                {photographs === 1 ? "photograph" : "photographs"} · {carded.size} card-linked
+              </>
+            }
+            actions={
+              <>
+                <SearchField placeholder="Find a channel…" value={search} onChange={setSearch} />
+                <PrimaryPill onClick={() => navigate("/admin/create-channel")}>
+                  + New channel
+                </PrimaryPill>
+              </>
+            }
+          />
 
-      <FilterRail
-        filter={filter}
-        onFilter={setFilter}
-        addedBy={addedBy}
-        onAddedBy={setAddedBy}
-        decade={decade}
-        onDecade={setDecade}
-        filters={FILTERS}
-        people={contributors}
-        decades={decades}
-        showing={rows.length}
-        totalCount={all.length}
-        onReset={() => {
-          setFilter("all");
-          setAddedBy("anyone");
-          setDecade("any");
-          setSearch("");
-        }}
-        /* Beside the count, not beneath it: on its own line it pushed the
-           grid down by a whole row for one quiet link. */
-        trailing={
-          isAdmin ? (
-            <Link
-              to="/admin/channels/deleted"
-              className="font-mono text-[11px]"
-              style={{ color: "rgba(242,241,238,.5)" }}
-            >
-              Recently deleted →
-            </Link>
-          ) : undefined
-        }
-      />
-
+          <FilterRail
+            filter={filter}
+            onFilter={setFilter}
+            addedBy={addedBy}
+            onAddedBy={setAddedBy}
+            decade={decade}
+            onDecade={setDecade}
+            filters={FILTERS}
+            people={contributors}
+            decades={decades}
+            showing={rows.length}
+            totalCount={all.length}
+            onReset={() => {
+              setFilter("all");
+              setAddedBy("anyone");
+              setDecade("any");
+              setSearch("");
+            }}
+            /* Beside the count, not beneath it: on its own line it pushed the
+               grid down by a whole row for one quiet link. */
+            trailing={
+              isAdmin ? (
+                <Link
+                  to="/admin/channels/deleted"
+                  className="font-mono text-[11px]"
+                  style={{ color: "rgba(242,241,238,.5)" }}
+                >
+                  Recently deleted →
+                </Link>
+              ) : undefined
+            }
+          />
+        </>
+      }
+    >
       {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
       {!isLoading && (
@@ -154,9 +158,16 @@ function ShelfDesktop() {
           changes shape under you. The tile carries its own proportion now
           (see ChannelTile), so a card is the same card whatever else is on
           screen.
+
+          `auto-rows-max` is what makes that safe inside a fixed-height scroll
+          region. Left on `auto`, the rows split the container's height between
+          them the moment a third row exists (three rows of ~154px under
+          190px-tall tiles), and every tile painted over the row below it.
+          Max-content rows take their height from the tile, so overflow goes
+          where it belongs: into this region's own scrollbar.
         */
         <div
-          className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-3 content-start gap-4 overflow-y-auto pb-2 pr-1"
+          className="scroll-thin ring-room grid min-h-0 flex-1 auto-rows-max grid-cols-3 content-start gap-4 overflow-y-auto pb-2 pr-1"
         >
           {rows.map((channel) => (
             <ChannelTile
@@ -175,7 +186,7 @@ function ShelfDesktop() {
           )}
         </div>
       )}
-    </div>
+    </PageFrame>
   );
 
 }

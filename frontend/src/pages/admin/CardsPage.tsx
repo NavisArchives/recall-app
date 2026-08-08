@@ -7,7 +7,7 @@ import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/use
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { Select } from "@/components/admin/Select";
 import { useDisplay } from "@/lib/DisplayContext";
-import { GhostPill, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
+import { GhostPill, PageFrame, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
 import { placeholderProps } from "@/lib/placeholder";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
@@ -192,46 +192,50 @@ export function CardsPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2 md:h-full">
-      {missionMode && mission && (
-        <MissionBanner
-          title={mission.title}
-          instruction={`Press Link on a free card and choose "${mission.channel?.title ?? "the channel"}" — linking it finishes the mission.`}
-          onExit={() => navigate(location.pathname, { replace: true, state: {} })}
-        />
-      )}
-      {missionMode && <div className="mission-veil" aria-hidden="true" />}
+    <PageFrame
+      header={
+        <>
+          {missionMode && mission && (
+            <MissionBanner
+              title={mission.title}
+              instruction={`Press Link on a free card and choose "${mission.channel?.title ?? "the channel"}" — linking it finishes the mission.`}
+              onExit={() => navigate(location.pathname, { replace: true, state: {} })}
+            />
+          )}
+          {missionMode && <div className="mission-veil" aria-hidden="true" />}
 
-      <PageHeader
-        title="NFC Cards"
-        subtitle={
-          <>
-            {who === "she" ? "She" : who} touches a card to the frame and its channel plays ·{" "}
-            {linked} of {rows.length} linked
-          </>
-        }
-        actions={
-          <>
-            {/* Drawn in the frame; there is no ordering flow behind it yet. */}
-            <span {...placeholderProps("cards.orderMore")}>
-              <GhostPill>Order more cards</GhostPill>
-            </span>
-            <PrimaryPill onClick={() => setAdding((v) => !v)}>
-              {adding ? "Cancel" : "+ Register a card"}
-            </PrimaryPill>
-          </>
-        }
-      />
+          <PageHeader
+            title="NFC Cards"
+            subtitle={
+              <>
+                {who === "she" ? "She" : who} touches a card to the frame and its channel plays ·{" "}
+                {linked} of {rows.length} linked
+              </>
+            }
+            actions={
+              <>
+                {/* Drawn in the frame; there is no ordering flow behind it yet. */}
+                <span {...placeholderProps("cards.orderMore")}>
+                  <GhostPill>Order more cards</GhostPill>
+                </span>
+                <PrimaryPill onClick={() => setAdding((v) => !v)}>
+                  {adding ? "Cancel" : "+ Register a card"}
+                </PrimaryPill>
+              </>
+            }
+          />
 
-      {/* One line of feedback, always reserved so the grid never jumps. */}
-      <p
-        role="alert"
-        className="-my-3 h-5 flex-none text-sm text-destructive"
-        style={{ visibility: error ? "visible" : "hidden" }}
-      >
-        {error || " "}
-      </p>
-
+          {/* One line of feedback, always reserved so the grid never jumps. */}
+          <p
+            role="alert"
+            className="-my-3 h-5 flex-none text-sm text-destructive"
+            style={{ visibility: error ? "visible" : "hidden" }}
+          >
+            {error || " "}
+          </p>
+        </>
+      }
+    >
       {adding && (
         <form
           onSubmit={(e) => {
@@ -466,6 +470,6 @@ export function CardsPage() {
           );
         })}
       </div>
-    </div>
+    </PageFrame>
   );
 }
