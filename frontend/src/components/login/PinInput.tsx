@@ -11,12 +11,20 @@ export function PinInput({
   onComplete,
   state = "idle",
   disabled,
+  variant = "dots",
 }: {
   value: string;
   onChange: (value: string) => void;
   onComplete?: (value: string) => void;
   state?: "idle" | "error" | "success";
   disabled?: boolean;
+  /**
+   * Two skins over one mechanism. `dots` is the kiosk chooser's halo
+   * language (M66); `cells` is frame 2b's ask-overlay vocabulary — dark
+   * boxes, a dot per entered digit, a static orange cursor in the active
+   * cell. One component, so the judged-once rule above holds everywhere.
+   */
+  variant?: "dots" | "cells";
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -86,6 +94,62 @@ export function PinInput({
       boxShadow: "none",
     },
   }[shown];
+
+  if (variant === "cells") {
+    const active = !disabled && shown !== "success" ? value.length : -1;
+    return (
+      <div
+        className={shown === "error" ? "animate-[shake_0.4s]" : undefined}
+        onClick={() => inputRef.current?.focus()}
+      >
+        <input
+          ref={inputRef}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          disabled={disabled}
+          value={value}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          className="sr-only"
+          aria-label="Six-digit code"
+        />
+        {/* Six cells, not four: the mockup's 4 was illustrative, the PIN is
+            six digits everywhere (identity-model, isValidPinFormat). The
+            cursor is a standing bar — the charter defers motion, so it does
+            not blink. */}
+        <div className="flex justify-center gap-3" aria-hidden>
+          {Array.from({ length: 6 }, (_, i) => (
+            <span
+              key={i}
+              className="inline-flex h-16 w-[54px] items-center justify-center rounded-[14px]"
+              style={{
+                background: "rgba(255,255,255,.05)",
+                border:
+                  shown === "error"
+                    ? "1.5px solid var(--destructive)"
+                    : i === active
+                      ? "1.5px solid rgba(200,121,65,.65)"
+                      : "1px solid rgba(255,255,255,.14)",
+              }}
+            >
+              {i < value.length ? (
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{
+                    background:
+                      shown === "success" ? "oklch(0.72 0.16 150)" : "var(--cream, #F2F1EE)",
+                  }}
+                />
+              ) : i === active ? (
+                <span className="h-[22px] w-[2px]" style={{ background: "var(--accent-soft)" }} />
+              ) : null}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

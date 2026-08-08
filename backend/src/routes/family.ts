@@ -474,7 +474,7 @@ familyRouter.get("/profiles", async (req, res) => {
 
   const { data, error } = await supabase
     .from("people")
-    .select("id, name, role, profile_picture_path, pin_hash, locked_until")
+    .select("id, name, relationship, role, profile_picture_path, pin_hash, locked_until")
     .eq("archive_id", session.archiveId)
     .eq("status", "active")
     .is("archived_at", null)
@@ -487,6 +487,8 @@ familyRouter.get("/profiles", async (req, res) => {
     profiles: (data ?? []).map((p) => ({
       id: p.id,
       name: p.name,
+      // A fact about the family, like the role — not a contact detail (M108).
+      relationship: p.relationship ?? null,
       role: p.role,
       has_photo: !!p.profile_picture_path,
       // Whether a PIN is needed, never whether one is set to something.
