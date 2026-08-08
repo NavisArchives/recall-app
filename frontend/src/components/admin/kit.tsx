@@ -77,22 +77,33 @@ export function PageHeader({
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  /*
+    On a phone the actions drop under the title rather than fighting it for
+    the row (M101). The 44px title is a desktop size — at 375 it filled the
+    width on its own and pushed the actions off the right edge, so the
+    primary action of the page was unreachable. Smaller type and a stacked
+    row cost nothing on the desktop, where the `md:` values are the frame's.
+  */
   return (
-    <div className="flex flex-none items-end justify-between">
-      <div>
+    <div className="flex flex-none flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
+      <div className="min-w-0">
         <h1
-          className="text-[44px] font-light leading-[1.05]"
+          className="text-[30px] font-light leading-[1.05] md:text-[44px]"
           style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
         >
           {title}
         </h1>
         {subtitle && (
-          <div className="mt-3 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          <div className="mt-2 text-[13px] md:mt-3" style={{ color: "rgba(242,241,238,.6)" }}>
             {subtitle}
           </div>
         )}
       </div>
-      {actions && <div className="flex items-center gap-2.5">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2.5 md:flex-none md:flex-nowrap">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
