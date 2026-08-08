@@ -84,10 +84,24 @@ export function CardsPage() {
   const [label, setLabel] = useState("");
   const [object, setObject] = useState("");
   const [linking, setLinking] = useState<string | null>(null);
-  // Which linked tile has its kebab menu open.
+  // Which tile has its kebab menu open.
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  // Which card is asking "are you sure?" before it lets go (M96).
-  const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
+  /*
+    Which card is asking "are you sure?", and about what (M96).
+
+    The question takes over the menu the press happened in, rather than
+    appearing somewhere else on the tile. F36 caught the earlier shape: the
+    confirm materialised at the tile's foot while the finger was at a
+    top-right menu — two presses, no request, and a control that read as
+    dead because its third press was standing in a place nobody looked.
+    A confirm belongs where the press was.
+  */
+  const [confirm, setConfirm] = useState<{ id: string; act: "unlink" | "remove" } | null>(null);
+
+  const closeMenus = () => {
+    setMenuFor(null);
+    setConfirm(null);
+  };
 
   /*
     Escape retreats, wherever the focus went.
@@ -98,25 +112,25 @@ export function CardsPage() {
     merely intended.
   */
   useEffect(() => {
-    if (!confirmUnlink && !linking && !menuFor) return;
+    if (!confirm && !linking && !menuFor) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setConfirmUnlink(null);
         setLinking(null);
-        setMenuFor(null);
+        closeMenus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmUnlink, linking, menuFor]);
+  }, [confirm, linking, menuFor]);
 
-  // The kebab menu closes when the press lands anywhere else.
+  // The menu — and the question inside it — closes when the press lands
+  // anywhere else. Leaving is cancelling (M96): nothing changes.
   useEffect(() => {
     if (!menuFor) return;
     const onPress = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest("[data-card-menu]")) return;
-      setMenuFor(null);
+      closeMenus();
     };
     document.addEventListener("click", onPress);
     return () => document.removeEventListener("click", onPress);
@@ -164,6 +178,21 @@ export function CardsPage() {
     onError: (err: Error) => setError(err.message),
   });
 
+  /*
+    Removal, the missing half of F36. The backend could always do this
+    (DELETE /nfc-cards/:id); no control ever asked it to. A removed card is
+    gone from the registry — the physical object stays on the shelf and
+    simply opens nothing, which is why the question asks first.
+  */
+  const remove = useMutation({
+    mutationFn: (id: string) => api.delete(`/nfc-cards/${id}`),
+    onSuccess: () => {
+      setError(null);
+      refresh();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
   const rows = cards ?? [];
   const linked = rows.filter((c) => c.channel_id).length;
 
@@ -189,6 +218,107 @@ export function CardsPage() {
         Cancel
       </button>
     </div>
+  );
+
+  /**
+   * The card's actions, and the question they lead to, in one anchored spot.
+   *
+   * The confirm swaps into the open menu instead of appearing elsewhere on
+   * the tile (F36): the second press lands exactly where the first one did.
+   * Cancel, Escape, and clicking away all retreat with nothing changed (M96).
+   */
+  const cardMenu = (card: NfcCard, ink: boolean) => (
+    <span className="relative" data-card-menu>
+      <button
+        type="button"
+        aria-label={`Card actions for ${card.label}`}
+        aria-expanded={menuFor === card.id}
+        onClick={() => {
+          if (menuFor === card.id) {
+            closeMenus();
+          } else {
+            setConfirm(null);
+            setMenuFor(card.id);
+          }
+        }}
+        className="pressable -m-1 p-1"
+        style={{ color: ink ? "rgba(26,25,23,.45)" : "rgba(242,241,238,.5)" }}
+      >
+        <MoreVertical size={15} strokeWidth={2} />
+      </button>
+      {menuFor === card.id && (
+        <span
+          className="absolute right-0 top-7 z-10 flex w-56 flex-col rounded-[12px] p-1.5"
+          style={{ background: "#141311", border: "1px solid rgba(255,255,255,.14)" }}
+        >
+          {confirm?.id === card.id ? (
+            <span className="flex flex-col gap-1 p-2">
+              <span className="text-[13px] leading-[1.45]" style={{ color: "var(--cream)" }}>
+                {confirm.act === "unlink"
+                  ? "Unlink this card? Touching it will open nothing."
+                  : "Remove this card from the registry?"}
+              </span>
+              <span className="mt-1.5 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={closeMenus}
+                  className="font-mono text-xs text-fg-faint hover:text-fg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={link.isPending || remove.isPending}
+                  onClick={() => {
+                    if (confirm.act === "unlink") link.mutate({ id: card.id, channel_id: null });
+                    else remove.mutate(card.id);
+                    closeMenus();
+                  }}
+                  className="text-[13px] font-medium disabled:opacity-40"
+                  style={{ color: "var(--destructive)" }}
+                >
+                  {confirm.act === "unlink" ? "Unlink" : "Remove"}
+                </button>
+              </span>
+            </span>
+          ) : (
+            <>
+              {card.channel_id && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenus();
+                    setLinking(card.id);
+                  }}
+                  className="rounded-[8px] px-3 py-2 text-left text-[13px]"
+                  style={{ color: "rgba(242,241,238,.85)" }}
+                >
+                  Relink
+                </button>
+              )}
+              {card.channel_id && (
+                <button
+                  type="button"
+                  onClick={() => setConfirm({ id: card.id, act: "unlink" })}
+                  className="rounded-[8px] px-3 py-2 text-left text-[13px]"
+                  style={{ color: "rgba(242,241,238,.85)" }}
+                >
+                  Unlink
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirm({ id: card.id, act: "remove" })}
+                className="rounded-[8px] px-3 py-2 text-left text-[13px]"
+                style={{ color: "var(--destructive)" }}
+              >
+                Remove
+              </button>
+            </>
+          )}
+        </span>
+      )}
+    </span>
   );
 
   return (
@@ -344,46 +474,7 @@ export function CardsPage() {
                       {card.tag_code ? ` · #${card.tag_code}` : ""}
                     </span>
                   </span>
-                  <span className="relative" data-card-menu>
-                    <button
-                      type="button"
-                      aria-label={`Card actions for ${card.label}`}
-                      onClick={() => setMenuFor(menuFor === card.id ? null : card.id)}
-                      className="pressable -m-1 p-1"
-                      style={{ color: "rgba(26,25,23,.45)" }}
-                    >
-                      <MoreVertical size={15} strokeWidth={2} />
-                    </button>
-                    {menuFor === card.id && (
-                      <span
-                        className="absolute right-0 top-7 z-10 flex w-32 flex-col rounded-[12px] p-1.5"
-                        style={{ background: "#141311", border: "1px solid rgba(255,255,255,.14)" }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuFor(null);
-                            setLinking(card.id);
-                          }}
-                          className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                          style={{ color: "rgba(242,241,238,.85)" }}
-                        >
-                          Relink
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuFor(null);
-                            setConfirmUnlink(card.id);
-                          }}
-                          className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                          style={{ color: "var(--destructive)" }}
-                        >
-                          Unlink
-                        </button>
-                      </span>
-                    )}
-                  </span>
+                  {cardMenu(card, true)}
                 </div>
 
                 <div className="flex min-h-0 flex-1 items-center">
@@ -392,49 +483,19 @@ export function CardsPage() {
                   </span>
                 </div>
 
-                {confirmUnlink === card.id ? (
-                  /*
-                    Unlink asks first (M96). The card is a physical object in
-                    the room: unlinking it means the next time somebody puts it
-                    on the reader, nothing opens. That is a change to what her
-                    screen does, made from a different building.
-                  */
-                  <div className="flex items-center gap-3 text-[13px]">
-                    <span style={{ color: "rgba(26,25,23,.7)" }}>Unlink this card?</span>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmUnlink(null)}
-                      className="font-mono text-xs"
-                      style={{ color: "rgba(26,25,23,.55)" }}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        link.mutate({ id: card.id, channel_id: null });
-                        setConfirmUnlink(null);
-                      }}
-                      style={{ color: "var(--destructive)" }}
-                    >
-                      Unlink
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between gap-3">
-                    <span
-                      className="truncate rounded-full px-[13px] py-2 font-mono text-[11px] font-medium leading-none"
-                      style={{ background: "rgba(0,0,0,.08)", color: "#1A1917" }}
-                    >
-                      → CH {String(card.channel?.number ?? 0).padStart(2, "0")} · {card.channel?.title}
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className="truncate rounded-full px-[13px] py-2 font-mono text-[11px] font-medium leading-none"
+                    style={{ background: "rgba(0,0,0,.08)", color: "#1A1917" }}
+                  >
+                    → CH {String(card.channel?.number ?? 0).padStart(2, "0")} · {card.channel?.title}
+                  </span>
+                  {aside && (
+                    <span className="truncate text-[11px]" style={{ color: "rgba(26,25,23,.5)" }}>
+                      {aside}
                     </span>
-                    {aside && (
-                      <span className="truncate text-[11px]" style={{ color: "rgba(26,25,23,.5)" }}>
-                        {aside}
-                      </span>
-                    )}
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             );
           }
@@ -443,11 +504,14 @@ export function CardsPage() {
           return (
             <div
               key={card.id}
-              className={`box-border flex flex-col items-center justify-center gap-3 rounded-[22px] px-[22px] py-5 text-center ${
+              className={`relative box-border flex flex-col items-center justify-center gap-3 rounded-[22px] px-[22px] py-5 text-center ${
                 missionMode ? "mission-target mission-lift" : ""
               }`}
               style={missionMode ? undefined : { border: "1px dashed rgba(255,255,255,.22)" }}
             >
+              {/* A spare card can still be removed — the registry's row is
+                  the only thing holding it (F36's missing half). */}
+              <span className="absolute right-[18px] top-4">{cardMenu(card, false)}</span>
               <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(242,241,238,.45)" }}>
                 {ordinal} — SPARE
                 {card.tag_code ? ` · #${card.tag_code}` : ""}
