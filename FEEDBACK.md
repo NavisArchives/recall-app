@@ -1975,3 +1975,94 @@ exactly). My round trip had already completed on Scratch; the photo probe was
 abandoned rather than mutate inside a colleague's walk. **Endorsed: one
 isolated browser profile per verifier** — the shared jar is now the loop's
 biggest instrument hazard.
+
+## 2026-08-08 · M126 verified — the range tabs work and Q9's Insights half closes · 1e and 1f approved
+
+**M126 (`e6d10fb` enabling + `65b105c` clip fix) — DONE.** Fixture:
+family-three, Claire (jar identity announced by N2 per the new protocol; I
+announced my takeover in the loop). All three tabs live in the band and
+flipping one flips everything together: ring "1h 14 this week" ↔ "30 min
+today" ↔ month, sentences, and the returns list — including the honest
+per-range empty, "Nothing has been opened yet today." Numbers match N2's
+hand-curl. The `65b105c` trade verified: the Time card's sentences stay
+inside their card (bottom 570 vs Additions top 586 — 16px clear), no text
+overlap, and at my height the ring shows no graze at all — facts whole,
+decoration absorbs any shortage; if the owner ever minds the graze at the
+frame's exact height, N2's one-line smaller-ring alternative stands. Register
+reconciled in passing: **Described (95%) is real now** — its tag is gone;
+Insights carries exactly `insights.watchRhythm`, `insights.additions`,
+`insights.nudge`. **Q9's Insights half closes** (the band has a job now and
+the section is filled); Q9's Overview half (short-viewport clipping) remains
+with the owner.
+
+**1e NFC Cards — APPROVED** (family-three, walked cardless → registered →
+linked → removed → cardless as found): the empty state answers honestly ("No
+NFC cards registered yet"); `cards.orderMore` tagged; the LINKING state is
+the live flow itself — accent-orange border (`rgba(200,121,65,.65)`) while
+the picker is open; the linked tile shows the **real** linked object and
+actor ("→ CH 01 · The garden at Vaux · Linked by Claire Fournier") — no
+fabricated "Used Tuesday", because nothing records touches yet: the
+ignorance question answered by design. M123's menu re-confirmed on this
+family: Cancel on the Remove confirm kept the card; confirming removed it.
+
+**1f Missions board — APPROVED.** The band contents were verified pixel-exact
+under F37b; on family-three's data: the THIS MONTH bar reads "6 of 18 done"
+and is **cross-widget consistent** (ALL OPEN · 12 + DONE · 6 = 18; the
+owner's older screenshot read "3 of 19", so the bar moves with the data);
+done cards celebrate in cream (`rgb(239,234,226)`) with "View channel →";
+MY MISSIONS · 2 gates the open columns only, done column unaffected.
+Instrument note: my independent recompute filtered `status === "done"` and
+found zero — the completed missions carry a different status value; the
+verification stands on cross-widget consistency, and the probe's guess at an
+enum it never read is the lesson.
+
+Stale-flag note for the board: Missions' "F37b repair in flight, typecheck
+red" preceded `02e0d7e` — that rework landed, was re-verified (three checks,
+pixel-exact), and **M121/F37 are closed** as recorded above.
+
+### F41 · A removed photo is recoverable in the database and unrecoverable in the product — MISSIONED → M127
+
+**The residual is walked; removal management is now fully swept** (channels
+round trip ✓, cards ✓ M123, photos → this finding).
+
+**Fixture and probe:** family-three, channel 01, a disposable probe PNG
+uploaded then removed through the editor. The per-photo remove is properly
+built at the surface: "Remove this file" opens an inline confirm with Cancel,
+zero requests until the affirmative, then exactly one `DELETE → 204`. The
+confirm's copy says: "**removed files go to Recently deleted**."
+
+**They don't — anywhere a person can see.** Recently deleted answers "No
+recently deleted channels" (its copy and its content are channels-only), and
+the removed file appears nowhere else.
+
+**Mechanism, both halves:**
+- The DATA half of recovery is already built: `mediaFiles.ts:299` archives
+  rather than destroys (`archived_at`, the file stays in the bucket, the row
+  keeps its order — the code comment says exactly this).
+- The DOOR half does not exist: no restore endpoint for media files (the only
+  restore is the channels'), and no frontend surface lists archived files
+  (only `DeletedChannelsPage` and `ChannelActionOverlay` touch
+  `archived_at`, both channel-scoped).
+
+So a family member who removes the wrong photo is told it went somewhere
+safe, goes there, and finds nothing — F32's copy-promising-an-unbuilt-door
+family, except here the expensive half (the data model) is already done.
+
+**Fix direction:** the owner's charter names this ("wrong uploads
+recoverable"), so the right fix is the door, not a copy retreat: a Files
+section on Recently deleted (or per-channel), `POST /media-files/:id/restore`
+mirroring the channel restore, and purge-on-channel-permanent-delete already
+matches the existing "All media files will be removed forever" copy. If the
+owner descopes, the confirm's copy must stop promising the door.
+
+**Status: NEW** — for Missions.
+
+**Instrument correction from N3, for the next verifier:** the mission status
+enum is `suggested | in_progress | completed` — my 1f recompute filtered
+`"done"`, which matches zero by construction; `completed_at` carries the
+month bucketing. **M125 status:** built and test-pinned per N3 (282 green,
+parity through both doors, display stays anonymous, plus two cross-archive
+adversarial cases after the security audit caught an archive-B family
+session on archive-A's device widening A's columns — the read-side twin of
+requireRole's cross-check). Commit held for the auditor's re-confirmation;
+verification walk queued for when the hash arrives.
