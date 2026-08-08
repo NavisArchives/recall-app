@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -7,12 +7,14 @@ import { useChannels, useMissions, usePeople, type Mission } from "@/hooks/useAd
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { Select } from "@/components/admin/Select";
 import { missionDestination } from "@/components/admin/MissionBanner";
+import { PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
 import { MobileMissions } from "@/mobile/MobileMissions";
 import { useIsMobile } from "@/mobile/useIsMobile";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em]";
-const CHIP = "rounded-full px-3 py-1.5 font-mono text-[11px] leading-none";
-const CHIP_STYLE = { background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.75)" };
+const CHIP = "rounded-full px-3 py-1.5 font-mono text-[10px] leading-none";
+const CHIP_STYLE = { background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.8)" };
+const CHIP_STYLE_CREAM = { background: "rgba(0,0,0,.07)", color: "#1A1917" };
 
 const TASK_LABEL: Record<string, (m: Mission) => string> = {
   describe_photos: (m) =>
@@ -62,11 +64,24 @@ function guessTaskFromTitle(title: string): string | null {
   return null;
 }
 
+/** "DONE · 2 DAYS AGO", the way the frame's done card reports it. */
+function doneAgo(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "TODAY";
+  if (days === 1) return "YESTERDAY";
+  if (days < 7) return `${days} DAYS AGO`;
+  return new Date(iso)
+    .toLocaleDateString("en-GB", { day: "numeric", month: "long" })
+    .toUpperCase();
+}
+
 /**
- * Missions: one list of things the family is doing, and a quieter column of
- * things it has done. No "mark done" anywhere — a mission concludes when the
- * save it asked for actually happens (a description saved, a channel
- * created, a card linked), or when somebody dismisses it.
+ * Missions: the family's board of small, finishable work. Frame 1f draws it
+ * as three columns — what is being done, what is waiting, and what got done,
+ * which celebrates in cream. No "mark done" anywhere except free-form tasks —
+ * a mission concludes when the save it asked for actually happens (a
+ * description saved, a channel created, a card linked), or when somebody
+ * dismisses it.
  */
 export function MissionsPage() {
   /*
@@ -101,8 +116,8 @@ function MissionsDesktop() {
    * "First my missions, then all missions." Your own work is what you came
    * for, so it opens there — unless you have none, in which case greeting
    * you with an empty page would be a worse answer than showing the family's.
-   * A filter, not a route: switching is instant and the Done column below
-   * never moves.
+   * A filter, not a route: switching is instant and the Done column beside
+   * it never moves.
    */
   const [scope, setScope] = useState<"mine" | "all" | null>(null);
   const [adding, setAdding] = useState(false);
@@ -221,27 +236,281 @@ function MissionsDesktop() {
   const view = scope ?? (mine.length > 0 ? "mine" : "all");
   const shown = view === "mine" ? mine : open;
 
+  const inProgress = shown.filter((m) => m.status === "in_progress");
+  const suggested = shown.filter((m) => m.status === "suggested");
+
+  /*
+    The month's score, computed rather than promised: what got finished since
+    the 1st, over that plus everything still open. Honest by construction —
+    every number on the bar is a mission somebody can point at.
+  */
+  const now = new Date();
+  const doneThisMonth = doneRows.filter((m) => {
+    if (!m.completed_at) return false;
+    const d = new Date(m.completed_at);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  }).length;
+  const monthTotal = doneThisMonth + open.length;
+
   /** No task kind and no channel: nothing Recall can watch for. */
   const freeForm = (m: Mission) =>
     m.origin === "human" && !m.channel_id && (!m.task_kind || m.task_kind === "custom");
 
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-none items-center justify-between gap-4">
-        <h1 className="text-[26px] font-bold tracking-[-0.01em]">Missions</h1>
-        <button
-          type="button"
-          onClick={() => setAdding((v) => !v)}
-          className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
-          style={{ background: "var(--accent)" }}
-        >
-          {adding ? "Cancel" : "+ New mission"}
-        </button>
+  /** The two mono chips every card keeps, so "done" stays objective. */
+  const chips = (mission: Mission, cream = false) => {
+    const style = cream ? CHIP_STYLE_CREAM : CHIP_STYLE;
+    const channelChip = mission.channel
+      ? `CHANNEL ${String(mission.channel.number).padStart(2, "0")} · ${mission.channel.title}`
+      : mission.task_kind === "record"
+        ? "NEW CHANNEL · voice"
+        : mission.task_kind === "add_photos"
+          ? "NEW CHANNEL · photos"
+          : null;
+    if (!channelChip && !mission.task_kind && !cream) return null;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {channelChip && (
+          <span className={CHIP} style={style}>
+            {channelChip}
+          </span>
+        )}
+        {!cream && mission.task_kind && (
+          <span className={CHIP} style={style}>
+            {TASK_LABEL[mission.task_kind]?.(mission) ?? "TASK"}
+          </span>
+        )}
+        {cream && mission.completed_at && (
+          <span className={CHIP} style={style}>
+            DONE · {doneAgo(mission.completed_at)}
+          </span>
+        )}
       </div>
+    );
+  };
+
+  /** An open mission's card — orange-bordered while it is being worked. */
+  const openCard = (mission: Mission) => {
+    const active = mission.status === "in_progress";
+    const liveCount =
+      mission.task_kind === "describe_photos" && mission.channel_id
+        ? (channels ?? []).find((c) => c.id === mission.channel_id)?.undescribed_count
+        : null;
+
+    return (
+      <div
+        key={mission.id}
+        ref={(el) => {
+          if (el) cardRefs.current.set(mission.id, el);
+          else cardRefs.current.delete(mission.id);
+        }}
+        className="box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
+        style={{
+          background: "rgba(255,255,255,.045)",
+          border: active ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(255,255,255,.09)",
+          boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
+        }}
+      >
+        <p className="text-[17px] font-medium leading-[1.35]" style={{ color: "var(--cream)" }}>
+          {mission.title}
+        </p>
+        {(mission.detail || (liveCount != null && liveCount > 0)) && (
+          <p className="text-[13px] leading-[1.55]" style={{ color: "rgba(242,241,238,.65)" }}>
+            {liveCount != null && liveCount > 0
+              ? `${liveCount} photo${liveCount === 1 ? "" : "s"} have no description yet.`
+              : mission.detail}
+          </p>
+        )}
+
+        {chips(mission)}
+
+        <div className="flex items-center gap-2.5">
+          <InitialsAvatar name={mission.assignee?.name ?? "?"} size={28} />
+          <span className="text-[13px]" style={{ color: "var(--cream)" }}>
+            {mission.assignee?.name ?? "Unassigned"}{" "}
+            <span style={{ color: "rgba(242,241,238,.5)" }}>
+              {/* The frame folds origin into this line: "· suggested by Recall". */}
+              {mission.assignee
+                ? active
+                  ? "· in progress"
+                  : mission.origin === "recall"
+                    ? "· suggested by Recall"
+                    : "· suggested"
+                : mission.origin === "recall"
+                  ? "· suggested by Recall"
+                  : ""}
+              {mission.assigner &&
+              mission.assignee &&
+              mission.assigner.id !== mission.assignee.id
+                ? ` · assigned by ${mission.assigner.name}`
+                : ""}
+            </span>
+          </span>
+          {isAdmin &&
+            (changing === mission.id ? (
+              <div className="ml-auto w-44">
+                <Select
+                  value={mission.assignee?.name ?? ""}
+                  options={["Nobody", ...contributors.map((p) => p.name)]}
+                  onChange={(name) => {
+                    // "Nobody" hands the mission back to the board.
+                    if (name === "Nobody") {
+                      update.mutate({ id: mission.id, body: { assigned_to: null } });
+                      setChanging(null);
+                      return;
+                    }
+                    const person = contributors.find((p) => p.name === name);
+                    if (person) {
+                      update.mutate({ id: mission.id, body: { assigned_to: person.id } });
+                    }
+                    setChanging(null);
+                  }}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setChanging(mission.id)}
+                className="pressable ml-auto rounded-md px-2 py-1 text-xs"
+                style={{ color: "rgba(242,241,238,.55)" }}
+              >
+                Change
+              </button>
+            ))}
+        </div>
+
+        <div
+          className="flex items-center gap-4 pt-3.5"
+          style={{ borderTop: "1px dashed rgba(255,255,255,.14)" }}
+        >
+          <button
+            type="button"
+            onClick={() => launch(mission)}
+            className="pressable flex h-[42px] flex-1 items-center justify-center rounded-full text-[13px] font-medium"
+            style={
+              active
+                ? { background: "var(--cream)", color: "var(--on-cream)" }
+                : { border: "1px solid rgba(255,255,255,.18)", color: "rgba(242,241,238,.9)" }
+            }
+          >
+            {active ? "Continue mission" : "Start mission"}
+          </button>
+          {/*
+            The one place a "Done" button is honest.
+
+            Every other mission concludes on the save it asked for — a
+            description written, a channel created, a card linked. A free-form
+            task has no such save to speak for it, so somebody has to say when
+            it happened: whoever it was given to, whoever wrote it, or an
+            admin.
+          */}
+          {freeForm(mission) && (
+            <button
+              type="button"
+              onClick={() => update.mutate({ id: mission.id, body: { status: "completed" } })}
+              className="pressable rounded-md px-2 py-1 text-[13px]"
+              style={{ color: "rgba(242,241,238,.55)" }}
+            >
+              Mark done
+            </button>
+          )}
+          {isAdmin &&
+            /*
+              Dismiss asks first (M96).
+
+              A Recall-generated mission grows back, but a human one is
+              somebody's request and there is no way to restore it — so a
+              mis-tap here loses a thing a person asked for. Same inline shape
+              the editor uses for Archive: the button becomes a question, and
+              only the second tap acts.
+            */
+            (confirmDismiss === mission.id ? (
+              <span className="flex items-center gap-3 text-[13px]">
+                <span className="text-fg-muted">Dismiss?</span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDismiss(null)}
+                  className="font-mono text-xs text-fg-faint hover:text-fg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    remove.mutate(mission.id);
+                    setConfirmDismiss(null);
+                  }}
+                  style={{ color: "var(--destructive)" }}
+                >
+                  Dismiss
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDismiss(mission.id)}
+                className="pressable rounded-md px-2 py-1 text-[13px] text-fg-faint"
+              >
+                Dismiss
+              </button>
+            ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2">
+      <PageHeader
+        title="Missions"
+        subtitle={
+          <>
+            Small, finishable tasks that keep the archive alive · {doneThisMonth} done this month
+          </>
+        }
+        actions={
+          <div className="flex items-end gap-3.5">
+            {monthTotal > 0 && (
+              <div className="w-[270px]">
+                <div
+                  className="px-1 pb-2 font-mono text-[9px] tracking-[0.14em]"
+                  style={{ color: "rgba(242,241,238,.6)" }}
+                >
+                  THIS MONTH
+                </div>
+                <div
+                  className="relative box-border h-[41px] overflow-hidden rounded-full"
+                  style={{
+                    border: "1px solid rgba(255,255,255,.13)",
+                    backgroundImage:
+                      "repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 2px, transparent 2px 8px)",
+                  }}
+                >
+                  <span
+                    className="absolute inset-y-0 left-0 rounded-full"
+                    style={{
+                      width: `${Math.round((doneThisMonth / monthTotal) * 100)}%`,
+                      background: "rgba(200,121,65,.28)",
+                    }}
+                  />
+                  <span
+                    className="absolute left-5 top-1/2 -translate-y-1/2 text-[13px] font-medium leading-none"
+                    style={{ color: "var(--cream)" }}
+                  >
+                    {doneThisMonth} of {monthTotal} done
+                  </span>
+                </div>
+              </div>
+            )}
+            <PrimaryPill onClick={() => setAdding((v) => !v)}>
+              {adding ? "Cancel" : "+ New mission"}
+            </PrimaryPill>
+          </div>
+        }
+      />
 
       <p
         role="alert"
-        className="h-5 flex-none text-sm text-destructive"
+        className="-my-3 h-5 flex-none text-sm text-destructive"
         style={{ visibility: error ? "visible" : "hidden" }}
       >
         {error || " "}
@@ -249,8 +518,8 @@ function MissionsDesktop() {
 
       {adding && (
         <div
-          className="mb-4 grid flex-none gap-3 rounded-xl p-4 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
-          style={{ border: "1px solid rgba(255,255,255,.14)" }}
+          className="box-border grid flex-none gap-3 rounded-[22px] p-5 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+          style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
         >
           <label>
             <span className={`${LABEL} text-fg-muted`}>WHAT NEEDS DOING</span>
@@ -303,262 +572,83 @@ function MissionsDesktop() {
               placeholder="Nobody yet"
             />
           </div>
-          <button
-            type="button"
-            disabled={!title.trim() || channelMissing || create.isPending}
-            onClick={() => create.mutate()}
-            className="pressable self-end rounded-[10px] px-6 py-3 font-medium text-white disabled:opacity-40"
-            style={{ background: "var(--accent)" }}
-          >
-            {create.isPending ? "Saving…" : "Save"}
-          </button>
+          <div className="self-end">
+            <PrimaryPill
+              disabled={!title.trim() || channelMissing || create.isPending}
+              onClick={() => create.mutate()}
+            >
+              {create.isPending ? "Saving…" : "Save"}
+            </PrimaryPill>
+          </div>
         </div>
       )}
 
-      {isLoading && <p className="text-fg-muted">Loading…</p>}
+      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
       {!isLoading && rows.length === 0 && (
-        <p className="mt-10 text-center text-fg-muted">
+        <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
           No missions yet. Create one to guide the family.
         </p>
       )}
 
       {rows.length > 0 && (
-        <div className="grid min-h-0 flex-1 gap-6 md:grid-cols-[1.7fr_1fr]">
-          {/* ── Everything the family is doing, whoever it belongs to ── */}
-          <div className="flex h-full min-h-0 flex-col gap-3.5">
-            <div className="flex flex-none items-center gap-2">
-              {(
-                [
-                  ["mine", "My missions", mine.length],
-                  ["all", "All open", open.length],
-                ] as const
-              ).map(([key, label, count]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setScope(key)}
-                  className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
-                  style={
-                    view === key
-                      ? { background: "rgba(200,121,65,.16)", color: "var(--accent)" }
-                      : { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-muted)" }
-                  }
-                >
-                  {label.toUpperCase()} · {count}
-                </button>
-              ))}
+        <>
+          {/* Whose open work the two live columns show (M54). */}
+          <div className="flex flex-none items-center gap-2">
+            {(
+              [
+                ["mine", "My missions", mine.length],
+                ["all", "All open", open.length],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setScope(key)}
+                className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
+                style={
+                  view === key
+                    ? { background: "rgba(200,121,65,.16)", color: "var(--accent)" }
+                    : { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-muted)" }
+                }
+              >
+                {label.toUpperCase()} · {count}
+              </button>
+            ))}
+          </div>
+
+          <div className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto pb-2 pr-1 md:grid-cols-3">
+            {/* ── In progress ── */}
+            <div className="flex flex-col gap-3">
+              <div className={`${CAPS} px-1`} style={{ color: "var(--accent-soft)" }}>
+                IN PROGRESS · {inProgress.length}
+              </div>
+              {inProgress.map(openCard)}
+              {inProgress.length === 0 && (
+                <p className="px-1 text-sm text-fg-faint">Nothing underway just now.</p>
+              )}
             </div>
-            <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-4 pr-1">
-              {shown.map((mission) => {
-                const active = mission.status === "in_progress";
-                const channelChip = mission.channel
-                  ? `CHANNEL ${String(mission.channel.number).padStart(2, "0")} · ${mission.channel.title}`
-                  : mission.task_kind === "record"
-                    ? "NEW CHANNEL · voice"
-                    : mission.task_kind === "add_photos"
-                      ? "NEW CHANNEL · photos"
-                      : null;
-                const liveCount =
-                  mission.task_kind === "describe_photos" && mission.channel_id
-                    ? (channels ?? []).find((c) => c.id === mission.channel_id)
-                        ?.undescribed_count
-                    : null;
 
-                return (
-                  <div
-                    key={mission.id}
-                    ref={(el) => {
-                      if (el) cardRefs.current.set(mission.id, el);
-                      else cardRefs.current.delete(mission.id);
-                    }}
-                    className="pressable flex flex-col gap-3.5 rounded-[14px] p-5"
-                    style={{
-                      border: "1px solid rgba(255,255,255,.16)",
-                      boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
-                    }}
-                  >
-                    <p className="text-[17px] font-medium leading-[1.35]">{mission.title}</p>
-                    {(mission.detail || (liveCount != null && liveCount > 0)) && (
-                      <p className="text-[13px] leading-[1.55] text-fg-muted">
-                        {liveCount != null && liveCount > 0
-                          ? `${liveCount} photo${liveCount === 1 ? "" : "s"} have no description yet.`
-                          : mission.detail}
-                      </p>
-                    )}
-
-                    {(channelChip || mission.task_kind) && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        {mission.origin === "recall" && (
-                          <span
-                            className={CHIP}
-                            style={{ background: "rgba(200,121,65,.14)", color: "var(--accent)" }}
-                          >
-                            SUGGESTED BY RECALL
-                          </span>
-                        )}
-                        {channelChip && (
-                          <span className={CHIP} style={CHIP_STYLE}>
-                            {channelChip}
-                          </span>
-                        )}
-                        {mission.task_kind && (
-                          <span className={CHIP} style={CHIP_STYLE}>
-                            {TASK_LABEL[mission.task_kind]?.(mission) ?? "TASK"}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2.5">
-                      <InitialsAvatar name={mission.assignee?.name ?? "?"} size={28} />
-                      <span className="text-[13px]">
-                        {mission.assignee?.name ?? "Unassigned"}{" "}
-                        <span className="text-fg-faint">
-                          {mission.assignee ? (active ? "· in progress" : "· suggested") : ""}
-                          {mission.assigner &&
-                          mission.assignee &&
-                          mission.assigner.id !== mission.assignee.id
-                            ? ` · assigned by ${mission.assigner.name}`
-                            : ""}
-                        </span>
-                      </span>
-                      {isAdmin &&
-                        (changing === mission.id ? (
-                          <div className="ml-auto w-44">
-                            <Select
-                              value={mission.assignee?.name ?? ""}
-                              options={["Nobody", ...contributors.map((p) => p.name)]}
-                              onChange={(name) => {
-                                // "Nobody" hands the mission back to the board.
-                                if (name === "Nobody") {
-                                  update.mutate({
-                                    id: mission.id,
-                                    body: { assigned_to: null },
-                                  });
-                                  setChanging(null);
-                                  return;
-                                }
-                                const person = contributors.find((p) => p.name === name);
-                                if (person) {
-                                  update.mutate({
-                                    id: mission.id,
-                                    body: { assigned_to: person.id },
-                                  });
-                                }
-                                setChanging(null);
-                              }}
-                            />
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setChanging(mission.id)}
-                            className="pressable ml-auto rounded-md px-2 py-1 text-xs text-fg-faint"
-                          >
-                            Change
-                          </button>
-                        ))}
-                    </div>
-
-                    <div
-                      className="flex items-center gap-4 pt-3.5"
-                      style={{ borderTop: "1px solid rgba(255,255,255,.1)" }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => launch(mission)}
-                        className={`pressable flex h-[42px] flex-1 items-center justify-center rounded-[10px] text-[13px] font-medium ${
-                          active ? "text-white" : ""
-                        }`}
-                        style={
-                          active
-                            ? { background: "var(--accent)" }
-                            : { border: "1px solid var(--accent)", color: "var(--accent)" }
-                        }
-                      >
-                        {active ? "Continue mission" : "Start mission"}
-                      </button>
-                      {/*
-                        The one place a "Done" button is honest.
-
-                        Every other mission concludes on the save it asked
-                        for — a description written, a channel created, a card
-                        linked. A free-form task has no such save to speak for
-                        it, so somebody has to say when it happened: whoever
-                        it was given to, whoever wrote it, or an admin.
-                      */}
-                      {freeForm(mission) && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            update.mutate({ id: mission.id, body: { status: "completed" } })
-                          }
-                          className="pressable rounded-md px-2.5 py-1 text-[13px]"
-                          style={{ color: "var(--accent)" }}
-                        >
-                          Mark done
-                        </button>
-                      )}
-                      {isAdmin &&
-                        /*
-                          Dismiss asks first (M96).
-                          
-                          A Recall-generated mission grows back, but a human one
-                          is somebody's request and there is no way to restore
-                          it — so a mis-tap here loses a thing a person asked
-                          for. Same inline shape the editor uses for Archive:
-                          the button becomes a question, and only the second
-                          tap acts.
-                        */
-                        (confirmDismiss === mission.id ? (
-                          <span className="flex items-center gap-3 text-[13px]">
-                            <span className="text-fg-muted">Dismiss this mission?</span>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDismiss(null)}
-                              className="font-mono text-xs text-fg-faint hover:text-fg"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                remove.mutate(mission.id);
-                                setConfirmDismiss(null);
-                              }}
-                              style={{ color: "var(--destructive)" }}
-                            >
-                              Dismiss
-                            </button>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDismiss(mission.id)}
-                            className="pressable rounded-md px-2 py-1 text-[13px] text-fg-faint"
-                          >
-                            Dismiss
-                          </button>
-                        ))}
-                    </div>
-                  </div>
-                );
-              })}
-              {shown.length === 0 && (
-                <p className="text-sm text-fg-faint">
+            {/* ── Suggested ── */}
+            <div className="flex flex-col gap-3">
+              <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
+                SUGGESTED · {suggested.length}
+              </div>
+              {suggested.map(openCard)}
+              {suggested.length === 0 && (
+                <p className="px-1 text-sm text-fg-faint">
                   {view === "mine"
                     ? "Nothing assigned to you just now."
                     : "Nothing to do — the archive rests."}
                 </p>
               )}
             </div>
-          </div>
 
-          {/* ── Done: smaller cards, information only ── */}
-          <div className="flex h-full min-h-0 flex-col gap-3.5">
-            <p className={`${LABEL} flex-none text-fg-faint`}>DONE · {doneRows.length}</p>
-            <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 pr-1">
+            {/* ── Done: celebrates in cream, and reports what it changed ── */}
+            <div className="flex flex-col gap-3">
+              <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
+                DONE · {doneRows.length}
+              </div>
               {doneRows.map((mission) => (
                 <div
                   key={mission.id}
@@ -566,31 +656,64 @@ function MissionsDesktop() {
                     if (el) cardRefs.current.set(mission.id, el);
                     else cardRefs.current.delete(mission.id);
                   }}
-                  className="rounded-[14px] p-4"
+                  className="box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
                   style={{
-                    border: "1px solid rgba(255,255,255,.12)",
-                    opacity: focusId === mission.id ? 1 : 0.6,
-                    boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
+                    background: "#efeae2",
+                    color: "var(--on-cream)",
+                    boxShadow:
+                      focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
                   }}
                 >
-                  <p className="text-[15px] font-medium leading-[1.35]">✓ {mission.title}</p>
-                  <p className="mt-1.5 font-mono text-[11px] text-fg-faint">
-                    DONE
-                    {mission.assignee ? ` BY ${mission.assignee.name.toUpperCase()}` : ""}
-                    {mission.completed_at
-                      ? ` · ${new Date(mission.completed_at)
-                          .toLocaleDateString("en-GB", { day: "numeric", month: "long" })
-                          .toUpperCase()}`
-                      : ""}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full"
+                      style={{ background: "var(--accent)" }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    </span>
+                    <span className="text-[17px] font-medium leading-[1.3]" style={{ color: "#1A1917" }}>
+                      {mission.title}
+                    </span>
+                  </div>
+                  {mission.detail && (
+                    <p className="text-[13px] leading-[1.55]" style={{ color: "rgba(26,25,23,.6)" }}>
+                      {mission.detail}
+                    </p>
+                  )}
+                  {chips(mission, true)}
+                  <div
+                    className="flex items-center gap-2.5 pt-3.5"
+                    style={{ borderTop: "1px dashed rgba(0,0,0,.15)" }}
+                  >
+                    <span
+                      className="flex h-7 w-7 flex-none items-center justify-center rounded-full text-[11px] font-medium"
+                      style={{ background: "rgba(0,0,0,.08)", color: "#1A1917" }}
+                    >
+                      {(mission.assignee?.name ?? "?").charAt(0).toUpperCase()}
+                    </span>
+                    <span className="text-[13px]" style={{ color: "#1A1917" }}>
+                      {mission.assignee ? `Completed by ${mission.assignee.name}` : "Completed"}
+                    </span>
+                    {mission.channel && (
+                      <Link
+                        to={`/admin/channels/${mission.channel.id}/edit`}
+                        className="ml-auto text-[12px]"
+                        style={{ color: "rgba(26,25,23,.55)" }}
+                      >
+                        View channel →
+                      </Link>
+                    )}
+                  </div>
                 </div>
               ))}
               {doneRows.length === 0 && (
-                <p className="text-sm text-fg-faint">Nothing finished yet.</p>
+                <p className="px-1 text-sm text-fg-faint">Nothing finished yet.</p>
               )}
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
