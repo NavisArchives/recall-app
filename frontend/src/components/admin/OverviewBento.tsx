@@ -110,7 +110,7 @@ export function OverviewBento() {
     */
     <div className="grid min-h-0 flex-1 grid-cols-[290px_1fr_1fr_350px] grid-rows-[minmax(0,13fr)_minmax(0,11fr)] gap-4">
       {/* ── On her screen now ─────────────────────────────────────────── */}
-      <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px]`}>
+      <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px] short:p-[14px_18px]`}>
         <div
           className="relative w-[250px] flex-none overflow-hidden rounded-[18px]"
           style={{ border: "1px solid rgba(255,255,255,.1)" }}
@@ -138,7 +138,7 @@ export function OverviewBento() {
 
           {live ? (
             <>
-              <div className="mt-4 flex items-center gap-3">
+              <div className="mt-4 flex items-center gap-3 short:mt-2.5">
                 <span
                   className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
                   style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
@@ -146,13 +146,13 @@ export function OverviewBento() {
                   {String(live.number).padStart(2, "0")}
                 </span>
                 <span
-                  className="text-[26px] font-semibold leading-[1.05]"
+                  className="text-[26px] font-semibold leading-[1.05] short:text-[21px]"
                   style={{ color: "var(--cream)", letterSpacing: "-.015em" }}
                 >
                   {live.title}
                 </span>
               </div>
-              <div className="mt-2.5 text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+              <div className="mt-2.5 text-[13px] leading-[1.5] short:mt-1.5 short:text-[12px]" style={{ color: "rgba(242,241,238,.72)" }}>
                 {live.content_type} · {live.photo_count ?? live.media_count ?? 0} photographs
               </div>
 
@@ -165,7 +165,7 @@ export function OverviewBento() {
                   NOW SHOWING · PHOTO 4 OF {live.photo_count ?? live.media_count ?? 9}
                 </div>
                 <p
-                  className="mt-1.5 text-[17px] font-light italic leading-[1.45]"
+                  className="mt-1.5 text-[17px] font-light italic leading-[1.45] short:mt-1 short:text-[14px]"
                   style={{ color: "rgba(242,241,238,.85)" }}
                 >
                   {live.description || "—"}
@@ -178,7 +178,7 @@ export function OverviewBento() {
             </p>
           )}
 
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex justify-end short:mt-2.5">
             <Link
               to="/admin/shelf"
               className="rounded-full px-5 py-2.5 text-[13px] font-medium"
@@ -191,9 +191,9 @@ export function OverviewBento() {
       </div>
 
       {/* ── Time with the archive ─────────────────────────────────────── */}
-      <div className={`${CARD} col-start-3 row-start-1 flex flex-col p-[22px_24px]`}>
+      <div className={`${CARD} col-start-3 row-start-1 flex flex-col p-[22px_24px] short:p-[14px_18px]`}>
         <div className="flex items-start justify-between">
-          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+          <span className="text-[17px] short:text-[15px]" style={{ color: "var(--cream)" }}>
             Time with the archive
           </span>
           <Link
@@ -221,7 +221,7 @@ export function OverviewBento() {
       </div>
 
       {/* ── Missions ──────────────────────────────────────────────────── */}
-      <div className={`${CARD} col-start-4 row-span-2 row-start-1 flex flex-col p-[22px_24px]`}>
+      <div className={`${CARD} col-start-4 row-span-2 row-start-1 flex flex-col p-[22px_24px] short:p-[14px_18px]`}>
         <div className="flex items-baseline justify-between">
           <span className="text-[17px]" style={{ color: "var(--cream)" }}>
             Missions
@@ -335,12 +335,12 @@ export function OverviewBento() {
         Dropping "Family circle" (the owner's call — too many elements) buys
         the remaining three the room to breathe.
       */}
-      <div className={`${CARD} col-start-1 row-start-2 flex min-h-0 flex-col overflow-hidden p-[18px_20px]`}>
-        <Accordion label="Storage & backup" openSection={section} onOpen={setSection}>
-          <div {...placeholderProps("device.storage")} className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
-            4.2 GB used · last backup 2 days ago
-          </div>
-        </Accordion>
+      <div className={`${CARD} col-start-1 row-start-2 flex min-h-0 flex-col overflow-hidden p-[18px_20px] short:p-[12px_16px]`}>
+        {/* "Storage & backup" stood here until the owner dropped it (M132/Q7
+            item 3). It was an honest placeholder — 4.2 GB and a backup date
+            nothing measured — and the decision was that the fact itself is
+            not wanted, so the element goes rather than waiting for a source.
+            Its register key went with it. */}
         <Accordion label="Display" openSection={section} onOpen={setSection}>
           <div className="flex items-center gap-2.5">
             <span
@@ -382,7 +382,16 @@ function DashedRing({ percent, label, sub }: { percent: number; label: string; s
   const c = 2 * Math.PI * r;
   return (
     <div className="relative">
-      <svg width="160" height="160" viewBox="0 0 160 160" aria-hidden>
+      {/* The ring is the one fixed block in this card, so on a short screen
+          it is what has to give: the viewBox does the scaling and the arc
+          keeps its proportions (M131). */}
+      <svg
+        width="160"
+        height="160"
+        viewBox="0 0 160 160"
+        className="h-[160px] w-[160px] short:h-[112px] short:w-[112px]"
+        aria-hidden
+      >
         <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="10" />
         <circle
           cx="80"
@@ -397,10 +406,10 @@ function DashedRing({ percent, label, sub }: { percent: number; label: string; s
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[30px] font-light" style={{ color: "var(--cream)" }}>
+        <span className="text-[30px] font-light short:text-[22px]" style={{ color: "var(--cream)" }}>
           {label}
         </span>
-        <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <span className="text-[11px] short:text-[10px]" style={{ color: "rgba(242,241,238,.6)" }}>
           {sub}
         </span>
       </div>
@@ -474,7 +483,7 @@ function WeekCard() {
     offset === 0 ? "This week" : offset === -1 ? "Last week" : offset === 1 ? "Next week" : null;
 
   return (
-    <div className={`${CARD} col-span-2 col-start-2 row-start-2 flex flex-col p-[18px_22px]`}>
+    <div className={`${CARD} col-span-2 col-start-2 row-start-2 flex flex-col p-[18px_22px] short:p-[12px_16px]`}>
       <div className="flex items-center justify-between">
         <button
           type="button"
@@ -509,7 +518,7 @@ function WeekStrip({ monday }: { monday: Date }) {
   today.setHours(0, 0, 0, 0);
 
   return (
-    <div className="mt-3 grid min-h-0 flex-1 grid-cols-[44px_repeat(6,1fr)] gap-x-2">
+    <div className="mt-3 grid min-h-0 flex-1 grid-cols-[44px_repeat(6,1fr)] gap-x-2 short:mt-2">
       <div />
       {days.map((d, i) => {
         const date = new Date(monday);
@@ -531,7 +540,7 @@ function WeekStrip({ monday }: { monday: Date }) {
 
       {["9:00", "10:00", "11:00"].map((hour) => (
         <div key={hour} className="contents">
-          <div className="pt-3 text-right text-[10px]" style={{ color: "rgba(242,241,238,.35)" }}>
+          <div className="pt-3 text-right text-[10px] short:pt-1.5" style={{ color: "rgba(242,241,238,.35)" }}>
             {hour}
           </div>
           {days.map((d) => (

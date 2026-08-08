@@ -47,11 +47,6 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
     because: "no version is reported by the installation",
     owedBy: "M103 · device stream",
   },
-  "device.storage": {
-    shows: "Storage & backup figures",
-    because: "no storage or backup state is measured",
-    owedBy: "M103 · device stream",
-  },
   "ask.retrieval": {
     shows: "the ask bar and its mic on the Overview",
     because: "nothing answers a question about the archive yet",
