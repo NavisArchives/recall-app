@@ -127,24 +127,36 @@ function ShelfDesktop() {
           setDecade("any");
           setSearch("");
         }}
+        /* Beside the count, not beneath it: on its own line it pushed the
+           grid down by a whole row for one quiet link. */
+        trailing={
+          isAdmin ? (
+            <Link
+              to="/admin/channels/deleted"
+              className="font-mono text-[11px]"
+              style={{ color: "rgba(242,241,238,.5)" }}
+            >
+              Recently deleted →
+            </Link>
+          ) : undefined
+        }
       />
-
-      {isAdmin && (
-        <Link
-          to="/admin/channels/deleted"
-          className="flex-none self-end font-mono text-[11px]"
-          style={{ color: "rgba(242,241,238,.5)" }}
-        >
-          Recently deleted →
-        </Link>
-      )}
 
       {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
       {!isLoading && (
+        /*
+          Rows are sized by the tiles, not by what is left over.
+
+          `gridAutoRows: minmax(210px, 1fr)` shared the free height between
+          however many rows there were, so narrowing the shelf from three rows
+          to two made every card grow — press a filter and the whole grid
+          changes shape under you. The tile carries its own proportion now
+          (see ChannelTile), so a card is the same card whatever else is on
+          screen.
+        */
         <div
-          className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-3 gap-4 overflow-y-auto pb-2 pr-1"
-          style={{ gridAutoRows: "minmax(210px, 1fr)" }}
+          className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-3 content-start gap-4 overflow-y-auto pb-2 pr-1"
         >
           {rows.map((channel) => (
             <ChannelTile

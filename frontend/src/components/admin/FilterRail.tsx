@@ -5,6 +5,21 @@ import type { Author } from "@/types";
 const GROUP = "font-mono text-[9px] tracking-[0.14em]";
 const groupStyle = { color: "rgba(242,241,238,.5)" };
 
+/*
+ * Nothing in this rail changes size when it changes state.
+ *
+ * Pressing a face used to nudge its neighbours two pixels to the right. The
+ * ring was not the culprit — an outline never reflows — it was the "Anyone"
+ * pill gaining a 1px border on each edge as it went inactive, and the type
+ * pills changing font weight. Both grow the box, and a control that shoves
+ * its neighbours when you use it feels broken however correct it is.
+ *
+ * So every pill carries its border at all times, transparent when it is not
+ * wanted, and the weight stays put. State is carried by colour alone, which
+ * is the only property here that costs no space.
+ */
+const STABLE_BORDER = "1px solid transparent";
+
 /**
  * The shelf's filter rail: type, decade, who added it — and what the three
  * of them currently leave you looking at.
@@ -31,6 +46,7 @@ export function FilterRail<T extends string>({
   showing,
   totalCount,
   onReset,
+  trailing,
 }: {
   filter: T;
   onFilter: (next: T) => void;
@@ -44,6 +60,8 @@ export function FilterRail<T extends string>({
   showing: number;
   totalCount: number;
   onReset: () => void;
+  /** Sits with the result count, so it costs the rail no extra row. */
+  trailing?: React.ReactNode;
 }) {
   const narrowed = filter !== "all" || addedBy !== "anyone" || decade !== "any";
 
@@ -70,11 +88,11 @@ export function FilterRail<T extends string>({
               key={option.key}
               type="button"
               onClick={() => onFilter(option.key)}
-              className="rounded-full px-4 py-1.5 text-[13px] leading-none"
+              className="rounded-full px-4 py-1.5 text-[13px] font-medium leading-none"
               style={
                 filter === option.key
-                  ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
-                  : { color: "rgba(242,241,238,.75)" }
+                  ? { background: "var(--cream)", color: "var(--on-cream)", border: STABLE_BORDER }
+                  : { color: "rgba(242,241,238,.75)", border: STABLE_BORDER }
               }
             >
               {option.label}
@@ -126,10 +144,10 @@ export function FilterRail<T extends string>({
             <button
               type="button"
               onClick={() => onAddedBy("anyone")}
-              className="rounded-full px-4 py-[9px] text-[13px] leading-none"
+              className="rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
               style={
                 addedBy === "anyone"
-                  ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                  ? { background: "var(--cream)", color: "var(--on-cream)", border: STABLE_BORDER }
                   : { border: "1px solid rgba(255,255,255,.12)", color: "rgba(242,241,238,.75)" }
               }
             >
@@ -144,9 +162,17 @@ export function FilterRail<T extends string>({
                   onClick={() => onAddedBy(on ? "anyone" : person.id)}
                   aria-label={`Only ${person.name}`}
                   aria-pressed={on}
-                  className="rounded-full"
-                  style={{ outline: on ? "2px solid var(--accent)" : "none", outlineOffset: 2 }}
+                  className="relative h-9 w-9 flex-none rounded-full"
                 >
+                  {/* Drawn over the face, inside its own bounds — an outline
+                      offset outwards would reach into the next avatar's gap. */}
+                  {on && (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 rounded-full"
+                      style={{ boxShadow: "inset 0 0 0 2px var(--accent)" }}
+                    />
+                  )}
                   {person.profile_picture_url ? (
                     <img
                       src={person.profile_picture_url}
@@ -189,6 +215,7 @@ export function FilterRail<T extends string>({
             Reset
           </button>
         )}
+        {trailing}
       </div>
     </div>
   );
