@@ -11,10 +11,11 @@ import {
 import { useMobileUI } from "./MobileShell";
 import { ShelfCardFull, NewChannelCard } from "./ShelfCardFull";
 import { ArchiveProgress } from "@/components/admin/ArchiveProgress";
+import type { Mission } from "@/hooks/useAdminData";
 import type { Channel, SubjectProfile } from "@/types";
 
 /*
- * Overview — the phone's landing screen (wireframes-mobile.md; frame 16a).
+ * Overview — the phone's landing screen (wireframes-mobile.md; frame 16h).
  *
  * The sidebar and the desktop Overview, stacked in one scrolling column. The
  * order is a decision, not an accident: whose archive this is, what is on her
@@ -23,6 +24,54 @@ import type { Channel, SubjectProfile } from "@/types";
  */
 
 const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
+
+/** "4 photos · “Christine” · with Géraldine" — from fields the API really has. */
+function missionMeta(mission: Mission): string {
+  const bits: string[] = [];
+  if (
+    mission.task_count &&
+    (mission.task_kind === "describe_photos" || mission.task_kind === "add_photos")
+  ) {
+    bits.push(`${mission.task_count} photo${mission.task_count === 1 ? "" : "s"}`);
+  }
+  if (mission.channel) bits.push(`“${mission.channel.title}”`);
+  if (mission.assignee) bits.push(`with ${mission.assignee.name}`);
+  return bits.join(" · ");
+}
+
+/** SUGGESTED SUNDAY / IN PROGRESS — the status plus the day it appeared. */
+function missionStatusLabel(mission: Mission): string {
+  if (mission.status === "suggested") {
+    const day = new Date(mission.created_at)
+      .toLocaleDateString("en-GB", { weekday: "long" })
+      .toUpperCase();
+    return `SUGGESTED ${day}`;
+  }
+  return "IN PROGRESS";
+}
+
+function timeAgo(iso: string): string {
+  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+/**
+ * "Géraldine added 3 photos to “Christine”" → the line without its number,
+ * and the number as a +3 mark. Presentation only: when no count is written
+ * in the description, there is no mark — never a guessed one.
+ */
+function splitActivityCount(description: string): { line: string; count: number | null } {
+  const match = description.match(/^(.*\b)(\d+)\s+(photos?|videos?|memories\b)(.*)$/);
+  // A "+1" mark is noise, and stripping a singular leaves "added photo" —
+  // the mark only earns its place from two upward.
+  if (!match || Number(match[2]) < 2) return { line: description, count: null };
+  return { line: `${match[1]}${match[3]}${match[4]}`, count: Number(match[2]) };
+}
 
 export function MobileOverview() {
   const navigate = useNavigate();
@@ -57,7 +106,13 @@ export function MobileOverview() {
     return rank(a) - rank(b) || a.number - b.number;
   });
 
-  const open = (missions ?? []).filter((m) => m.status !== "completed").slice(0, 3);
+  // The card pair (frame 16h): the suggested one leads, the one already in
+  // motion sits second — a suggestion is an invitation, work in progress is
+  // merely a fact.
+  const open = (missions ?? [])
+    .filter((m) => m.status !== "completed")
+    .sort((a, b) => (a.status === "suggested" ? 0 : 1) - (b.status === "suggested" ? 0 : 1))
+    .slice(0, 2);
   const lines = (suggestions?.groups ?? []).slice(0, 3);
 
   return (
@@ -117,36 +172,54 @@ export function MobileOverview() {
         <div className="flex items-baseline justify-between">
           <span className={LABEL}>MISSIONS</span>
           <Link to="/admin/missions" className="text-[11px] text-white/50">
-            View all →
+            See all →
           </Link>
         </div>
-        {open.map((mission) => (
-          <button
-            key={mission.id}
-            type="button"
-            onClick={() =>
-              mission.channel_id
-                ? navigate(`/admin/edit-channel/${mission.channel_id}`, {
-                    state: { missionId: mission.id },
-                  })
-                : navigate("/admin/missions")
-            }
-            className="rounded-card border p-4 px-[18px] text-left"
-            style={{ borderColor: "rgba(255,255,255,.16)" }}
-          >
-            <p className="text-[14px] font-medium leading-[1.4]">{mission.title}</p>
-            <div className="mt-2.5 flex items-center justify-between">
-              <span className="font-mono text-[10px] text-white/50">
-                {mission.channel
-                  ? `CHANNEL ${String(mission.channel.number).padStart(2, "0")}`
-                  : mission.assignee
-                    ? `FOR ${mission.assignee.name.toUpperCase()}`
-                    : "OPEN"}
-              </span>
-              <span className="text-[12px] font-medium text-accent-soft">Start →</span>
-            </div>
-          </button>
-        ))}
+        {/* A pair, not a list: the lead card is filled amber, the second is
+            quiet. One invitation at full volume is enough. */}
+        <div className={`grid gap-2.5 ${open.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {open.map((mission, index) => {
+            const lead = index === 0;
+            const meta = missionMeta(mission);
+            return (
+              <button
+                key={mission.id}
+                type="button"
+                onClick={() =>
+                  mission.channel_id
+                    ? navigate(`/admin/edit-channel/${mission.channel_id}`, {
+                        state: { missionId: mission.id },
+                      })
+                    : navigate("/admin/missions")
+                }
+                className="flex flex-col rounded-card border p-4 px-[18px] text-left"
+                style={
+                  lead
+                    ? { background: "var(--accent)", borderColor: "var(--accent)" }
+                    : { borderColor: "rgba(255,255,255,.16)" }
+                }
+              >
+                <p className="text-[14px] font-medium leading-[1.4] text-white">
+                  {mission.title}
+                </p>
+                {meta && (
+                  <p
+                    className="mt-1.5 text-[12px] leading-[1.4]"
+                    style={{ color: lead ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.5)" }}
+                  >
+                    {meta}
+                  </p>
+                )}
+                <span
+                  className="mt-auto pt-2.5 font-mono text-[9px] tracking-[0.14em]"
+                  style={{ color: lead ? "rgba(255,255,255,.7)" : "rgba(255,255,255,.45)" }}
+                >
+                  {missionStatusLabel(mission)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
         {open.length === 0 && (
           <p className="text-[13px] text-fg-faint">
             Nothing waiting — new missions appear here.
@@ -180,14 +253,27 @@ export function MobileOverview() {
         <div className="flex items-baseline justify-between">
           <span className={LABEL}>RECENT ACTIVITY</span>
           <Link to="/admin/activity" className="text-[11px] text-white/50">
-            View all →
+            See all →
           </Link>
         </div>
-        {(activity ?? []).slice(0, 3).map((row) => (
-          <p key={row.id} className="text-[13px] leading-[1.5] text-fg-muted">
-            · {row.description}
-          </p>
-        ))}
+        {(activity ?? []).slice(0, 3).map((row) => {
+          const { line, count } = splitActivityCount(row.description);
+          return (
+            <div key={row.id} className="flex items-center justify-between gap-3">
+              <p className="min-w-0 text-[13px] leading-[1.5] text-fg-muted">
+                {line} · {timeAgo(row.created_at)}
+              </p>
+              {count !== null && (
+                <span
+                  className="flex-none rounded-full px-2 py-0.5 font-mono text-[11px] text-white/70"
+                  style={{ background: "rgba(255,255,255,.1)" }}
+                >
+                  +{count}
+                </span>
+              )}
+            </div>
+          );
+        })}
         {(activity ?? []).length === 0 && (
           <p className="text-[13px] text-fg-faint">
             What the family does shows up here.
