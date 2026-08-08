@@ -123,8 +123,16 @@ export function InsightsPage() {
                   Screen on for {hoursMinutes(week.seconds)} across {week.sessions}{" "}
                   {week.sessions === 1 ? "session" : "sessions"}.
                 </span>
+                {/*
+                  "Of that" would be the same mistake in smaller print. The
+                  live archive reads 34 minutes of screen-on above 1h 05 of
+                  channel time — channel visits are recorded by the display
+                  and by whoever is browsing remotely, and an open visit is
+                  capped rather than closed, so the two totals do not nest.
+                  Neither is wrong; they are simply not the same quantity.
+                */}
                 <span className="block" style={{ color: "rgba(242,241,238,.55)" }}>
-                  {hoursMinutes(week.channel_seconds)} of that inside channels — {week.visits}{" "}
+                  Channels open for {hoursMinutes(week.channel_seconds)} — {week.visits}{" "}
                   {week.visits === 1 ? "visit" : "visits"} across {week.channels}{" "}
                   {week.channels === 1 ? "channel" : "channels"}.
                 </span>
