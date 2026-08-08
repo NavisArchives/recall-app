@@ -22,18 +22,14 @@ export function OverviewPage() {
 function OverviewDesktop() {
   return (
     /*
-      The page scrolls (M113).
+      The page fits its height first, and scrolls only as a last resort.
 
-      It was `overflow-hidden` on a fixed-height workspace, which is fine at
-      the 1440x900 the frame was drawn for and cuts the bottom row off at
-      anything shorter — the accordions, the week strip and the mission list
-      were unreachable on a 720px laptop, with nothing to scroll. M76's rule
-      is an anchored frame *and* a bounded scroll region; this had the first
-      and not the second.
-
-      Whole-page scroll rather than a scrolling bento: the masthead is only
-      two rows, and keeping it pinned while the cards move costs more height
-      than it earns on exactly the short screens this is fixing.
+      The bento's rows stretch to fill whatever the viewport offers (see the
+      minmax note in OverviewBento), so on any normal desktop the whole
+      Overview is on screen at once, the way the frame draws it. The
+      `overflow-y-auto` stays as the floor for genuinely short screens —
+      below the rows' minimums the page scrolls rather than clipping, which
+      is what kept the bottom row reachable on a 720px laptop (M113).
     */
     <div className="scroll-thin ring-room flex h-full min-h-0 flex-col gap-6 overflow-y-auto pb-[30px] pr-1 pt-2">
       <OverviewMasthead />

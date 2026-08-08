@@ -63,14 +63,19 @@ export function OverviewBento() {
 
   return (
     /*
-      Rows have a floor now, not a fraction of whatever is left.
+      Rows fill the height they are given, down to a floor.
 
-      `1.06fr .94fr` divides the available height, so on a short screen every
-      card shrank until its contents spilled. A minimum lets the grid grow
-      past the fold and the page carry it, which is what makes the bottom row
-      reachable at all.
+      This line has been both extremes. Pure fractions (`1.06fr .94fr`)
+      shrank every card until its contents spilled on a short screen; pure
+      minimums (`minmax(300px,auto)` on a flex-none grid) pushed the bottom
+      row past the fold on exactly the screens the frame was drawn for, and
+      made the whole Overview a scrolling page. `minmax(floor, fr)` is the
+      synthesis: when the viewport has room, the rows stretch and the whole
+      board fits it exactly — nothing off screen, nothing to scroll — and
+      when it genuinely does not, the floor holds and the page carries the
+      overflow (M113) instead of letting cards crush their contents.
     */
-    <div className="grid flex-none grid-cols-[290px_1fr_1fr_350px] grid-rows-[minmax(300px,auto)_minmax(260px,auto)] gap-4">
+    <div className="grid min-h-0 flex-1 grid-cols-[290px_1fr_1fr_350px] grid-rows-[minmax(280px,13fr)_minmax(240px,11fr)] gap-4">
       {/* ── On her screen now ─────────────────────────────────────────── */}
       <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px]`}>
         <div
@@ -281,7 +286,14 @@ export function OverviewBento() {
       </div>
 
       {/* ── Accordions ────────────────────────────────────────────────── */}
-      <div className={`${CARD} col-start-1 row-start-2 flex flex-col p-[18px_20px]`}>
+      {/*
+        The cell's height comes from the grid row, not from what is open —
+        so with two or three sections unfolded the contents overran the
+        card's own rounded edge. `min-h-0 overflow-y-auto` keeps every open
+        section inside the card and gives the card its own scrollbar,
+        the same containment the mission list next door already has.
+      */}
+      <div className={`${CARD} scroll-thin col-start-1 row-start-2 flex min-h-0 flex-col overflow-y-auto p-[18px_20px]`}>
         <Accordion label="Storage & backup">
           <div {...placeholderProps("device.storage")} className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
             4.2 GB used · last backup 2 days ago
@@ -373,12 +385,14 @@ function Accordion({
   return (
     <details
       open={open}
-      className="py-3"
+      className="group py-3"
       style={last ? undefined : { borderBottom: "1px dashed rgba(255,255,255,.12)" }}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between text-[14px]" style={{ color: "var(--cream)" }}>
         {label}
-        <ChevronDown size={14} style={{ color: "rgba(242,241,238,.5)" }} aria-hidden />
+        {/* Flipped, not spun: the open section's chevron points up (frame 1a),
+            with no transition — a state, not a motion. */}
+        <ChevronDown size={14} className="group-open:rotate-180" style={{ color: "rgba(242,241,238,.5)" }} aria-hidden />
       </summary>
       <div className="pt-3">{children}</div>
     </details>
