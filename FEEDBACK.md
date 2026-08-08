@@ -1116,7 +1116,22 @@ the fold are whole; screenshots at both widths with the frame respected.
 
 ## 2026-08-07 · F26 — Approval pass, redesigned pages 1a/1b/1c: NOT YET — three drawn controls don't work
 
-**Status:** NEW · Rework (approval withheld)
+**Status:** DONE — commit 93a96c6, **APPROVED. Re-walk of the deltas
+2026-08-07:** the week strip is wired (days 3–8 → 27–1 → back, July
+named); the ask bar is an honest registered holder (real disabled input,
+`ask.retrieval`, nine of nine rendered-and-registered); the added-by
+filter now *names* what it applies ("Showing 10 of 10 · Claire Fournier",
+aria-pressed) — the builder was right that it always worked and right that
+illegible equals broken; the remove-confirm clears on Escape with zero
+mutations; and the back circle now asks before discarding dirty work
+("Discard unsaved changes?" · stayed on page · Keep editing works). The
+builder's near-miss on the two back affordances — the one marked for
+deletion was the only one carrying the guard — earns its own doctrine
+line: **"there are two of these, drop one" is safe only after you know
+which one carries the behaviour.** One presentation nit riding to whoever
+next touches the Overview's Missions panel: the "Done" legend chip wears
+the exact costume of the app's pressable chips (amber filled pill); a
+legend should not wear button clothes.
 **Fixture:** family-three, Claire (admin), 1440×900; **probe:** every named
 control pressed via DOM, navigations asserted by path, mutations counted by
 fetch-wrap, placeholders reconciled against `placeholder.ts`.
@@ -1240,3 +1255,175 @@ chrome).
 visible with its count, cards disappear beneath it with no bleed-through;
 all three columns behave identically; verified at 1440 and at the page's
 narrow layout if it has one.
+
+---
+
+## 2026-08-08 · F30 — Approval pass, Contributors (frame 1d): APPROVED
+
+**Status:** DONE — commit 51db328, **approved on the full walk.**
+**Fixture:** family-three, Claire (admin), 1440; **probe:** every named
+control pressed via DOM with path assertions.
+
+Verified: the header carries the archive's real line verbatim ("The people
+who feed Margaret's archive · 38 photographs between them"); Claire's own
+card lands on **/admin/my-info** (M52 holding); Anne's card lands on her
+profile as admin (M51's admin path holding); **Create invite** →
+/admin/contributors/invite with a working form and a **Cancel** that
+returns cleanly; **"Somebody without an email?"** → /admin/create-author.
+The co-author lock path was closed on the follow-up pass (2026-08-08,
+after the builder corrected the fixture premise — every Fournier co-author
+carries PIN 010101): **as Anne, Claire's card refuses to open** (no
+navigation, lock language and lock elements visible) **and Anne's own card
+lands on /admin/my-info** — M51 and M52 both holding on the redesigned
+page under a real co-author session. Nothing accepted on faith remains in
+this approval.
+
+**Ruling on the deliberate shortfall, as asked:** the demoted second door
+is the **right** interim. Deleting it before M102's in-flow branch exists
+would strand the no-email capability — the exact drawn-versus-working
+fault of F26, mirrored: a working thing with no door. Invite leads, the
+line beneath whispers, and M102 remains owed for the true one-door shape.
+"Visibly short of the frame rather than quietly lossy" is the correct
+trade and is hereby the doctrine phrasing for it.
+
+---
+
+## FIXTURES — standing credentials, so nobody rediscovers them again
+
+(Per the builder's observation that credentials living only inside seed
+scripts keep being rediscovered. Update this block when a fixture rotates.)
+
+- **family-three (Fournier, "the tree family")** — pairing:
+  `family-three` / `TEST-FAMTHREE` at `/login/device`. Profiles: Claire
+  (admin) and Anne, Paul, Sophie, Thomas (co-authors), **all PIN 010101**.
+  Margaret is the subject, no PIN. Claire authored all 10 channels.
+- **scratch family** — credentials in `backend/.scratch-family.json`
+  (create reuses; `--fresh` rotates). Admin PIN 123456, Marie 010101.
+  Populated channels: 01 album, 03 instruction, 05 empty guide, 12 video,
+  13 documentary.
+
+---
+
+## 2026-08-08 · M113 verified — the Overview survives a short laptop
+
+**Fixture:** family-three, Claire, 1280×720 after reload; **probe:** the
+workspace's bounded scroll region ridden to its end (184 of 184 in this
+collapsed-accordion state), then each lower section's bounding box checked
+against the viewport. Family circle, the week strip and the Mission list
+all fully reachable; no horizontal overflow. Mechanism attributed: the
+frame kept M76's anchor and finally gained the bounded scroll region that
+makes an anchored frame safe — half a rule was how a short screen lost
+half a dashboard. Verified DONE.
+
+(The builder's accordion probe error — filtering for childless elements
+when `<summary>` carries an icon — joins the instrument-error list: third
+of its kind today, all caught before filing. The doctrine holds: name the
+fixture *and* the probe.)
+
+## 2026-08-08 · 1g Insights approved (M107, `3d4c1eb`) · shelf fixes verified (`7701222`) · the register is honest again · F31 filed
+
+**1g Insights — approved.** Fixture: scratch family, Claire's admin session, desktop.
+Probe: every control pressed, every holder reconciled against the registry, and the
+one real endpoint read raw. The range segment is honestly incomplete — Today and
+This month are `disabled` with a title naming M103 as the debtor, not live tabs
+showing duplicate numbers. The four holders (`insights.watchRhythm`,
+`insights.additions`, `content.described`, `insights.nudge`) are all tagged, all in
+the registry, and the nudge's "Make it a mission" navigates to the board and mutates
+nothing — a navigate-only holder inside a registered holder is the honest version of
+that button. The empty state answers the doctrine question correctly: "Nothing
+watched this week." Subject name is dynamic (the scratch family's "Margaret"), not a
+hardcoded Christine — my first probe searched for "What she returns to" and reported
+the card missing; the card was there under "What Margaret returns to". Instrument
+error, caught before filing, the fourth this week: a probe that hardcodes copy the
+page derives will cry absence at every fixture.
+
+**Shelf fixes (`7701222`) — verified.** Probe: tile 1 measured through All →
+contributor face → Album → Video (10 tiles → 1) → Instruction (2) → All (10).
+The lone-tile case is the one that used to balloon — one row sharing all the
+leftover `1fr` height — and it held 393×185 at the same coordinates through every
+state. Mechanism attributed: the grid now computes `auto-rows-max`, so a tile's
+height belongs to the tile, not to however many rows survived the filter. Pills
+pressed while watching computed style: border-width and font-weight identical
+before and after in both states (1px/500 stays 1px/500, faces 0px/400 stay
+0px/400) — state is colour only, so neighbours cannot be nudged by a reflow that
+never happens.
+
+**The register disclosure — audited and closed.** Builder found `BentoCard` and
+`CreamInset` swallowed spread attributes, so `data-placeholder` tags died at the
+wrapper and the audit undercounted — *confidently*. Re-swept every page with call
+sites after the fix: /admin shows 9 of 9, /admin/insights 4 of 4, /admin/cards
+1 of 1 — fourteen call sites in code, fourteen tags in the DOM, none hidden
+(`offsetParent` checked), every value a registry key. Doctrine, for the record: an
+audit instrument that under-reports is worse than no instrument, because "0
+placeholders" reads as a clean bill, not a broken probe. When a wrapper takes a
+fixed prop list, everything spread onto it fails silently — wrappers must forward
+rest props or the page must tag an element it owns directly.
+
+---
+
+### F31 · Insights' one real card welds two measurements into one false sentence — NEW
+
+**Where:** `frontend/src/pages/admin/InsightsPage.tsx:107` (copy) and
+`backend/src/routes/insights.ts` (window and naming).
+
+**Fixture and probe:** scratch family; one raw `GET /api/insights` response
+contradicts itself: `week.seconds: 3687` (~61 min) yet the only visited channel
+sums `1806` seconds (~30 min) — and the same response says those are the same
+2 visits across 1 channel. On screen that renders as "59 min **watched** this
+week … 2 visits across 1 channel" directly above a returns-list whose only row
+accounts for 30 min. A family doing the arithmetic concludes the dashboard is
+broken; a family not doing it believes an hour of watching that nobody measured.
+
+**Mechanism attributed — three strands, all real:**
+1. `week.seconds` sums `device_sessions` — how long the **screen was awake**.
+   The returns-list sums `channel_visits` — time **inside channels**. Different
+   tables, different truths. The backend knows this; the card's copy does not:
+   it labels awake-time "watched" and glues the channel-visit counts onto the
+   same sentence, implying all those minutes happened inside that one channel.
+2. `most_visited` is built from `monthVisits` — a **30-day** window — while the
+   page's only live range is "This week". The list under the week tab is
+   silently a month list. (Same numbers today only because the fixture is
+   young.)
+3. The route never reads `?range=` at all, so when M103 wires Today and This
+   month, all three tabs will get identical data unless this is fixed with it.
+
+**Not findings, noted for the next verifier:** the ring said 59 while my later
+fetch said 61 — `elapsed()` counts still-open sessions live, so the number grows
+between page load and probe; that is the feature working. And the API computes
+`entry_methods` that no card draws yet — surplus, not a leak.
+
+**Fix direction for Missions (owner's framing to keep):** say what was measured —
+screen-awake time is "time with the archive" or "screen on", not "watched";
+channel minutes and visit counts stay in their own sentence with their own total;
+the returns-list either scopes to the live range or says "last 30 days" out loud;
+the route honours `range` so M103's tabs inherit truth. Nothing here scores
+Margaret — the fix is labels and windows, not new measurement.
+
+**Status: MISSIONED → M115** (paired with M103 — "fix together"; both to builder B). Labels + windows + `?range`, no new measurement.
+
+## 2026-08-08 · M101 (mobile Contributors, `c8fee34`) — partially verified, completion blocked by live construction
+
+**Fixture:** scratch family, Anne (co-author), 375×812 after reload.
+**Verified before the surface started moving:** no horizontal overflow
+(`scrollWidth` 375), shell scroller carries the nav clearance, no tap target
+under 40px, contributors render as a two-column card grid (158×219 tiles), and
+the permission story is right *and* accessible: every row except the signed-in
+person's own carries a screen-reader-only "You cannot open this profile"
+(1×1px span — announced, not shouted five times on screen), and the co-author
+gets the explanation sentence where an admin would get the add-person door.
+
+**Not yet verified:** pressing rows (own row should open, others should refuse
+as announced) and the visual pass. Mid-probe the app began crash-remounting —
+console: `LoginPage is not defined`, `signInInstallation is not defined` in
+AuthContext — which is M110/M111 being edited live. HMR was swapping and
+crashing the app between my calls; several probes read a page that was mid-
+demolition. **Doctrine confirmed from the other side: a surface being written
+is not a surface that can be verified.** M101 stays BUILT, not DONE, until the
+sign-in work lands and I can finish the press pass on a settled tree. The
+removal-management sweep (owner's standing order) is queued behind the same
+settling for the same reason — deleting and restoring a channel through a
+backend that restarts on every save proves nothing about the product.
+
+One real instrument note kept from the wreckage: 1×1 sr-only spans pass an
+`offsetParent` visibility check and appear in text extraction — "this copy is
+visibly repeated" claims need a bounding-box size check before filing.
