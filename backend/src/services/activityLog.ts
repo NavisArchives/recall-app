@@ -9,6 +9,7 @@ export type ActionType =
   | "channel_purged"
   | "media_added"
   | "media_removed"
+  | "media_restored"
   | "contributor_added"
   | "contributor_edited"
   | "nfc_linked"

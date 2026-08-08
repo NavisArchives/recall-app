@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
+import { env } from "../config/env.js";
 import { upload } from "../middleware/upload.js";
 import { requireRole, requireArchive } from "../middleware/auth.js";
-import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
+import { CAN_DELETE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import {
   CHANNEL_MEDIA_BUCKET,
   buildStoragePath,
@@ -307,3 +308,85 @@ mediaFilesRouter.delete("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res)
   res.status(204).end();
 });
 
+
+/**
+ * The bin's Files half (M127): every archived file of this archive, newest
+ * removal first, with the channel it would return to. Lives at the tier of
+ * the page that shows it — Recently deleted is an admin's room. The browser
+ * gets a backend media URL, never a storage path.
+ */
+mediaFilesRouter.get("/archived/list", requireRole(CAN_DELETE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await supabase
+    .from("media_files")
+    .select(
+      "id, channel_id, file_type, caption, display_order, archived_at, channel:channels!media_files_channel_id_fkey(id, number, title)"
+    )
+    .eq("archive_id", archive)
+    .not("archived_at", "is", null)
+    .order("archived_at", { ascending: false });
+
+  if (error) return fail(res, 500, "The archived files could not be loaded.", error);
+
+  res.json(
+    (data ?? []).map((m) => {
+      const embed = (m as unknown as { channel?: { id: string; number: number; title: string } | { id: string; number: number; title: string }[] | null }).channel;
+      const channel = Array.isArray(embed) ? (embed[0] ?? null) : (embed ?? null);
+      return {
+        id: m.id,
+        file_type: m.file_type,
+        caption: m.caption ?? null,
+        display_order: m.display_order,
+        archived_at: m.archived_at,
+        channel: channel ? { id: channel.id, number: channel.number, title: channel.title } : null,
+        // Absolute, like every other media URL the browser is handed — the
+        // storage path itself never leaves the server.
+        url: `${env.publicUrl}/api/media/${m.id}/file`,
+      };
+    })
+  );
+});
+
+/**
+ * The door the remove's confirm has always promised (M127). Restoring is
+ * part of editing the channel, exactly like removing: an admin may touch any
+ * channel, a co-author only their own — the same rights, walked backwards.
+ * Only a file actually in the bin comes back through it, and never by id
+ * alone: the archive scopes both the find and the write.
+ */
+mediaFilesRouter.post("/:id/restore", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data: row, error: findError } = await supabase
+    .from("media_files")
+    .select("id, channel_id, channels(created_by)")
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .not("archived_at", "is", null)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "The media could not be restored.", findError);
+  if (!row) return res.status(404).json({ error: "Media not found." });
+
+  const owner = (row as unknown as { channels: { created_by: string | null } | null }).channels
+    ?.created_by;
+  if (req.profile!.role !== "admin" && owner !== req.profile!.personId) {
+    return res.status(403).json({ error: "This channel is not yours." });
+  }
+
+  const { error } = await supabase
+    .from("media_files")
+    .update({ archived_at: null })
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .not("archived_at", "is", null);
+
+  if (error) return fail(res, 500, "The media could not be restored.", error);
+
+  logActivity(req.profile, "media_restored", `${actorName(req.profile)} restored a file`, row.channel_id);
+  void evaluateChannel(row.channel_id, archive);
+  res.status(204).end();
+});
