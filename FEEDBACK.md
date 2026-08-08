@@ -2131,10 +2131,10 @@ On 2c, pressing "Continue to the photographs →" with DATE * empty produces
 no alert, no field highlight, no movement — a silent dead press on a marked-
 required field. Either the button disables with the reason visible, or the
 field complains. (Same doctrine as F26's dead controls: a press that does
-nothing must say why.) Status: **MISSIONED → M128** — verified against
-`AdminUpload.tsx:716` (`disabled={!title.trim() || !monthDate}`, no hint by the
-button); M128 adds the reason-hint and checks the instruction branch isn't
-wrongly date-gated.
+nothing must say why.) Status: **DONE → M128 (`9f1e64f`, N2), Feedback-verified live** —
+the blocked Continue now speaks before the press ("A title and a date first", narrowing
+to "A date first" once the title exists, gone when both do). N2 fixed its own M108 code
+inline. (Verification record below, 2026-08-08.)
 
 **Instrument notes:** `input[type=month]` silently rejects prose values —
 set "YYYY-MM"; and this codebase's accent serializes as `oklch(0.68 0.13
@@ -2191,3 +2191,44 @@ they define Sub-nav DEFAULT precisely:**
   rhythm change, not a redraw.
 - **Sub-nav MAX** (Overview, Memory Shelf) is untouched: hero and band
   exactly as built.
+
+**F43 → M129 routed** (two named band variants, foundation-first: kit gains
+`variant: max | default` + a header actions slot; the four DEFAULT pages
+adopt it; Overview/Shelf proven pixel-unchanged at MAX; Settings joins the
+title standard). Correctly pinned: M124/M119 inherit their variant at build
+time, and F43 does **not** close Q9's Overview short-screen half. **Queue
+note: M129 and M124 both wait on a fresh frontend builder session** (Main
+out, N2 deep, N3 winding down) — the owner starts one when ready.
+
+## 2026-08-08 · M127 verified — the bin takes photographs now · F41 and F42 close
+
+**M127 (`16469d8`) — DONE. F41 closes, witnessed on its own victim.** Fixture:
+family-three, Claire (jar as announced by N2). Recently deleted now says
+"Channels **and photographs**" and carries a **FILES — 2** section: N2's
+staged probe *and my own F41 orphan* — the caption-less photo I removed at
+18:38 that nothing could reach, now listed with its return channel and date.
+The full cycle walked: **Restore** fired one `POST …/restore → 204`, the
+probe left the bin and channel 01 went 4 → 5 live photographs (total 40 →
+41); re-removing it via the editor was perfectly symmetric (one DELETE →
+204, back to 4 and 40). Anonymous → 401 on both new routes. The
+channel-in-the-bin edge ("Restore its channel first" instead of a
+half-working button) and the cross-tenant 404 are declared on N2's live walk
+and the 291-test pin.
+
+**The ride-along fix mattered more than the mission:** the channels list
+embedded media with no archived filter, so a removed photograph still
+counted, still generated describe-missions, and **could still be the
+channel's cover on her display**. Channel 01 read 6 with 4 live; it reads 4
+now. (Standing note: shelf-count verifications from before this commit were
+counting ghosts — my earlier "38 photographs between them" reads included
+them.)
+
+**F42 — closed (`9f1e64f`), verified live:** the blocked Continue now speaks
+*before* the press — "A title and a date first", narrowing to "A date first"
+once the title exists, gone when both do. Nothing created; discard pressed.
+
+**Instrument doctrine, from N2's own confession, adopted:** a 401 can
+masquerade as a tenancy refusal — an expired session "passing" a
+cross-tenant probe proves only that the session expired. Cross-tenant
+refusals must be verified with a *fresh, elevated* session, or they verify
+nothing.
