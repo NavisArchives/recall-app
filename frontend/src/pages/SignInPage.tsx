@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { api } from "@/lib/api";
 
 /**
  * One sign-in page, one credential (M111).
@@ -38,11 +39,19 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /*
+   * The way through the "screen already exists" refusal (M117): the page
+   * offers to send the replacement link right where the refusal landed.
+   * `offer` when the 409 named itself, `sent` once the calm sentence about
+   * the family inbox has replaced the form's urgency.
+   */
+  const [replacement, setReplacement] = useState<"none" | "offer" | "sent">("none");
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setReplacement("none");
     try {
       if (where === "screen") {
         await pairScreen(email.trim(), password);
@@ -56,7 +65,23 @@ export function SignInPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
+      if ((err as Error & { code?: string }).code === "screen_taken") {
+        setReplacement("offer");
+      }
       setPassword("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestReplacement() {
+    setBusy(true);
+    try {
+      await api.post("/family/replace-screen", { email: email.trim() });
+      setReplacement("sent");
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The link could not be sent.");
     } finally {
       setBusy(false);
     }
@@ -90,6 +115,7 @@ export function SignInPage() {
               onClick={() => {
                 setWhere(key);
                 setError(null);
+                setReplacement("none");
               }}
               className="flex-1 rounded-[9px] px-2.5 py-3.5 text-center text-sm transition-colors"
               style={
@@ -154,6 +180,28 @@ export function SignInPage() {
           >
             {error || " "}
           </p>
+
+          {/* The refusal's own door (M117): send the ceremony's link without
+              leaving the page. The password proved the family; the email
+              proves the household, which is the credential this act needs. */}
+          {replacement === "offer" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void requestReplacement()}
+              className="w-full rounded-[12px] px-8 py-[13px] text-sm font-medium leading-none disabled:opacity-40"
+              style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
+            >
+              Email the family a replacement link
+            </button>
+          )}
+          {replacement === "sent" && (
+            <p role="status" className="text-sm leading-[1.55] text-fg-muted">
+              If that address belongs to a family, the link is on its way. Open
+              it <em>on this screen</em> — the old screen is retired the moment
+              this one takes over.
+            </p>
+          )}
 
           <button
             type="submit"

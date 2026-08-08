@@ -144,7 +144,7 @@ describe("pairing a screen on a family with none", () => {
 });
 
 describe("exclusivity — one screen per family", () => {
-  it("refuses when a trusted screen already exists, pointing at signing the old one out", async () => {
+  it("refuses when a trusted screen already exists, pointing at the replacement ceremony", async () => {
     world({
       installations: [
         { id: "existing", archive_id: ARCHIVE_A, is_trusted: true, revoked_at: null },
@@ -153,10 +153,12 @@ describe("exclusivity — one screen per family", () => {
     const res = await pair(GOOD);
 
     expect(res.status).toBe(409);
-    // Today's real path (F32): the old screen signs itself out. The email
-    // ceremony is not built, and no refusal may point at an unbuilt door.
-    expect(res.body.error).toMatch(/sign the old screen out/i);
-    expect(res.body.error).not.toMatch(/family email/i);
+    // The refusal points at the real door (M117): the replacement ceremony,
+    // gated by the family email. Until M117 this named the interim path
+    // (sign the old screen out); now the ceremony exists, it names it.
+    expect(res.body.error).toMatch(/replacement link/i);
+    expect(res.body.error).toMatch(/family email/i);
+    expect(res.body.code).toBe("screen_taken");
 
     // Verified by mechanism: no second recall_device is minted.
     expect(recorder.forTable("installations").filter((q) => q.op === "insert")).toHaveLength(0);
@@ -174,10 +176,12 @@ describe("exclusivity — one screen per family", () => {
     const res = await pair(GOOD);
 
     expect(res.status).toBe(409);
-    // Today's real path (F32): the old screen signs itself out. The email
-    // ceremony is not built, and no refusal may point at an unbuilt door.
-    expect(res.body.error).toMatch(/sign the old screen out/i);
-    expect(res.body.error).not.toMatch(/family email/i);
+    // The refusal points at the real door (M117): the replacement ceremony,
+    // gated by the family email. Until M117 this named the interim path
+    // (sign the old screen out); now the ceremony exists, it names it.
+    expect(res.body.error).toMatch(/replacement link/i);
+    expect(res.body.error).toMatch(/family email/i);
+    expect(res.body.code).toBe("screen_taken");
     expect(cookiesOf(res).some((c) => c.startsWith("recall_device="))).toBe(false);
   });
 });

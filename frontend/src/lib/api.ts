@@ -24,7 +24,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `The request failed (${res.status}).`);
+    const error = new Error(body.error ?? `The request failed (${res.status}).`);
+    // Some refusals carry a machine-readable name beside the sentence
+    // (e.g. "screen_taken"), so a page can offer the way through instead
+    // of string-matching prose that is allowed to change.
+    if (typeof body.code === "string") {
+      (error as Error & { code?: string }).code = body.code;
+    }
+    throw error;
   }
 
   if (res.status === 204) return undefined as T;
