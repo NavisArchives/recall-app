@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "node:crypto";
 import argon2 from "argon2";
@@ -29,7 +29,7 @@ import {
   verifyPassword,
   type FamilySession,
 } from "../services/familyAuth.js";
-import { sendFamilyRecoveryEmail } from "../services/email.js";
+import { sendFamilyRecoveryEmail, sendScreenReplacementEmail } from "../services/email.js";
 
 export const familyRouter = Router();
 
@@ -178,14 +178,112 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
  * win against any check, and its 23505 is translated into the same refusal.
  */
 /*
- * Today's real path, not a promised one (F32). The email replacement
- * ceremony is not built yet, so the refusal points at the door that
- * exists: the old screen signs itself out (Settings), which frees the slot.
+ * The refusal names the real way through (F32 → M117): the replacement
+ * ceremony, gated by the family email. `code` is for the sign-in page,
+ * which offers to send the link right where the refusal lands.
  */
 const SCREEN_TAKEN = {
   error:
-    'Your family already has its screen. To move Recall to a new one, first sign the old screen out — on that screen, Settings → "Sign this screen out of the archive".',
+    "Your family already has its screen. To move Recall to this one, use a replacement link sent to the family email — the old screen is retired the moment this one takes over.",
+  code: "screen_taken",
 };
+
+/**
+ * The moment a machine becomes the family screen.
+ *
+ * Shared by the everyday pairing (the family password, on a family with no
+ * screen yet) and the replacement ceremony (an emailed token, the old
+ * screen retired first). Everything past the caller's own gate is
+ * identical, and it is exactly the sequence M111/M116 hardened: one insert
+ * the unique index can referee, one identity left in the jar, the
+ * subject's world started. Two doors sharing one tail means the security
+ * fixes cannot drift apart.
+ *
+ * Responds on every path; callers return immediately after.
+ */
+async function becomeFamilyScreen(
+  req: Request,
+  res: Response,
+  archiveId: string
+): Promise<void> {
+  /*
+   * The internal identity, auto-minted as signup's is: a random username the
+   * family never sees and a secret hashed and thrown away — the device
+   * cookie is the actual credential. The id is minted here rather than read
+   * back so the insert is one statement the unique index can referee.
+   */
+  const installationId = randomUUID();
+  const { error: insertError } = await supabase.from("installations").insert({
+    id: installationId,
+    name: "The family screen",
+    username: `web-${randomBytes(6).toString("hex")}`,
+    secret_hash: await argon2.hash(randomBytes(32).toString("hex"), { type: argon2.argon2id }),
+    archive_id: archiveId,
+    is_trusted: true,
+    trusted_at: new Date().toISOString(),
+  });
+
+  if (insertError) {
+    // The race was lost: another browser became the screen between the check
+    // and the insert. Same situation, same kind answer.
+    if ((insertError as { code?: string }).code === "23505") {
+      res.status(409).json(SCREEN_TAKEN);
+      return;
+    }
+    fail(res, 500, "The screen could not be set up.", insertError);
+    return;
+  }
+
+  /*
+   * The jar holds one identity from here on (M116/F33, the pairing door).
+   *
+   * A remote family session left on this browser — whoever's — would keep
+   * answering `requireRole` while the fresh device cookie answers
+   * `requireDevice`, and the two disagree about precedence: half a page
+   * from each family, observed live. This machine is becoming the family
+   * screen, which runs on device + subject and nothing else; the remote
+   * session is revoked server-side, not merely forgotten.
+   */
+  const staleToken = req.cookies?.[FAMILY_COOKIE];
+  if (staleToken) {
+    // By token, not by resolving first: a key is evicted for being
+    // presented at this door, not for still being believable.
+    await revokeSessionByToken(staleToken);
+    clearFamilyCookie(res);
+  }
+  // The stale person goes too — named directly rather than via
+  // `clearSessions`, which would also clear cookies this response is about
+  // to set. If the archive has a subject, their fresh cookie lands below
+  // and wins; if not, the jar simply ends up without a profile claim.
+  res.clearCookie(PROFILE_COOKIE, { path: "/" });
+
+  issueDeviceCookie(res, { installationId, archiveId });
+
+  // The subject's world begins here: her year-long session starts with the
+  // screen, per the spec, so the display greets her without another step. An
+  // archive that has no subject yet still gets its screen.
+  const { data: subjects } = await supabase
+    .from("people")
+    .select("id, name, role")
+    .eq("archive_id", archiveId)
+    .eq("role", "user")
+    .neq("status", "deactivated")
+    .is("archived_at", null)
+    .order("created_at")
+    .limit(1);
+
+  const subject = subjects?.[0];
+  if (subject) {
+    issueProfileCookie(res, {
+      personId: subject.id as string,
+      name: subject.name as string,
+      role: "user",
+      archiveId,
+    });
+  }
+
+  res.json({ ok: true, next: "/" });
+}
 
 familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
   const { email, password } = req.body ?? {};
@@ -233,81 +331,112 @@ familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
     return res.status(409).json(SCREEN_TAKEN);
   }
 
-  /*
-   * The internal identity, auto-minted as signup's is: a random username the
-   * family never sees and a secret hashed and thrown away — the device
-   * cookie is the actual credential. The id is minted here rather than read
-   * back so the insert is one statement the unique index can referee.
-   */
-  const installationId = randomUUID();
-  const { error: insertError } = await supabase.from("installations").insert({
-    id: installationId,
-    name: "The family screen",
-    username: `web-${randomBytes(6).toString("hex")}`,
-    secret_hash: await argon2.hash(randomBytes(32).toString("hex"), { type: argon2.argon2id }),
-    archive_id: family.archive_id,
-    is_trusted: true,
-    trusted_at: new Date().toISOString(),
+  return becomeFamilyScreen(req, res, family.archive_id);
+});
+
+// ───────────────────────────────────── replacing the screen (M117)
+
+/**
+ * Requesting a replacement link.
+ *
+ * Gated by the family email, not the password, because minting a second
+ * trusted device is the one action the password must not perform — that is
+ * M116's whole point. Whoever reads the family inbox speaks for the
+ * household; 027 reserved the `device` purpose for exactly this ceremony.
+ * The answer is identical whether or not the address belongs to a family
+ * (M19's discipline, same as /recover).
+ */
+familyRouter.post("/replace-screen", loginLimiter, async (req, res) => {
+  const { email } = req.body ?? {};
+  const answer = {
+    ok: true,
+    message: "If that address belongs to a family, we have sent the next step.",
+  };
+  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) return res.json(answer);
+
+  const normalised = email.trim().toLowerCase();
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, display_name, archive_id, status")
+    .ilike("email", normalised)
+    .maybeSingle();
+
+  // A row that could not complete the ceremony gets the same calm sentence:
+  // the platform owner has no screen, a suspended family has no standing.
+  if (!family || family.status !== "active" || !family.archive_id) return res.json(answer);
+
+  // One live link per family (027's partial index): asking again supersedes
+  // the last link rather than racing it or failing on the index.
+  await supabase
+    .from("family_recovery_tokens")
+    .delete()
+    .eq("family_id", family.id)
+    .eq("purpose", "device")
+    .is("consumed_at", null);
+
+  const token = mintSecret();
+  const { error } = await supabase.from("family_recovery_tokens").insert({
+    family_id: family.id,
+    token_hash: hashRecoveryToken(token),
+    purpose: "device",
+    expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
   });
+  // A token that never landed must not be mailed: the link would be dead on
+  // arrival, and the sentence below would still be true.
+  if (error) return res.json(answer);
 
-  if (insertError) {
-    // The race was lost: another browser became the screen between the check
-    // and the insert. Same situation, same kind answer.
-    if ((insertError as { code?: string }).code === "23505") {
-      return res.status(409).json(SCREEN_TAKEN);
-    }
-    return fail(res, 500, "The screen could not be set up.", insertError);
+  await sendScreenReplacementEmail(normalised, family.display_name ?? "there", token);
+  res.json(answer);
+});
+
+/**
+ * Completing the ceremony, on the new screen.
+ *
+ * The token is consumed conditionally — single-use even against itself.
+ * Then the old screen retires: `is_trusted` drops, so 027's partial index
+ * frees the one-per-family slot (the trap M111 dodged — a row left trusted
+ * would refuse the family a screen forever), and `revoked_at` lands, so
+ * the old machine's thirty-day cookie stops answering at the door on its
+ * very next request (M42's row-decides rule). Only then does this machine
+ * take over, through the same tail the everyday pairing uses.
+ *
+ * The archive comes from the token's own family row and from nowhere else.
+ */
+familyRouter.post("/replace-screen/complete", loginLimiter, async (req, res) => {
+  const DEAD_LINK = { error: "That link is not valid any more." };
+  const { token } = req.body ?? {};
+  if (typeof token !== "string" || !token) return res.status(400).json(DEAD_LINK);
+
+  // Consumed conditionally, so a link cannot be spent twice even if two
+  // requests arrive together (same shape as /recover/complete).
+  const { data: consumed } = await supabase
+    .from("family_recovery_tokens")
+    .update({ consumed_at: new Date().toISOString() })
+    .eq("token_hash", hashRecoveryToken(token))
+    .eq("purpose", "device")
+    .is("consumed_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .select("family_id")
+    .maybeSingle();
+  if (!consumed) return res.status(400).json(DEAD_LINK);
+
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, archive_id, status")
+    .eq("id", consumed.family_id)
+    .maybeSingle();
+  if (!family || family.status !== "active" || !family.archive_id) {
+    return res.status(400).json(DEAD_LINK);
   }
 
-  /*
-   * The jar holds one identity from here on (M116/F33, the pairing door).
-   *
-   * A remote family session left on this browser — whoever's — would keep
-   * answering `requireRole` while the fresh device cookie answers
-   * `requireDevice`, and the two disagree about precedence: half a page
-   * from each family, observed live. This machine is becoming the family
-   * screen, which runs on device + subject and nothing else; the remote
-   * session is revoked server-side, not merely forgotten.
-   */
-  const staleToken = req.cookies?.[FAMILY_COOKIE];
-  if (staleToken) {
-    // By token, not by resolving first: a key is evicted for being
-    // presented at this door, not for still being believable.
-    await revokeSessionByToken(staleToken);
-    clearFamilyCookie(res);
-  }
-  // The stale person goes too — named directly rather than via
-  // `clearSessions`, which would also clear cookies this response is about
-  // to set. If the archive has a subject, their fresh cookie lands below
-  // and wins; if not, the jar simply ends up without a profile claim.
-  res.clearCookie(PROFILE_COOKIE, { path: "/" });
-
-  issueDeviceCookie(res, { installationId, archiveId: family.archive_id });
-
-  // The subject's world begins here: her year-long session starts with the
-  // screen, per the spec, so the display greets her without another step. An
-  // archive that has no subject yet still gets its screen.
-  const { data: subjects } = await supabase
-    .from("people")
-    .select("id, name, role")
+  const { error: retireError } = await supabase
+    .from("installations")
+    .update({ is_trusted: false, revoked_at: new Date().toISOString() })
     .eq("archive_id", family.archive_id)
-    .eq("role", "user")
-    .neq("status", "deactivated")
-    .is("archived_at", null)
-    .order("created_at")
-    .limit(1);
+    .eq("is_trusted", true);
+  if (retireError) return fail(res, 500, "The screen could not be replaced.", retireError);
 
-  const subject = subjects?.[0];
-  if (subject) {
-    issueProfileCookie(res, {
-      personId: subject.id as string,
-      name: subject.name as string,
-      role: "user",
-      archiveId: family.archive_id,
-    });
-  }
-
-  res.json({ ok: true, next: "/" });
+  return becomeFamilyScreen(req, res, family.archive_id);
 });
 
 /**

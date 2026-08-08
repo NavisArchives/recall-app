@@ -5,6 +5,7 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { useAuth } from "@/context/AuthContext";
 import { configureTracking } from "@/lib/sessionTracker";
 import { SignInPage } from "@/pages/SignInPage";
+import { ReplaceScreenPage } from "@/pages/ReplaceScreenPage";
 import { SignUpPage } from "@/pages/onboarding/SignUpPage";
 import { JoinPage } from "@/pages/onboarding/JoinPage";
 import { LandingPage } from "@/pages/onboarding/LandingPage";
@@ -172,6 +173,9 @@ function App() {
            */}
           <Route path="/login" element={<SignInPage />} />
           <Route path="/login/device" element={<Navigate to="/login" replace />} />
+          {/* The emailed replacement-ceremony link opens here, on the new
+              screen (M117); nothing happens until its one button is pressed. */}
+          <Route path="/login/replace-screen" element={<ReplaceScreenPage />} />
           {/*
            * The public front door, frame 15a. It lives at /welcome rather than
            * / because / is Christine's display and she is using it: M44 moves

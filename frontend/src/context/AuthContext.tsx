@@ -65,6 +65,13 @@ interface AuthContextValue {
    * username that used to do this is gone as a user-facing concept.
    */
   pairScreen: (email: string, password: string) => Promise<void>;
+  /**
+   * The replacement ceremony's last step (M117): an emailed single-use token
+   * makes this machine the family screen and retires the old one. Gated by
+   * the family email, not the password — minting a second trusted device is
+   * the one action the password must not perform (M116).
+   */
+  completeScreenReplacement: (token: string) => Promise<void>;
   unlockProfile: (id: string, pin?: string) => Promise<{ role: Role; redirect_to: string }>;
   /** Leaves the machine trusted; the next person only needs their PIN. */
   switchProfile: () => Promise<void>;
@@ -139,6 +146,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh]
   );
 
+  const completeScreenReplacement = useCallback(
+    async (token: string) => {
+      await api.post("/family/replace-screen/complete", { token });
+      // Same mark as pairScreen, for the same reason: this machine is her
+      // screen now, and the way out must lead back to her display.
+      try {
+        localStorage.setItem(SUBJECT_DEVICE_KEY, "1");
+      } catch {
+        /* a device that cannot remember stays an ordinary one */
+      }
+      await refresh();
+    },
+    [refresh]
+  );
+
   const unlockProfile = useCallback(
     async (id: string, pin?: string) => {
       const res = await api.post<{ role: Role; redirect_to: string }>(
@@ -187,11 +209,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refresh,
       signInFamily,
       pairScreen,
+      completeScreenReplacement,
       unlockProfile,
       switchProfile,
       signOut,
     }),
-    [state, loading, refresh, signInFamily, pairScreen, unlockProfile, switchProfile, signOut]
+    [state, loading, refresh, signInFamily, pairScreen, completeScreenReplacement, unlockProfile, switchProfile, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

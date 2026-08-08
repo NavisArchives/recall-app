@@ -60,6 +60,16 @@ export function sendWelcomeEmail(
     return Promise.resolve({ success: false, reason: "No email address on file." });
   }
 
+  /*
+   * The instructions describe doors that exist (M118, after M111).
+   *
+   * This used to walk the reader through an "installation username and
+   * access code" — a credential system M111 retired; no page asks for
+   * either any more. A shelf member's PIN opens their face on the family
+   * screen; their own devices need an invitation, which is a different
+   * email. Teaching a retired credential here stranded exactly the person
+   * this message exists to welcome.
+   */
   return send(
     person.email,
     "Welcome to Recall",
@@ -67,14 +77,14 @@ export function sendWelcomeEmail(
 
 You have been added to Recall, the memory archive application.
 
-To sign in:
-1. Open the Recall application
-2. Enter the installation username and access code
-   (ask your administrator for these)
-3. Select your profile: ${person.name}
-4. Enter your personal PIN: ${pin}
+To use Recall on the family screen:
+1. Tap your face on the profile chooser
+2. Enter your personal PIN: ${pin}
 
 Keep this PIN private. Do not share it with anyone.
+
+To use Recall from your own phone or computer, ask your
+administrator to send you an invitation email.
 
 If you have any questions, contact your administrator.
 
@@ -250,6 +260,39 @@ you no longer have. Your memories are untouched.
 
 If this was not you, ignore this email — nothing has changed, and the link
 stops working on its own.
+
+The Recall Team`
+  );
+}
+
+/**
+ * The trusted-device replacement ceremony's one email (M117).
+ *
+ * The family email gates this because minting a second trusted screen is
+ * the one action the family password must not perform (M116) — whoever
+ * reads this inbox speaks for the household. Opened on the NEW screen; the
+ * old one is retired the moment the new one takes over.
+ */
+export function sendScreenReplacementEmail(
+  email: string,
+  name: string,
+  token: string
+): Promise<EmailResult> {
+  return send(
+    email,
+    "Move Recall to a new screen",
+    `Hi ${name},
+
+Somebody asked to move your family's Recall screen to a new device.
+
+Open this link ON THE NEW SCREEN within 30 minutes:
+${env.frontendOrigin}/login/replace-screen?t=${token}
+
+The moment the new screen takes over, the old one is signed out and stops
+working — your memories are untouched and nothing else changes.
+
+If this was not you, ignore this email — your screen stays exactly as it
+is, and the link stops working on its own.
 
 The Recall Team`
   );
