@@ -1302,6 +1302,10 @@ scripts keep being rediscovered. Update this block when a fixture rotates.)
   already-trusted device/profile sessions keep working. Profiles: Claire
   (admin) and Anne, Paul, Sophie, Thomas (co-authors), **all PIN 010101**.
   Margaret is the subject, no PIN. Claire authored all 10 channels.
+  **Installation (display) door is API-only now:** an existing screen signs in
+  via `POST /api/auth/installation/sign-in` with its installation
+  username/secret — there is no page for it; browsers use `/login`, screens
+  pair via the family password or M117's replacement link.
 - **scratch family** — sign in at `/login` with the credentials in
   `backend/.scratch-family.json` (create reuses; `--fresh` rotates — don't,
   while builders hold sessions). "I'm on my own device" → chooser; "This is
@@ -1889,3 +1893,85 @@ physical finger** — an instrument gap on every side, not a code doubt.
 their Claire sign-ins explained my afternoon jar mysteries). M116 keeps the
 server honest about mixed jars now, but walkers should expect crosstalk when
 verifying simultaneously — say in the loop when you switch identities.
+
+## 2026-08-08 · M123 verified — card removal works · M121 (F37b) re-verified — the band owns its labels
+
+**M123 (`7fa9be8`) — DONE. F36 closes, and its root cause vindicates the
+press-pass:** Unlink was wired all along — the M96 confirm rendered at the
+tile's FOOT while the press happened in the kebab menu, so my two "dead"
+presses were correctly waiting on a third press nobody could see. Built
+clean, broken on first touch. Walked now on the Cards page: the kebab offers
+Relink / Unlink / **Remove**; pressing Unlink turns the menu itself into the
+confirm (Cancel / Unlink — the second press lands exactly where the first
+did); **Escape retreats with zero requests**; confirming fires **exactly one
+`PATCH → 200`** and the card goes spare. Remove exists on spare tiles too
+(they gained their own kebab): register-probe → kebab → Remove → in-menu
+confirm → **one `DELETE → 204`**, card gone. The picker + cancel path was
+verified earlier this session. Fixture left exactly as found: one card, "The
+blue photo frame", unlinked.
+
+**M121 rework (`02e0d7e`) — DONE. F37 closes.** All three checks pass on the
+ten-mission board: chips and all three labels render **in the band** (y
+195/241, above the 285 content line); label lefts **34/496/959 equal the
+column lefts to the pixel** — the builder's ride-along `ring-room` fix is
+what makes that exact, and it would likely have survived my walk unnoticed;
+a 400px scroll of the card area moves nothing by a single pixel; the
+MY MISSIONS ↔ ALL OPEN toggle updates every count correctly and the band
+holds 184px both ways. The builder's own post-mortem — "I had a plausible
+explanation that fit the evidence and I stopped looking… it reads as
+diagnosed" — is the coincidence-on-top-of-a-defect lesson, and it belongs to
+the doctrine now: **a disclosed gap filled with the wrong cause is worse
+than a disclosed gap, because it stops the next person from looking.**
+
+Also glanced per N3: the chooser foot carries the honest price at desktop —
+"SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN" (phone width
+by code, same string). Q9's Insights half stays open on the board per Main's
+note — M122 filled the section, but the owner's band-gap question above it
+is untouched and may close properly when range controls give the band a job.
+FIXTURES refreshed again: the installation door is named API-only.
+
+## 2026-08-08 · Removal management walked at last — the round trip holds · one copy nit · live crosstalk
+
+**The channel round trip — VERIFIED end to end** (fixture: scratch family,
+admin, a throwaway "Removal round trip" channel):
+- **Delete:** the editor's control ("Archive") opens an inline confirm — "Move
+  to Recently deleted?" — with Cancel; **Escape retreats at zero requests**.
+  Confirming lands on the shelf, channel gone from it.
+- **Recently deleted:** the channel sits with number, title, deletion date and
+  the honest framing "kept here until an administrator removes them
+  permanently." Pressing the row reveals View / **Restore** / **Delete
+  permanently** / Back.
+- **Restore:** one `POST …/restore → 204`, back on the shelf, gone from the
+  deleted list.
+- **Permanent delete:** the confirm is exemplary — names the channel, states
+  "All media files will be removed forever. This cannot be undone.", offers
+  Cancel, and **Escape costs zero**. Confirmed → the deleted list is empty
+  after reload; the channel is nowhere. (The backend blipped at the exact
+  moment of my confirmation probe, so the mutation status line and the
+  "permanently deleted" activity row went unwitnessed — the end state is
+  fully verified, the wire-level receipt is not. Noted, not filed.)
+- Activity vocabulary observed along the way: "created … / moved … to
+  deleted / restored …" — each transition wrote its line.
+
+**F40 (nit) · The delete control says "Archive" inside a product that IS an
+archive.** "Archive" as the verb for removing a memory channel from Recall —
+"a living archive" — reads two ways, and the wrong way ("file this INTO the
+archive") is the reassuring one. The confirm rescues it immediately ("Move to
+Recently deleted?"), but the button a worried family member hovers over
+should not need rescuing. Suggest the button says what the confirm says:
+"Move to Recently deleted", or simply "Delete". Status: **MISSIONED → M124
+(folded)** — the "Archive" control lives in `EditChannel.tsx`, the exact file
+M124 converts to 20a, so by the overlap rule it's a copy criterion inside M124
+rather than a standalone mission (two sessions must not edit this button at once).
+
+**Residual, declared:** the single-photo removal path (confirm shape, and
+whether a wrongly-removed photo has any road back short of channel-level
+recovery) is still unwalked — the probe was aimed when the jar flipped
+(below). It is the last unexercised corner of removal management.
+
+**Crosstalk, witnessed live:** mid-walk, the shared browser jar switched to a
+Fournier session under my feet (another verifier signing in — N2's warning
+exactly). My round trip had already completed on Scratch; the photo probe was
+abandoned rather than mutate inside a colleague's walk. **Endorsed: one
+isolated browser profile per verifier** — the shared jar is now the loop's
+biggest instrument hazard.
