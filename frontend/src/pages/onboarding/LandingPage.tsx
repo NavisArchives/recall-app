@@ -1,3 +1,4 @@
+import { Images, Nfc, Sprout } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 /**
@@ -12,24 +13,69 @@ import { useNavigate } from "react-router-dom";
  * Two doors, deliberately: people arrive here either to start an archive or
  * because someone already invited them, and the second group has a code in an
  * email and nothing else to fill in.
+ *
+ * The page scrolls (M86, the owner's Q5 decision). The header's two content
+ * links used to point at a compact strip already on the first screen — a
+ * "How it works" that jumped nowhere. They now resolve to real sections
+ * below the hero, and privacy, which was the third step wearing an anchor,
+ * has a section of its own.
  */
 
 const EYEBROW = "font-mono text-[11px] leading-none tracking-[0.18em] text-accent";
 const RULE = "1px solid rgba(255,255,255,.12)";
+const SECTION_LABEL = "font-mono text-[11px] leading-none tracking-[0.18em] text-accent";
 
-/** The three things the product does, in the order they happen. */
+/**
+ * The three things the product does, in the order they happen — the owner's
+ * reframe: Gather, then Access, then Grow. "Grow" replaces the old third
+ * panel, which was the privacy line doing double duty as a step; privacy is
+ * a section now, not a stage of the work.
+ */
 const STEPS = [
   {
-    label: "01 — GATHER",
-    body: "Family and friends add photos, voice messages and films from anywhere.",
+    n: "01",
+    title: "Gather",
+    icon: Images,
+    body: "Family and friends add photographs, voice messages and films from wherever they are — a phone on the train, a laptop at the kitchen table.",
+    aside: "Nothing has to be scanned in one afternoon. The archive fills as people remember.",
   },
   {
-    label: "02 — TOUCH",
-    body: "Everyday objects with NFC cards open the right memories on the home screen.",
+    n: "02",
+    title: "Access",
+    icon: Nfc,
+    body: "Everyday objects carry a small card. Touching one opens the memories that belong to it on the screen in the living room.",
+    aside: "No menus to learn and nothing to remember — the same object opens the same memories every time.",
   },
   {
-    label: "03 — PRIVATE",
-    body: "Nothing is public. Every memory is only visible to the people the family chooses.",
+    n: "03",
+    title: "Grow",
+    icon: Sprout,
+    body: "An archive is never finished. New photographs join the rotation the next time the screen changes channels.",
+    aside: "The family keeps adding for as long as there is more to remember.",
+  },
+];
+
+/**
+ * What the privacy promise actually rests on. Each line is a property of how
+ * Recall is built, not a policy sentence somebody hopes is true — a family
+ * deciding this deserves the structural answer.
+ */
+const PRIVACY = [
+  {
+    title: "Nothing is public",
+    body: "There is no public page, no shareable link and nothing for a search engine to find. Photographs are stored privately and only ever sent to someone who has signed in.",
+  },
+  {
+    title: "The family decides who sees what",
+    body: "Every channel is visible to everyone in the family, to chosen people, or to no one but its author. It is set when the memory is added and can be changed at any time.",
+  },
+  {
+    title: "One archive, one family",
+    body: "An archive belongs to a single family and is reachable only by the people they invite. Recall is invitation only.",
+  },
+  {
+    title: "Her screen is hers",
+    body: "The display in the living room is the one place her own profile exists, paired once by the family. Contact details reach the people managing the archive and never reach that screen.",
   },
 ];
 
@@ -37,6 +83,18 @@ export function LandingPage() {
   const navigate = useNavigate();
 
   return (
+    /*
+      An ordinary anchor scroll, deliberately not a smooth one.
+
+      `scroll-smooth` was tried first and is why this comment exists: inside
+      a nested scroll container it makes the anchor land *nowhere* in some
+      engines — the animation is scheduled and never advances, so clicking
+      "How it works" moved the page nine pixels and stopped. Instant landing
+      is what the mission asks for anyway ("transitions beyond an ordinary
+      anchor scroll" are out of scope) and it is the behaviour that can
+      actually be verified. If the owner wants the glide, it wants a probe
+      on a real browser first, not a class.
+    */
     <div
       className="scroll-thin flex h-full flex-col overflow-y-auto"
       style={{ background: "var(--bg-deep)" }}
@@ -84,7 +142,14 @@ export function LandingPage() {
        * the opposite: on a phone the hero is taller than the viewport and the
        * page must grow and scroll, not compress and overlap.
        */}
-      <div className="flex flex-col items-center gap-12 px-6 py-14 md:px-24 lg:flex-1 lg:flex-row lg:gap-20 lg:py-0">
+      {/*
+       * The hero holds the first screen on a desktop, so the sections below
+       * are genuinely below it — reached by scrolling, which is the whole
+       * point of the anchors resolving somewhere new. It was `lg:flex-1`,
+       * which filled the leftover space of a page that had none to spare
+       * once real sections arrived.
+       */}
+      <div className="flex flex-col items-center gap-12 px-6 py-14 md:px-24 lg:min-h-[calc(100vh-84px)] lg:flex-row lg:gap-20 lg:py-0">
         <div className="flex w-full flex-none flex-col gap-[30px] lg:w-[560px]">
           <p className={EYEBROW}>FOR ONE PERSON, BUILT BY THE PEOPLE WHO LOVE THEM</p>
 
@@ -182,30 +247,121 @@ export function LandingPage() {
         </figure>
       </div>
 
-      <div
+      {/* ── How it works ─────────────────────────────────────────────────── */}
+      <section
         id="how"
-        className="flex flex-none flex-col sm:flex-row"
+        className="flex-none px-6 py-16 md:px-14 md:py-24"
         style={{ borderTop: RULE }}
       >
-        {STEPS.map((step, i) => (
-          <div
-            key={step.label}
-            id={step.label.startsWith("03") ? "privacy" : undefined}
-            // Stacked on a phone the divider is a bottom edge; in a row it is a
-            // right edge. The last panel has neither.
-            className={`box-border flex-1 px-10 py-7 ${
-              i < STEPS.length - 1
-                ? "border-b border-line-soft sm:border-b-0 sm:border-r sm:border-line-soft"
-                : ""
-            }`}
-          >
-            <p className="font-mono text-[10px] leading-none tracking-[0.16em] text-accent">
-              {step.label}
+        <p className={SECTION_LABEL}>HOW IT WORKS</p>
+        <h2
+          className="mt-5 max-w-[720px] text-[30px] font-bold leading-[1.15] md:text-[40px]"
+          style={{ letterSpacing: "-.015em", textWrap: "balance" }}
+        >
+          Three things, and the family does only the first one.
+        </h2>
+        <p
+          className="mt-4 max-w-[620px] text-[16px] leading-[1.65] text-fg-muted"
+          style={{ textWrap: "pretty" }}
+        >
+          Recall is built so that the person it is for never has to learn anything. The work
+          happens on the family's phones; what reaches her living room is a screen that already
+          knows what to show.
+        </p>
+
+        <div className="mt-12 grid gap-px overflow-hidden rounded-[18px] md:mt-16 md:grid-cols-3"
+          style={{ background: "rgba(255,255,255,.12)", border: RULE }}
+        >
+          {STEPS.map((step) => {
+            const Icon = step.icon;
+            return (
+              <div
+                key={step.title}
+                className="box-border flex flex-col gap-4 px-8 py-9 md:px-9 md:py-11"
+                style={{ background: "var(--bg-deep)" }}
+              >
+                <span
+                  className="flex h-11 w-11 items-center justify-center rounded-full"
+                  style={{ border: RULE, background: "rgba(255,255,255,.03)" }}
+                >
+                  <Icon
+                    className="h-[18px] w-[18px]"
+                    strokeWidth={1.6}
+                    style={{ color: "var(--accent-soft)" }}
+                    aria-hidden
+                  />
+                </span>
+
+                <div className="flex items-baseline gap-2.5">
+                  <span
+                    className="font-mono text-[11px] leading-none tracking-[0.16em]"
+                    style={{ color: "rgba(255,255,255,.35)" }}
+                  >
+                    {step.n}
+                  </span>
+                  <h3 className="text-[21px] font-semibold" style={{ letterSpacing: "-.01em" }}>
+                    {step.title}
+                  </h3>
+                </div>
+
+                <p className="text-[15px] leading-[1.65] text-fg-muted" style={{ textWrap: "pretty" }}>
+                  {step.body}
+                </p>
+                <p
+                  className="mt-auto pt-1 text-[13px] leading-[1.6]"
+                  style={{ color: "rgba(255,255,255,.4)", textWrap: "pretty" }}
+                >
+                  {step.aside}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── Privacy ──────────────────────────────────────────────────────── */}
+      <section
+        id="privacy"
+        className="flex-none px-6 py-16 md:px-14 md:py-24"
+        style={{ borderTop: RULE }}
+      >
+        <div className="flex flex-col gap-12 lg:flex-row lg:gap-20">
+          <div className="lg:w-[420px] lg:flex-none">
+            <p className={SECTION_LABEL}>PRIVACY</p>
+            <h2
+              className="mt-5 text-[30px] font-bold leading-[1.15] md:text-[40px]"
+              style={{ letterSpacing: "-.015em", textWrap: "balance" }}
+            >
+              A family's memories are not content.
+            </h2>
+            <p
+              className="mt-4 text-[16px] leading-[1.65] text-fg-muted"
+              style={{ textWrap: "pretty" }}
+            >
+              Putting a parent's life on a screen is a decision that deserves a straight answer,
+              so here is what is actually true of how Recall is built.
             </p>
-            <p className="mt-2 text-[14px] leading-[1.55] text-fg-muted">{step.body}</p>
           </div>
-        ))}
-      </div>
+
+          <dl className="flex min-w-0 flex-1 flex-col">
+            {PRIVACY.map((item, i) => (
+              <div
+                key={item.title}
+                className="flex flex-col gap-2 py-6 first:pt-0 last:pb-0"
+                style={i > 0 ? { borderTop: RULE } : undefined}
+              >
+                <dt className="text-[17px] font-medium">{item.title}</dt>
+                <dd
+                  className="text-[15px] leading-[1.65] text-fg-muted"
+                  style={{ textWrap: "pretty" }}
+                >
+                  {item.body}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
     </div>
   );
 }
