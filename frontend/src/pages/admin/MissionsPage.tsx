@@ -366,60 +366,6 @@ function MissionsDesktop() {
                   }}
                 />
 
-          {/*
-            The scope chips and the column labels live in the band, not in the
-            scroller (M121, superseding M112's sticky approach).
-
-            F29 wanted the labels to hold still while cards pass beneath them.
-            Stickiness would have done that too, but position:sticky inside a
-            clipping scroll region is a standing argument with its parent's
-            overflow — it only holds while nothing above it changes. Relocation
-            makes it structural: the band is already fixed by M114, so labels
-            put there cannot move, and there is no scroll interaction left to
-            get wrong.
-
-            The label row mirrors the grid beneath it exactly — same columns,
-            same gap, same `pr-1` for the scrollbar gutter — because the whole
-            point is that a label sits over its own column.
-          */}
-          {rows.length > 0 && (
-            <>
-              <div className="flex flex-none items-center gap-2">
-                {(
-                  [
-                    ["mine", "My missions", mine.length],
-                    ["all", "All open", open.length],
-                  ] as const
-                ).map(([key, label, count]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setScope(key)}
-                    className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
-                    style={
-                      view === key
-                        ? { background: "rgba(200,121,65,.16)", color: "var(--accent)" }
-                        : { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-muted)" }
-                    }
-                  >
-                    {label.toUpperCase()} · {count}
-                  </button>
-                ))}
-              </div>
-
-              <div className="hidden flex-none grid-cols-3 gap-4 pr-1 md:grid">
-                <div className={`${CAPS} px-1`} style={{ color: "var(--accent-soft)" }}>
-                  IN PROGRESS · {inProgress.length}
-                </div>
-                <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
-                  SUGGESTED · {suggested.length}
-                </div>
-                <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
-                  DONE · {doneRows.length}
-                </div>
-              </div>
-            </>
-          )}
               </div>
             ) : (
               <button
@@ -564,6 +510,67 @@ function MissionsDesktop() {
               </div>
             }
           />
+
+          {/*
+            The scope chips and the column labels live in the band, not in the
+            scroller (M121, superseding M112's sticky approach).
+
+            F29 wanted the labels to hold still while cards pass beneath them.
+            Stickiness would have done that too, but position:sticky inside a
+            clipping scroll region is a standing argument with its parent's
+            overflow — it only holds while nothing above it changes. Relocation
+            makes it structural: the band is already fixed by M114, so labels
+            put there cannot move, and there is no scroll interaction left to
+            get wrong.
+
+            The label row mirrors the grid beneath it exactly — same columns,
+            same gap, same `pr-1` for the scrollbar gutter — because the whole
+            point is that a label sits over its own column.
+          */}
+          {rows.length > 0 && (
+            <>
+              <div className="flex flex-none items-center gap-2">
+                {(
+                  [
+                    ["mine", "My missions", mine.length],
+                    ["all", "All open", open.length],
+                  ] as const
+                ).map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setScope(key)}
+                    className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
+                    style={
+                      view === key
+                        ? { background: "rgba(200,121,65,.16)", color: "var(--accent)" }
+                        : { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-muted)" }
+                    }
+                  >
+                    {label.toUpperCase()} · {count}
+                  </button>
+                ))}
+              </div>
+
+              {/*
+                `ring-room` as well as `pr-1`: the scroller below carries both,
+                and its 3px of padding narrows the columns it lays out. Without
+                it the labels drifted 1-2px off their columns by the third one —
+                invisible alone, wrong the moment you look down a column edge.
+              */}
+              <div className="ring-room hidden flex-none grid-cols-3 gap-4 pr-1 md:grid">
+                <div className={`${CAPS} px-1`} style={{ color: "var(--accent-soft)" }}>
+                  IN PROGRESS · {inProgress.length}
+                </div>
+                <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
+                  SUGGESTED · {suggested.length}
+                </div>
+                <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
+                  DONE · {doneRows.length}
+                </div>
+              </div>
+            </>
+          )}
 
           <p
             role="alert"
