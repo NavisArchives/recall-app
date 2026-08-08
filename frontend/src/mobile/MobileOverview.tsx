@@ -66,7 +66,17 @@ function timeAgo(iso: string): string {
  * in the description, there is no mark — never a guessed one.
  */
 function splitActivityCount(description: string): { line: string; count: number | null } {
-  const match = description.match(/^(.*\b)(\d+)\s+(photos?|videos?|memories\b)(.*)$/);
+  /*
+    The nouns the backend actually writes (M120). "films" was missing, so a
+    video upload logged "3 films" and rendered no mark — the same
+    unreachable-feature bug this vocabulary was widened to fix, one kind
+    over. "photographs" only matched by accident: `photos?` caught the
+    "photo" prefix and left "graphs" to be glued back on below. Listing the
+    longest forms first makes both explicit instead of lucky.
+  */
+  const match = description.match(
+    /^(.*\b)(\d+)\s+(photographs?|photos?|films?|videos?|memories\b)(.*)$/
+  );
   // A "+1" mark is noise, and stripping a singular leaves "added photo" —
   // the mark only earns its place from two upward.
   if (!match || Number(match[2]) < 2) return { line: description, count: null };
