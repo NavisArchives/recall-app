@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { PageFrame, PageHeader } from "@/components/admin/kit";
 import { useDisplay } from "@/lib/DisplayContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
@@ -111,17 +112,25 @@ export function ContributorEditPage() {
   const currentPhoto = preview ?? person?.profile_picture_url ?? null;
 
   return (
-    <div className="flex min-h-0 flex-col md:h-full">
-      <div className="flex-none">
-        <Link to={`/admin/contributors/${id}`} className="font-mono text-xs text-fg-faint hover:text-fg">
-          ← {person?.name ?? "Profile"}
-        </Link>
-        <h1 className="mt-1 text-xl font-semibold">Edit contributor</h1>
-      </div>
-
+    /*
+      On the shared frame (M119), so this page's title and its form begin on
+      the same two lines as the six core pages. The `mt-[3vh]` it used to
+      carry was a viewport-relative guess at exactly the line the frame now
+      fixes — the offset that made every page's rhythm its own opinion.
+    */
+    <PageFrame
+      header={
+        <div>
+          <Link to={`/admin/contributors/${id}`} className="font-mono text-xs text-fg-faint hover:text-fg">
+            ← {person?.name ?? "Profile"}
+          </Link>
+          <PageHeader title="Edit contributor" />
+        </div>
+      }
+    >
       <form
         onSubmit={save}
-        className="scroll-thin mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(220px,1fr)_2fr] gap-[4vw] md:overflow-y-auto pr-2"
+        className="scroll-thin grid min-h-0 flex-1 grid-cols-[minmax(220px,1fr)_2fr] gap-[4vw] md:overflow-y-auto pr-2"
       >
         {/* Photo */}
         <div className="flex flex-col items-center gap-4">
@@ -217,6 +226,6 @@ export function ContributorEditPage() {
           </div>
         </div>
       </form>
-    </div>
+    </PageFrame>
   );
 }
