@@ -1,26 +1,25 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { MoreVertical } from "lucide-react";
 import { api } from "@/lib/api";
 import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { Select } from "@/components/admin/Select";
 import { useDisplay } from "@/lib/DisplayContext";
+import { GhostPill, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
+import { placeholderProps } from "@/lib/placeholder";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
-function StatusPill({ linked }: { linked: boolean }) {
+/** The frame's contactless mark: a dot and two arcs. */
+function WaveIcon({ color }: { color: string }) {
   return (
-    <span
-      className="rounded-full px-3 py-1 text-xs"
-      style={
-        linked
-          ? { background: "oklch(0.72 0.16 150 / .25)", color: "oklch(0.85 0.12 150)" }
-          : { background: "rgba(255,255,255,.08)", color: "var(--fg-faint)" }
-      }
-    >
-      {linked ? "active" : "unlinked"}
-    </span>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+      <circle cx="5" cy="12" r="1.3" fill={color} stroke="none" />
+      <path d="M9 8.5a5.5 5.5 0 0 1 0 7" />
+      <path d="M12.5 6a9.5 9.5 0 0 1 0 12" />
+    </svg>
   );
 }
 
@@ -29,6 +28,10 @@ function StatusPill({ linked }: { linked: boolean }) {
  * memory when she touches them to the reader. A card's tag simply carries
  * the channel's number, so this page is a registry of which object means
  * what — and the one place to correct a card that opens the wrong memory.
+ *
+ * Frame 1e draws each card as a tile on the table: cream when it is linked
+ * and working, orange-bordered while a channel is being chosen for it, and
+ * dashed while it is still spare.
  */
 export function CardsPage() {
   /*
@@ -81,6 +84,8 @@ export function CardsPage() {
   const [label, setLabel] = useState("");
   const [object, setObject] = useState("");
   const [linking, setLinking] = useState<string | null>(null);
+  // Which linked tile has its kebab menu open.
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   // Which card is asking "are you sure?" before it lets go (M96).
   const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
 
@@ -93,33 +98,31 @@ export function CardsPage() {
     merely intended.
   */
   useEffect(() => {
-    if (!confirmUnlink && !linking) return;
+    if (!confirmUnlink && !linking && !menuFor) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setConfirmUnlink(null); }
+      if (e.key === "Escape") {
+        setConfirmUnlink(null);
+        setLinking(null);
+        setMenuFor(null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmUnlink, linking]);
+  }, [confirmUnlink, linking, menuFor]);
+
+  // The kebab menu closes when the press lands anywhere else.
+  useEffect(() => {
+    if (!menuFor) return;
+    const onPress = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-card-menu]")) return;
+      setMenuFor(null);
+    };
+    document.addEventListener("click", onPress);
+    return () => document.removeEventListener("click", onPress);
+  }, [menuFor]);
 
   const [error, setError] = useState<string | null>(null);
-
-  /*
-    Escape retreats, wherever the focus went.
-
-    The confirm replaces the button that was clicked, so focus is left on a
-    node that no longer exists and a local `onKeyDown` would never fire. A
-    window listener is what makes "press Escape to back out" true rather than
-    merely intended.
-  */
-  useEffect(() => {
-    if (!linking) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setLinking(null); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [linking]);
-
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["nfc-cards"] });
@@ -164,8 +167,32 @@ export function CardsPage() {
   const rows = cards ?? [];
   const linked = rows.filter((c) => c.channel_id).length;
 
+  /** The channel picker both Link and Relink open inside a tile (M96: cancel + Escape). */
+  const picker = (card: NfcCard) => (
+    <div className="flex min-h-0 flex-1 flex-col justify-center gap-2.5">
+      <Select
+        value=""
+        placeholder="Choose a channel…"
+        options={(channels ?? []).map((c) => `${String(c.number).padStart(2, "0")} · ${c.title}`)}
+        onChange={(choice) => {
+          const chosen = (channels ?? []).find(
+            (c) => `${String(c.number).padStart(2, "0")} · ${c.title}` === choice
+          );
+          if (chosen) link.mutate({ id: card.id, channel_id: chosen.id });
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => setLinking(null)}
+        className="self-start font-mono text-xs text-fg-faint hover:text-fg"
+      >
+        Cancel
+      </button>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-0 flex-col md:h-full">
+    <div className="flex min-h-0 flex-col gap-6 overflow-hidden pb-[30px] pt-2 md:h-full">
       {missionMode && mission && (
         <MissionBanner
           title={mission.title}
@@ -174,24 +201,32 @@ export function CardsPage() {
         />
       )}
       {missionMode && <div className="mission-veil" aria-hidden="true" />}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className={LABEL}>
-          {linked} LINKED · {rows.length - linked} UNASSIGNED
-        </p>
-        <button
-          type="button"
-          onClick={() => setAdding((v) => !v)}
-          className="pressable rounded-full px-[22px] py-[11px] text-sm font-medium text-white"
-          style={{ background: "var(--accent)" }}
-        >
-          {adding ? "Cancel" : "+ Register a card"}
-        </button>
-      </div>
 
-      {/* One line of feedback, always reserved so the table never jumps. */}
+      <PageHeader
+        title="NFC Cards"
+        subtitle={
+          <>
+            {who === "she" ? "She" : who} touches a card to the frame and its channel plays ·{" "}
+            {linked} of {rows.length} linked
+          </>
+        }
+        actions={
+          <>
+            {/* Drawn in the frame; there is no ordering flow behind it yet. */}
+            <span {...placeholderProps("cards.orderMore")}>
+              <GhostPill>Order more cards</GhostPill>
+            </span>
+            <PrimaryPill onClick={() => setAdding((v) => !v)}>
+              {adding ? "Cancel" : "+ Register a card"}
+            </PrimaryPill>
+          </>
+        }
+      />
+
+      {/* One line of feedback, always reserved so the grid never jumps. */}
       <p
         role="alert"
-        className="mt-3 h-5 text-sm text-destructive"
+        className="-my-3 h-5 flex-none text-sm text-destructive"
         style={{ visibility: error ? "visible" : "hidden" }}
       >
         {error || " "}
@@ -203,8 +238,8 @@ export function CardsPage() {
             e.preventDefault();
             if (label.trim()) create.mutate();
           }}
-          className="mb-6 flex flex-wrap items-end gap-3 rounded-xl p-4"
-          style={{ border: "1px solid rgba(255,255,255,.14)" }}
+          className="box-border flex flex-none flex-wrap items-end gap-3 rounded-[22px] p-5"
+          style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
         >
           <label className="flex-1">
             <span className={LABEL}>CARD NAME</span>
@@ -213,7 +248,7 @@ export function CardsPage() {
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="Seashell from De Haan"
-              className="mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent"
+              className="mt-1.5 w-full rounded-[10px] bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent"
               style={{ border: "1px solid var(--input)" }}
             />
           </label>
@@ -223,159 +258,214 @@ export function CardsPage() {
               value={object}
               onChange={(e) => setObject(e.target.value)}
               placeholder="The frame on her bedside table"
-              className="mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent"
+              className="mt-1.5 w-full rounded-[10px] bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent"
               style={{ border: "1px solid var(--input)" }}
             />
           </label>
-          <button
-            type="submit"
-            disabled={!label.trim() || create.isPending}
-            className="rounded-md px-6 py-2.5 font-medium disabled:opacity-40"
-            style={{ background: "var(--accent)", color: "#fff" }}
-          >
+          <PrimaryPill type="submit" disabled={!label.trim() || create.isPending}>
             {create.isPending ? "Saving…" : "Save"}
-          </button>
+          </PrimaryPill>
         </form>
       )}
 
-      {isLoading && <p className="text-fg-muted">Loading…</p>}
+      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
       {!isLoading && rows.length === 0 && (
-        <p className="mt-10 text-center text-fg-muted">No NFC cards registered yet.</p>
+        <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+          No NFC cards registered yet.
+        </p>
       )}
 
-      <div className="scroll-thin ring-room flex min-h-0 flex-1 flex-col gap-3 md:overflow-y-auto pb-8 pr-1">
-        {rows.map((card: NfcCard) => (
-          <div
-            key={card.id}
-            className={`relative flex flex-wrap items-center gap-5 rounded-xl px-6 py-4 ${
-              missionMode ? (card.channel_id ? "mission-rest" : "mission-target mission-lift") : ""
-            }`}
-            style={
-              missionMode
-                ? undefined
-                : {
-                    border: card.channel_id
-                      ? "1px solid rgba(255,255,255,.14)"
-                      : "1px dashed rgba(255,255,255,.25)",
-                  }
-            }
-          >
-            <span
-              className="flex h-[34px] w-[52px] flex-none items-center justify-center rounded-md font-mono text-[9px] text-fg-faint"
-              style={{
-                border: card.channel_id
-                  ? "1.5px solid rgba(255,255,255,.4)"
-                  : "1.5px dashed rgba(255,255,255,.35)",
-              }}
-            >
-              NFC
-            </span>
+      <div
+        className="scroll-thin ring-room grid min-h-0 flex-1 content-start grid-cols-1 gap-3.5 overflow-y-auto pb-2 pr-1 md:grid-cols-2 xl:grid-cols-3"
+        style={{ gridAutoRows: "262px" }}
+      >
+        {rows.map((card: NfcCard, i) => {
+          const ordinal = `CARD ${String(i + 1).padStart(2, "0")}`;
+          const isLinking = linking === card.id;
 
-            <div className="min-w-[220px] flex-1">
-              <p className="text-base font-medium">
-                {card.label}
-                {card.tag_code && (
-                  <span className="ml-2 font-mono text-xs text-fg-faint">#{card.tag_code}</span>
-                )}
-              </p>
-              <p className="mt-0.5 text-[13px] text-fg-muted">
-                {card.channel
-                  ? `→ Channel ${String(card.channel.number).padStart(2, "0")} · ${card.channel.title}`
-                  : "Not linked to a channel yet"}
-                {card.linked_object ? ` · ${card.linked_object}` : ""}
-              </p>
-            </div>
+          /*
+            The bottom-right slot. The frame writes "Used Tuesday" there, but
+            nothing records a card being touched to the reader — so it carries
+            what the registry really knows: the object the card lives on, or
+            who linked it.
+          */
+          const aside = card.linked_object ?? (card.linker ? `Linked by ${card.linker.name}` : null);
 
-            <StatusPill linked={!!card.channel_id} />
-
-            {linking === card.id ? (
-              /* Opening the select was not a decision, so backing out of it
-                 must be possible — Escape, or the cancel beside it (M96). */
+          // ── Orange-bordered: a channel is being chosen right now ──
+          if (isLinking) {
+            return (
               <div
-                className="-mt-2 flex w-64 flex-col gap-2"
+                key={card.id}
+                data-mission-anchor
+                className="box-border flex flex-col rounded-[22px] px-[22px] py-5"
+                style={{ background: "rgba(255,255,255,.045)", border: "1.5px solid rgba(200,121,65,.65)" }}
               >
-                <Select
-                  value=""
-                  placeholder="Choose a channel…"
-                  options={(channels ?? []).map(
-                    (c) => `${String(c.number).padStart(2, "0")} · ${c.title}`
-                  )}
-                  onChange={(label) => {
-                    const chosen = (channels ?? []).find(
-                      (c) => `${String(c.number).padStart(2, "0")} · ${c.title}` === label
-                    );
-                    if (chosen) link.mutate({ id: card.id, channel_id: chosen.id });
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setLinking(null)}
-                  className="self-start font-mono text-xs text-fg-faint hover:text-fg"
-                >
-                  Cancel
-                </button>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-[9px]">
+                    <WaveIcon color="var(--accent-soft)" />
+                    <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(242,241,238,.55)" }}>
+                      {ordinal}
+                    </span>
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-[7px] rounded-full px-[11px] py-1.5 font-mono text-[9px] font-medium tracking-[0.1em]"
+                    style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}
+                  >
+                    <span className="h-[5px] w-[5px] rounded-full" style={{ background: "var(--accent-soft)" }} />
+                    LINKING
+                  </span>
+                </div>
+                <div className="mt-3 truncate text-[22px] font-light italic leading-[1.25]" style={{ color: "var(--cream)" }}>
+                  "{card.label}"
+                </div>
+                {picker(card)}
               </div>
-            ) : (
-              <div className="flex gap-4 text-sm">
-                <button
-                  type="button"
-                  onClick={() => setLinking(card.id)}
-                  className="text-fg-muted hover:text-fg"
-                >
-                  {card.channel_id ? "Relink" : "Link"}
-                </button>
-                {card.channel_id &&
+            );
+          }
+
+          // ── Cream: linked and working ──
+          if (card.channel_id) {
+            return (
+              <div
+                key={card.id}
+                className={`box-border flex flex-col rounded-[22px] px-[22px] py-5 ${missionMode ? "mission-rest" : ""}`}
+                style={{ background: "#efeae2", color: "var(--on-cream)", boxShadow: "0 14px 30px rgba(0,0,0,.3)" }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-[9px]">
+                    <WaveIcon color="#1A1917" />
+                    <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(26,25,23,.55)" }}>
+                      {ordinal}
+                      {card.tag_code ? ` · #${card.tag_code}` : ""}
+                    </span>
+                  </span>
+                  <span className="relative" data-card-menu>
+                    <button
+                      type="button"
+                      aria-label={`Card actions for ${card.label}`}
+                      onClick={() => setMenuFor(menuFor === card.id ? null : card.id)}
+                      className="pressable -m-1 p-1"
+                      style={{ color: "rgba(26,25,23,.45)" }}
+                    >
+                      <MoreVertical size={15} strokeWidth={2} />
+                    </button>
+                    {menuFor === card.id && (
+                      <span
+                        className="absolute right-0 top-7 z-10 flex w-32 flex-col rounded-[12px] p-1.5"
+                        style={{ background: "#141311", border: "1px solid rgba(255,255,255,.14)" }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuFor(null);
+                            setLinking(card.id);
+                          }}
+                          className="rounded-[8px] px-3 py-2 text-left text-[13px]"
+                          style={{ color: "rgba(242,241,238,.85)" }}
+                        >
+                          Relink
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuFor(null);
+                            setConfirmUnlink(card.id);
+                          }}
+                          className="rounded-[8px] px-3 py-2 text-left text-[13px]"
+                          style={{ color: "var(--destructive)" }}
+                        >
+                          Unlink
+                        </button>
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                <div className="flex min-h-0 flex-1 items-center">
+                  <span className="line-clamp-2 text-[26px] font-light italic leading-[1.25]" style={{ color: "#1A1917" }}>
+                    "{card.label}"
+                  </span>
+                </div>
+
+                {confirmUnlink === card.id ? (
                   /*
                     Unlink asks first (M96). The card is a physical object in
                     the room: unlinking it means the next time somebody puts it
                     on the reader, nothing opens. That is a change to what her
                     screen does, made from a different building.
                   */
-                  (confirmUnlink === card.id ? (
-                    <span
-                      className="flex items-center gap-3"
-                    >
-                      <span className="text-fg-muted">Unlink this card?</span>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmUnlink(null)}
-                        className="font-mono text-xs text-fg-faint hover:text-fg"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          link.mutate({ id: card.id, channel_id: null });
-                          setConfirmUnlink(null);
-                        }}
-                        style={{ color: "var(--destructive)" }}
-                      >
-                        Unlink
-                      </button>
-                    </span>
-                  ) : (
+                  <div className="flex items-center gap-3 text-[13px]">
+                    <span style={{ color: "rgba(26,25,23,.7)" }}>Unlink this card?</span>
                     <button
                       type="button"
-                      onClick={() => setConfirmUnlink(card.id)}
-                      className="text-fg-faint hover:text-fg"
+                      onClick={() => setConfirmUnlink(null)}
+                      className="font-mono text-xs"
+                      style={{ color: "rgba(26,25,23,.55)" }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        link.mutate({ id: card.id, channel_id: null });
+                        setConfirmUnlink(null);
+                      }}
+                      style={{ color: "var(--destructive)" }}
                     >
                       Unlink
                     </button>
-                  ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-3">
+                    <span
+                      className="truncate rounded-full px-[13px] py-2 font-mono text-[11px] font-medium leading-none"
+                      style={{ background: "rgba(0,0,0,.08)", color: "#1A1917" }}
+                    >
+                      → CH {String(card.channel?.number ?? 0).padStart(2, "0")} · {card.channel?.title}
+                    </span>
+                    {aside && (
+                      <span className="truncate text-[11px]" style={{ color: "rgba(26,25,23,.5)" }}>
+                        {aside}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+            );
+          }
 
-      {rows.length > 0 && (
-        <p className="mt-6 text-[13px] leading-relaxed text-fg-muted">
-          A card's tag carries the channel's number, so linking here is what decides which memory
-          an object opens on {who}'s screen.
-        </p>
-      )}
+          // ── Dashed: registered but spare ──
+          return (
+            <div
+              key={card.id}
+              className={`box-border flex flex-col items-center justify-center gap-3 rounded-[22px] px-[22px] py-5 text-center ${
+                missionMode ? "mission-target mission-lift" : ""
+              }`}
+              style={missionMode ? undefined : { border: "1px dashed rgba(255,255,255,.22)" }}
+            >
+              <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(242,241,238,.45)" }}>
+                {ordinal} — SPARE
+                {card.tag_code ? ` · #${card.tag_code}` : ""}
+              </span>
+              <span className="max-w-[260px] text-[15px] font-light italic leading-[1.4]" style={{ color: "var(--cream)" }}>
+                "{card.label}"
+              </span>
+              <span className="max-w-[260px] text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.6)" }}>
+                Not linked yet. Pick a channel and {who} can open it by touch.
+              </span>
+              <button
+                type="button"
+                onClick={() => setLinking(card.id)}
+                className="pressable rounded-full px-[18px] py-[11px] text-[12px] font-medium leading-none"
+                style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+              >
+                Link to a channel
+              </button>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
