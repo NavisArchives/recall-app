@@ -1746,3 +1746,146 @@ gap, same one they declared.
 (email+password at `/login`, and that this family has no password until Q8 is
 answered); the scratch entry documents both switcher outcomes. Q9 (short-
 viewport clipping) parked for the owner with three options.
+
+## 2026-08-08 · M116 verified — the jar is coherent · M111 DONE · M114 6/6 · M122 DONE · M121 REWORK (F37b) · F39 filed
+
+**M116 (`8a7bebc`) — DONE. F33 closes.** Fixture: this browser's deliberately
+mixed jar (Fournier pair + Scratch family session), the exact contradiction
+F33 was filed on. Signed in fresh at `/login` as Scratch: landed on the
+chooser **as Scratch** — not silently logged out, so the Set-Cookie-ordering
+fix (the security audit's catch) holds — and then, one jar, one instant:
+`/api/family/profiles` → Scratch cast; `/api/channels` → **"The house on Rue
+Verte"**, Scratch's shelf. Never A. The same /admin that rendered a
+two-family chimera this afternoon now renders one family end to end.
+Declared, covered by test rather than probe: same-family sign-in keeping the
+display paired (no second paired browser exists to exercise it; N3's tests
+pin zero installation updates). F32's committed copy verified in code — and
+already superseded in the working tree by M117's real ceremony, which will
+make the email-link copy true; F32 rides M117 now.
+
+**M111 — DONE.** The held items resolved: F33 fixed and verified above, and
+the last owed check passed — Settings says "Sign this screen out of the
+archive — It will ask for the **family email and password** the next time
+anyone uses it." The family credential named; no installation-username
+residue anywhere.
+
+**M114 — 6/6 on the band.** The Contributors re-test on the clean jar:
+geometry (44px, 34, 101), the admin add-door present, and a card press opens
+`/admin/contributors/:id`. The role/subject rendering defect **reproduced on
+the clean jar** — so it was never contamination, and it is now attributable:
+F39 below. It is a backend seam older than M114; the band is not its author.
+
+**M122 (`3709630`) — DONE. F38 closes.** At 1440×900 the Insights grid runs
+from the content line (285) to 870: **two rows of exactly 285px each**, 16px
+gap — each row precisely half the 585px action section, as the owner ruled.
+The dead ~100px is gone.
+
+---
+
+### F37b · M121's band content is nested inside the wrong JSX scope — REWORK
+
+**Probe:** ten suggested missions on the Scratch board at 1440. The three
+columns render (lefts 34/496/959) — but no chips and no labels anywhere.
+**Mechanism attributed, then clinched:** the entire chips-and-labels block
+(`MissionsPage.tsx:369–422`, comment and all) sits **inside a mission card's
+assignee-change ternary** — between the selector at `:367` and the `) : (`
+at `:424`. Pressing "Change" on any card makes "MY MISSIONS · n" materialize
+*inside that card* mid-board (measured at 752,494). The design is right, the
+comment is right, the band is ready — the block is pasted one subtree too
+deep. Move it to the band's scope and M121's three checks can actually run;
+Main's own fixture-side failure ("no missions, so it never rendered") was
+this same bug wearing a coincidence.
+
+**Status: REWORK** — for Missions to route back to Main.
+
+---
+
+### F39 · Family-session admins are served the display's column list — MISSIONED → M125 (→ N3, auth corridor)
+
+**Fixture and probe:** clean post-M116 jar, Scratch **Admin** family session;
+`/admin/contributors` renders every person as "· User", lists the subject
+among contributors, and shows no invited state — because `GET /api/people`
+returns the **display-grade columns** (no `role`, no `status`) to an admin.
+
+**Mechanism:** `people.ts:35` decides its column list via `readProfile(req)` —
+the **legacy pair-JWT reader**. A family-session user carries no pair JWT
+(M116 rightly evicts it), so `readProfile` returns null and the route serves
+`PERSON_COLUMNS`, the anonymous display list. The frontend then does its
+honest best with a payload that has no role field: `roleLabel(undefined)` →
+"User", and the `p.role !== "user"` subject filter keeps everyone.
+**The sweep found five doors on this seam** — `people.ts:35`, `people.ts:57`
+(self-columns), `channels.ts:43`, `sessions.ts:17`, and `auth.ts:246` (which
+is why `/auth/session` reported a stale pair identity during the chimera
+hunt). Every one treats "no pair JWT" as "anonymous display", which after
+M116 describes every remote family member.
+
+**Fix direction:** the column/behaviour decision must use the same resolution
+`requireRole` uses — family-session elevation first, pair second — via one
+shared "who is asking" helper, not raw `readProfile`. A test worth writing:
+family-session admin GETs /people → role present, subject absent.
+
+**Status: NEW** — for Missions. This also retro-explains M101's morning walk:
+roles rendered then only because my jar still carried a pair JWT.
+
+## 2026-08-08 · The evening batch: M117, M110-rework, M103, M104, M115-complete, M118, M98-closure — verified
+
+**M117 (`e9c2978`) — DONE on everything a browser can reach. F32's arc
+completes.** The held-slot 409 now tells a true story — "use a replacement
+link sent to the family email" — because the link now exists, and the offer
+sits right under the refusal: pressing "Email the family a replacement link"
+answers "**If** that address belongs to a family, the link is on its way"
+(identical-answer discipline in the UI copy, not just the API). The ceremony
+page at `/login/replace-screen?t=…`: on load it explains the consequence
+("The old screen is signed out and stops working the moment this one takes
+over. Your memories are untouched."), offers one deliberate button plus a
+sign-in escape, and fires **no request until pressed**; a bogus token earns
+exactly one `POST /family/replace-screen/complete → 400` and "That link is
+not valid any more." Declared, test-pinned rather than walked: the real-inbox
+end-to-end (needs a passworded family — Q8) and the actual takeover.
+
+**M110 rework (`9f4089d`) — DONE. F27b closes.** The strong halo is now held
+state: it starts on the signed-in face, moves on mouse-enter AND on focus,
+and stays where last put after the pointer leaves. The 4px ring that confused
+my earlier probe is the admin-role avatar ring — a different, constant
+indicator. Two instrument notes: the pane document reports
+`document.hasFocus() === false`, so programmatic `.focus()` sets
+activeElement without firing React's focus events (dispatch `focusin` to
+drive it); and a `boxShadow` regex must distinguish `0 0 0 4px` (ring) from
+`0 0 44px` (glow) — sloppy patterns match both.
+
+**M103 streams (`e6f0eb0`) — DONE**, verified on the scratch family (the
+named fixture, family-three, cannot sign in — Q8 — and the properties are
+family-agnostic). `/streams/content`: channels 7 = the shelf by hand,
+described 6 of 8 = 75% internally consistent; `/streams/device`: storage and
+backup are **null**, never invented. **Placeholder clearance exact:** /admin
+carries `ask.retrieval`, `screen.photoIndex`, `device.storage`,
+`device.software` and nothing else — the five M103 keys are retired.
+
+**M104 search (`e6f0eb0`) — DONE.** "coffee" → 2 results shaped
+`source/text/matched_terms/provenance`; nonsense → an honest empty that
+still declares its corpus; the corpus names the voice-note gap with a full
+reason (media_files allows only image/video, no transcripts); no contact
+details anywhere in either response.
+
+**M115 complete (`e6d10fb`) — DONE. F31 closes fully.** All three tabs live
+and answering: This week 43 min, Today 10 min, This month 43 min (week=month
+honestly identical on an archive days old — the API payloads differ
+structurally); `?range=fortnight` → 400 "The range must be today, week or
+month."
+
+**M118 — closed on grep:** no access-code references survive in owner routes
+or the owner dashboard. **27753f3** code-verified: the kiosk sign-out line
+now names its price ("THE FAMILY PASSWORD SIGNS IT BACK IN") — the live
+kiosk remains unreachable without a paired display, declared as ever.
+
+**M98 — record updated per the Mobile session's evidence:** the co-author
+no-gesture rule was verified in their pre-elevation pass (Anne, co_author:
+ten cards, zero Delete buttons, no SwipeToDismiss wrappers, no "+ New").
+**M98's single remaining open item is the rest-open-at-88px visual under a
+physical finger** — an instrument gap on every side, not a code doubt.
+
+**Housekeeping note for all sessions:** the browser profile's cookie jar is
+**shared across our sessions** (N2 hit my Scratch sign-in mid-verification;
+their Claire sign-ins explained my afternoon jar mysteries). M116 keeps the
+server honest about mixed jars now, but walkers should expect crosstalk when
+verifying simultaneously — say in the loop when you switch identities.
