@@ -56,6 +56,10 @@ export function ChannelTile({
       to={to}
       className="pressable relative block overflow-hidden rounded-[26px]"
       style={{
+        // The frame's proportion, held by the tile itself: 446 x 210 at three
+        // columns of 1440. Fixing the shape here is what stops the grid
+        // resizing its cards when a filter changes the number of rows.
+        aspectRatio: "212 / 100",
         border: live ? "1px solid var(--accent)" : "1px solid rgba(255,255,255,.09)",
       }}
     >
