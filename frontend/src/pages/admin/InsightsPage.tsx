@@ -49,7 +49,6 @@ export function InsightsPage() {
 
   return (
     <PageFrame
-      scroll
       header={
         <PageHeader
           title="Insights"
@@ -96,7 +95,20 @@ export function InsightsPage() {
       )}
       {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
-      <div className="grid flex-none grid-cols-3 grid-rows-[minmax(300px,auto)_minmax(280px,auto)] gap-4">
+      {/*
+        Two rows that fill the action section exactly (M122).
+
+        The cards used to carry their own minimum heights on a `flex-none`
+        grid, so they took the height they wanted and the page took whatever
+        was left — which on this page was about 100px of nothing, and the
+        owner read that emptiness as a rendering fault rather than as design.
+
+        `flex-1` with two equal rows inverts it: the action section decides,
+        and each card is half of whatever it offers. That is what makes the
+        page fill its frame at any height instead of only at the one the
+        minimums were chosen for.
+      */}
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-4">
         {/* ── Time with the archive — real ─────────────────────────────── */}
         <BentoCard className="flex flex-col p-6">
           <span className="text-[17px]" style={{ color: "var(--cream)" }}>
