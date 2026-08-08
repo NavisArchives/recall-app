@@ -1,127 +1,307 @@
-import { useInsights } from "@/hooks/useAdminData";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useDisplay } from "@/lib/DisplayContext";
+import { useAuth } from "@/context/AuthContext";
+import { useChannels, useInsights } from "@/hooks/useAdminData";
+import { LockedNotice } from "@/components/admin/LockedNotice";
+import { BentoCard, CreamInset, PageHeader } from "@/components/admin/kit";
+import { placeholderProps } from "@/lib/placeholder";
 
-const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
+const CAPS = "font-mono text-[10px] tracking-[0.16em]";
+const RANGES = ["Today", "This week", "This month"] as const;
+type Range = (typeof RANGES)[number];
 
-function duration(seconds: number): string {
-  if (!seconds) return "no time yet";
-  // Rounding a glance down to "0m" reads as though nothing happened.
-  if (seconds < 60) return "under a minute";
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.round((seconds % 3600) / 60);
-  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+function hoursMinutes(seconds: number) {
+  const m = Math.round(seconds / 60);
+  return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
 }
 
 /**
- * How the screen is used, told plainly.
+ * Insights, frame 1g: the Overview's ring and bars at page scale.
  *
- * Everything here describes the archive and the time spent with it — never
- * Christine. There are no scores, no trends and no conclusions drawn about
- * her: a channel nobody opened is quiet, which is a fact about a channel.
+ * Two of these cards are real — the time she spends and what she returns to
+ * both come from `channel_visits`, which has been recording since M09. The
+ * rest of the frame draws facts nothing measures yet; those are registered
+ * holders rather than invented numbers, and they are the strongest argument
+ * in the app for M103's engagement and content streams.
  */
 export function InsightsPage() {
-  /*
-   * Whose archive this is. "Christine" was written into these sentences when
-   * there was only ever one family; every other family read somebody else's
-   * mother's name on their own screens. Falls back to a neutral word rather
-   * than a wrong one.
-   */
+  const { setStatus } = useDisplay();
   const { subjectName } = useDisplay();
-  const who = subjectName ?? "she";
+  const { isAdmin } = useAuth();
+  const { data: insights, isLoading } = useInsights();
+  const { data: channels } = useChannels();
+  const [range, setRange] = useState<Range>("This week");
 
-  const { data, isLoading } = useInsights();
+  useEffect(() => {
+    setStatus({ hint: "INSIGHTS" });
+    return () => setStatus(null);
+  }, [setStatus]);
 
-  if (isLoading) return <p className="text-fg-muted">Loading…</p>;
-
-  const week = data?.week;
-  const longest = data?.most_visited?.[0]?.seconds ?? 0;
+  const subject = subjectName?.trim() || "the family";
+  const week = insights?.week;
+  const returns = insights?.most_visited ?? [];
+  const photographs = (channels ?? []).reduce(
+    (n, c) => n + (c.photo_count ?? c.media_count ?? 0),
+    0
+  );
 
   return (
-    <div className="flex min-h-0 flex-col md:h-full">
-      <h1 className="text-[26px] font-bold tracking-[-0.01em]">Insights</h1>
-      <p className="mt-1 max-w-xl text-sm text-fg-muted">
-        How {who} uses her memories. Observations, not conclusions.
-      </p>
+    <div className="scroll-thin ring-room flex h-full min-h-0 flex-col gap-6 overflow-y-auto pb-[30px] pr-1 pt-2">
+      <PageHeader
+        title="Insights"
+        subtitle={`How ${subject} uses the archive, and where it needs feeding`}
+        actions={
+          /*
+            The range segment is drawn because the frame draws it, but only
+            "This week" has a source: `/insights` computes a week and nothing
+            else. Rather than three tabs where two silently show the same
+            numbers — the worst kind of lie, because it looks like an answer —
+            the two without data are disabled and say why.
+          */
+          <div
+            className="flex items-center gap-1 rounded-full p-1"
+            style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
+          >
+            {RANGES.map((r) => {
+              const available = r === "This week";
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  disabled={!available}
+                  title={available ? undefined : `${r} is not measured yet — M103 owes the range`}
+                  onClick={() => setRange(r)}
+                  className="rounded-full px-4 py-1.5 text-[13px] leading-none disabled:cursor-not-allowed disabled:opacity-40"
+                  style={
+                    range === r
+                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                      : { color: "rgba(242,241,238,.75)" }
+                  }
+                >
+                  {r}
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
-      {!data?.has_data ? (
-        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
-          <p className="t-body max-w-md text-fg-muted">
-            No usage data yet. Insights appear once {who} starts using her screen.
-          </p>
-        </div>
-      ) : (
-        <div className="scroll-thin mt-7 grid min-h-0 flex-1 gap-x-14 gap-y-1 md:overflow-y-auto pb-8 pr-2 md:grid-cols-2" style={{ alignContent: "start" }}>
-          <section className="py-5" style={{ borderBottom: "1px solid rgba(255,255,255,.08)" }}>
-            <p className={LABEL}>THIS WEEK</p>
-            <p className="mt-2.5 text-[15px] leading-[1.8]">
-              <span className="font-medium">{duration(week?.seconds ?? 0)}</span> on screen
-              <br />
-              {week?.sessions ?? 0} session{week?.sessions === 1 ? "" : "s"}
-              <br />
-              {week?.visits ?? 0} visit{week?.visits === 1 ? "" : "s"} across {week?.channels ?? 0}{" "}
-              channel{week?.channels === 1 ? "" : "s"}
-            </p>
-          </section>
-
-          <section className="py-5" style={{ borderBottom: "1px solid rgba(255,255,255,.08)" }}>
-            <p className={LABEL}>HOW MEMORIES WERE OPENED · 30 DAYS</p>
-            <p className="mt-2.5 text-[15px] leading-[1.8]">
-              {(data.entry_methods ?? []).map((method) => (
-                <span key={method.key} className="block">
-                  {method.label} · {method.percent}%
-                </span>
-              ))}
-            </p>
-            <p className="mt-2 text-xs text-fg-faint">
-              A card and a typed number arrive the same way, so they are counted together.
-            </p>
-          </section>
-
-          <section className="py-5" style={{ borderBottom: "1px solid rgba(255,255,255,.08)" }}>
-            <p className={LABEL}>MOST VISITED · 30 DAYS</p>
-            <div className="mt-3 flex flex-col gap-3">
-              {data.most_visited.map((row) => (
-                <div key={row.id}>
-                  <p className="text-[15px]">
-                    <span className="font-medium">
-                      {String(row.number).padStart(2, "0")} {row.title}
-                    </span>{" "}
-                    <span className="text-fg-muted">
-                      — {duration(row.seconds)} across {row.visits} visit
-                      {row.visits === 1 ? "" : "s"}
-                    </span>
-                  </p>
-                  <div className="mt-1.5 h-1 rounded-sm" style={{ background: "rgba(255,255,255,.1)" }}>
-                    <div
-                      className="h-full rounded-sm"
-                      style={{
-                        width: `${longest ? Math.max(4, (row.seconds / longest) * 100) : 0}%`,
-                        background: "var(--accent)",
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-              {data.most_visited.length === 0 && (
-                <p className="text-[15px] text-fg-muted">Nothing opened in the last 30 days.</p>
-              )}
-            </div>
-          </section>
-
-          <section className="py-5" style={{ borderBottom: "1px solid rgba(255,255,255,.08)" }}>
-            <p className={LABEL}>QUIET CHANNELS · 30 DAYS</p>
-            <p className="mt-2.5 text-[15px] leading-[1.8] text-fg-muted">
-              {data.quiet.length === 0
-                ? "Every channel has been opened this month."
-                : data.quiet.slice(0, 6).map((row) => (
-                    <span key={row.id} className="block">
-                      {String(row.number).padStart(2, "0")} {row.title} — not opened in 30 days
-                    </span>
-                  ))}
-            </p>
-          </section>
-        </div>
+      {!isAdmin && (
+        <LockedNotice what="How the archive is used. Reading it is open to everyone helping." />
       )}
+      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
+
+      <div className="grid flex-none grid-cols-3 grid-rows-[minmax(300px,auto)_minmax(280px,auto)] gap-4">
+        {/* ── Time with the archive — real ─────────────────────────────── */}
+        <BentoCard className="flex flex-col p-6">
+          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+            Time with the archive
+          </span>
+
+          <div className="flex flex-1 items-center justify-center">
+            <Ring seconds={week?.seconds ?? 0} />
+          </div>
+
+          <div className="text-[13px]" style={{ color: "rgba(242,241,238,.72)" }}>
+            {week && week.seconds > 0 ? (
+              <>
+                Daily average {hoursMinutes(week.seconds / 7)} · {week.visits}{" "}
+                {week.visits === 1 ? "visit" : "visits"} across {week.channels}{" "}
+                {week.channels === 1 ? "channel" : "channels"}
+              </>
+            ) : (
+              <>Nothing watched this week.</>
+            )}
+          </div>
+        </BentoCard>
+
+        {/* ── Watch rhythm — no source ─────────────────────────────────── */}
+        <BentoCard className="flex flex-col p-6" {...placeholderProps("insights.watchRhythm")}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+              Watch rhythm
+            </span>
+            <span className="truncate text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
+              {subject} sits down after lunch, around 14:00
+            </span>
+          </div>
+          <Bars
+            values={[38, 52, 30, 61, 100, 44, 48]}
+            labels={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
+            peak={4}
+          />
+        </BentoCard>
+
+        {/* ── What she returns to — real ───────────────────────────────── */}
+        <BentoCard className="flex flex-col p-6">
+          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+            What {subject} returns to
+          </span>
+
+          <ul className="mt-4 flex flex-1 flex-col gap-3.5">
+            {returns.map((c) => (
+              <li key={c.id} className="flex items-center gap-3.5">
+                <span
+                  className="flex-none rounded-[8px] px-2 py-1.5 font-mono text-[12px] leading-none"
+                  style={{ background: "rgba(255,255,255,.07)", color: "rgba(242,241,238,.8)" }}
+                >
+                  {String(c.number).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px]" style={{ color: "var(--cream)" }}>
+                    {c.title}
+                  </span>
+                  <span className="block text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
+                    {hoursMinutes(c.seconds)} over {c.visits} {c.visits === 1 ? "visit" : "visits"}
+                  </span>
+                </span>
+                <span className="flex-none text-[13px]" style={{ color: "var(--accent-soft)" }}>
+                  {c.visits}×
+                </span>
+              </li>
+            ))}
+            {returns.length === 0 && (
+              <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                Nothing has been opened yet this week.
+              </li>
+            )}
+          </ul>
+        </BentoCard>
+
+        {/* ── Additions — no source ────────────────────────────────────── */}
+        <BentoCard className="flex flex-col p-6" {...placeholderProps("insights.additions")}>
+          <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+            Additions
+          </span>
+          <div className="mt-3 flex items-baseline gap-2.5">
+            <span className="text-[34px] font-light" style={{ color: "var(--cream)" }}>
+              {photographs}
+            </span>
+            <span className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+              photographs in the archive
+            </span>
+          </div>
+          <Bars
+            values={[30, 45, 38, 22, 55, 100]}
+            labels={["M", "A", "M", "J", "J", "A"]}
+            peak={5}
+          />
+        </BentoCard>
+
+        {/* ── Described — no source ────────────────────────────────────── */}
+        <BentoCard className="flex flex-col p-6" {...placeholderProps("content.described")}>
+          <div className="flex items-baseline justify-between">
+            <span className="text-[17px]" style={{ color: "var(--cream)" }}>
+              Described
+            </span>
+            <span className="text-[30px] font-light" style={{ color: "var(--cream)" }}>
+              71%
+            </span>
+          </div>
+          <div
+            className="mt-4 h-1.5 overflow-hidden rounded-full"
+            style={{ background: "rgba(255,255,255,.09)" }}
+          >
+            <div className="h-full rounded-full" style={{ width: "71%", background: "var(--accent)" }} />
+          </div>
+          <p className="mt-4 text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+            Descriptions are what the frame reads aloud when {subject} asks.
+          </p>
+        </BentoCard>
+
+        {/* ── The nudge — no source ────────────────────────────────────── */}
+        <CreamInset className="flex flex-col p-6" {...placeholderProps("insights.nudge")}>
+          <span className={CAPS} style={{ color: "rgba(20,19,17,.55)" }}>
+            THIS WEEK'S NUDGE
+          </span>
+          <p className="mt-6 flex-1 text-[17px] font-light italic leading-[1.45]">
+            New photos land best before lunch — this week's additions were on {subject}'s screen
+            the same day.
+          </p>
+          <div className="flex items-end justify-between gap-3">
+            <span className="text-[12px]" style={{ color: "rgba(20,19,17,.5)" }}>
+              Based on the last 4 weeks
+            </span>
+            <Link
+              to="/admin/missions"
+              className="rounded-full px-5 py-[11px] text-[13px] font-medium"
+              style={{ background: "var(--on-cream)", color: "var(--cream)" }}
+            >
+              Make it a mission
+            </Link>
+          </div>
+        </CreamInset>
+      </div>
+    </div>
+  );
+}
+
+/** A drawn arc — static, per the charter. The dial is a week of seven hours. */
+function Ring({ seconds }: { seconds: number }) {
+  const r = 62;
+  const c = 2 * Math.PI * r;
+  const percent = Math.max(0, Math.min(100, (seconds / (7 * 3600)) * 100));
+
+  return (
+    <div className="relative">
+      <svg width="170" height="170" viewBox="0 0 160 160" aria-hidden>
+        <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="11" />
+        <circle
+          cx="80"
+          cy="80"
+          r={r}
+          fill="none"
+          stroke="var(--accent-soft)"
+          strokeWidth="11"
+          strokeLinecap="round"
+          strokeDasharray={`${(c * percent) / 100} ${c}`}
+          transform="rotate(-90 80 80)"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[32px] font-light" style={{ color: "var(--cream)" }}>
+          {hoursMinutes(seconds)}
+        </span>
+        <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          watched this week
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Vertical bars with one highlighted. Heights are percentages, drawn static. */
+function Bars({
+  values,
+  labels,
+  peak,
+}: {
+  values: number[];
+  labels: string[];
+  peak: number;
+}) {
+  return (
+    <div className="mt-auto flex items-end gap-3 pt-6">
+      {values.map((v, i) => (
+        <div key={labels[i] + i} className="flex flex-1 flex-col items-center gap-2">
+          <div className="flex h-[110px] w-full items-end justify-center">
+            <span
+              className="w-[6px] rounded-full"
+              style={{
+                height: `${v}%`,
+                background: i === peak ? "var(--accent-soft)" : "rgba(255,255,255,.22)",
+              }}
+            />
+          </div>
+          <span
+            className="text-[12px]"
+            style={{ color: i === peak ? "var(--accent-soft)" : "rgba(242,241,238,.6)" }}
+          >
+            {labels[i]}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
