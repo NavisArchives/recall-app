@@ -1,0 +1,211 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import jwt from "jsonwebtoken";
+import { recorder, type RecordedQuery } from "./support/supabaseRecorder.js";
+
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => recorder.client,
+}));
+
+const { createApp } = await import("../app.js");
+const app = createApp();
+
+/**
+ * M125 — one "who is asking" helper (F39).
+ *
+ * M116's clean jar exposed the seam it had been masking: routes that chose
+ * their column list by a bare `readProfile()` saw a family-session member
+ * as nobody, and served a signed-in admin the anonymous display's view —
+ * Contributors all "User", the subject listed, contact columns collapsed.
+ * Worse, the display-only engagement writes accepted a remote admin's
+ * browsing as if Christine had been watching.
+ *
+ * The property under test: a person is the same person through either
+ * door. A device-session admin and a family-session admin must be served
+ * the identical question to the database — and the display, which is
+ * nobody, must keep its anonymous columns.
+ */
+
+const SECRET = "test-session-secret-that-is-long-enough-32";
+
+const ARCHIVE_A = "aaaaaaaa-0000-0000-0000-00000000000a";
+const FAMILY_A = "aaaaaaaa-0000-0000-0000-0000000000fa";
+const ADMIN_A = "aaaaaaaa-0000-0000-0000-0000000000ad";
+const INSTALL_A = "aaaaaaaa-0000-0000-0000-0000000000f1";
+
+const deviceCookie = `recall_device=${jwt.sign(
+  { installationId: INSTALL_A, archiveId: ARCHIVE_A },
+  SECRET,
+  { expiresIn: 3600 }
+)}`;
+const adminProfileCookie = `recall_profile=${jwt.sign(
+  { personId: ADMIN_A, name: "Anne", role: "admin", archiveId: ARCHIVE_A },
+  SECRET,
+  { expiresIn: 3600 }
+)}`;
+
+function adminPerson(over: Record<string, unknown> = {}) {
+  return {
+    id: ADMIN_A,
+    name: "Anne",
+    role: "admin",
+    status: "active",
+    archive_id: ARCHIVE_A,
+    archived_at: null,
+    ...over,
+  };
+}
+
+/** The elevated family session: the password cleared, Anne's PIN answered. */
+function elevatedSession(over: Record<string, unknown> = {}) {
+  return {
+    id: "sess-1",
+    family_id: FAMILY_A,
+    archive_id: ARCHIVE_A,
+    person_id: ADMIN_A,
+    role: "admin",
+    session_version: 1,
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    revoked_at: null,
+    ...over,
+  };
+}
+
+function world(over: Record<string, unknown[]> = {}) {
+  recorder.reset({
+    installations: [{ id: INSTALL_A, archive_id: ARCHIVE_A, is_trusted: true, revoked_at: null }],
+    families: [{ id: FAMILY_A, archive_id: ARCHIVE_A, session_version: 1, status: "active" }],
+    family_sessions: [],
+    people: [adminPerson()],
+    channels: [],
+    device_sessions: [{ id: "ds-1", started_at: new Date().toISOString() }],
+    ...over,
+  });
+}
+
+/**
+ * The route's own people query — the one that chooses a column list — as
+ * opposed to `readFamilySession`'s person lookup: only the route's carries
+ * the archive filter.
+ */
+function routePeopleSelect(): RecordedQuery | undefined {
+  return recorder
+    .forTable("people")
+    .find(
+      (q) =>
+        q.op === "select" &&
+        q.filters.some((f) => f.method === "eq" && f.column === "archive_id")
+    );
+}
+
+beforeEach(() => world());
+
+describe("a person is the same person through either door", () => {
+  it("a family-session admin is asked for with the same columns as a device-session admin", async () => {
+    await request(app)
+      .get("/api/people")
+      .set("Cookie", [deviceCookie, adminProfileCookie]);
+    const throughDevice = routePeopleSelect()?.select;
+
+    world({ family_sessions: [elevatedSession()] });
+    await request(app).get("/api/people").set("Cookie", ["recall_family=an-opaque-token"]);
+    const throughFamily = routePeopleSelect()?.select;
+
+    // The admin view, identically, through both doors — contact details
+    // included, because an authenticated admin is who they reach.
+    expect(throughDevice).toBeDefined();
+    expect(throughDevice).toContain("email");
+    expect(throughFamily).toBe(throughDevice);
+  });
+
+  it("the display stays nobody: anonymous columns, no contact details", async () => {
+    await request(app).get("/api/people").set("Cookie", [deviceCookie]);
+    const display = routePeopleSelect()?.select;
+
+    expect(display).toBeDefined();
+    expect(display).not.toContain("email");
+    expect(display).not.toContain("contact_number");
+  });
+});
+
+describe("an identity for another family says nothing about this archive", () => {
+  const ARCHIVE_B = "bbbbbbbb-0000-0000-0000-00000000000b";
+  const FAMILY_B = "bbbbbbbb-0000-0000-0000-0000000000fb";
+  const ADMIN_B = "bbbbbbbb-0000-0000-0000-0000000000ad";
+
+  it("a family-session admin of archive B is nobody on archive A's device", async () => {
+    /*
+      One jar, two archives, legitimately: a device paired to family A, and
+      a family session for the visitor's own family B. B's admin role must
+      not widen the columns of A's rows — the read-side of requireRole's
+      device-versus-archive check. Nobody resolves; the display's anonymous
+      view is served.
+    */
+    world({
+      family_sessions: [
+        elevatedSession({ family_id: FAMILY_B, archive_id: ARCHIVE_B, person_id: ADMIN_B }),
+      ],
+      families: [{ id: FAMILY_B, archive_id: ARCHIVE_B, session_version: 1, status: "active" }],
+      people: [adminPerson({ id: ADMIN_B, archive_id: ARCHIVE_B })],
+    });
+    await request(app)
+      .get("/api/people")
+      .set("Cookie", [deviceCookie, "recall_family=an-opaque-token"]);
+
+    const columns = routePeopleSelect()?.select;
+    expect(columns).toBeDefined();
+    expect(columns).not.toContain("email");
+    expect(columns).not.toContain("contact_number");
+  });
+
+  it("a profile cookie for archive B is nobody on archive A's device", async () => {
+    // The same gap's older shape: a foreign profile JWT beside A's device.
+    const foreignProfile = `recall_profile=${jwt.sign(
+      { personId: ADMIN_B, name: "Bea", role: "admin", archiveId: ARCHIVE_B },
+      SECRET,
+      { expiresIn: 3600 }
+    )}`;
+    await request(app).get("/api/people").set("Cookie", [deviceCookie, foreignProfile]);
+
+    const columns = routePeopleSelect()?.select;
+    expect(columns).toBeDefined();
+    expect(columns).not.toContain("email");
+  });
+});
+
+describe("her measurement is hers alone", () => {
+  it("a family-session admin's browsing is never recorded as display time", async () => {
+    /*
+      The regression's quiet half: with the member read as nobody, the
+      display-only guard waved a remote admin through, and their page-opens
+      landed in device_sessions as Christine's viewing. 204 and no write.
+    */
+    world({ family_sessions: [elevatedSession()] });
+    const res = await request(app)
+      .post("/api/sessions")
+      .set("Cookie", ["recall_family=an-opaque-token"])
+      .send({});
+
+    expect(res.status).toBe(204);
+    expect(recorder.forTable("device_sessions").filter((q) => q.op === "insert")).toHaveLength(0);
+  });
+
+  it("the display's own sessions still record", async () => {
+    const res = await request(app).post("/api/sessions").set("Cookie", [deviceCookie]).send({});
+
+    expect(res.status).toBe(201);
+    expect(recorder.forTable("device_sessions").filter((q) => q.op === "insert")).toHaveLength(1);
+  });
+});
+
+describe("/auth/session names the person requireRole would obey", () => {
+  it("answers the family-session admin as that person", async () => {
+    world({ family_sessions: [elevatedSession()] });
+    const res = await request(app)
+      .get("/api/auth/session")
+      .set("Cookie", ["recall_family=an-opaque-token"]);
+
+    expect(res.body.family).toBe(true);
+    expect(res.body.profile).toMatchObject({ id: ADMIN_A, name: "Anne", role: "admin" });
+  });
+});

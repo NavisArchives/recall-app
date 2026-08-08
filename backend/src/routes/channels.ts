@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { requireRole, readProfile, requireDevice, requireArchive } from "../middleware/auth.js";
+import { requireRole, actingProfile, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT, CAN_DELETE, CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
@@ -40,7 +40,8 @@ function parseChannelNumber(value: unknown): number | null {
 channelsRouter.get("/", requireDevice, async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const profile = readProfile(req);
+  // Family-session members are people, not the display (M125/F39).
+  const profile = await actingProfile(req);
   const isCoAuthor = profile?.role === "co_author";
 
   // media_count lets the admin dashboard show totals without a second request.

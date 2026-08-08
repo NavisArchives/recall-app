@@ -259,6 +259,57 @@ export function readProfile(req: Request): ProfileSession | null {
 }
 
 /**
+ * Who is asking (M125) — the read-side twin of `requireRole`'s resolution.
+ *
+ * A bare `readProfile()` reads one cookie, so a family-session member —
+ * whose person lives on the session row, not in this jar — resolved as
+ * nobody, and every read seam that chose columns by it served a signed-in
+ * admin the anonymous display's view (F39: Contributors all "User", the
+ * subject listed, contact columns collapsed). The leak M116 closed had
+ * been masking it: the stale profile cookie answered instead.
+ *
+ * Same precedence as `requireRole`: the person the family session has been
+ * elevated to first, else the local profile cookie's claim, else nobody.
+ * The answer is still a *claim*, exactly like `readProfile`'s — whoever
+ * turns it into authority must let the row decide (`requireRole` does).
+ *
+ * `family` may be passed when the caller has already read the session, so
+ * one request never resolves it twice.
+ *
+ * An identity for another family says nothing about this archive. When the
+ * request already knows whose archive it is answering (`requireDevice` set
+ * `req.archiveId` from the installation's own row), a candidate whose
+ * archive disagrees is discarded rather than allowed to widen columns for
+ * rows it has no standing over — the read-side of the exact check
+ * `requireRole` makes before a write. One jar can hold archive A's device
+ * and archive B's family session; B's admin is nobody on A's shelf.
+ */
+export async function actingProfile(
+  req: Request,
+  family?: Awaited<ReturnType<typeof readFamilySession>>
+): Promise<ProfileSession | null> {
+  const scope = req.archiveId ?? null;
+
+  const session =
+    family !== undefined ? family : await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+  if (session?.personId && session.role && (!scope || session.archiveId === scope)) {
+    return {
+      personId: session.personId,
+      name: "",
+      role: session.role as Role,
+      archiveId: session.archiveId,
+    };
+  }
+
+  const profile = readProfile(req);
+  // Both sides must name an archive for the comparison to mean anything —
+  // a token minted before profiles carried theirs is a claim, not a mismatch
+  // (same rule as requireRole's device-versus-profile check).
+  if (profile && scope && profile.archiveId && profile.archiveId !== scope) return null;
+  return profile;
+}
+
+/**
  * Ends the sessions held on this machine.
  *
  * The full form closes all three doors — profile, device, and family. The

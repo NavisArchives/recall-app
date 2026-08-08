@@ -7,6 +7,7 @@ import {
   issueProfileCookie,
   readDevice,
   readProfile,
+  actingProfile,
   requireArchive,
   requireDevice,
   type Role,
@@ -243,7 +244,6 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
  */
 authRouter.get("/session", async (req, res) => {
   const device = readDevice(req);
-  const profile = readProfile(req);
   const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
 
   /*
@@ -265,15 +265,22 @@ authRouter.get("/session", async (req, res) => {
    * `requireRole` makes, and the answer decides whether there is anybody to
    * report.
    */
-  const claim = profile
+  /*
+   * Resolved through the shared helper (M125), so this endpoint names the
+   * same person `requireRole` would obey — the elevated family session
+   * first, else the local profile cookie. The two used to disagree on a
+   * jar holding both, and the header greeted one person while the routes
+   * acted as another.
+   */
+  const acting = await actingProfile(req, family);
+  const claim = acting
     ? {
-        personId: profile.personId,
-        archiveId: profile.archiveId ?? family?.archiveId,
-        role: profile.role,
+        personId: acting.personId,
+        archiveId: acting.archiveId ?? family?.archiveId,
+        role: acting.role,
       }
-    : family?.personId && family.role
-      ? { personId: family.personId, archiveId: family.archiveId, role: family.role as Role }
-      : null;
+    : null;
+  const claimIsProfileCookie = !!acting && !(family?.personId && family.role);
 
   let person: { personId: string; name: string; role: Role } | null = null;
 
@@ -296,13 +303,14 @@ authRouter.get("/session", async (req, res) => {
         name: who.name as string,
         role: ((who.role as Role) ?? claim.role) as Role,
       };
-    } else if (profile) {
+    } else if (claimIsProfileCookie) {
       /*
        * Retire the dead claim rather than carry it into the next request.
        * M77's error-redirect already clears it on the first failed protected
        * call; doing it here means the browser stops presenting it at once.
-       * Only the profile cookie — the device and the family session are
-       * separate powers and report their own truth below.
+       * Only the profile cookie, and only when it was the claim that just
+       * failed — a dead family-elevated person is the session row's problem,
+       * and clearing this jar's profile cookie would answer the wrong door.
        */
       clearSessions(res, { device: false });
     }

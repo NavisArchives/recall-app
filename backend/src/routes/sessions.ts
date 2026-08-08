@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice, readProfile, requireArchive } from "../middleware/auth.js";
+import { requireDevice, actingProfile, requireArchive } from "../middleware/auth.js";
 import { fail } from "../lib/errors.js";
 
 export const sessionsRouter = Router();
@@ -12,14 +12,19 @@ export const sessionsRouter = Router();
  * Only the display writes here. Someone signed in as an admin or co-author
  * is working on the archive, not living with it, and their browsing is
  * never recorded — the guard below is the one that enforces that.
+ *
+ * Resolved through the shared helper (M125/F39): a family-session member
+ * used to read as nobody here, so a remote admin's browsing was recorded
+ * into her engagement data as if the display had been watched. Measurement
+ * of her use must not be polluted by people working on the archive.
  */
-function isDisplay(req: Parameters<typeof readProfile>[0]): boolean {
-  const profile = readProfile(req);
+async function isDisplay(req: Parameters<typeof actingProfile>[0]): Promise<boolean> {
+  const profile = await actingProfile(req);
   return !profile || profile.role === "user";
 }
 
 sessionsRouter.post("/", requireDevice, async (req, res) => {
-  if (!isDisplay(req)) return res.status(204).end();
+  if (!(await isDisplay(req))) return res.status(204).end();
   const archive = requireArchive(req, res);
   if (!archive) return;
 
@@ -76,7 +81,7 @@ sessionsRouter.post("/:id/end", requireDevice, async (req, res) => {
 });
 
 sessionsRouter.post("/visits", requireDevice, async (req, res) => {
-  if (!isDisplay(req)) return res.status(204).end();
+  if (!(await isDisplay(req))) return res.status(204).end();
   const archive = requireArchive(req, res);
   if (!archive) return;
 
