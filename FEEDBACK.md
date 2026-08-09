@@ -2306,3 +2306,89 @@ top of them) and touches the device-session duration (30d constant becomes a
 choice).
 
 **Status: NEW** — wireframe delivered; missions wait on the design.
+
+**F44 wireframe delivered** — the designer brief is published (link with the
+owner). It covers: P1 sign-in (one door) + P1b forgot-password (new page),
+P2 the two-card fork, P3–P5 the three-step main-screen setup (commitment
+point = P4's Continue; P5 is the receipt), P6 renewal (workspace-side —
+Christine's screen never changes), sign-out/retirement both ending at P1, a
+built-screens reference table, the copy legend, and the open decisions
+(Q13a credential, Q13b renewal model, suggested-duration card). The brief
+went through an adversarial three-lens review before delivery: 17 findings
+raised, 10 confirmed, all folded in — the largest being that the first-draft
+expiry page was a lock screen on Christine's display wearing soft copy; the
+renewal model was redesigned off the display entirely because of it.
+
+### F45 · The designer's FINAL · 7 flow is back — seat-claiming lives on the chooser, invitation-only — MISSIONED → M133 (7a chooser) + M134 (7b/7c/7d claim trio) + M135 (/join deep-link); 7e superseded, Q11 ask-to-join closed
+
+**Source:** the owner, with the returned design. Project: claude.ai/design
+`6d67cd0d-899a-4796-addb-8a0a94ccbfe0`, file **`Recall Final.dc.html`**, frame
+set **FINAL · 7** (7a–7e; import via the claude_design MCP,
+https://api.anthropic.com/v1/design/mcp — missions should carry this pointer
+so builders open the real frames for pixels). Older sets (1x–6x) are
+iterations; the 6-set's variant study feeds 7a's door.
+
+**The implementable flow — what each frame specifies:**
+- **7a · Profile selector (redesigned chooser).** Post-family-login, pre-PIN.
+  Header carries the live screen pill ("Living-room display · playing CH 06"
+  — from screenState, the M105 source). LEFT of a grey divider: Christine's
+  card ("Her main screen · Back to her channels, just as she left them") —
+  pressing it returns the device to the kiosk. RIGHT: the ACTIVE profile
+  grid (people with a PIN set), scaling past six. A "+ First time here?
+  Find your name + enter your code" tile is the door for invited-but-unjoined
+  people; **when everyone has joined, the tile simply doesn't render** (6a's
+  rule). With multiple people waiting, the tile opens a small name picker
+  first (6a: "Max / Marc"), then the claim sheet.
+- **7b · Claim sheet.** "This is Max — welcome in · Enter the 6-digit code
+  Andy sent you to claim your seat." **The tap carries identity; the code
+  only verifies — a found code identifies nobody.** "I haven't received my
+  code" is always visible → 7c. (The designer explicitly rejected code-first
+  as the front door.)
+- **7c · Code reminder.** "We've let Andy know — he'll send your code;
+  there's nothing else to do here." **The admin gets nudged** ("Max is
+  waiting for his code" — in-app bell + email; new backend). No email entry,
+  no self-service; the sheet closes back to 7a.
+- **7d · Wrong code.** Inline gentle error ("That code doesn't match — try
+  again. 2 tries left, then a short cool-down."), counted tries, then a
+  cool-down ("try again in 5:00") with a hint to ask the admin for a fresh
+  code. **Errors never confirm whose profile a code belongs to.** Backend:
+  rate limiting surfaced honestly in UI.
+- **7e · Ask to join — SUPERSEDED by the designer's own note** ("invitation-
+  only now, no ask-to-join · replaced by the admin nudge"). Do not build;
+  7a's footer link to it goes too. Every path into the family funnels
+  through the existing 3b invite. This also formally closes Q11's
+  ask-to-join item: the answer is "never — invitation-only."
+
+**Three flags for the missions (decisions/reconciliations, with my
+recommendation where I have one):**
+1. **Christine's card + PIN.** 7a's annotation says "her PIN unlocks it,
+   same as everyone's" — but returning the display to Christine is the SAFE
+   direction, is PIN-less today (M29), and Christine carries nothing to
+   remember by law. Recommendation: hand-back stays PIN-less; the
+   "MAIN SCREEN · PIN" chip reads as card-type labeling, not a gate. If the
+   owner wants a gate on hand-back, that's a new decision — ask before
+   building one.
+2. **"6-digit code" vs the product's 6-character invite code** (letters+
+   digits, e.g. KR4TA9). Recommendation: keep the existing alphabet, render
+   six cells, copy says "the code Andy sent you" without naming digits.
+3. **The emailed /join path coexists.** The claim sheet is the join surface
+   on a family device; the emailed code link keeps working — mission decides
+   whether it deep-links into the chooser's claim sheet (recommended) or
+   keeps the standalone page.
+
+**Backend needs surfaced by the set:** admin nudge notification (bell +
+email), claim-attempt rate limiting with a court-readable cool-down,
+name-picker data for waiting seats (profiles already carry
+`claimable`/`locked` — likely sufficient), and the live screen pill on the
+chooser. Fixture note for eventual verification: the scratch family has
+Sophie invited-but-unjoined — a ready waiting seat.
+
+**Relation to F44:** this is the contributor-side half (my wireframe's P2 →
+chooser path, now fully designed). F44's sign-in/main-screen-setup wireframe
+(P1, P3–P6) is separate and still with the designer/owner; Q13 stands.
+
+**Status: NEW — ready for Missions to cut.** Suggested cut: one mission for
+the 7a chooser redesign (+ tile/picker + supersession removals), one for the
+claim sheet trio 7b/7c/7d (sheet + nudge + cool-down, frontend+backend), and
+one small one for the /join deep-link reconciliation — but the cut is
+Missions' call, per the seats.
