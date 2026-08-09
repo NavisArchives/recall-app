@@ -2232,3 +2232,77 @@ masquerade as a tenancy refusal — an expired session "passing" a
 cross-tenant probe proves only that the session expired. Cross-tenant
 refusals must be verified with a *fresh, elevated* session, or they verify
 nothing.
+
+## 2026-08-08 · M86 verified — the landing tells the truth below the fold
+
+**M86 (`631d06e`) — DONE.** Pre-auth walk at 1440×900 and 375×812.
+- **#how**: Gather → Access → Grow below the hero, which holds the first
+  screen by min-height; "How it works" lands the section at viewport top 0.
+- **#privacy**: its own section, led by the best line on the page — "A
+  family's memories are not content." — and four claims each grounded in
+  code, none in policy. Verified absent: "never sold", "training", and every
+  other commitment the owner hasn't made. The conservatism is the placeholder
+  doctrine at its most consequential, correctly applied to a public page.
+- **The anchor deviation: ACCEPTED.** Instant anchor scroll instead of
+  `scroll-smooth`, which N2 proved dead inside this nested scroll container
+  (nine pixels, then nothing). A scroll that lands beats a glide that dies;
+  the mission's out-of-scope sanctions it; the glide needs a real-browser
+  probe before anyone reintroduces the class — rightly flagged to Missions.
+- **A verification footnote:** Privacy landed at 253 on my 900-high viewport
+  vs N2's 48 — the container is at scroll-bottom with the section fully
+  visible; a final section shorter than the viewport cannot land higher.
+  Geometry, not defect; recorded so nobody files it later.
+- **375:** sections stack, widest child is exactly 375 (N2's own number
+  reproduced), no horizontal overflow. Hero, both invitation doors, and
+  M84's fictional caption untouched.
+
+## 2026-08-08 · M131 + M132 verified (`4b000ff`) — the short screen stops eating cards · Q9's Overview half closes
+
+**M131 — DONE.** Fixture: 1366×690 (the owner's 11-inch minus chrome — the
+honest height), then 1440×900.
+- At 690: `short:` active, the ring at 112, the page refuses to scroll, and
+  the five previously-clipping cards **measure zero**. M113's single-open
+  held through an NFC toggle at that height.
+- At 900: `matchMedia(max-height: 820px)` false, the ring back at **160**,
+  nothing changed — the tall screen didn't pay for the short one, proven by
+  mechanism as N2 did.
+- Two census footnotes, neither a finding: the one scrolling element at 690
+  is the mission list's own `scroll-thin` bounded region (sanctioned inner
+  scroll, page still FIT); and a standing **3px clip on the masthead column**
+  ("Welcome back…") predates M131 — I measured the same 3px at 1440×900
+  during the M113 walk. One line for whoever next touches the masthead.
+
+**M132 — DONE.** The storage/backup fact is gone from the settings card and
+the register; the DOM reads exactly `ask.retrieval`, `screen.photoIndex`,
+`device.software` — items 1 and 2 still honestly held under M109.
+
+**Q9's Overview half closes** — the short-screen clip was resolved by option
+1 (cards compress), built to the chrome-subtracted height rather than the
+nominal one. Q9 is now fully closed on both halves.
+
+### F44 · Owner decision: the sign-in flow is redesigned — one door, then a two-card fork, then a three-step main-screen setup — DESIGN PENDING (wireframe-first; missions when the design returns). Board-noted: supersedes M111's switcher presentation (backend doors survive), 30-day→30/60/90 backend change to come; two blanks → Q13
+
+**Source:** the owner, with a request for a designer-ready wireframe (delivered —
+see the published wireframe brief). The decided flow:
+1. **One sign-in for everyone**: admin email + family password. (Family *name* +
+   password as an alternative identifier is explicitly LATER, not now.)
+2. **After** sign-in, a fork page with **two option cards**: "This is the main
+   screen" / "I'm a contributor" — replacing the current /login tab switcher;
+   the role decision moves after authentication.
+3. Contributor card → the existing chooser/PIN path, unchanged.
+4. Main-screen card → a **three-step setup**: (1) a confirmation credential
+   (the owner says "Christine's password" — exact credential is Q13a),
+   (2) a **duration choice: 30 / 60 / 90 days** for how long the screen stays
+   signed in (replacing the fixed 30-day device session), (3) a cream
+   done-screen, then the display.
+5. A new display-side **expiry state** follows from the duration choice —
+   designed to kiosk rules (calm, no error, family wakes it with the password).
+
+**Routed as a wireframe first**: the brief goes to the owner's designer; the
+missions come after the design returns. Missions should note now that this
+supersedes M111's switcher presentation (the backend doors — pairing,
+eviction, replacement ceremony — all survive; this is flow re-sequencing on
+top of them) and touches the device-session duration (30d constant becomes a
+choice).
+
+**Status: NEW** — wireframe delivered; missions wait on the design.
