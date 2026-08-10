@@ -28,6 +28,11 @@ const FAMILY_A = "aaaaaaaa-0000-0000-0000-0000000000fa";
 const ADMIN_A = "aaaaaaaa-0000-0000-0000-0000000000ad";
 const INSTALL_A = "aaaaaaaa-0000-0000-0000-0000000000f1";
 
+// A second family, for the cross-family isolation pin (M164).
+const ARCHIVE_B = "bbbbbbbb-0000-0000-0000-00000000000b";
+const FAMILY_B = "bbbbbbbb-0000-0000-0000-0000000000fb";
+const INSTALL_B = "bbbbbbbb-0000-0000-0000-0000000000f1";
+
 /** Two instants either side of the reset. */
 const BEFORE = Date.now() - 60 * 60 * 1000; // an hour ago
 const RESET_AT = new Date(Date.now() - 30 * 60 * 1000).toISOString(); // 30 min ago
@@ -127,6 +132,38 @@ describe("the cutoff is per family — a reset in one never signs out another", 
     expect(cutoffReads.length).toBeGreaterThan(0);
     for (const q of cutoffReads) {
       expect(q.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE_A)).toBe(true);
+    }
+  });
+
+  it("a second family reads its OWN cutoff, never the first's (M164)", async () => {
+    /*
+      The two families are shown one at a time on purpose: the recorder does
+      not apply filters, so a single fixture holding both would resolve family
+      B's installation lookup to family A's row and fail at the archive
+      mismatch before the cutoff is even read. Isolation is instead proven by
+      the pair — family A's request (above) reads A's cutoff, family B's reads
+      B's — each scoped to its own archive, never the other's. Dropping
+      `.eq("archive_id", …)` from familyCutoff turns BOTH assertions red, which
+      is the drift M164 exists to catch.
+    */
+    recorder.reset({
+      installations: [{ id: INSTALL_B, archive_id: ARCHIVE_B, is_trusted: false, revoked_at: null }],
+      families: [{ id: FAMILY_B, archive_id: ARCHIVE_B, password_set_at: RESET_AT }],
+      channels: [],
+    });
+    const deviceB = cookieAt(
+      "recall_device",
+      { installationId: INSTALL_B, archiveId: ARCHIVE_B },
+      BEFORE
+    );
+    await request(app).get("/api/channels").set("Cookie", deviceB);
+
+    const cutoffReads = recorder.forTable("families").filter((q) => q.op === "select");
+    expect(cutoffReads.length).toBeGreaterThan(0);
+    for (const q of cutoffReads) {
+      expect(q.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE_B)).toBe(true);
+      // And never the other family's archive.
+      expect(q.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE_A)).toBe(false);
     }
   });
 });
