@@ -122,3 +122,51 @@ describe("the family chooser's tiles", () => {
     expect(text).not.toContain("hash");
   });
 });
+
+describe("the pre-auth pill's name (M146)", () => {
+  /*
+   * The chooser is the *only* call an un-elevated family session may make —
+   * the elevation gate (launch hardening) closed `/screen-state` to it, which
+   * silently left the 2a pill with no data at all. So the display's own label
+   * rides here, where the pill can actually read it.
+   *
+   * The label, and nothing else. The channel she is watching right now is a
+   * fact about *her*, and the gate took it out of pre-auth deliberately —
+   * restoring it to satisfy a pill would undo somebody's security work for a
+   * cosmetic gain.
+   */
+  it("names the family's screen, without saying what is playing on it", async () => {
+    recorder.responses.installations = [
+      {
+        id: "aaaaaaaa-0000-0000-0000-0000000000f1",
+        archive_id: ARCHIVE_A,
+        name: "Living-room display",
+        is_trusted: true,
+        revoked_at: null,
+        username: "web-9d21aa77",
+      },
+    ];
+    recorder.responses.settings = [
+      { archive_id: ARCHIVE_A, current_channel_number: 6, screen_synced_at: new Date().toISOString() },
+    ];
+
+    const res = await request(app)
+      .get("/api/family/profiles")
+      .set("Cookie", ["recall_family=any-opaque-token"]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.display_name).toBe("Living-room display");
+    // Not what is on her screen, and never the machine's own credential id.
+    expect(res.body).not.toHaveProperty("current_channel_number");
+    expect(JSON.stringify(res.body)).not.toContain("web-9d21aa77");
+  });
+
+  it("says null when the family has no trusted screen", async () => {
+    recorder.responses.installations = [];
+    const res = await request(app)
+      .get("/api/family/profiles")
+      .set("Cookie", ["recall_family=any-opaque-token"]);
+
+    expect(res.body.display_name).toBe(null);
+  });
+});

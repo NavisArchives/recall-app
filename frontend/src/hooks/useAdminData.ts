@@ -70,6 +70,8 @@ export interface ScreenState {
   screen_synced_at: string | null;
   last_channel_number: number | null;
   last_seen_at: string | null;
+  /** What the family calls the screen, or null when it has no name (M146). */
+  display_name: string | null;
 }
 
 export type InsightsRange = "today" | "week" | "month";

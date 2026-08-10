@@ -6,7 +6,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { PinInput } from "@/components/login/PinInput";
-import { useScreenState } from "@/hooks/useAdminData";
 import { useIsMobile } from "@/mobile/useIsMobile";
 
 /**
@@ -122,17 +121,9 @@ export function FamilyProfilesPage() {
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["family", "profiles"],
-    queryFn: () => api.get<{ profiles: FamilyProfile[] }>("/family/profiles"),
+    queryFn: () => api.get<{ profiles: FamilyProfile[]; display_name: string | null }>("/family/profiles"),
     retry: false,
   });
-
-  /*
-   * The display's status, stated once (2a). `/screen-state` answers a family
-   * session through requireDevice's M40 fallback, so the chooser may ask
-   * before anyone has chosen — and if it cannot answer, the pill simply does
-   * not render rather than inventing a screen.
-   */
-  const { data: screen } = useScreenState();
 
   /*
    * An empty list and a failed request are not the same thing (M77/M79).
@@ -413,22 +404,27 @@ export function FamilyProfilesPage() {
         </div>
 
         {/* Her screen's status, stated once — profiles are for the family. */}
-        {screen && (
+        {/*
+          The screen, named (M146).
+
+          The pill used to read `/screen-state`, which the elevation gate
+          then closed to an un-elevated family session — so pre-auth it had
+          no data at all and quietly rendered nothing. The name rides on the
+          chooser's own payload now, the one call this page may make. What is
+          *playing* stays behind the gate: that is a fact about her, and it
+          is not worth reopening a door somebody deliberately shut.
+        */}
+        {data?.display_name && (
           <div
             className="flex items-center gap-2.5 rounded-full px-4 py-2.5"
             style={{ border: "1px solid rgba(255,255,255,.13)" }}
           >
             <span
               className="h-[7px] w-[7px] rounded-full"
-              style={{
-                background:
-                  screen.current_channel_number !== null ? "#57B26B" : "rgba(242,241,238,.35)",
-              }}
+              style={{ background: "rgba(242,241,238,.35)" }}
             />
             <span className="text-[12px]" style={{ color: "rgba(242,241,238,.75)" }}>
-              {screen.current_channel_number !== null
-                ? `The family screen · playing CH ${String(screen.current_channel_number).padStart(2, "0")}`
-                : "The family screen · quiet right now"}
+              {data.display_name}
             </span>
           </div>
         )}
