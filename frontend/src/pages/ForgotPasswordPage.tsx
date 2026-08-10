@@ -39,12 +39,29 @@ export function ForgotPasswordPage() {
 
   async function resend() {
     setBusy(true);
+    setError(null);
     try {
       await api.post("/family/recover", { email: email.trim() });
       setCooldown(60);
-    } catch {
-      /* The route answers 200 either way; only an unreachable server lands
-         here, and the page already says what it can honestly say. */
+    } catch (err) {
+      /*
+        A refusal here is real and must be shown (Feedback, F-review).
+
+        My first version swallowed this, on the reasoning that the route
+        answers 200 whether or not the address is known — true of the
+        *address*, and irrelevant to the *rate limit*. `api.ts` throws on a
+        429, so a limited resend landed in an empty catch: the button did
+        nothing, said nothing, and started no cooldown, which is a dead
+        control wearing a working one's clothes.
+
+        The server's own sentence is what gets shown. It knows why it
+        refused; this page does not, and guessing would be the same mistake
+        one level down.
+      */
+      setError(err instanceof Error ? err.message : "The email could not be sent.");
+      // Refused or not, wait before offering again — hammering a rate limit
+      // is how a family turns a slow minute into a locked one.
+      setCooldown(60);
     } finally {
       setBusy(false);
     }
@@ -140,13 +157,31 @@ export function ForgotPasswordPage() {
             </button>
 
             {/*
-              A way forward instead of a dead end. Sixty seconds is not a
-              decoration: the reset route allows 20 attempts per 15 minutes —
-              one every 45 seconds sustained — so a 60s wait is stricter than
-              the server's own limit and the countdown can never promise a
-              resend that is then refused.
+              A way forward instead of a dead end — but NOT a guarantee, and
+              the earlier comment here claimed one it could not keep.
+
+              I had reasoned that 60s is stricter than the route's own limit
+              (20 attempts per 15 minutes, one every 45s) so the countdown
+              could never offer a resend the server refuses. That is wrong:
+              `loginLimiter` is a single rateLimit() instance shared by eight
+              routes in family.ts — sign-in, pairing, screen replacement, PIN
+              entry, recovery — counting per IP across all of them. A
+              household entering PINs on the same connection can spend the
+              budget while this timer runs.
+
+              So the timer is a courtesy, not a promise, and the refusal it
+              cannot prevent is displayed instead of swallowed.
             */}
-            <p className="mt-[18px] text-center text-[13px] leading-[1.6] text-fg-faint">
+            {/* Reserved so the card does not jump when a refusal appears. */}
+            <p
+              role="alert"
+              className="mt-3 min-h-5 text-center text-[13px] leading-[1.45] text-destructive"
+              style={{ visibility: error ? "visible" : "hidden" }}
+            >
+              {error || " "}
+            </p>
+
+            <p className="mt-2 text-center text-[13px] leading-[1.6] text-fg-faint">
               Nothing arrived?{" "}
               {cooldown > 0 ? (
                 <>
