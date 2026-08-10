@@ -1,7 +1,8 @@
 import { Router } from "express";
+import { readFile, writeFile } from "node:fs/promises";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { upload, uploadGate } from "../middleware/upload.js";
+import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_DELETE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import {
@@ -60,15 +61,32 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
     return res.status(403).json({ error: "This channel is not yours." });
   }
 
-  const verified = [];
+  /*
+   * Verify everything before storing anything — but one file at a time.
+   *
+   * The bytes live on disk now, so this pass loads each file, checks its
+   * magic bytes, and keeps only the verdict: mime, extension, kind. A HEIC
+   * photograph is converted here and the JPEG written back over its temp
+   * file, so the upload pass below streams the bytes that will actually be
+   * stored. Peak memory is one file and its decode, never the batch.
+   */
+  const verified: { path: string; mime: string; extension: string; kind: "image" | "video" }[] =
+    [];
   for (const file of files) {
-    const result = await verifyFile(file.buffer, "media");
+    const buffer = await readUpload(file);
+    const result = await verifyFile(buffer, "media");
     if (!result) {
       return res.status(400).json({
         error: `Unsupported file: ${file.originalname}. Accepted formats: JPEG, PNG, WebP, GIF, MP4, MOV, WebM.`,
       });
     }
-    verified.push(result);
+    if (result.buffer !== buffer) await writeFile(file.path, result.buffer);
+    verified.push({
+      path: file.path,
+      mime: result.mime,
+      extension: result.extension,
+      kind: result.kind,
+    });
   }
 
   const { data: existing } = await supabase
@@ -89,7 +107,15 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
   try {
     for (const [i, file] of verified.entries()) {
       const storagePath = buildStoragePath(`channels/${channel_id}`, file.extension);
-      await uploadToBucket(CHANNEL_MEDIA_BUCKET, storagePath, file);
+      // Loaded here, released when the iteration moves on — the sequencing
+      // that keeps peak memory at one file.
+      const buffer = await readFile(file.path);
+      await uploadToBucket(CHANNEL_MEDIA_BUCKET, storagePath, {
+        buffer,
+        mime: file.mime,
+        extension: file.extension,
+        kind: file.kind,
+      });
       uploadedPaths.push(storagePath);
 
       rows.push({

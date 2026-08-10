@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import { mkdir, readFile, unlink } from "node:fs/promises";
+import path from "node:path";
 import type { Request, Response, NextFunction } from "express";
 import multer from "multer";
 
@@ -14,84 +18,108 @@ export class UploadBudgetExceededError extends Error {
 }
 
 /**
- * The bounds the per-file limits cannot provide.
+ * Uploads land on disk, not in process memory.
  *
- * Multer's limits are per file and per count, so one request could still
- * lawfully buffer 20 × 50 MB — and a handful of those together would take the
- * process down, which turns an upload form into a denial-of-service tool
- * against a screen a family depends on. Three gates close that:
+ * The memory engine held every file of every concurrent request in RAM, which
+ * made the upload form a denial-of-service tool: a handful of full requests
+ * was gigabytes. Bytes now stream to a temp file as they are parsed, and the
+ * routes load **one file at a time** when they need its content — peak memory
+ * is one file (plus its HEIC decode), not a request, not a fleet of requests.
  *
- * A **counted total per request**: the storage engine below counts every byte
- * as it is parsed and aborts the request the moment the running total passes
- * the budget. Counting during parsing is the load-bearing part — a chunked
- * request declares no Content-Length, so a declared-size check alone is a
- * gate an attacker simply walks around.
+ * Three bounds while parsing:
+ *
+ * A **counted total per request**: every byte is metered as it streams and
+ * the request aborts the moment the running total passes the budget. Counting
+ * during parsing is the load-bearing part — a chunked request declares no
+ * Content-Length, so a declared-size check alone is a gate an attacker
+ * simply walks around.
  *
  * A **declared-size early refusal**: when Content-Length *is* present and
  * already over budget, the request is refused before any byte is read.
  *
- * A **concurrency ceiling**: only a few multipart requests buffer at once;
- * the rest are asked to retry rather than queued into memory. The ceiling is
- * per process — replicas each carry their own, so total worst-case memory
- * scales with replica count and the deployment must size accordingly.
+ * A **concurrency ceiling**: only a few multipart requests parse at once —
+ * now a disk bound rather than a memory one. Per process; replicas each
+ * carry their own, and the deployment must size disk accordingly.
  *
- * The honest endgame is streaming uploads that never hold whole files in
- * memory; until then these keep the worst case survivable.
+ * Cleanup is owned by `uploadGate`: whenever the response finishes or the
+ * connection dies, every temp file the request left is removed. Multer also
+ * removes already-stored files when a request fails mid-parse; the two
+ * overlap on purpose — a leftover customer photograph in a temp directory is
+ * the failure mode neither is allowed to have alone.
  */
 export const MAX_REQUEST_BYTES = 200 * 1024 * 1024;
 const MAX_CONCURRENT_UPLOADS = 4;
 
+const UPLOAD_DIR = path.resolve(process.cwd(), ".cache/uploads");
+
 /** Bytes parsed so far, per request — all of a request's files share one budget. */
 const parsedBytes = new WeakMap<Request, number>();
 
-/**
- * multer's memory storage, with an aggregate meter. Identical behaviour under
- * the budget: the file arrives as `buffer`, nothing touches disk.
- */
-export const boundedMemoryStorage: multer.StorageEngine = {
+export const boundedDiskStorage: multer.StorageEngine = {
   _handleFile(req, file, cb) {
-    const chunks: Buffer[] = [];
-    let failed = false;
+    void (async () => {
+      await mkdir(UPLOAD_DIR, { recursive: true });
+      const destination = path.join(UPLOAD_DIR, randomUUID());
+      const sink = createWriteStream(destination, { flags: "wx" });
+      let size = 0;
+      let failed = false;
 
-    file.stream.on("data", (chunk: Buffer) => {
-      if (failed) return;
-      const total = (parsedBytes.get(req) ?? 0) + chunk.length;
-      parsedBytes.set(req, total);
-      if (total > MAX_REQUEST_BYTES) {
+      const abort = (error: unknown) => {
+        if (failed) return;
         failed = true;
-        chunks.length = 0;
-        cb(new UploadBudgetExceededError());
-        return;
-      }
-      chunks.push(chunk);
-    });
-    file.stream.on("error", (err) => {
-      if (failed) return;
-      failed = true;
-      cb(err);
-    });
-    file.stream.on("end", () => {
-      if (failed) return;
-      const buffer = Buffer.concat(chunks);
-      cb(null, { buffer, size: buffer.length });
-    });
+        sink.destroy();
+        void unlink(destination).catch(() => {});
+        cb(error as Error);
+      };
+
+      file.stream.on("data", (chunk: Buffer) => {
+        if (failed) return;
+        const total = (parsedBytes.get(req) ?? 0) + chunk.length;
+        parsedBytes.set(req, total);
+        if (total > MAX_REQUEST_BYTES) return abort(new UploadBudgetExceededError());
+        size += chunk.length;
+        if (!sink.write(chunk)) {
+          file.stream.pause();
+          sink.once("drain", () => file.stream.resume());
+        }
+      });
+      file.stream.on("error", abort);
+      sink.on("error", abort);
+      file.stream.on("end", () => {
+        if (failed) return;
+        sink.end(() => {
+          if (!failed) cb(null, { path: destination, size });
+        });
+      });
+    })().catch((err) => cb(err as Error));
   },
 
   _removeFile(_req, file, cb) {
-    // Memory storage: dropping the reference is the removal.
-    delete (file as Partial<Express.Multer.File>).buffer;
-    cb(null);
+    void unlink(file.path).then(
+      () => cb(null),
+      () => cb(null)
+    );
   },
 };
 
 export const upload = multer({
-  storage: boundedMemoryStorage,
+  storage: boundedDiskStorage,
   limits: {
     fileSize: 50 * 1024 * 1024,
     files: 20,
     fields: 20,
   },
 });
+
+/**
+ * The file's bytes, loaded when the route actually needs them. Call per file,
+ * let the buffer go out of scope before the next — that sequencing is what
+ * keeps peak memory at one file.
+ */
+export function readUpload(file: Express.Multer.File): Promise<Buffer> {
+  if (file.buffer) return Promise.resolve(file.buffer);
+  return readFile(file.path);
+}
 
 let activeUploads = 0;
 
@@ -115,6 +143,15 @@ export function uploadGate(req: Request, res: Response, next: NextFunction) {
     if (released) return;
     released = true;
     activeUploads -= 1;
+
+    // Customer photographs must not outlive the request that carried them.
+    const carried = [
+      ...(req.file ? [req.file] : []),
+      ...(Array.isArray(req.files) ? req.files : []),
+    ];
+    for (const file of carried) {
+      if (file.path) void unlink(file.path).catch(() => {});
+    }
   };
   res.on("finish", release);
   res.on("close", release);

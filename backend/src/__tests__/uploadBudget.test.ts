@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Readable } from "node:stream";
+import { readFile, unlink } from "node:fs/promises";
 import type { Request } from "express";
 import {
-  boundedMemoryStorage,
+  boundedDiskStorage,
   MAX_REQUEST_BYTES,
   UploadBudgetExceededError,
 } from "../middleware/upload.js";
@@ -25,15 +26,15 @@ function fileFrom(stream: Readable) {
 }
 
 function handle(req: Request, stream: Readable) {
-  return new Promise<{ error?: unknown; info?: { size?: number } }>((resolve) => {
-    boundedMemoryStorage._handleFile(req, fileFrom(stream), (error, info) =>
+  return new Promise<{ error?: unknown; info?: { path?: string; size?: number } }>((resolve) => {
+    boundedDiskStorage._handleFile(req, fileFrom(stream), (error, info) =>
       resolve({ error: error ?? undefined, info })
     );
   });
 }
 
 describe("the upload budget is counted while parsing", () => {
-  it("passes a file under the budget through untouched", async () => {
+  it("streams a file under the budget to disk untouched", async () => {
     const req = {} as Request;
     const body = Buffer.from("a small photograph");
 
@@ -41,18 +42,23 @@ describe("the upload budget is counted while parsing", () => {
 
     expect(error).toBeUndefined();
     expect(info?.size).toBe(body.length);
+    // The bytes on disk are the bytes that arrived.
+    expect((await readFile(info!.path!)).equals(body)).toBe(true);
+    await unlink(info!.path!);
   });
 
   it("aborts the moment the counted total passes the budget", async () => {
     const req = {} as Request;
     const chunks = Math.ceil(MAX_REQUEST_BYTES / CHUNK.length) + 1;
 
-    const { error } = await handle(
+    const { error, info } = await handle(
       req,
       Readable.from(Array.from({ length: chunks }, () => CHUNK))
     );
 
     expect(error).toBeInstanceOf(UploadBudgetExceededError);
+    // The refused file's temp bytes do not linger.
+    expect(info).toBeUndefined();
   });
 
   it("shares one budget across every file in a request", async () => {
@@ -70,5 +76,6 @@ describe("the upload budget is counted while parsing", () => {
 
     expect(first.error).toBeUndefined();
     expect(second.error).toBeInstanceOf(UploadBudgetExceededError);
+    if (first.info?.path) await unlink(first.info.path);
   });
 });
