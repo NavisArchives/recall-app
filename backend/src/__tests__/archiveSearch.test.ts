@@ -90,6 +90,22 @@ function world() {
         archived_at: null,
         archive_id: ARCHIVE_A,
       },
+      /*
+       * The owner's second report, kept literally. A family's own words are
+       * whatever they are — this archive's description happens to say
+       * "petite", and a search for "pet" was answered with this channel.
+       * Nothing in the title or on the card showed why, which is what made
+       * it read as invention rather than as a bad match.
+       */
+      {
+        id: "aaaaaaaa-0000-0000-0000-00000000ch07",
+        number: 7,
+        title: "Un message de Suzanne",
+        description: "Sa petite-fille, filmée dans la cuisine",
+        date: "2021-03-02",
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+      },
     ],
     media_files: [
       {
@@ -264,5 +280,31 @@ describe("it does not claim to have found what it has not", () => {
 
     expect(res.body.results).toEqual([]);
     expect(res.body.subject.label).toBe(null);
+  });
+
+  /*
+   * The second report, and the same fault one layer down: "pet" answered
+   * with a channel whose description says "petite". Whole-word matching had
+   * a prefix rule in it — deliberately, so "photo" could find
+   * "photographs" — and a prefix rule cannot tell a plural from a different
+   * word. "pet" is not the stem of "petite" in any language.
+   *
+   * So the rule is now exact, allowing only for a plural. It matches less;
+   * everything it matches, the family can see for themselves.
+   */
+  it("does not treat a short word as the stem of a longer one", async () => {
+    const res = await search("pet");
+
+    expect(res.body.results).toEqual([]);
+    expect(res.body.subject.label).toBe(null);
+  });
+
+  it("still matches across a plural, in either direction", async () => {
+    // The channel says "Roses"; the family types either.
+    const singular = await search("rose");
+    const plural = await search("roses");
+
+    expect(singular.body.results.length).toBeGreaterThan(0);
+    expect(plural.body.results.length).toBeGreaterThan(0);
   });
 });

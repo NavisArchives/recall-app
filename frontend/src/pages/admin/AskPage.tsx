@@ -60,6 +60,17 @@ interface ChannelGroup {
   channel_title: string;
   photos: { media_id: string; media_url: string | null }[];
   channelMatched: boolean;
+  /*
+    The words that did the matching, and the text they matched in (owner,
+    10 Aug). A card that says "its title or description says it" above a
+    title plainly not containing the word is a claim the family cannot
+    check — the description is the half they never see. When a search for
+    "pet" answered with a channel whose description said "petite", there
+    was nothing on the card to explain it, and an unexplained match reads
+    as an invented one. So the evidence comes with the claim.
+  */
+  matchedIn: string | null;
+  matchedTerms: string[];
 }
 
 function groupByChannel(results: AskSnippet[]): ChannelGroup[] {
@@ -75,15 +86,73 @@ function groupByChannel(results: AskSnippet[]): ChannelGroup[] {
         channel_title: p.channel_title,
         photos: [],
         channelMatched: false,
+        matchedIn: null,
+        matchedTerms: [],
       };
       groups.set(p.channel_id, g);
     }
     if (s.source === "photo" && p.media_id) {
       g.photos.push({ media_id: p.media_id, media_url: p.media_url ?? null });
     }
-    if (s.source === "channel") g.channelMatched = true;
+    if (s.source === "channel") {
+      g.channelMatched = true;
+      g.matchedIn = s.text;
+    }
+    for (const t of s.matched_terms) if (!g.matchedTerms.includes(t)) g.matchedTerms.push(t);
   }
   return [...groups.values()].sort((a, b) => b.photos.length - a.photos.length);
+}
+
+/**
+ * The matched text with the matched words marked, so the eye lands on the
+ * reason. Matching is the backend's business; this only *shows* what it
+ * decided, on the same whole-word terms — never a looser highlight than
+ * the match, which would put emphasis on a word that did not match.
+ */
+function Evidence({ text, terms }: { text: string; terms: string[] }) {
+  if (terms.length === 0) return <>{text}</>;
+
+  /*
+    The same two rules the backend matched on — fold away the accents, and
+    accept only the word or its plural. Written out rather than imported
+    because the browser cannot reach backend code; if one side ever moves,
+    the other must follow, or this will underline a word that did not match
+    (or fail to underline one that did), and the card would be lying in a
+    new way.
+  */
+  const fold = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "");
+  const wanted = terms.map(fold);
+  const sameWord = (word: string, term: string) => {
+    if (word === term) return true;
+    const [longer, shorter] = word.length > term.length ? [word, term] : [term, word];
+    if (!longer.startsWith(shorter)) return false;
+    const ending = longer.slice(shorter.length);
+    return ending === "s" || ending === "es";
+  };
+
+  // A capturing split keeps the punctuation, so the text reads as stored;
+  // the odd indices are the words.
+  const parts = text.split(/([\p{L}\p{N}]+)/u);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 && wanted.some((t) => sameWord(fold(part), t)) ? (
+          <em
+            key={i}
+            style={{ color: "rgba(242,241,238,.95)", fontStyle: "normal", fontWeight: 500 }}
+          >
+            {part}
+          </em>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
 }
 
 type Stage = "idle" | "typing" | "answer";
@@ -571,6 +640,10 @@ export function AskPage() {
                                 {titleCased} is mentioned — {matched}{" "}
                                 {matched === 1 ? "photograph" : "photographs"}
                               </>
+                            ) : g.matchedIn ? (
+                              // The reason itself, quoted from the memory's
+                              // own words. Not "its description says it".
+                              <Evidence text={g.matchedIn} terms={g.matchedTerms} />
                             ) : (
                               <>The memory itself matches — its title or description says it</>
                             )}
