@@ -2,7 +2,15 @@
 
 **Status:** decided 2026-08-06 (Andy). Supersedes the open question in
 `identity-model-question.md`.
-**Not yet implemented.** This document says what is true when the work is done.
+**Partially implemented** (as of 2026-08-10). The core corridor is live:
+family password → chooser → PIN (`backend/src/routes/family.ts`, M111), the
+two-stage session with elevation enforced at every archive route, password
+recovery as one transaction (037), the trusted-device replacement ceremony
+(M117), and sign-in key eviction (M116). Still open on the mission board:
+the F44 finishing set (M133–M141 — final one-login page, screen-password
+credential, 30/60/90-day device sessions, renewal, claim flow, join deep
+links) and platform-owner rescue (M130). Where this document and the code
+disagree, read the mission board before trusting either.
 
 ## The decision in one line
 

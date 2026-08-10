@@ -550,13 +550,18 @@ familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
   if (!ok) {
     // One database move (037): the increment and the lockout decision happen
     // in a single UPDATE, so two wrong guesses arriving together cannot read
-    // the same count and overwrite each other's attempt.
-    await supabase.rpc("record_pin_failure", {
+    // the same count and overwrite each other's attempt. A failure that could
+    // not be counted is not answered like a counted one — free guesses are
+    // exactly what the counter exists to prevent — so this fails closed.
+    const { error: countError } = await supabase.rpc("record_pin_failure", {
       p_person: person.id,
       p_archive: session.archiveId,
       p_max: MAX_FAILED_ATTEMPTS,
       p_lockout: `${LOCKOUT_MINUTES} minutes`,
     });
+    if (countError) {
+      return fail(res, 503, "Verification is not possible right now.", countError);
+    }
     return res.status(401).json({ error: "That PIN is not right." });
   }
 

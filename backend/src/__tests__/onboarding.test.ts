@@ -735,6 +735,37 @@ describe("M16 — invitations", () => {
     expect(recorder.forTable("rpc:record_invitation_attempt")).toHaveLength(0);
   });
 
+  it("refuses the lookup when the failure count cannot be read", async () => {
+    /*
+     * A limiter that treats "the database could not answer" as "zero recent
+     * failures" is a limiter an attacker can switch off by inducing errors.
+     * The count query failing closes the door instead.
+     */
+    recorder.reset({
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          role: "co_author",
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+    });
+    recorder.failNext = {
+      table: "invitation_attempts",
+      op: "select",
+      error: { message: "connection refused" },
+    };
+
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    expect(res.status).toBe(404);
+    expect(recorder.forTable("invitations")).toHaveLength(0);
+  });
+
   it("locks an invitation whose invitee is being hammered", async () => {
     recorder.reset({
       "rpc:invitation_attempt_pressure": [{ by_fingerprint: 0, by_email: 15 }],

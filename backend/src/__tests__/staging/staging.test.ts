@@ -36,6 +36,25 @@ config();
 const url = process.env.STAGING_SUPABASE_URL ?? "";
 const key = process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY ?? "";
 
+/*
+ * The target must be named twice to be written to once.
+ *
+ * A URL alone can be pasted, inherited, or wrong. STAGING_PROJECT_REF must
+ * spell out the project ref the URL resolves to — writing it is the operator
+ * saying "yes, that exact project is the scratch one". A mismatch, or no ref
+ * at all, and the destructive suite does not run. The empty-table check below
+ * still stands behind this; neither replaces the other.
+ */
+const projectRef = (() => {
+  try {
+    return new URL(url).hostname.split(".")[0] ?? "";
+  } catch {
+    return "";
+  }
+})();
+const confirmedRef = process.env.STAGING_PROJECT_REF ?? "";
+const identified = !!projectRef && projectRef === confirmedRef;
+
 /**
  * Production is named explicitly and refused explicitly. Anything listed in
  * PRODUCTION_SUPABASE_URL is off limits, and so is any project that already
@@ -59,8 +78,11 @@ const isProduction = !!productionUrl && url.trim() === productionUrl.trim();
  * `suite` writes real rows and races them deliberately. It needs a scratch
  * project, and refuses anything that already holds a family's channels.
  */
+// Probes write nothing, so they need the credentials and the production
+// refusal; the writing suite additionally needs the project positively
+// identified as the intended staging target.
 const probes = configured && !isProduction ? describe : describe.skip;
-const suite = configured && !isProduction ? describe : describe.skip;
+const suite = configured && !isProduction && identified ? describe : describe.skip;
 
 if (!configured) {
   console.warn(
@@ -70,6 +92,13 @@ if (!configured) {
 }
 if (isProduction) {
   console.error("\n[staging] REFUSING: the configured URL is PRODUCTION_SUPABASE_URL.\n");
+}
+if (configured && !isProduction && !identified) {
+  console.error(
+    "\n[staging] REFUSING to write: STAGING_PROJECT_REF does not name this project.\n" +
+      `          The URL resolves to "${projectRef}"; set STAGING_PROJECT_REF to that exact ref\n` +
+      "          only if that project is a scratch staging database. Probes still run.\n"
+  );
 }
 
 let supabase: SupabaseClient;

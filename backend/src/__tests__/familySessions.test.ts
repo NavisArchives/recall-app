@@ -156,6 +156,59 @@ describe("the password alone opens the chooser and nothing more", () => {
   });
 });
 
+describe("a PIN guess that cannot be counted is refused, not free", () => {
+  it("answers 503 when the failure counter cannot record", async () => {
+    /*
+     * The counter is the brute-force protection; a guess it could not count
+     * would otherwise be a free one. So a database failure at exactly that
+     * moment refuses the attempt outright — 503, not the 401 a counted
+     * wrong guess earns.
+     */
+    world({
+      session: sessionRow({ person_id: null, role: null }),
+      person: personRow({
+        role: "co_author",
+        pin_hash: "not-a-real-hash",
+        failed_pin_attempts: 0,
+        locked_until: null,
+      }),
+    });
+    recorder.failNext = {
+      table: "rpc:record_pin_failure",
+      op: "select",
+      error: { message: "connection refused" },
+    };
+
+    const res = await request(app)
+      .post(`/api/family/profiles/${ADMIN_A}/enter`)
+      .set("Cookie", remoteCookie)
+      .send({ pin: "123456" });
+
+    expect(res.status).toBe(503);
+  });
+
+  it("still answers a counted wrong guess with 401", async () => {
+    world({
+      session: sessionRow({ person_id: null, role: null }),
+      person: personRow({
+        role: "co_author",
+        pin_hash: "not-a-real-hash",
+        failed_pin_attempts: 0,
+        locked_until: null,
+      }),
+    });
+
+    const res = await request(app)
+      .post(`/api/family/profiles/${ADMIN_A}/enter`)
+      .set("Cookie", remoteCookie)
+      .send({ pin: "123456" });
+
+    expect(res.status).toBe(401);
+    // And the count went through the atomic move, not a read-modify-write.
+    expect(recorder.forTable("rpc:record_pin_failure")).toHaveLength(1);
+  });
+});
+
 describe("the household shape still works", () => {
   it("accepts the kitchen screen exactly as before", async () => {
     recorder.reset({

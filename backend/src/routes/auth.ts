@@ -190,13 +190,17 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
     if (!isValidPinFormat(pin) || !(await verifyPin(person.pin_hash, pin))) {
       // One database move (037): the increment and the lockout decision are
       // a single UPDATE, so simultaneous wrong guesses each cost an attempt
-      // instead of overwriting each other's count.
-      const { data } = await supabase.rpc("record_pin_failure", {
+      // instead of overwriting each other's count. A guess that could not be
+      // counted fails closed — free guesses are what the counter prevents.
+      const { data, error: countError } = await supabase.rpc("record_pin_failure", {
         p_person: person.id,
         p_archive: archive,
         p_max: MAX_FAILED_ATTEMPTS,
         p_lockout: `${LOCKOUT_MINUTES} minutes`,
       });
+      if (countError) {
+        return fail(res, 503, "Verification is not possible right now.", countError);
+      }
       const lock = ((Array.isArray(data) ? data[0] : data) as { locked?: boolean } | null)
         ?.locked === true;
 

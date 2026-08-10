@@ -155,6 +155,30 @@ describe("revoking a screen takes effect at once", () => {
   });
 });
 
+describe("a PIN guess that cannot be counted is refused, not free", () => {
+  it("answers 503 when the failure counter cannot record", async () => {
+    // Same rule as the remote chooser: the counter is the protection, so a
+    // guess the database could not count is refused rather than answered
+    // like a counted one.
+    recorder.reset({
+      installations: [installation()],
+      people: [{ ...PEOPLE[1], pin_hash: "not-a-real-hash" }],
+    });
+    recorder.failNext = {
+      table: "rpc:record_pin_failure",
+      op: "select",
+      error: { message: "connection refused" },
+    };
+
+    const res = await request(app)
+      .post(`/api/auth/profiles/${ADMIN}/unlock`)
+      .set("Cookie", device)
+      .send({ pin: "000000" });
+
+    expect(res.status).toBe(503);
+  });
+});
+
 describe("the subject exists on one screen only", () => {
   it("shows her face on the trusted device", async () => {
     recorder.reset({ installations: [installation()], people: PEOPLE });

@@ -46,12 +46,12 @@ Fill in `backend/.env`:
 | --- | --- |
 | `SUPABASE_URL` | Project Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → the **secret** key (never the anon/publishable one) |
-| `ADMIN_PASSWORD` | Choose a strong password. No default exists — the server refuses to start without it. |
 | `SESSION_SECRET` | Generate with `openssl rand -base64 48` (minimum 32 characters) |
+| `CODE_PEPPER` | Generate the same way (minimum 32 characters). Keys the invitation-code and session-token hashes; the server refuses to start without it. |
 
 ```bash
 npm run dev
-npm test        # 21 tests, no network or database required
+npm test        # no network or database required
 ```
 
 ### 3. Frontend
@@ -75,18 +75,16 @@ Open http://localhost:5173.
 
 ## Known advisories
 
-**`react-router` — [GHSA-qwww-vcr4-c8h2](https://github.com/advisories/GHSA-qwww-vcr4-c8h2), high, accepted.**
-Reviewed 2026-08-06; re-check monthly with `npm audit --omit=dev`.
+**None open.** Re-check monthly with `npm audit --audit-level=high` in both
+`backend/` and `frontend/`; both reported 0 vulnerabilities on 2026-08-10,
+after upgrading `nanoid` past
+[GHSA-2v37-7h3g-55p8](https://github.com/advisories/GHSA-2v37-7h3g-55p8).
 
-`npm audit` reports two high-severity findings against the installed
-`react-router-dom@7.18.2`. They are **not** fixable by upgrading: the vulnerable
-range is `7.12.0 – 8.2.0` with no patched release above it, and `npm audit fix
---force` resolves them by *downgrading* to `7.11.0`, a breaking change.
-
-The advisory is an **RSC-mode** CSRF bypass. This frontend is a Vite SPA using
-client-side `BrowserRouter` and `Routes`/`Route` only — no React Server
-Components, no data-router server mode, no `@react-router/serve`. Verify before
-trusting that claim:
+**`react-router` — [GHSA-qwww-vcr4-c8h2](https://github.com/advisories/GHSA-qwww-vcr4-c8h2), resolved.**
+Accepted 2026-08-06 as unreachable (an RSC-mode CSRF bypass; this frontend is
+a Vite SPA using client-side `BrowserRouter` only); as of 2026-08-10 the
+advisory is no longer reported against the installed `react-router-dom@7.18.2`
+at all. The unreachability claim can still be verified:
 
 ```bash
 cd frontend && grep -rn "createBrowserRouter\|RouterProvider\|unstable_\|rsc" src/

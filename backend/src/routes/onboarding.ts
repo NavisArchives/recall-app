@@ -593,22 +593,40 @@ async function findLiveInvitation(secret: { token?: string; code?: string }) {
    * Refused guesses are not recorded, so the attack throttles to the budget
    * rather than locking families out indefinitely.
    */
+  /*
+   * Every counter here fails closed. A limiter that treats "the database
+   * could not answer" as "zero recent failures" hands an attacker who can
+   * induce database errors — or merely time an outage — an unthrottled door.
+   * A refused lookup during a transient error is indistinguishable from a
+   * wrong guess, which is the correct thing for it to look like.
+   */
   const windowStart = new Date(Date.now() - ATTEMPT_WINDOW_MINUTES * 60_000).toISOString();
-  const { count: recentFailures } = await supabase
+  const { count: recentFailures, error: globalError } = await supabase
     .from("invitation_attempts")
     .select("id", { count: "exact", head: true })
     .eq("succeeded", false)
     .gte("created_at", windowStart);
+  if (globalError) {
+    console.error("[onboarding] could not count recent failures, refusing:", globalError.message);
+    return null;
+  }
   if ((recentFailures ?? 0) >= MAX_FAILURES_GLOBAL) return null;
 
   // Refuse before doing any work. A guess that arrives during a lockout is
   // answered exactly like a wrong one: the attacker learns nothing from
   // being throttled.
-  const { data: pressure } = await supabase.rpc("invitation_attempt_pressure", {
-    p_fingerprint: fingerprint,
-    p_email: null,
-    p_window: `${ATTEMPT_WINDOW_MINUTES} minutes`,
-  });
+  const { data: pressure, error: pressureError } = await supabase.rpc(
+    "invitation_attempt_pressure",
+    {
+      p_fingerprint: fingerprint,
+      p_email: null,
+      p_window: `${ATTEMPT_WINDOW_MINUTES} minutes`,
+    }
+  );
+  if (pressureError) {
+    console.error("[onboarding] could not read attempt pressure, refusing:", pressureError.message);
+    return null;
+  }
   const recent = (Array.isArray(pressure) ? pressure[0] : pressure) as
     | { by_fingerprint?: number }
     | undefined;
@@ -631,23 +649,39 @@ async function findLiveInvitation(secret: { token?: string; code?: string }) {
 
   // Recording is one atomic call: the row for the audit trail, and the
   // counter on the invitation itself. It used to read a column it had not
-  // selected, so it wrote 1 forever however often a code was tried.
-  await supabase.rpc("record_invitation_attempt", {
+  // selected, so it wrote 1 forever however often a code was tried. A guess
+  // that could not be recorded is refused too — an attacker who can break
+  // the recorder must not thereby make guessing free.
+  const { error: recordError } = await supabase.rpc("record_invitation_attempt", {
     p_fingerprint: fingerprint,
     p_email: live ? data!.email : null,
     p_succeeded: live,
     p_invitation: data?.id ?? null,
   });
+  if (recordError) {
+    console.error("[onboarding] could not record an attempt, refusing:", recordError.message);
+    return null;
+  }
 
   if (!live) return null;
 
   // The invitee is a target too: one address hammered across several
   // invitations is the distributed shape of the same attack.
-  const { data: emailPressure } = await supabase.rpc("invitation_attempt_pressure", {
-    p_fingerprint: fingerprint,
-    p_email: data!.email,
-    p_window: `${ATTEMPT_WINDOW_MINUTES} minutes`,
-  });
+  const { data: emailPressure, error: emailPressureError } = await supabase.rpc(
+    "invitation_attempt_pressure",
+    {
+      p_fingerprint: fingerprint,
+      p_email: data!.email,
+      p_window: `${ATTEMPT_WINDOW_MINUTES} minutes`,
+    }
+  );
+  if (emailPressureError) {
+    console.error(
+      "[onboarding] could not read invitee pressure, refusing:",
+      emailPressureError.message
+    );
+    return null;
+  }
   const byEmail =
     (Array.isArray(emailPressure) ? emailPressure[0] : emailPressure)?.by_email ?? 0;
 
