@@ -117,6 +117,30 @@ describe("the reset and logout cutoffs coexist — the later one governs", () =>
   });
 });
 
+describe("the cutoff read asks for the logout stamp (F59-style pin on M161's line)", () => {
+  it("names sessions_valid_from in the families select, not password_set_at alone", async () => {
+    /*
+      The one line M161 is made of is `.select("password_set_at,
+      sessions_valid_from")`. The recorder returns the fixture row whole, so
+      no outcome test sees the column vanish — mutating the select back to
+      `password_set_at` alone (the F55 bug, and the exact string sitting one
+      line away in the migration-042 fallback) keeps every behavioural test
+      green. So the select's shape is asserted directly: a device request
+      goes straight down the device path (no readFamilySession), leaving the
+      cutoff read as the only families select, and it must ask for the logout
+      stamp.
+    */
+    world({ logout: LOGOUT_AT });
+    await request(app).get("/api/channels").set("Cookie", device(NOW));
+
+    const cutoffRead = recorder
+      .forTable("families")
+      .find((q) => q.op === "select" && (q.select ?? "").includes("password_set_at"));
+    expect(cutoffRead).toBeDefined();
+    expect(cutoffRead!.select).toContain("sessions_valid_from");
+  });
+});
+
 describe("the route stamps the cutoff", () => {
   it("writes sessions_valid_from when an admin signs everyone out", async () => {
     // An admin's live family session.

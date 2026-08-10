@@ -40,9 +40,13 @@ select 'nullable (null = never signed out everywhere)',
                     and column_name = 'sessions_valid_from') = 'YES'
             then 'OK' else 'NOT NULLABLE' end
 union all
+-- Meaningful only on the FIRST apply, when no family can have used the button
+-- yet. This migration is idempotent (`if not exists`), so a re-run after
+-- "sign out everywhere" has legitimately stamped a family will print
+-- 'UNEXPECTED VALUES' here — that is the column doing its job, not a failure.
 select 'existing families survive as never-used',
        case when not exists (select 1 from families where sessions_valid_from is not null)
-            then 'OK' else 'UNEXPECTED VALUES' end
+            then 'OK' else 'UNEXPECTED VALUES (fine on a re-run after the button has been used)' end
 union all
 select 'rls still enabled on families',
        case when (select relrowsecurity from pg_class where relname = 'families')
