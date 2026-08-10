@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice, requireArchive } from "../middleware/auth.js";
+import { requireDevice, requireArchive, readDevice } from "../middleware/auth.js";
 import { screenNow } from "../services/streams.js";
 import { fail } from "../lib/errors.js";
 
@@ -92,5 +92,36 @@ screenStateRouter.post("/", requireDevice, async (req, res) => {
     .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "The screen state could not be saved.", error);
+
+  /*
+    The build this machine is running (041), reported on the same contact.
+
+    There is no separate heartbeat — this write *is* how a display touches
+    the backend, so it is the honest check-in. The version is written to the
+    one installation the device cookie names, scoped by archive as well: the
+    id alone is already a signed claim, but a query that can say which family
+    it means, says so. A device can therefore only ever version itself, never
+    another household's screen.
+
+    Deliberately not fatal. A screen that reports a position but fails to
+    record its version has still told the truth about what it is showing —
+    refusing the whole write would trade the fact the family needs for the
+    fact only the diagnostics want.
+  */
+  const rawVersion = req.body?.software_version;
+  if (typeof rawVersion === "string") {
+    const version = rawVersion.trim().slice(0, 40);
+    if (version) {
+      const device = readDevice(req);
+      if (device) {
+        await supabase
+          .from("installations")
+          .update({ software_version: version })
+          .eq("id", device.installationId)
+          .eq("archive_id", archive);
+      }
+    }
+  }
+
   res.status(204).end();
 });

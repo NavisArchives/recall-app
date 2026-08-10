@@ -793,9 +793,14 @@ export async function activityStream(archiveId: string, limit = 100): Promise<Ac
 
 export interface DeviceStream {
   display: { paired: boolean; online: boolean; last_seen_at: string | null };
-  /** Declared gaps (F21): no installation reports these yet. Null means
-   *  "not measured", never "zero". */
-  software_version: null;
+  /*
+    The build the trusted screen last reported (041). Null means the machine
+    has never said — paired before the column existed, or running a build too
+    old to report — and the card stays silent rather than inventing a number.
+  */
+  software_version: string | null;
+  /** Declared gaps (F21): nothing reports these yet. Null means "not
+   *  measured", never "zero". Storage is M132's. */
   storage: null;
   backup: null;
 }
@@ -805,13 +810,19 @@ export async function deviceStream(archiveId: string): Promise<DeviceStream> {
   const [installRes, screen] = await Promise.all([
     supabase
       .from("installations")
-      .select("id, is_trusted, last_used_at, revoked_at")
+      .select("id, is_trusted, last_used_at, revoked_at, software_version")
       .eq("archive_id", archiveId),
     screenNow(archiveId),
   ]);
 
   const installations = must<
-    { id: string; is_trusted: boolean; last_used_at: string | null; revoked_at: string | null }[]
+    {
+      id: string;
+      is_trusted: boolean;
+      last_used_at: string | null;
+      revoked_at: string | null;
+      software_version: string | null;
+    }[]
   >(installRes, "device");
 
   const trusted = installations.find((i) => i.is_trusted && !i.revoked_at);
@@ -824,7 +835,9 @@ export async function deviceStream(archiveId: string): Promise<DeviceStream> {
 
   return {
     display: { paired: !!trusted, online: screen.live, last_seen_at },
-    software_version: null,
+    // The trusted screen's build — the family's one display, not whichever
+    // installation happened to sort first.
+    software_version: trusted?.software_version ?? null,
     storage: null,
     backup: null,
   };

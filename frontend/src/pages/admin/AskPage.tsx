@@ -176,19 +176,46 @@ export function AskPage() {
     [stopMic]
   );
 
-  /* Esc drops back: out of the answer first, then off the page (8a note). */
+  /*
+    Three ways out, one behaviour: the × in the corner, a press on the empty
+    dark, and Esc. Esc alone steps back through the answer first — a keyboard
+    user is mid-task and expects to undo one level — while the × and the
+    backdrop are unambiguous "I am done here", so they leave outright.
+  */
+  const leave = useCallback(() => {
+    stopMic();
+    navigate("/admin");
+  }, [navigate, stopMic]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (asked) {
-        setAsked("");
-      } else {
-        navigate("/admin");
-      }
+      if (asked) setAsked("");
+      else leave();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [asked, navigate]);
+  }, [asked, leave]);
+
+  /*
+    Pressing the empty dark leaves (owner). "Empty" is decided by an explicit
+    opt-in rather than by `e.target === e.currentTarget`: the page is a stack
+    of nested boxes, so target-equality would fire on any padding a layout
+    happens to leave — including the strip beside the bar. Every region that
+    is *something* carries `data-ask-surface`, and a press that closes to one
+    of those is a press on the page, not on the way out.
+
+    `onMouseDown` rather than `onClick`, so a text selection that starts on a
+    result and releases over the dark does not read as "leave".
+  */
+  const onBackdrop = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      if ((e.target as HTMLElement).closest("[data-ask-surface]")) return;
+      leave();
+    },
+    [leave]
+  );
 
   const recents = useMemo(readRecents, [asked]);
   const groups = useMemo(() => groupByChannel(answer?.results ?? []), [answer]);
@@ -199,7 +226,27 @@ export function AskPage() {
   const titleCased = asked.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden pb-[30px] pt-2">
+    <div
+      onMouseDown={onBackdrop}
+      className="relative flex h-full min-h-0 flex-col overflow-hidden pb-[30px] pt-2"
+    >
+      {/*
+        The way out, top right (owner). It reads as an exit rather than as
+        the bar's clear-the-question ×: it sits in the page's corner, not in
+        a field, and it says so to a screen reader.
+      */}
+      <button
+        type="button"
+        data-ask-surface
+        onClick={leave}
+        aria-label="Close the ask and go back to the Overview"
+        title="Close (Esc)"
+        className="absolute right-0 top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/[.06]"
+        style={{ border: "1px solid rgba(255,255,255,.16)" }}
+      >
+        <X size={17} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.75)" }} aria-hidden />
+      </button>
+
       {/* ── The bar: centred while idle (8c), lifted while asking (8a/8b) ── */}
       <div
         className={`flex flex-none flex-col items-center ${
@@ -216,6 +263,7 @@ export function AskPage() {
         )}
 
         <div
+          data-ask-surface
           className="flex h-[58px] w-full max-w-[720px] items-center gap-3 rounded-full pl-6 pr-2"
           style={{
             background: "rgba(255,255,255,.07)",
@@ -296,6 +344,7 @@ export function AskPage() {
         {/* ── 8a: the dropdown under a live query ───────────────────────── */}
         {stage === "typing" && (
           <div
+            data-ask-surface
             className="mt-3 w-full max-w-[720px] rounded-[22px] p-[10px_10px_14px]"
             style={{
               background: "#151517",
@@ -360,7 +409,7 @@ export function AskPage() {
         {/* ── 8c: the starters and the reassurance ──────────────────────── */}
         {stage === "idle" && (
           <>
-            <div className="mt-10 flex items-center gap-2.5">
+            <div data-ask-surface className="mt-10 flex items-center gap-2.5">
               <span className="text-[12px]" style={{ color: "rgba(242,241,238,.45)" }}>
                 Try asking
               </span>
@@ -392,7 +441,7 @@ export function AskPage() {
 
       {/* ── 8b: the answer, then the channels that hold it ──────────────── */}
       {stage === "answer" && (
-        <div className="scroll-thin mt-[52px] min-h-0 flex-1 overflow-y-auto pr-1">
+        <div data-ask-surface className="scroll-thin mt-[52px] min-h-0 flex-1 overflow-y-auto pr-1">
           {isLoading && (
             <p className="text-center text-[14px]" style={{ color: "rgba(242,241,238,.6)" }}>
               Reading the archive…
@@ -582,7 +631,7 @@ export function AskPage() {
 
       {/* ── The foot: her screen, kept in view while asking (8a/8c) ─────── */}
       {stage !== "answer" && (
-        <div className="mt-auto flex-none">
+        <div data-ask-surface className="mt-auto flex-none">
           <NowPlayingBar />
         </div>
       )}

@@ -78,7 +78,17 @@ export function Channel() {
     const entry = ((location.state as { entry?: EntryMethod } | null)?.entry ??
       "direct") as EntryMethod;
 
-    void api.post("/screen-state", { number: Number(number) }).catch(() => {});
+    /*
+      The channel report, carrying this build's version (041). This POST is
+      the display's only regular contact with the backend — there is no
+      separate heartbeat — so it is where the machine says what it is
+      running. Once per channel open is plenty: a version changes on deploy,
+      not between photographs, and the position reports below deliberately
+      leave it out rather than rewriting an unchanged string all evening.
+    */
+    void api
+      .post("/screen-state", { number: Number(number), software_version: __APP_VERSION__ })
+      .catch(() => {});
     void startVisit(channel.id, Number(number), entry);
 
     return () => {

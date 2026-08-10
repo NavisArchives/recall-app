@@ -37,11 +37,6 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
    * Their keys are gone because the values are measured now — the check is
    * the key's absence, not the screen looking plausible.
    */
-  "device.software": {
-    shows: "the display's software version",
-    because: "no version is reported by the installation",
-    owedBy: "M103 · device stream",
-  },
   "ask.voice": {
     shows: "the mic button on the ask screen",
     because: "this browser has no speech engine; typing still works",
@@ -78,7 +73,7 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
  * Spread onto the element that shows an unfed value.
  *
  * ```tsx
- * <span {...placeholderProps("device.software")}>software 2.1</span>
+ * <span {...placeholderProps("ask.playOnScreen")}>Play on her screen</span>
  * ```
  */
 export function placeholderProps(key: keyof typeof PLACEHOLDERS) {

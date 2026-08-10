@@ -7,10 +7,10 @@ import {
   useMissions,
   useNfcCards,
   useScreenState,
+  useDeviceStream,
 } from "@/hooks/useAdminData";
 import { useDisplay } from "@/lib/DisplayContext";
 import { durationLabel } from "@/lib/labels";
-import { placeholderProps } from "@/lib/placeholder";
 
 const CARD =
   "rounded-[26px] border border-[rgba(255,255,255,.09)] bg-[rgba(255,255,255,.045)] box-border";
@@ -32,6 +32,8 @@ export function OverviewBento() {
   const { data: screen } = useScreenState();
   const { data: missions } = useMissions();
   const { data: cards } = useNfcCards();
+  /* The screen's own facts: paired, online, and which build it reports. */
+  const { data: device } = useDeviceStream();
 
   /*
     Which settings section is unfolded. One at a time (M113) — see the note
@@ -365,11 +367,18 @@ export function OverviewBento() {
                 Living-room display
               </span>
               <span
-                {...placeholderProps("device.software")}
                 className="block text-[11px]"
                 style={{ color: "rgba(242,241,238,.6)" }}
               >
-                Online · software 2.1
+                {/*
+                  Real since 041: the screen reports its build when it opens
+                  a channel. A machine that has never reported — paired
+                  before the column existed, or on an older build — shows
+                  only its online state, because "software —" would be a
+                  worse answer than not raising the subject.
+                */}
+                {device?.display.online ? "Online" : "Offline"}
+                {device?.software_version ? ` · software ${device.software_version}` : ""}
               </span>
             </span>
           </div>
