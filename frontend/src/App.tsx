@@ -1,42 +1,110 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { AuthGuard } from "@/components/AuthGuard";
 import { useAuth } from "@/context/AuthContext";
 import { configureTracking } from "@/lib/sessionTracker";
+
+/*
+ * Two loading strategies, because this is two products (M44's split, again).
+ *
+ * The **display** is a kiosk in a living room that navigates by NFC scan and
+ * must keep working with no internet — a lazy chunk is a network request at
+ * navigation time, so every page Christine's screen can reach ships eagerly
+ * in the main bundle. That includes the sign-in and landing pages, which sit
+ * on the `/` decision path and must never flash a loader.
+ *
+ * The **management** surfaces — admin, owner, onboarding, the remote chooser
+ * — are used by signed-in people on connected machines. They load on demand,
+ * which is most of the bundle: the display's own code stays small enough to
+ * arrive fast on the machine that matters.
+ */
 import { SignInPage } from "@/pages/SignInPage";
-import { ReplaceScreenPage } from "@/pages/ReplaceScreenPage";
-import { SignUpPage } from "@/pages/onboarding/SignUpPage";
-import { JoinPage } from "@/pages/onboarding/JoinPage";
 import { LandingPage } from "@/pages/onboarding/LandingPage";
-import { RequestInvitePage } from "@/pages/onboarding/RequestInvitePage";
-import { FoundingInvitePage } from "@/pages/onboarding/FoundingInvitePage";
 import { ProfilesPage } from "@/pages/ProfilesPage";
-import { FamilyProfilesPage } from "@/pages/FamilyProfilesPage";
 import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
 import { Overview } from "@/pages/Overview";
 import { Social } from "@/pages/Social";
 import { Guides } from "@/pages/Guides";
-import { AdminLayout } from "@/layouts/AdminLayout";
-import { OverviewPage } from "@/pages/admin/OverviewPage";
-import { ShelfPage } from "@/pages/admin/ShelfPage";
-import { CardsPage } from "@/pages/admin/CardsPage";
-import { MissionsPage } from "@/pages/admin/MissionsPage";
-import { InsightsPage } from "@/pages/admin/InsightsPage";
-import { SettingsPage } from "@/pages/admin/SettingsPage";
-import { MyInfoPage } from "@/pages/admin/MyInfoPage";
-import { ActivityPage } from "@/pages/admin/ActivityPage";
-import { DeletedChannelsPage } from "@/pages/admin/DeletedChannelsPage";
-import { ContributorsPage } from "@/pages/admin/ContributorsPage";
-import { InvitePage } from "@/pages/admin/InvitePage";
-import { OwnerDashboard } from "@/pages/owner/OwnerDashboard";
-import { ContributorProfilePage } from "@/pages/admin/ContributorProfilePage";
-import { ContributorEditPage } from "@/pages/admin/ContributorEditPage";
-import { ChristineProfilePage } from "@/pages/admin/ChristineProfilePage";
-import { CreateAuthor } from "@/pages/CreateAuthor";
-import { AdminUpload } from "@/pages/AdminUpload";
-import { EditChannel } from "@/pages/admin/EditChannel";
+
+const ReplaceScreenPage = lazy(() =>
+  import("@/pages/ReplaceScreenPage").then((m) => ({ default: m.ReplaceScreenPage }))
+);
+const SignUpPage = lazy(() =>
+  import("@/pages/onboarding/SignUpPage").then((m) => ({ default: m.SignUpPage }))
+);
+const JoinPage = lazy(() =>
+  import("@/pages/onboarding/JoinPage").then((m) => ({ default: m.JoinPage }))
+);
+const RequestInvitePage = lazy(() =>
+  import("@/pages/onboarding/RequestInvitePage").then((m) => ({ default: m.RequestInvitePage }))
+);
+const FoundingInvitePage = lazy(() =>
+  import("@/pages/onboarding/FoundingInvitePage").then((m) => ({ default: m.FoundingInvitePage }))
+);
+const FamilyProfilesPage = lazy(() =>
+  import("@/pages/FamilyProfilesPage").then((m) => ({ default: m.FamilyProfilesPage }))
+);
+const AdminLayout = lazy(() =>
+  import("@/layouts/AdminLayout").then((m) => ({ default: m.AdminLayout }))
+);
+const OverviewPage = lazy(() =>
+  import("@/pages/admin/OverviewPage").then((m) => ({ default: m.OverviewPage }))
+);
+const ShelfPage = lazy(() =>
+  import("@/pages/admin/ShelfPage").then((m) => ({ default: m.ShelfPage }))
+);
+const CardsPage = lazy(() =>
+  import("@/pages/admin/CardsPage").then((m) => ({ default: m.CardsPage }))
+);
+const MissionsPage = lazy(() =>
+  import("@/pages/admin/MissionsPage").then((m) => ({ default: m.MissionsPage }))
+);
+const InsightsPage = lazy(() =>
+  import("@/pages/admin/InsightsPage").then((m) => ({ default: m.InsightsPage }))
+);
+const SettingsPage = lazy(() =>
+  import("@/pages/admin/SettingsPage").then((m) => ({ default: m.SettingsPage }))
+);
+const MyInfoPage = lazy(() =>
+  import("@/pages/admin/MyInfoPage").then((m) => ({ default: m.MyInfoPage }))
+);
+const ActivityPage = lazy(() =>
+  import("@/pages/admin/ActivityPage").then((m) => ({ default: m.ActivityPage }))
+);
+const DeletedChannelsPage = lazy(() =>
+  import("@/pages/admin/DeletedChannelsPage").then((m) => ({ default: m.DeletedChannelsPage }))
+);
+const ContributorsPage = lazy(() =>
+  import("@/pages/admin/ContributorsPage").then((m) => ({ default: m.ContributorsPage }))
+);
+const InvitePage = lazy(() =>
+  import("@/pages/admin/InvitePage").then((m) => ({ default: m.InvitePage }))
+);
+const OwnerDashboard = lazy(() =>
+  import("@/pages/owner/OwnerDashboard").then((m) => ({ default: m.OwnerDashboard }))
+);
+const ContributorProfilePage = lazy(() =>
+  import("@/pages/admin/ContributorProfilePage").then((m) => ({
+    default: m.ContributorProfilePage,
+  }))
+);
+const ContributorEditPage = lazy(() =>
+  import("@/pages/admin/ContributorEditPage").then((m) => ({ default: m.ContributorEditPage }))
+);
+const ChristineProfilePage = lazy(() =>
+  import("@/pages/admin/ChristineProfilePage").then((m) => ({ default: m.ChristineProfilePage }))
+);
+const CreateAuthor = lazy(() =>
+  import("@/pages/CreateAuthor").then((m) => ({ default: m.CreateAuthor }))
+);
+const AdminUpload = lazy(() =>
+  import("@/pages/AdminUpload").then((m) => ({ default: m.AdminUpload }))
+);
+const EditChannel = lazy(() =>
+  import("@/pages/admin/EditChannel").then((m) => ({ default: m.EditChannel }))
+);
 
 /** The display needs a trusted machine, but nobody in particular signed in. */
 function Display({ children }: { children: React.ReactNode }) {
@@ -163,6 +231,12 @@ function App() {
         many. The shells below are scroll containers, and now say so.
       */}
       <main className="min-h-0 flex-1 overflow-hidden">
+        {/* Null fallback on purpose: the app's rule everywhere is "nothing
+            while it is being decided", and a spinner here would be the first
+            place that broke it. Lazy pages are management surfaces on
+            connected machines; the wait is a code chunk, not a round trip
+            worth announcing. */}
+        <Suspense fallback={null}>
         <Routes>
           {/*
            * One sign-in page for both kinds of arrival (M111): a person on
@@ -269,6 +343,7 @@ function App() {
               room, and nobody in that room can read a stack trace. */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </main>
     </div>
   );

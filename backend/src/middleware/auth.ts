@@ -1,3 +1,5 @@
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
@@ -122,8 +124,26 @@ export function readDevice(req: Request): DeviceSession | null {
  * during an outage the memory decides. A device this process has never
  * verified gets nothing from an outage; a device it last saw revoked stays
  * revoked. The display polls constantly, so its entry is always warm.
+ *
+ * **The offline replay policy, explicitly:** how long the memory may answer
+ * for an unreachable database depends on what this process is. A kiosk is
+ * the family's own machine in their own living room — its screen surviving a
+ * week-long outage is the product working, so its memory lasts as long as
+ * the device cookie itself. A shared api process serves every family and
+ * fails stricter: one day, then 503 until the database answers. Revocations
+ * have no expiry in either direction.
+ *
+ * On a kiosk the memory is also **persisted** (atomically, beside the media
+ * cache), because a power cut mid-outage would otherwise turn a warm cache
+ * cold and blank the one screen the offline story exists for. An api process
+ * persists nothing — restarts there fail closed by design, and its replicas
+ * each carry their own memory, so a fleet answers only as leniently as the
+ * replica that last verified the row.
  */
-const VERIFIED_GRACE_MS = 24 * 60 * 60 * 1000;
+const VERIFIED_GRACE_MS =
+  env.role === "kiosk" ? DEVICE_TTL_SECONDS * 1000 : 24 * 60 * 60 * 1000;
+
+const VERIFIED_STATE_FILE = path.resolve(process.cwd(), ".cache/device-verification.json");
 
 interface VerifiedInstallation {
   archiveId?: string;
@@ -132,6 +152,38 @@ interface VerifiedInstallation {
 }
 
 const lastVerified = new Map<string, VerifiedInstallation>();
+
+function rememberVerified(installationId: string, entry: VerifiedInstallation) {
+  lastVerified.set(installationId, entry);
+
+  if (env.role !== "kiosk") return;
+  const snapshot = JSON.stringify(Object.fromEntries(lastVerified));
+  const temporary = `${VERIFIED_STATE_FILE}.${process.pid}.tmp`;
+  // Fire-and-forget and atomic: a crash mid-write leaves the old file, never
+  // half of the new one. Losing a write costs one re-verification, nothing.
+  void mkdir(path.dirname(VERIFIED_STATE_FILE), { recursive: true })
+    .then(() => writeFile(temporary, snapshot))
+    .then(() => rename(temporary, VERIFIED_STATE_FILE))
+    .catch(() => {});
+}
+
+async function loadPersistedVerification() {
+  if (env.role !== "kiosk") return;
+  try {
+    const raw = JSON.parse(await readFile(VERIFIED_STATE_FILE, "utf8")) as Record<
+      string,
+      VerifiedInstallation
+    >;
+    for (const [id, entry] of Object.entries(raw)) {
+      if (typeof entry?.at === "number" && typeof entry?.revoked === "boolean") {
+        lastVerified.set(id, entry);
+      }
+    }
+  } catch {
+    // No file yet, or an unreadable one: the cache simply starts cold.
+  }
+}
+void loadPersistedVerification();
 
 /** Test seam: an outage cache carried between tests would decide the wrong ones. */
 export function forgetVerifiedInstallations() {
@@ -243,7 +295,7 @@ function deviceGuard(allowChooserStage: boolean) {
       return next();
     }
     if (!installation || installation.revoked_at) {
-      lastVerified.set(device.installationId, { revoked: true, at: Date.now() });
+      rememberVerified(device.installationId, { revoked: true, at: Date.now() });
       return res.status(401).json({ error: "This device is not authorised." });
     }
 
@@ -255,7 +307,7 @@ function deviceGuard(allowChooserStage: boolean) {
       return res.status(401).json({ error: "This device is not authorised." });
     }
 
-    lastVerified.set(device.installationId, {
+    rememberVerified(device.installationId, {
       archiveId: archiveFromRow,
       revoked: false,
       at: Date.now(),

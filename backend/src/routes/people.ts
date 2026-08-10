@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { upload, uploadGate } from "../middleware/upload.js";
+import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { requireRole, actingProfile, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
 import {
@@ -108,7 +108,7 @@ peopleRouter.post(
     let profile_picture_path: string | null = null;
 
     if (req.file) {
-      const verified = await verifyFile(req.file.buffer, "image");
+      const verified = await verifyFile(await readUpload(req.file), "image");
       if (!verified) {
         return res.status(400).json({ error: "Invalid image or unsupported format." });
       }
@@ -195,7 +195,7 @@ peopleRouter.patch(
     let profile_picture_path: string | undefined;
 
     if (req.file) {
-      const verified = await verifyFile(req.file.buffer, "image");
+      const verified = await verifyFile(await readUpload(req.file), "image");
       if (!verified) {
         return res.status(400).json({ error: "That image format is not supported." });
       }

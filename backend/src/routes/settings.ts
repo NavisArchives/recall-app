@@ -10,7 +10,7 @@ import {
   uploadToBucket,
   verifyFile,
 } from "../services/media.js";
-import { upload, uploadGate } from "../middleware/upload.js";
+import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 
@@ -121,7 +121,7 @@ settingsRouter.post(
     if (!archive) return;
     if (!req.file) return res.status(400).json({ error: "No photo was provided." });
 
-    const verified = await verifyFile(req.file.buffer, "image");
+    const verified = await verifyFile(await readUpload(req.file), "image");
     if (!verified) {
       return res.status(400).json({ error: "That image format is not supported." });
     }
