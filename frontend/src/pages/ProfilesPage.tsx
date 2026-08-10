@@ -15,6 +15,18 @@ interface Profile {
   photo_url: string | null;
 }
 
+/**
+ * The 20a canvas the frames draw every screen on — stated here because the
+ * kiosk chooser renders outside AdminLayout and has to bring its own ground.
+ */
+const GROUND = {
+  background: "#0B0B0C",
+  backgroundImage:
+    "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%), radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
+} as const;
+
+const TILE_CHIP = "rounded-full px-2.5 py-[5px] font-mono text-[9px] leading-none tracking-[0.08em]";
+
 function Avatar({
   profile,
   size,
@@ -41,7 +53,7 @@ function Avatar({
       src={profile.photo_url}
       alt=""
       style={style}
-      className="rounded-full object-cover transition-transform"
+      className="rounded-full object-cover"
     />
   ) : (
     <span
@@ -54,41 +66,20 @@ function Avatar({
   );
 }
 
-/** The subject's avatar inside its two orange halos — frame 2q's hero. */
-function Halo({ children }: { children: React.ReactNode }) {
+/** The wordmark pill, exactly as the 2a chooser states it. */
+function Wordmark() {
   return (
-    <span
-      className="halo-outer rounded-full p-[14px]"
-      style={{ border: "1px solid var(--accent-tint)" }}
+    <div
+      className="flex items-baseline gap-2.5 rounded-full px-5 py-[11px]"
+      style={{ border: "1px solid rgba(255,255,255,.13)" }}
     >
-      <span
-        className="halo-inner block rounded-full p-[10px]"
-        style={{
-          border: "1px solid oklch(0.68 0.13 55 / 0.5)",
-          boxShadow: "0 0 70px var(--accent-tint)",
-        }}
-      >
-        {children}
+      <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
+        Recall
       </span>
-    </span>
-  );
-}
-
-/** The label under a contributor: relationship, and the admin says so. */
-function RoleLine({ profile }: { profile: Profile }) {
-  const isAdmin = profile.role === "admin";
-  const parts = [profile.relationship?.toUpperCase(), isAdmin ? "ADMIN" : null].filter(
-    Boolean
-  );
-  if (parts.length === 0) return null;
-
-  return (
-    <span
-      className="font-mono text-[10px] tracking-[0.18em]"
-      style={{ color: isAdmin ? "var(--accent-soft)" : "var(--fg-faint)" }}
-    >
-      {parts.join(" · ")}
-    </span>
+      <span className="text-[11px] font-light italic" style={{ color: "rgba(242,241,238,.6)" }}>
+        A living archive
+      </span>
+    </div>
   );
 }
 
@@ -105,12 +96,18 @@ function useClock() {
 }
 
 /**
- * Level 2 — who is at the keyboard. Frame 2q.
+ * Level 2 — who is at the keyboard, on the family screen itself.
  *
- * The subject is the hero: largest, ringed in the warm halos, and hers is the
- * one profile that opens with a single press — no PIN, because the archive
- * exists precisely so she never has to remember one. Everyone else stands in
- * a row beneath her, wearing their relationship; the admin's label says so.
+ * The owner's rule: every road ends at the one profile-selector design, so
+ * this chooser wears the same 20a card system the remote chooser (2a) does —
+ * same ground, same wordmark, same tiles. What stays its own is the law
+ * underneath: the subject appears here and nowhere else, hers is the one
+ * card that opens with a single press — no PIN, because the archive exists
+ * precisely so she never has to remember one — and the clock stays, because
+ * this is the screen that lives in the room.
+ *
+ * (M133 — the FINAL·7 chooser — remains this page's next form; this is the
+ * 20a dress on today's behavior, not that redesign.)
  */
 export function ProfilesPage() {
   const navigate = useNavigate();
@@ -131,6 +128,12 @@ export function ProfilesPage() {
   const [state, setState] = useState<"idle" | "error" | "success">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /*
+   * Where the held selection stands (M80/F27b) — the 2a idiom: the highlight
+   * is a selection that stays where the pointer last stood, opening on the
+   * subject, whose card is the one this screen exists for.
+   */
+  const [held, setHeld] = useState<string | null>(null);
 
   const { data: profiles, isLoading } = useQuery({
     queryKey: ["profiles"],
@@ -213,7 +216,7 @@ export function ProfilesPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#0a0a0a] text-fg-muted">
+      <div className="flex h-screen items-center justify-center text-fg-muted" style={GROUND}>
         Loading…
       </div>
     );
@@ -225,181 +228,241 @@ export function ProfilesPage() {
   // ------------------------------------------------------------ PIN entry
   if (selected) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-8 bg-[#0a0a0a] px-6">
-        <Avatar profile={selected} size={160} ring={selected.role === "admin"} />
-        <p className="text-3xl font-medium">{selected.name}</p>
+      <div className="flex h-screen flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9" style={GROUND}>
+        <div className="flex flex-none items-start justify-between">
+          <div className="flex flex-col items-start gap-3">
+            <Wordmark />
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(null);
+                setPin("");
+                setMessage(null);
+              }}
+              className="pl-2 text-[12px] text-fg-muted hover:text-fg"
+            >
+              ← Back to profiles
+            </button>
+          </div>
+          <div className="text-right">
+            <p className="font-mono text-[26px] leading-none" style={{ color: "var(--cream, #F2F1EE)" }}>
+              {clock.time}
+            </p>
+            <p className="mt-1.5 text-[12px] text-fg-faint">{clock.date}</p>
+          </div>
+        </div>
 
-        <PinInput
-          value={pin}
-          onChange={(next) => {
-            /*
-             * The verdict clears on the person's own action, not on a clock
-             * (M72). It used to clear on a 600ms timer, so fresh digits
-             * painted solid red under a stale "Wrong code" — telling someone
-             * who had just fumbled that they were still wrong while they
-             * typed a code that might be perfectly right.
-             */
-            if (state === "error") {
-              setState("idle");
-              setMessage(null);
-            }
-            setPin(next);
-          }}
-          state={state}
-          disabled={busy}
-        />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-8">
+          <div className="flex flex-col items-center text-center">
+            <Avatar profile={selected} size={128} ring={selected.role === "admin"} />
+            <p className="mt-5 text-3xl font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
+              {selected.name}
+            </p>
+            <p className="mt-1.5 text-sm text-fg-muted">Your 6-digit PIN</p>
+          </div>
 
-        {/* Always present: text appearing must never re-centre the column. */}
-        <p
-          role={state === "error" ? "alert" : "status"}
-          className="h-7 text-lg"
-          style={{
-            color: state === "error" ? "var(--destructive)" : "var(--fg-muted)",
-            visibility: message ? "visible" : "hidden",
-          }}
-        >
-          {message || " "}
-        </p>
+          <PinInput
+            value={pin}
+            onChange={(next) => {
+              /*
+               * The verdict clears on the person's own action, not on a clock
+               * (M72): fresh digits must never paint red under a stale
+               * "Wrong code".
+               */
+              if (state === "error") {
+                setState("idle");
+                setMessage(null);
+              }
+              setPin(next);
+            }}
+            state={state}
+            disabled={busy}
+          />
 
-        <button
-          type="button"
-          onClick={() => {
-            setSelected(null);
-            setPin("");
-            setMessage(null);
-          }}
-          className="rounded-md px-4 py-2 text-fg-muted transition-colors hover:text-fg"
-        >
-          ← Back to profiles
-        </button>
+          {/* Always present: text appearing must never re-centre the column. */}
+          <p
+            role={state === "error" ? "alert" : "status"}
+            className="h-7 text-lg"
+            style={{
+              color: state === "error" ? "var(--destructive)" : "var(--fg-muted)",
+              visibility: message ? "visible" : "hidden",
+            }}
+          >
+            {message || " "}
+          </p>
+        </div>
       </div>
     );
   }
 
   // ------------------------------------------------------------ chooser
   return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-[#0a0a0a]">
-      {/* The warmth pooled at the floor of the screen, as in the frame. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%]"
-        style={{
-          background: "radial-gradient(ellipse 75% 100% at 50% 100%, var(--accent-tint), transparent 70%)",
-          opacity: 0.55,
-        }}
-      />
-
-      {/* `min-h` rather than a fixed height: with no Back the header is the
-          84px it always was, and with one it grows just enough to seat it. */}
-      <header className="relative flex min-h-[84px] flex-none items-start justify-between px-12 pt-8 pb-3">
-        <div>
-          <div className="flex items-baseline gap-3.5">
-            <span className="text-[17px] font-medium">Recall</span>
-            <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
-          </div>
+    <div className="flex h-screen flex-col overflow-hidden px-8 pb-6 pt-6 md:px-9" style={GROUND}>
+      <div className="flex flex-none items-start justify-between">
+        <div className="flex flex-col items-start gap-3">
+          <Wordmark />
           {/*
-            A way back, only when there is one (M61) — and under the
-            wordmark rather than beside it (M80), so the logo reads as one
-            thing and the way out is its own line.
-
-            The chip carries the path it was pressed from, so coming here to
-            look at the faces and changing your mind costs nothing. Arriving
-            by typing 99, or because a session expired, shows no Back —
-            there is nowhere to return to, and offering one would lie.
+            A way back, only when there is one (M61) — and under the wordmark
+            rather than beside it (M80). Arriving by typing 99, or because a
+            session expired, shows no Back — there is nowhere to return to,
+            and offering one would lie.
           */}
           {cameFrom && (
             <button
               type="button"
               onClick={() => navigate(cameFrom)}
-              className="mt-2.5 block font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+              className="pl-2 text-[12px] text-fg-muted hover:text-fg"
             >
-              ← BACK
+              ← Back
             </button>
           )}
         </div>
+        {/* The clock stays: this is the screen that lives in the room. */}
         <div className="text-right">
-          <p className="font-mono text-[26px] leading-none">{clock.time}</p>
+          <p className="font-mono text-[26px] leading-none" style={{ color: "var(--cream, #F2F1EE)" }}>
+            {clock.time}
+          </p>
           <p className="mt-1.5 text-[12px] text-fg-faint">{clock.date}</p>
         </div>
-      </header>
+      </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-10 px-6">
-        {subject && (
-          <button
-            type="button"
-            onClick={() => choose(subject)}
-            className="profile-pick flex shrink-0 flex-col items-center gap-6"
-          >
-            <Halo>
-              <Avatar profile={subject} size={168} />
-            </Halo>
-            <span className="flex flex-col items-center gap-3.5">
-              <span className="text-[44px] font-bold leading-none tracking-[-0.01em]">
-                {subject.name}
-              </span>
-              <span className="font-mono text-[12px] tracking-[0.22em] text-accent-soft">
-                THIS IS THEIR ARCHIVE — TAP TO ENTER
-              </span>
-            </span>
-          </button>
-        )}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+        <p
+          className="text-[44px] font-light"
+          style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em", lineHeight: 1.05 }}
+        >
+          Who's here?
+        </p>
+        <p className="mt-3.5 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          Your PIN says which of you is here{subject ? ` — ${subject.name} needs none` : ""}.
+        </p>
 
-        {others.length > 0 && (
-          <div className="thumb-strip flex max-w-full gap-12 overflow-x-auto px-4 py-2">
-            {others.map((profile) => (
+        <div className="thumb-strip mt-11 flex max-w-full items-stretch gap-4 overflow-x-auto px-4 py-1">
+          {/*
+            The subject first, and one size up: hers is the card this screen
+            exists for, and the one that opens with a single press (M29). The
+            warmth that used to be the halo now lives in the card's standing
+            accent border — a fact about whose archive this is, not a
+            selection.
+          */}
+          {subject && (
+            <button
+              type="button"
+              onClick={() => choose(subject)}
+              aria-label={`${subject.name} — this is their archive, opens with one touch`}
+              onMouseEnter={() => setHeld(subject.id)}
+              onFocus={() => setHeld(subject.id)}
+              className="flex w-[232px] flex-none flex-col items-center justify-center gap-3.5 rounded-[26px] px-5 pb-6 pt-7"
+              style={{
+                background: "rgba(255,255,255,.045)",
+                border:
+                  subject.id === (held ?? subject.id)
+                    ? "1.5px solid rgba(200,121,65,.65)"
+                    : "1.5px solid rgba(200,121,65,.35)",
+              }}
+            >
+              <Avatar profile={subject} size={104} />
+              <span className="flex flex-col items-center gap-[5px] text-center">
+                <span
+                  className="text-[19px] font-semibold leading-[1.2]"
+                  style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}
+                >
+                  {subject.name}
+                </span>
+                <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                  This is their archive
+                </span>
+              </span>
+              <span
+                className={TILE_CHIP}
+                style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}
+              >
+                ONE TOUCH — NO PIN
+              </span>
+            </button>
+          )}
+
+          {others.map((profile) => {
+            const isHeld = profile.id === (held ?? subject?.id ?? signedInId);
+            return (
               <button
                 key={profile.id}
                 type="button"
+                disabled={profile.locked}
+                aria-label={`${profile.name}${profile.relationship ? ` — ${profile.relationship}` : ""}`}
                 onClick={() => choose(profile)}
-                className="profile-pick flex flex-none flex-col items-center gap-4"
+                /*
+                  Hover holds (M80/F27b): the highlight is a selection that
+                  stays where the pointer last stood, moved by enter events
+                  and focus alike.
+                */
+                onMouseEnter={() => setHeld(profile.id)}
+                onFocus={() => setHeld(profile.id)}
+                className="flex w-[216px] flex-none flex-col items-center gap-3.5 rounded-[26px] px-5 pb-6 pt-7 disabled:opacity-40"
+                style={{
+                  background: "rgba(255,255,255,.045)",
+                  border: isHeld
+                    ? "1.5px solid rgba(200,121,65,.65)"
+                    : "1px solid rgba(255,255,255,.09)",
+                }}
               >
-                <span className="profile-face">
-                  <Avatar profile={profile} size={100} ring={profile.role === "admin"} />
+                <Avatar profile={profile} size={88} ring={profile.role === "admin"} />
+                <span className="flex flex-col items-center gap-[5px] text-center">
+                  <span
+                    className="text-[17px] font-semibold leading-[1.2]"
+                    style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}
+                  >
+                    {profile.name}
+                  </span>
+                  <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                    {profile.relationship ?? (profile.role === "admin" ? "Administrator" : "Co-author")}
+                  </span>
                 </span>
-                <span className="flex shrink-0 flex-col items-center gap-1.5">
-                  <span className="text-[19px] font-medium leading-none">{profile.name}</span>
-                  <RoleLine profile={profile} />
-                  {/* So the page reads "you are here, tap someone else to
-                      switch" rather than as a list of strangers. The admin
-                      ring is a different fact and stays. */}
-                  {profile.id === signedInId && (
-                    <span
-                      className="font-mono text-[9px] tracking-[0.2em]"
-                      style={{ color: "var(--accent)" }}
-                    >
-                      YOU
-                    </span>
-                  )}
+                <span
+                  className={TILE_CHIP}
+                  style={
+                    profile.locked
+                      ? { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-faint)" }
+                      : profile.role === "admin"
+                        ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
+                        : { background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }
+                  }
+                >
+                  {profile.locked ? "LOCKED" : profile.role === "admin" ? "ADMIN" : "CONTRIBUTOR"}
                 </span>
+                {/* So the page reads "you are here, tap someone else to
+                    switch" rather than as a list of strangers. */}
+                {profile.id === signedInId && (
+                  <span
+                    className="font-mono text-[9px] tracking-[0.2em]"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    YOU
+                  </span>
+                )}
               </button>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
 
         <p
           role="status"
-          className="h-8 text-xl text-fg-muted"
+          className="mt-6 h-8 text-xl text-fg-muted"
           style={{ visibility: message && state === "success" ? "visible" : "hidden" }}
         >
           {message || " "}
         </p>
+      </div>
 
-        {/*
-          The old dropdown's Sign out, rehoused (M61).
-
-          Absent on her screen. Christine's display signs itself out of
-          nothing — the machine stays trusted so her screen is never
-          interrupted, and the installation's own sign-out lives in Settings
-          where an admin is already looking (M29). Offering it here would put
-          the one irreversible thing on the page she taps every day.
-
-          The label carries the price since M111: sign-out relinquishes the
-          machine's installation row, and the way back is the family
-          password — the access code that used to reopen it is retired. A
-          button that got stronger without saying so would read as "done for
-          today" and mean "this machine forgets us".
-        */}
-        {!onHerScreen && (
+      {/*
+        The old dropdown's Sign out, rehoused (M61). Absent on her screen:
+        Christine's display signs itself out of nothing — the machine stays
+        trusted so her screen is never interrupted, and the installation's
+        own sign-out lives in Settings where an admin is already looking
+        (M29).
+      */}
+      {!onHerScreen && (
+        <div className="flex-none pb-2 text-center">
           <button
             type="button"
             onClick={() => {
@@ -409,8 +472,8 @@ export function ProfilesPage() {
           >
             SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
