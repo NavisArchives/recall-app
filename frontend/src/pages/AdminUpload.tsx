@@ -422,11 +422,11 @@ export function AdminUpload() {
             </button>
             <button
               type="button"
-              onClick={() => navigate(`/admin/edit-channel/${created.id}`)}
+              onClick={() => navigate(`/admin/channels/${created.id}/preview`)}
               className="ml-auto text-[12px]"
               style={{ color: "rgba(26,25,23,.55)" }}
             >
-              View the channel →
+              Play it now →
             </button>
           </div>
         </div>

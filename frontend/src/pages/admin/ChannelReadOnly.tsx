@@ -1,5 +1,6 @@
 import { Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
 import type { ChannelWithMedia } from "@/types";
 
 /**
@@ -16,6 +17,7 @@ import type { ChannelWithMedia } from "@/types";
  */
 export function ChannelReadOnly({ channel }: { channel: ChannelWithMedia }) {
   const navigate = useNavigate();
+  const { hasDevice } = useAuth();
   const number = String(channel.number).padStart(2, "0");
   // Whoever made it is whoever may change it.
   const author = channel.created_by_name ?? channel.author?.name;
@@ -42,14 +44,24 @@ export function ChannelReadOnly({ channel }: { channel: ChannelWithMedia }) {
             <Lock className="h-3.5 w-3.5" aria-hidden />
             {author ? `Only ${author} and the admins can change this` : "Only the admins can change this"}
           </span>
-          <button
-            type="button"
-            onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
-            className="pressable rounded-[10px] px-[18px] py-2 text-[13px]"
-            style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
-          >
-            ▶ VIEW CHANNEL
-          </button>
+          {/*
+            Only where it can actually go (M147).
+
+            `/channel/NN` is Christine's display, behind the device session.
+            On the family screen this button opens the channel; on a phone it
+            would have been refused at the guard — so it is absent there
+            rather than drawn and dead (F26).
+          */}
+          {hasDevice && (
+            <button
+              type="button"
+              onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
+              className="pressable rounded-[10px] px-[18px] py-2 text-[13px]"
+              style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
+            >
+              ▶ VIEW CHANNEL
+            </button>
+          )}
         </div>
       </div>
 
