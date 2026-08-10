@@ -144,7 +144,8 @@ export function MobileMissions() {
   const mine = open.filter((m) => m.assigned_to === profile?.id);
   // M54's rule, unchanged: your own work first, unless you have none — an
   // empty page is a worse greeting than the family's list.
-  const view = scope ?? (mine.length > 0 ? "mine" : "all");
+  // The family's list leads on the phone too, so the two boards agree.
+  const view = scope ?? "all";
   const shown = view === "mine" ? mine : open;
 
   const nameOf = (id: string | null) =>
@@ -171,8 +172,8 @@ export function MobileMissions() {
       <div className="flex gap-2 pb-4">
         {(
           [
-            ["mine", `Mine · ${mine.length}`],
             ["all", `All open · ${open.length}`],
+            ["mine", `Mine · ${mine.length}`],
           ] as const
         ).map(([key, label]) => (
           <button
