@@ -45,8 +45,33 @@ export interface SearchSnippet {
     | { person_id: string; name: string };
 }
 
+/**
+ * What the archive recognised in the question (M104 follow-through).
+ *
+ * The page used to quote the whole question back — "'When did she hang out
+ * with Geraldine' has been found in 3 channels" — which reads as though the
+ * archive held that sentence. It held one word of it: a name. So the search
+ * says what it actually recognised, in the archive's own spelling, and the
+ * page has something true to put in quotation marks.
+ *
+ * No model is involved. The people are already a table and matching a word
+ * against a name is the same substring test as everything else — this is
+ * person-*awareness*, not intelligence, and it is worth being precise about
+ * the difference.
+ */
+export interface SearchSubject {
+  /** The best single thing to name: a recognised person, else the words. */
+  label: string | null;
+  /** People the question named, in the archive's spelling. Never contact
+   *  details — the same rule as every other person-facing payload. */
+  people: { id: string; name: string; relationship: string | null }[];
+  /** The query's own words that matched something, as typed. */
+  terms: string[];
+}
+
 export interface SearchResult {
   query: string;
+  subject: SearchSubject;
   results: SearchSnippet[];
   corpus: {
     channels: number;
@@ -64,8 +89,45 @@ function fold(text: string): string {
     .replace(/[̀-ͯ]/g, "");
 }
 
+/**
+ * The words a question is *made of*, which are not what it is *about*.
+ *
+ * "When did she hang out with Geraldine" carries eight words; seven of them
+ * appear all over any archive. Taking them seriously is what made a channel
+ * called "Sunday with Family" an answer to a question about Géraldine — it
+ * shared the word *with*. A stop list is the whole cure, and it is the
+ * oldest trick in search rather than a clever one.
+ */
+const STOP_WORDS = new Set([
+  "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "can", "did", "do", "does",
+  "for", "from", "had", "has", "have", "he", "her", "hers", "him", "his", "how", "i", "in",
+  "into", "is", "it", "its", "me", "my", "of", "on", "or", "our", "out", "over", "she", "so",
+  "that", "the", "their", "them", "then", "there", "these", "they", "this", "to", "up", "us",
+  "was", "we", "were", "what", "when", "where", "which", "who", "whom", "why", "will", "with",
+  "you", "your",
+]);
+
 function terms(query: string): string[] {
-  return [...new Set(fold(query).split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2))];
+  return [
+    ...new Set(
+      fold(query)
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((t) => t.length >= 2 && !STOP_WORDS.has(t))
+    ),
+  ];
+}
+
+/**
+ * Whether a term is really in a text — as a word, not as a run of letters.
+ *
+ * Plain `includes` made "ose" find "Roses" and "out" find "about": matches
+ * nobody could account for, which is precisely what reads as invention. A
+ * term must begin a word; the prefix rule is deliberate, so "photo" still
+ * finds "photographs" and "rose" still finds "Roses".
+ */
+function hasWord(folded: string, term: string): boolean {
+  const words = folded.split(/[^\p{L}\p{N}]+/u);
+  return words.some((w) => w.startsWith(term));
 }
 
 interface Candidate {
@@ -183,15 +245,41 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
   // at least one. Deterministic, explainable, and honest about "no match".
   const results = candidates
     .map((c) => {
-      const matched = wanted.filter((t) => c.folded.includes(t));
+      const matched = wanted.filter((t) => hasWord(c.folded, t));
       return { ...c.snippet, matched_terms: matched };
     })
     .filter((s) => s.matched_terms.length > 0)
     .sort((a, b) => b.matched_terms.length - a.matched_terms.length)
     .slice(0, MAX_RESULTS);
 
+  /*
+   * Who the question named. A person counts as recognised when one of the
+   * asked-for words appears in their name — "geraldine" finds Géraldine,
+   * because the fold above already took the accent off both sides.
+   */
+  const named = people
+    .filter((p) => {
+      const parts = fold(p.name).split(/\s+/).filter(Boolean);
+      return wanted.some((t) => parts.some((part) => part.startsWith(t)));
+    })
+    .map((p) => ({ id: p.id, name: p.name, relationship: p.relationship ?? null }));
+
+  const matchedTerms = [...new Set(results.flatMap((r) => r.matched_terms))];
+
   return {
     query,
+    subject: {
+      // One recognised person is the clearest thing to name; several are
+      // listed; otherwise the words themselves, and null when the archive
+      // recognised nothing at all rather than a confident-sounding echo.
+      label: named.length
+        ? named.map((p) => p.name).join(" and ")
+        : matchedTerms.length
+          ? matchedTerms.join(" ")
+          : null,
+      people: named,
+      terms: matchedTerms,
+    },
     results,
     corpus: {
       channels: channels.length,
