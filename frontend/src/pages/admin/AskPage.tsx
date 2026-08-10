@@ -681,7 +681,22 @@ export function AskPage() {
                           <div className="mt-auto flex items-center justify-between gap-3 pt-1">
                             <span className="text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
                               {full?.content_type ?? "memory"}
-                              {total !== null ? <> · {total} photographs</> : null} · {matched} match
+                              {total !== null ? <> · {total} photographs</> : null}
+                              {/*
+                                Only when a photograph actually matched (M156).
+                                This count has always meant "matched
+                                *photographs*", but on a card that is on screen
+                                *because* it matched — quoting the very words
+                                above this line — "0 match" reads as "this
+                                matched nothing", and the card contradicts its
+                                own existence. A memory found by its title or
+                                description says so above; it has no photograph
+                                tally to report, so it reports none.
+
+                                "0 photographs" stays: that one is a fact about
+                                the memory, not about the search.
+                              */}
+                              {matched > 0 ? <> · {matched} match</> : null}
                             </span>
                             <span className="flex items-center gap-2.5">
                               <button
