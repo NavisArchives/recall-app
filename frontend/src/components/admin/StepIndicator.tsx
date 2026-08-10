@@ -24,7 +24,7 @@ export function StepIndicator({
         const reachable = i <= furthest;
 
         return (
-          <li key={label} className="flex flex-1 items-center gap-2">
+          <li key={i} className="flex flex-1 items-center gap-2">
             <button
               type="button"
               onClick={() => reachable && onSelect(i)}
@@ -43,12 +43,21 @@ export function StepIndicator({
                 {done ? <Check className="h-4 w-4" aria-hidden /> : i + 1}
               </span>
 
-              <span
-                className="whitespace-nowrap text-sm"
-                style={{ color: active ? "var(--fg)" : "var(--fg-faint)" }}
-              >
-                {label}
-              </span>
+              {/*
+                Only when the label says something the circle does not. The
+                signup passes names ("Family", "You") and those render; the
+                describe sequence passes plain numbers, and the circle
+                already says the number — "② 2" twice per step, six times
+                across the rail, was pure noise.
+              */}
+              {label !== String(i + 1) && (
+                <span
+                  className="whitespace-nowrap text-sm"
+                  style={{ color: active ? "var(--fg)" : "var(--fg-faint)" }}
+                >
+                  {label}
+                </span>
+              )}
             </button>
 
             {i < steps.length - 1 && (
