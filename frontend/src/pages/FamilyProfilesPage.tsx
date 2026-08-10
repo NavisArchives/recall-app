@@ -245,7 +245,6 @@ export function FamilyProfilesPage() {
 
           <div className="mt-8">
             <PinInput
-              variant="cells"
               value={pin}
               onChange={(next) => {
                 // The verdict was about the code they just tried; typing a
