@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LogOut } from "lucide-react";
 
 /**
  * The one frame every profile selector is drawn in (owner-directed, frame 2a).
@@ -127,38 +127,33 @@ export function ChooserShell({
         <div className="mt-11 flex w-full items-stretch justify-center">{children}</div>
       </div>
 
-      {/* one foot: the sign-out, and the note beneath it */}
-      <div className="flex flex-none flex-col items-center gap-2 pb-1">
-        {/*
-          The sign-out is a bubble, like every other standing control on this
-          screen — the wordmark, the back circle, the screen pill (owner).
-          As a bare line of mono text it was the one thing here that did not
-          look pressable, which is a strange shape for the most consequential
-          control on the page.
-
-          Grey rather than the accent: it is a way out, not the thing to do.
-          The consequence stays in the label, because this hands the machine
-          back and only the family password returns it — a bubble reading
-          just "Log out" would be a smaller promise than the act.
-        */}
-        {onSignOut && (
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="rounded-full px-5 py-[9px] font-mono text-[11px] tracking-[0.14em] transition-colors hover:bg-white/[.07]"
-            style={{
-              background: "rgba(255,255,255,.05)",
-              border: "1px solid rgba(255,255,255,.13)",
-              color: "rgba(242,241,238,.6)",
-            }}
-          >
-            LOG OUT — THE FAMILY PASSWORD SIGNS THIS DEVICE BACK IN
-          </button>
-        )}
+      {/*
+        one foot, one row (frame 7a): the note, a hairline divider, and the
+        log-out as an icon pill — a bubble like every other standing control
+        here (wordmark, back circle, screen pill), set beside the note rather
+        than stacked beneath it. The label is the plain "Log out of this
+        family"; the family password returns the machine, which the sign-in
+        page is where a person learns.
+      */}
+      <div className="flex flex-none items-center justify-center gap-5 pb-1">
         {footNote && (
           <p className="text-[12px]" style={{ color: "rgba(242,241,238,.4)" }}>
             {footNote}
           </p>
+        )}
+        {footNote && onSignOut && (
+          <span className="h-4 w-px" style={{ background: "rgba(255,255,255,.14)" }} aria-hidden />
+        )}
+        {onSignOut && (
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition-colors hover:bg-white/[0.06]"
+            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+          >
+            <LogOut size={15} strokeWidth={1.8} aria-hidden />
+            Log out of this family
+          </button>
         )}
       </div>
     </div>
