@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth, isSubjectDevice, type Role } from "@/context/AuthContext";
 import { PinInput } from "@/components/login/PinInput";
+import { PinCard } from "@/components/login/PinCard";
 
 interface Profile {
   id: string;
@@ -252,44 +253,48 @@ export function ProfilesPage() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-8">
-          <div className="flex flex-col items-center text-center">
-            <Avatar profile={selected} size={128} ring={selected.role === "admin"} />
-            <p className="mt-5 text-3xl font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
-              {selected.name}
-            </p>
-            <p className="mt-1.5 text-sm text-fg-muted">Your 6-digit PIN</p>
-          </div>
-
-          <PinInput
-            value={pin}
-            onChange={(next) => {
-              /*
-               * The verdict clears on the person's own action, not on a clock
-               * (M72): fresh digits must never paint red under a stale
-               * "Wrong code".
-               */
-              if (state === "error") {
-                setState("idle");
-                setMessage(null);
-              }
-              setPin(next);
-            }}
-            state={state}
-            disabled={busy}
-          />
-
-          {/* Always present: text appearing must never re-centre the column. */}
-          <p
-            role={state === "error" ? "alert" : "status"}
-            className="h-7 text-lg"
-            style={{
-              color: state === "error" ? "var(--destructive)" : "var(--fg-muted)",
-              visibility: message ? "visible" : "hidden",
-            }}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+          <PinCard
+            avatar={<Avatar profile={selected} size={104} ring={selected.role === "admin"} />}
+            title={selected.name}
+            subtitle="Your 6-digit PIN"
+            footer={
+              <>
+                Forgot your PIN?{" "}
+                <span style={{ color: "rgba(242,241,238,.85)" }}>Ask an administrator to reset it</span>
+              </>
+            }
           >
-            {message || " "}
-          </p>
+            <PinInput
+              value={pin}
+              onChange={(next) => {
+                /*
+                 * The verdict clears on the person's own action, not on a clock
+                 * (M72): fresh digits must never paint red under a stale
+                 * "Wrong code".
+                 */
+                if (state === "error") {
+                  setState("idle");
+                  setMessage(null);
+                }
+                setPin(next);
+              }}
+              state={state}
+              disabled={busy}
+            />
+
+            {/* Always present: text appearing must never re-centre the column. */}
+            <p
+              role={state === "error" ? "alert" : "status"}
+              className="mt-5 h-6 text-base"
+              style={{
+                color: state === "error" ? "var(--destructive)" : "var(--fg-muted)",
+                visibility: message ? "visible" : "hidden",
+              }}
+            >
+              {message || " "}
+            </p>
+          </PinCard>
         </div>
       </div>
     );
