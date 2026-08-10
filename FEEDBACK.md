@@ -2537,7 +2537,7 @@ finds admin, not a co-author session.
 
 ---
 
-### F46 · A contributor who was invited and never joined looks exactly like one who did — NEW
+### F46 · A contributor who was invited and never joined looks exactly like one who did — MISSIONED → M143 (pairs with M133; derive from joined_at, reuse the chooser's wording)
 
 **Fixture and probe:** scratch's **Sophie Scratch** — `status: "active"`,
 `joined_at: null`, and shown on the profile chooser as
@@ -2572,3 +2572,40 @@ own words), and the status marker says so instead of ending in null. Worth
 pairing with M133 so the two surfaces ship agreeing.
 
 **Status: NEW** — for Missions.
+
+**F44 → M136–M141 routed** (P1/P1b wiring · screen-password credential ·
+the session semantic · the fork · the wizard · the reminder + its scheduler).
+All six post-approval corrections folded in; recall-security pre-flagged on
+the three backend missions; one corridor with M133–M135, strict serial order.
+Missions' research also established that F44's infrastructure already exists
+on `main` (family login, `/recover`, `/pair-screen`, M117's ceremony,
+`family_sessions`, migrations 027–036) — so this is wiring plus three new
+pieces, not a rebuild, and the stale `tenancy-missions` worktree is not the
+reference.
+
+**Three open questions answered from this seat** (recorded so the answers
+travel with the missions rather than living in a chat):
+
+1. **Who may set up a main screen, and from what session?** — **Any family
+   member holding a valid family session; no PIN elevation, no admin check.**
+   The gates are already two secrets deep (family password at P1, screen
+   password at P3), and the consequential case — taking a screen from a live
+   one — never touches P3 at all: it goes through M117's email ceremony,
+   which proves control of the family address. So admin-only would buy
+   nothing and would cost the realistic case, a carer standing at the
+   television who is not an admin.
+2. **Does founding signup ask for 30 / 60 / 90?** — **No.** At signup there
+   is no screen to choose a duration for; the question belongs to the moment
+   a device becomes one. Asking earlier is asking about something that does
+   not exist yet.
+3. **Does "keep playing" mean fresh reads or cached-only?** — **Fresh reads,
+   with a cutoff at the lapse moment; never cached-only.** Cached-only fails
+   exactly where it matters: a kiosk that reloads with a cold cache shows
+   Christine a blank screen, which is the outcome the whole model exists to
+   prevent. The honest implementation is that a lapsed device keeps serving
+   what it could serve before, and content created after the lapse is
+   withheld until renewal.
+
+**One gap flagged back:** the seven-day **workspace banner** — the durable,
+delivery-proof half of the notice — does not appear in any of the six
+missions; M141 carries only the email and its scheduler. Raised.
