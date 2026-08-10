@@ -96,6 +96,54 @@ function read<T>(req: Request, cookie: string, keys: (keyof T)[]): T | null {
   }
 }
 
+/**
+ * When a cookie's token was minted, in ms — the JWT's own `iat` (M159).
+ *
+ * `sign()` drops the old `iat` before re-signing, so a re-issued token gets a
+ * fresh one; this reads that stamp back. It is the half of the reset the
+ * guards had been missing: `password_set_at` was written and never compared,
+ * so a token from before a reset kept working. Returns null when the cookie
+ * is absent or unverifiable — the caller then has no stamp to judge, which
+ * fails the same way a missing cookie already does.
+ */
+function issuedAt(req: Request, cookie: string): number | null {
+  const token = req.cookies?.[cookie];
+  if (!token) return null;
+  try {
+    const payload = jwt.verify(token, env.sessionSecret);
+    const iat = typeof payload === "object" && payload ? (payload as { iat?: number }).iat : undefined;
+    return typeof iat === "number" ? iat * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The family's session cutoff — the moment its password was last set (M159).
+ *
+ * A password reset writes `password_set_at` and expects every session from
+ * before it to stop working; a token whose `iat` predates this is refused.
+ * Read per guarded request, scoped to the archive, so a reset in one family
+ * never signs out another. Null when there is no archive or no stamp, which
+ * means "nothing to enforce" rather than "reject everything".
+ */
+async function familyCutoff(archiveId: string | undefined): Promise<number | null> {
+  if (!archiveId) return null;
+  const { data } = await supabase
+    .from("families")
+    .select("password_set_at")
+    .eq("archive_id", archiveId)
+    .maybeSingle();
+  const raw = (data as { password_set_at?: string | null } | null)?.password_set_at;
+  const t = raw ? Date.parse(raw) : NaN;
+  return Number.isNaN(t) ? null : t;
+}
+
+/** A token issued before the family's last password reset is stale (M159). */
+function stalePassword(iat: number | null, cutoff: number | null): boolean {
+  return iat !== null && cutoff !== null && iat < cutoff;
+}
+
 // ---------------------------------------------------------------- device
 
 export function issueDeviceCookie(res: Response, session: DeviceSession) {
@@ -328,6 +376,22 @@ function deviceGuard(allowChooserStage: boolean) {
     }
 
     device.isTrusted = installation.is_trusted === true;
+
+    /*
+     * A reset signs out the remote tiers, not her screen (M159, owner's call).
+     *
+     * The trusted device is Christine's living-room display; a password reset
+     * must not blank it (M29) — moving Recall to a new screen is M117's
+     * ceremony, not the reset's. So her screen is exempt. Every *other* device
+     * — a superseded machine, one that lost trust — is a remote key, and a
+     * reset is exactly the family saying "not that one any more": a device
+     * cookie minted before the last password change stops working here. Only
+     * untrusted devices pay the extra read, so her display never does.
+     */
+    if (!device.isTrusted && stalePassword(issuedAt(req, DEVICE_COOKIE), await familyCutoff(archiveFromRow))) {
+      return res.status(401).json({ error: "This device is not authorised." });
+    }
+
     req.device = device;
     req.archiveId = device.archiveId;
     next();
@@ -547,6 +611,22 @@ export function requireRole(allowed: Role[]) {
     const archiveId = (data.archive_id as string | null) ?? undefined;
     if (device.archiveId && archiveId && device.archiveId !== archiveId) {
       return res.status(403).json({ error: "This device belongs to another archive." });
+    }
+
+    /*
+     * A management session from before a password reset stops here (M159).
+     *
+     * This branch is the profile tier — an admin or co-author working from a
+     * device+profile pair. The reset's promise is that these sessions end;
+     * re-reading the row catches a *removed* person, but a person still on
+     * the roster kept their JWT for its full life. Comparing the token's
+     * `iat` to the family cutoff closes that: a departed admin's management
+     * session is refused now, and they re-enter their PIN if they return.
+     * Her display never comes through here, so her screen is untouched.
+     */
+    if (stalePassword(issuedAt(req, PROFILE_COOKIE), await familyCutoff(archiveId))) {
+      clearSessions(res, { device: false });
+      return res.status(401).json({ error: "Your session has expired." });
     }
 
     req.device = device;
