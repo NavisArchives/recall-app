@@ -110,115 +110,189 @@ export function readDevice(req: Request): DeviceSession | null {
   return read<DeviceSession>(req, DEVICE_COOKIE, ["installationId"]);
 }
 
-export async function requireDevice(req: Request, res: Response, next: NextFunction) {
-  const device = readDevice(req);
+/**
+ * What this process last learned about an installation, for the moments the
+ * database cannot answer.
+ *
+ * An outage used to degrade to the token's own claim: any signed device
+ * cookie was honoured for its full thirty days the moment Supabase stopped
+ * answering — including one the family had revoked before the outage began.
+ * An outage must never make authorisation *less* strict than the last thing
+ * the database actually said, so what the row said is remembered here, and
+ * during an outage the memory decides. A device this process has never
+ * verified gets nothing from an outage; a device it last saw revoked stays
+ * revoked. The display polls constantly, so its entry is always warm.
+ */
+const VERIFIED_GRACE_MS = 24 * 60 * 60 * 1000;
 
-  /*
-   * A signed-in family reaches these routes too (M40).
-   *
-   * This guard was written for one caller — the screen in the living room —
-   * and it asks "is this a trusted machine?". But the family's own shelf is
-   * read through the same routes, so a daughter signed in from her phone
-   * would be turned away from the very list she came to work on. A family
-   * session answers a different question ("who is this, and whose archive?")
-   * and answering it is enough to read the archive it names.
-   *
-   * Christine's screen never comes through here with one, so her path is
-   * exactly as it was.
-   */
-  if (!device) {
-    const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
-    if (family) {
-      req.archiveId = family.archiveId;
-      if (family.personId && family.role) {
-        req.profile = {
-          personId: family.personId,
-          name: "",
-          role: family.role as Role,
-          archiveId: family.archiveId,
-        };
+interface VerifiedInstallation {
+  archiveId?: string;
+  revoked: boolean;
+  at: number;
+}
+
+const lastVerified = new Map<string, VerifiedInstallation>();
+
+/** Test seam: an outage cache carried between tests would decide the wrong ones. */
+export function forgetVerifiedInstallations() {
+  lastVerified.clear();
+}
+
+function deviceGuard(allowChooserStage: boolean) {
+  return async function (req: Request, res: Response, next: NextFunction) {
+    const device = readDevice(req);
+
+    /*
+     * A signed-in family reaches these routes too (M40) — once it has a
+     * person.
+     *
+     * This guard was written for one caller — the screen in the living room —
+     * and it asks "is this a trusted machine?". But the family's own shelf is
+     * read through the same routes, so a daughter signed in from her phone
+     * would be turned away from the very list she came to work on.
+     *
+     * The password alone is not enough, though. The identity spec is exact:
+     * the family password opens the profile chooser and nothing more; the PIN
+     * is what says who you are. A chooser-stage session that could already
+     * read the channels, the people and the photographs would make the PIN a
+     * decoration. So the session must be *elevated* — person chosen, PIN
+     * accepted — before these routes answer. The chooser's own needs (the
+     * list of names, the faces beside them) come from routes that opt in via
+     * `requireDeviceOrChooser`, which is front-door information and no more.
+     *
+     * Christine's screen never comes through here with one, so her path is
+     * exactly as it was.
+     */
+    if (!device) {
+      const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+      if (family) {
+        if (family.personId && family.role) {
+          req.archiveId = family.archiveId;
+          req.profile = {
+            personId: family.personId,
+            name: "",
+            role: family.role as Role,
+            archiveId: family.archiveId,
+          };
+          return next();
+        }
+        if (allowChooserStage) {
+          req.archiveId = family.archiveId;
+          return next();
+        }
+        return res
+          .status(403)
+          .json({ error: "Choose a profile first.", code: "profile_required" });
       }
+      return res.status(401).json({ error: "This device is not authorised." });
+    }
+
+    /*
+     * The row decides, on every request (M42, completing M06).
+     *
+     * This used to read the installation only for tokens minted before
+     * archives existed. A modern cookie was honoured for its full thirty days
+     * with no further question — so revoking a device did nothing until the
+     * token happened to expire, and "revoke this screen" was a button that
+     * described an intention rather than an effect. A signed token that
+     * outlives its revocation is not a session; it is a souvenir.
+     *
+     * It also carries `is_trusted`, which is what makes the one-screen rule
+     * enforceable at the point requests actually arrive.
+     */
+    const { data: installation, error } = await supabase
+      .from("installations")
+      .select("archive_id, revoked_at, is_trusted")
+      .eq("id", device.installationId)
+      .maybeSingle();
+
+    /*
+     * An unreachable database must not become a dead screen — and must not
+     * become a skeleton key either.
+     *
+     * M42 asks this check to fail closed, and for management it does — that
+     * path runs through requireRole, which already refuses on a database
+     * error. But requireDevice is also the door Christine's display comes
+     * through, and the offline media fallback exists precisely so her screen
+     * keeps showing her family through a Supabase outage. Refusing everything
+     * here would make the outage the thing that blanks the living room.
+     *
+     * So an outage degrades to the *last thing the row said*, not to the
+     * token's own claim. A device this process verified recently keeps
+     * working; one it last saw revoked stays refused; one it has never seen
+     * answers 503 — a temporary condition, not a sign-out. Either way
+     * `isTrusted` stays false, so the subject's profile is not reachable on
+     * an unverified device even during an outage: the safe direction to fail
+     * in.
+     */
+    if (error) {
+      const known = lastVerified.get(device.installationId);
+      if (known?.revoked) {
+        return res.status(401).json({ error: "This device is not authorised." });
+      }
+      if (!known || Date.now() - known.at > VERIFIED_GRACE_MS) {
+        console.error("[auth] could not verify an unknown device, refusing:", error.message);
+        return res.status(503).json({ error: "Verification is not possible right now." });
+      }
+      if (device.archiveId && known.archiveId && device.archiveId !== known.archiveId) {
+        return res.status(401).json({ error: "This device is not authorised." });
+      }
+      console.error("[auth] database unreachable, using last verified state:", error.message);
+      req.device = device;
+      req.archiveId = device.archiveId ?? known.archiveId;
       return next();
     }
-    return res.status(401).json({ error: "This device is not authorised." });
-  }
+    if (!installation || installation.revoked_at) {
+      lastVerified.set(device.installationId, { revoked: true, at: Date.now() });
+      return res.status(401).json({ error: "This device is not authorised." });
+    }
 
-  /*
-   * The row decides, on every request (M42, completing M06).
-   *
-   * This used to read the installation only for tokens minted before
-   * archives existed. A modern cookie was honoured for its full thirty days
-   * with no further question — so revoking a device did nothing until the
-   * token happened to expire, and "revoke this screen" was a button that
-   * described an intention rather than an effect. A signed token that
-   * outlives its revocation is not a session; it is a souvenir.
-   *
-   * It also carries `is_trusted`, which is what makes the one-screen rule
-   * enforceable at the point requests actually arrive.
-   */
-  const { data: installation, error } = await supabase
-    .from("installations")
-    .select("archive_id, revoked_at, is_trusted")
-    .eq("id", device.installationId)
-    .maybeSingle();
+    const archiveFromRow = (installation.archive_id as string | null) ?? undefined;
 
-  /*
-   * An unreachable database must not become a dead screen.
-   *
-   * M42 asks this check to fail closed, and for management it does — that
-   * path runs through requireRole, which already refuses on a database
-   * error. But requireDevice is also the door Christine's display comes
-   * through, and the offline media fallback exists precisely so her screen
-   * keeps showing her family through a Supabase outage. Refusing here would
-   * make the outage the thing that blanks the living room, which is the
-   * failure the fallback was built to prevent.
-   *
-   * So an outage degrades to the token's own claim — the behaviour before
-   * this mission — and never grants more than it did. `isTrusted` stays
-   * false, so the subject's profile is not reachable on an unverified
-   * device even during an outage: the safe direction to fail in.
-   *
-   * The threat this mission is really about — a revoked device whose cookie
-   * has not expired — involves a working database by definition, and there
-   * the row decides.
-   */
-  if (error) {
-    console.error("[auth] could not verify the device, trusting the token:", error.message);
+    // A cookie that names a different family than the row does is not a
+    // mismatch to reconcile — it is a token that must stop working.
+    if (device.archiveId && archiveFromRow && device.archiveId !== archiveFromRow) {
+      return res.status(401).json({ error: "This device is not authorised." });
+    }
+
+    lastVerified.set(device.installationId, {
+      archiveId: archiveFromRow,
+      revoked: false,
+      at: Date.now(),
+    });
+
+    if (!device.archiveId && archiveFromRow) {
+      device.archiveId = archiveFromRow;
+      // Refreshing the cookie is a convenience, never a reason to fail the
+      // request it was riding on.
+      try {
+        issueDeviceCookie(res, {
+          installationId: device.installationId,
+          archiveId: device.archiveId,
+        });
+      } catch (err) {
+        console.error("[auth] could not refresh the device cookie:", err);
+      }
+    }
+
+    device.isTrusted = installation.is_trusted === true;
     req.device = device;
     req.archiveId = device.archiveId;
-    return next();
-  }
-  if (!installation || installation.revoked_at) {
-    return res.status(401).json({ error: "This device is not authorised." });
-  }
-
-  const archiveFromRow = (installation.archive_id as string | null) ?? undefined;
-
-  // A cookie that names a different family than the row does is not a
-  // mismatch to reconcile — it is a token that must stop working.
-  if (device.archiveId && archiveFromRow && device.archiveId !== archiveFromRow) {
-    return res.status(401).json({ error: "This device is not authorised." });
-  }
-
-  if (!device.archiveId && archiveFromRow) {
-    device.archiveId = archiveFromRow;
-    // Refreshing the cookie is a convenience, never a reason to fail the
-    // request it was riding on.
-    try {
-      issueDeviceCookie(res, {
-        installationId: device.installationId,
-        archiveId: device.archiveId,
-      });
-    } catch (err) {
-      console.error("[auth] could not refresh the device cookie:", err);
-    }
-  }
-
-  device.isTrusted = installation.is_trusted === true;
-  req.device = device;
-  req.archiveId = device.archiveId;
-  next();
+    next();
+  };
 }
+
+export const requireDevice = deviceGuard(false);
+
+/**
+ * The chooser's own door: what a family password alone may reach.
+ *
+ * The chooser page shows first names and faces — front-door information. The
+ * faces are served by `/api/media/person/:id/photo`, which sits behind the
+ * device guard, so the one route that draws them opts into chooser-stage
+ * access here. Everything else keeps requiring an elevated session.
+ */
+export const requireDeviceOrChooser = deviceGuard(true);
 
 /**
  * The archive this request is about, or nothing.

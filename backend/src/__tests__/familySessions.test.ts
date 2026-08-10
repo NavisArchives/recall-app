@@ -118,6 +118,44 @@ describe("the remote shape is accepted", () => {
   });
 });
 
+describe("the password alone opens the chooser and nothing more", () => {
+  /*
+   * The identity spec's two-stage rule, held at the door. A session that has
+   * cleared the password but chosen nobody is the chooser stage; if it could
+   * already read the channels, the people and the photographs, the PIN would
+   * be a decoration. The refusal is 403 with its own code, so the frontend
+   * can send the browser to the chooser rather than back to login.
+   */
+  it("refuses archive reads for a chooser-stage session", async () => {
+    world({ session: sessionRow({ person_id: null, role: null }) });
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("profile_required");
+  });
+
+  it("still serves the chooser's own faces at the password stage", async () => {
+    // The chooser page draws profile photos through /api/media/person/:id/photo,
+    // which opts into chooser-stage access — front-door information, scoped to
+    // the session's own archive. The door opens; whether a photo exists is the
+    // route's own answer.
+    world({ session: sessionRow({ person_id: null, role: null }) });
+    const res = await request(app)
+      .get(`/api/media/person/${ADMIN_A}/photo`)
+      .set("Cookie", remoteCookie);
+
+    expect(res.status).not.toBe(401);
+    expect(res.status).not.toBe(403);
+  });
+
+  it("opens the same routes once the session is elevated", async () => {
+    world();
+    const res = await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    expect(res.status).toBe(200);
+  });
+});
+
 describe("the household shape still works", () => {
   it("accepts the kitchen screen exactly as before", async () => {
     recorder.reset({

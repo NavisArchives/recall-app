@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { upload } from "../middleware/upload.js";
+import { upload, uploadGate } from "../middleware/upload.js";
 import { requireRole, actingProfile, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
 import {
@@ -86,6 +86,7 @@ peopleRouter.get("/:id", requireDevice, async (req, res) => {
 peopleRouter.post(
   "/",
   requireRole(CAN_MANAGE_PEOPLE),
+  uploadGate,
   upload.single("profile_picture"),
   async (req, res) => {
     const archive = requireArchive(req, res);
@@ -174,6 +175,7 @@ peopleRouter.post(
 peopleRouter.patch(
   "/:id",
   requireRole(["admin", "co_author"]),
+  uploadGate,
   upload.single("profile_picture"),
   async (req, res) => {
     if (req.profile!.role !== "admin" && req.params.id !== req.profile!.personId) {

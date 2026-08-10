@@ -10,7 +10,7 @@ import {
   uploadToBucket,
   verifyFile,
 } from "../services/media.js";
-import { upload } from "../middleware/upload.js";
+import { upload, uploadGate } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 
@@ -114,6 +114,7 @@ settingsRouter.get("/email", requireRole(CAN_WRITE_CONTENT), (_req, res) => {
 settingsRouter.post(
   "/photo",
   requireRole(CAN_MANAGE_PEOPLE),
+  uploadGate,
   upload.single("photo"),
   async (req, res) => {
     const archive = requireArchive(req, res);

@@ -29,7 +29,7 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof multer.MulterError) {
     const message =
       err.code === "LIMIT_FILE_SIZE"
-        ? "Fichier trop volumineux (50 Mo maximum)."
+        ? "That file is too large (50 MB maximum)."
         : "Upload refused.";
     return res.status(413).json({ error: message });
   }
@@ -45,7 +45,7 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
     }
 
     console.error("[error] Unhandled", err);
-    return res.status(500).json({ error: "Une erreur interne est survenue." });
+    return res.status(500).json({ error: "Something went wrong on our side." });
   }
 
   next();
@@ -60,6 +60,35 @@ export function createApp() {
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   // Credentials are required so the browser sends the httpOnly session cookie.
   app.use(cors({ origin: env.frontendOrigin, credentials: true }));
+
+  /*
+   * CSRF, the second lock.
+   *
+   * Every session cookie here is SameSite=Strict, which is the first lock —
+   * but CORS is not CSRF protection, and one attribute should not be the only
+   * thing between a forged form post and a write. Browsers attach an Origin
+   * header to every cross-site state-changing request, so a state change
+   * whose Origin names a stranger is refused outright. A request with no
+   * Origin at all is not a browser's cross-site attempt (curl, the tests, a
+   * native client) and passes through to the auth that every write already
+   * requires.
+   */
+  const allowedOrigins = new Set(
+    [env.frontendOrigin, env.publicUrl].map((value) => {
+      try {
+        return new URL(value).origin;
+      } catch {
+        return value;
+      }
+    })
+  );
+  app.use((req, res, next) => {
+    if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
+    const origin = req.get("origin");
+    if (!origin || allowedOrigins.has(origin)) return next();
+    return res.status(403).json({ error: "Cross-origin request refused." });
+  });
+
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
 

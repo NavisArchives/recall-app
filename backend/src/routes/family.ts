@@ -13,8 +13,9 @@ import {
   readDevice,
 } from "../middleware/auth.js";
 import { LANDING_PATH } from "../services/accessCodes.js";
-import { hashPin, isValidPinFormat, verifyPin, lockoutUntil, MAX_FAILED_ATTEMPTS } from "../services/pins.js";
+import { hashPin, isValidPinFormat, verifyPin, LOCKOUT_MINUTES, MAX_FAILED_ATTEMPTS } from "../services/pins.js";
 import {
+  DUMMY_PASSWORD_HASH,
   FAMILY_COOKIE,
   clearFamilyCookie,
   elevateSession,
@@ -98,7 +99,7 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
    * would make "no such family" measurably faster than "wrong password", and
    * the timing alone would answer the question the response refuses to.
    */
-  const hash = family?.password_hash ?? "$argon2id$v=19$m=65536,t=3,p=4$" + "x".repeat(22) + "$" + "y".repeat(43);
+  const hash = family?.password_hash ?? DUMMY_PASSWORD_HASH;
   const ok = await verifyPassword(hash, password);
 
   if (!family || !family.password_hash || !ok) return res.status(401).json(REFUSED);
@@ -303,7 +304,7 @@ familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
 
   // Same timing discipline as /login: the work is comparable whether or not
   // the family exists, so the response never answers what it refuses to.
-  const hash = family?.password_hash ?? "$argon2id$v=19$m=65536,t=3,p=4$" + "x".repeat(22) + "$" + "y".repeat(43);
+  const hash = family?.password_hash ?? DUMMY_PASSWORD_HASH;
   const ok = await verifyPassword(hash, password);
 
   if (!family || !family.password_hash || !ok) return res.status(401).json(REFUSED);
@@ -547,17 +548,15 @@ familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
 
   const ok = await verifyPin(person.pin_hash, pin);
   if (!ok) {
-    const attempts = (person.failed_pin_attempts ?? 0) + 1;
-    await supabase
-      .from("people")
-      .update({
-        failed_pin_attempts: attempts,
-        ...(attempts >= MAX_FAILED_ATTEMPTS
-          ? { locked_until: lockoutUntil(), failed_pin_attempts: 0 }
-          : {}),
-      })
-      .eq("id", person.id)
-      .eq("archive_id", session.archiveId);
+    // One database move (037): the increment and the lockout decision happen
+    // in a single UPDATE, so two wrong guesses arriving together cannot read
+    // the same count and overwrite each other's attempt.
+    await supabase.rpc("record_pin_failure", {
+      p_person: person.id,
+      p_archive: session.archiveId,
+      p_max: MAX_FAILED_ATTEMPTS,
+      p_lockout: `${LOCKOUT_MINUTES} minutes`,
+    });
     return res.status(401).json({ error: "That PIN is not right." });
   }
 
@@ -675,40 +674,24 @@ familyRouter.post("/recover/complete", loginLimiter, async (req, res) => {
     return res.status(400).json({ error: "That link is not valid any more." });
   }
 
-  // Consumed conditionally, so a token cannot be spent twice even if two
-  // requests arrive together.
-  const { data: consumed } = await supabase
-    .from("family_recovery_tokens")
-    .update({ consumed_at: new Date().toISOString() })
-    .eq("token_hash", hashRecoveryToken(token))
-    .eq("purpose", "password")
-    .is("consumed_at", null)
-    .gt("expires_at", new Date().toISOString())
-    .select("family_id")
-    .maybeSingle();
-
-  if (!consumed) return res.status(400).json({ error: "That link is not valid any more." });
-
-  const { data: family } = await supabase
-    .from("families")
-    .select("session_version")
-    .eq("id", consumed.family_id)
-    .maybeSingle();
-
-  const { error } = await supabase
-    .from("families")
-    .update({
-      password_hash: await hashPassword(password),
-      password_set_at: new Date().toISOString(),
-      // Raising the version invalidates every session minted under the old
-      // password, immediately, without touching a row each.
-      session_version: (family?.session_version ?? 1) + 1,
-    })
-    .eq("id", consumed.family_id);
+  /*
+   * One transaction (037): consuming the token, setting the password and
+   * revoking every remote session complete together or not at all. The old
+   * shape consumed the token first and set the password second, and a failure
+   * between them cost the family a valid link — spent, with nothing to show
+   * for it. Now a failure anywhere rolls the token back too, so the link in
+   * the inbox stays good to try again.
+   */
+  const { data, error } = await supabase.rpc("recover_family_password", {
+    p_token_hash: hashRecoveryToken(token),
+    p_password_hash: await hashPassword(password),
+  });
 
   if (error) return fail(res, 500, "The password could not be set.", error);
 
-  await revokeAllSessions(consumed.family_id);
+  const familyId = (Array.isArray(data) ? data[0] : data) as string | null | undefined;
+  if (!familyId) return res.status(400).json({ error: "That link is not valid any more." });
+
   clearFamilyCookie(res);
 
   res.json({ ok: true, next: "/login" });

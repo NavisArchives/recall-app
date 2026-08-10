@@ -98,6 +98,37 @@ describe("a forged or stale cookie is not a session", () => {
   });
 });
 
+describe("a state change from a stranger's origin is refused", () => {
+  /*
+   * SameSite=Strict is the first lock; this gate is the second. A browser
+   * attaches Origin to every cross-site state-changing request, so a write
+   * whose Origin names a site that is not ours is refused before anything
+   * else looks at it. CORS is not this — CORS governs what a page may read,
+   * not what a forged form may send.
+   */
+  it("refuses a cross-origin POST outright", async () => {
+    const res = await request(app)
+      .post("/api/channels")
+      .set("Origin", "https://evil.example")
+      .send({});
+    expect(res.status).toBe(403);
+  });
+
+  it("lets the frontend's own origin through to the auth that refuses it", async () => {
+    const res = await request(app)
+      .post("/api/channels")
+      .set("Origin", "http://localhost:5173")
+      .send({});
+    expect(res.status).toBe(401);
+  });
+
+  it("does not mistake a read for a state change", async () => {
+    const res = await request(app).get("/api/channels").set("Origin", "https://evil.example");
+    // Still refused — but by auth, because reads are CORS's business.
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("onboarding is public but never talkative", () => {
   it("rejects a sign-up that says nothing", async () => {
     const res = await request(app).post("/api/onboarding/sign-up").send({});

@@ -8,6 +8,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 const { createApp } = await import("../app.js");
+const { forgetVerifiedInstallations } = await import("../middleware/auth.js");
 const { rememberMedia, forgetMedia } = await import("../services/mediaIndex.js");
 
 const app = createApp();
@@ -40,13 +41,37 @@ function deviceOf(archiveId: string) {
   return `recall_device=${token}`;
 }
 
+/**
+ * The outage door only opens for a device this process has already verified
+ * (the last-known-good rule): an unverified cookie gets 503, not a fallback.
+ * The display polls constantly, so in life its entry is always warm — here
+ * the warmth is arranged by one successful request before the plug is pulled.
+ */
+async function warmDevice() {
+  recorder.reset({
+    installations: [
+      {
+        id: "11111111-1111-1111-1111-111111111111",
+        archive_id: ARCHIVE_A,
+        revoked_at: null,
+        is_trusted: false,
+      },
+    ],
+    people: [],
+  });
+  const res = await request(app).get("/api/people").set("Cookie", deviceOf(ARCHIVE_A));
+  expect(res.status).toBe(200);
+}
+
 describe("the offline fallback keeps families apart", () => {
   beforeEach(() => {
     recorder.reset({});
+    forgetVerifiedInstallations();
   });
 
   it("refuses another archive's media during an outage", async () => {
     await rememberMedia(MEDIA_OF_B, "channel-media", "b/secret.jpg", ARCHIVE_B);
+    await warmDevice();
     recorder.failure = { message: "connection refused" };
 
     const res = await request(app)
@@ -58,6 +83,7 @@ describe("the offline fallback keeps families apart", () => {
 
   it("still serves the device's own media during an outage", async () => {
     await rememberMedia(MEDIA_OF_A, "channel-media", "a/holiday.jpg", ARCHIVE_A);
+    await warmDevice();
     recorder.failure = { message: "connection refused" };
 
     const res = await request(app)
@@ -72,6 +98,7 @@ describe("the offline fallback keeps families apart", () => {
   it("never serves a file that has been deleted", async () => {
     await rememberMedia(MEDIA_DELETED, "channel-media", "a/gone.jpg", ARCHIVE_A);
     await forgetMedia(MEDIA_DELETED);
+    await warmDevice();
     recorder.failure = { message: "connection refused" };
 
     const res = await request(app)

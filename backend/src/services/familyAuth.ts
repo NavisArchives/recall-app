@@ -74,6 +74,22 @@ export function hashPassword(password: string): Promise<string> {
   return argon2.hash(password.normalize("NFKC"), { type: argon2.argon2id });
 }
 
+/**
+ * What gets verified when there is nothing to verify.
+ *
+ * When a login names no family, the route still runs a full verification so
+ * "no such family" costs the same as "wrong password" — otherwise the timing
+ * answers the question the response refuses to. This used to be a
+ * hand-assembled string of x's and y's in argon2's format; if the library ever
+ * rejected that shape during parsing it would return early, and the timing
+ * side-channel this exists to close would quietly reopen. So it is a genuine
+ * Argon2id digest of a random 32-byte secret that was generated once and
+ * discarded — it parses like every real hash, runs the full computation, and
+ * matches nothing.
+ */
+export const DUMMY_PASSWORD_HASH =
+  "$argon2id$v=19$m=65536,p=4,t=3$QZNbzlIEjS7dXGdQD/3Fsw$y2KTrHIx8bxC2SjynD5e+XQEsC5G66U6wBMVxWeBprs";
+
 export async function verifyPassword(hash: string, password: string): Promise<boolean> {
   try {
     return await argon2.verify(hash, password.normalize("NFKC"));
