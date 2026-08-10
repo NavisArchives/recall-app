@@ -219,3 +219,43 @@ export function makeScene(scene, label) {
 }
 
 export const SCENE_NAMES = Object.keys(SCENES);
+
+/**
+ * A profile picture that is nobody.
+ *
+ * Every person in a seeded family needs a face, and the one thing a seed must
+ * never contain is a real one — a photograph of a stranger standing in for
+ * somebody's grandmother is a privacy problem wearing a convenience costume.
+ * So these are drawn: a lit ground, a shoulder arc and a head disc, in a hue
+ * derived from the name. No features, because features are what would make it
+ * a likeness of someone.
+ *
+ * Deterministic on the name, so re-running the seed does not reshuffle who
+ * looks like what — a family that changes faces between runs is confusing in
+ * a way that costs real debugging time.
+ */
+export function makePortrait(name) {
+  const seed = [...name].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) & 0x7fffffff, 7);
+  const hue = seed % 360;
+
+  /* Muted, warm-leaning colours only: this sits beside the product's amber,
+     and a saturated avatar would shout across every screen it appears on. */
+  const hsl = (h, s, l) => {
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    };
+    return [f(0), f(8), f(4)];
+  };
+
+  const c = new Canvas(400, 400);
+  c.band(0, 400, hsl(hue, 0.22, 0.28), hsl((hue + 24) % 360, 0.26, 0.16));
+  // Shoulders: a wide low disc, cropped by the frame.
+  c.disc(200, 430, 165, hsl((hue + 12) % 360, 0.3, 0.42), 0.95);
+  // Head.
+  c.disc(200, 176, 92, hsl((hue + 6) % 360, 0.26, 0.55), 1);
+  // A soft light from the upper left, so it reads as lit rather than flat.
+  c.disc(160, 140, 44, hsl((hue + 6) % 360, 0.22, 0.66), 0.5);
+  return c.toPng();
+}
