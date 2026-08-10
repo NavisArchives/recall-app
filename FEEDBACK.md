@@ -3664,3 +3664,34 @@ Worth naming the general shape, since this file keeps collecting it: **a
 finding can be correct in its symptom and wrong in its mechanism**, and the
 mechanism is the half that sends the next person somewhere. Attributing before
 filing is the guard; I skipped it here because the symptom was so clearly real.
+
+### F54 · Person names go through the stemmer, so `mari` announces "Marie" — MISSIONED → M157 (exact folded equality for people; fix now, standalone; code-verified archiveSearch.ts:207/308)
+
+**Surfaced by the FTS research; reproduced by me on scratch before filing.**
+
+| Query | `subject.label` the headline shows |
+|---|---|
+| `mari` (French for *husband*) | **"Marie Scratch"** |
+| `sophi` | **"Sophie Scratch"** |
+| `pau` | null (3 letters — under the 4-char threshold, so only `s`/`es` apply) |
+
+**Mechanism.** The person recogniser reuses `isSameWord`, so a name is
+matched with the same ending whitelist as ordinary words: `mari` + the `e`
+ending permitted on 4+ letter words = `marie`. **Names do not inflect**, so
+the whole ending apparatus is wrong for them by construction.
+
+**Why this one matters more than its size.** It produces *exactly* the
+symptom the owner reported — the headline naming something the archive did
+not really find — and it does it **on a person**, which is the most confident
+thing the page says. A French-speaking carer typing the ordinary word *mari*
+is told the archive recognised **Marie**. This is the `pet`/`petite` class,
+still live, in the one place with a name attached.
+
+**Fix: one line.** Person matching uses **exact folded equality**, not
+`isSameWord`. (Optional, separate: deliberate typo tolerance for names —
+`Geraldin` → Géraldine — which is the one legitimate use of trigram
+similarity in this product, and belongs behind a "did you mean", never folded
+silently into results.)
+
+**Status: NEW** — for Missions, and it should not wait on the larger
+stemmer decision below; it is correct to fix under either outcome.
