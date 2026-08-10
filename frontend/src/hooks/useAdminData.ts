@@ -269,8 +269,25 @@ export interface AskSnippet {
     | { person_id: string; name: string };
 }
 
+/*
+  What the archive *recognised* in the question, which is rarely the whole
+  question. The page used to quote the sentence back — "'Did She Hang Out
+  With A Cat' has been found in 4 channels" — and that reads as a claim
+  that the archive holds that sentence. It holds one word of it.
+
+  `label` is the thing worth naming: a person in the archive's own spelling
+  (type "geraldine", the archive knows Géraldine), else the words that
+  actually matched, else null when nothing did.
+*/
+export interface AskSubject {
+  label: string | null;
+  people: { id: string; name: string; relationship: string | null }[];
+  terms: string[];
+}
+
 export interface AskResult {
   query: string;
+  subject: AskSubject;
   results: AskSnippet[];
   corpus: {
     channels: number;

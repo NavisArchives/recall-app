@@ -58,6 +58,17 @@ function world() {
         email: "claire@example.invalid",
         contact_number: "+3222222222",
       },
+      {
+        id: "aaaaaaaa-0000-0000-0000-0000000000g1",
+        name: "Géraldine Fournier",
+        relationship: "Daughter",
+        description: "Cooks the Sunday lunches",
+        birthday: null,
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+        email: "geraldine@example.invalid",
+        contact_number: "+3233333333",
+      },
     ],
     channels: [
       {
@@ -66,6 +77,16 @@ function world() {
         title: "The garden",
         description: "Her roses, every June since 1975",
         date: "2020-06-01",
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+      },
+      // The channel that exposed the fault: it shares only the word "with".
+      {
+        id: "aaaaaaaa-0000-0000-0000-00000000ch04",
+        number: 4,
+        title: "Sunday with Family",
+        description: "Everyone around the table",
+        date: "2019-05-01",
         archived_at: null,
         archive_id: ARCHIVE_A,
       },
@@ -161,5 +182,87 @@ describe("the hard invariants", () => {
   it("refuses an anonymous caller", async () => {
     const res = await request(app).get("/api/search").query({ q: "roses" });
     expect(res.status).toBe(401);
+  });
+});
+
+describe("the archive recognises the people in a question", () => {
+  /*
+   * The ask bar answered by quoting the question back — "'When Did She Hang
+   * Out With Geraldine' has been found in 3 channels" — which reads as
+   * though the archive contained that sentence. It contained one word of
+   * it: a person's name.
+   *
+   * So the search says what it actually recognised, in the archive's own
+   * spelling: the family types "geraldine" and the archive knows Géraldine.
+   * No model is involved — the people are already a table, and matching a
+   * query word against a name is the same substring test as everything
+   * else. It is person-*awareness*, not intelligence.
+   */
+  it("names the person it recognised, accents and all", async () => {
+    const res = await search("when did she hang out with geraldine");
+
+    expect(res.status).toBe(200);
+    expect(res.body.subject.people).toEqual([
+      expect.objectContaining({ name: "Géraldine Fournier", relationship: "Daughter" }),
+    ]);
+    // What the page should put in quotation marks: the archive's spelling,
+    // not the visitor's typing.
+    expect(res.body.subject.label).toBe("Géraldine Fournier");
+  });
+
+  it("falls back to the words that matched when no person is named", async () => {
+    const res = await search("roses");
+
+    expect(res.body.subject.people).toEqual([]);
+    expect(res.body.subject.label).toBe("roses");
+  });
+
+  it("says nothing rather than something when nothing matched", async () => {
+    const res = await search("zeppelin marmalade");
+
+    expect(res.body.results).toEqual([]);
+    expect(res.body.subject.label).toBe(null);
+  });
+});
+
+describe("it does not claim to have found what it has not", () => {
+  /*
+   * The reported "hallucination", and it was never a model — it was the
+   * matcher taking every word of a sentence seriously. "When did she hang
+   * out with Geraldine" carries eight words, and "with", "she", "out" and
+   * "did" appear all over an archive: a channel called "Sunday with Family"
+   * matched on the word *with* and was then announced as containing the
+   * question. Confident, specific, and false.
+   *
+   * Two rules fix it without a gram of intelligence: ignore the words that
+   * carry no meaning, and match whole words rather than any run of letters
+   * ("out" must not find "about", though "photo" should still find
+   * "photographs").
+   */
+  it("ignores the words a question is made of", async () => {
+    const res = await search("when did she hang out with geraldine");
+
+    // Only the name is a real term; the scaffolding of the sentence is not.
+    expect(res.body.subject.terms).toEqual(["geraldine"]);
+    // "Sunday with Family" shares only the word "with" — it is not an answer
+    // to a question about Géraldine, and must not be listed as one.
+    const titles = res.body.results.map((r: { text: string }) => r.text).join(" | ");
+    expect(titles).not.toContain("Sunday with Family");
+  });
+
+  it("matches whole words, not any run of letters", async () => {
+    // "rose" is a word in "Roses"; "ose" is not a word at all.
+    const real = await search("rose");
+    expect(real.body.results.length).toBeGreaterThan(0);
+
+    const spurious = await search("ose");
+    expect(spurious.body.results).toEqual([]);
+  });
+
+  it("answers a question made only of common words with nothing", async () => {
+    const res = await search("when did she");
+
+    expect(res.body.results).toEqual([]);
+    expect(res.body.subject.label).toBe(null);
   });
 });

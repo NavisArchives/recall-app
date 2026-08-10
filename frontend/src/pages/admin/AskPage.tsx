@@ -223,7 +223,23 @@ export function AskPage() {
   const initial = (profile?.name ?? "?").charAt(0).toUpperCase();
   void initial;
 
-  const titleCased = asked.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+  /*
+    What to put in the quotation marks (owner, 10 Aug).
+
+    Not the question. The page used to title-case the whole sentence and
+    announce that *it* had been found — "'Did She Hang Out With A Cat' has
+    been found in 4 channels" — which is a specific, confident claim about
+    a sentence the archive has never seen. The archive recognised one word
+    of it, and now says so: the person's name in its own spelling, else
+    the words that actually matched.
+
+    `asked` remains the fallback for the one case with nothing to name —
+    an empty answer, where quoting the question back is honest.
+  */
+  const found = answer?.subject.label ?? null;
+  // A recognised name is already spelled the way the archive spells it;
+  // only the fallback needs tidying.
+  const titleCased = found ?? asked.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 
   return (
     <div
@@ -465,7 +481,7 @@ export function AskPage() {
                     <>
                       "{titleCased}" has been found in{" "}
                       <em>
-                        {groups.length} {groups.length === 1 ? "channel" : "channels"}
+                        {groups.length} {groups.length === 1 ? "memory" : "memories"}
                       </em>
                     </>
                   ) : (
@@ -552,11 +568,11 @@ export function AskPage() {
                           <p className="text-[13px]" style={{ color: "rgba(242,241,238,.7)" }}>
                             {matched > 0 ? (
                               <>
-                                This channel contains "{titleCased}" — {matched}{" "}
+                                {titleCased} is mentioned — {matched}{" "}
                                 {matched === 1 ? "photograph" : "photographs"}
                               </>
                             ) : (
-                              <>The channel itself matches — its title or description says it</>
+                              <>The memory itself matches — its title or description says it</>
                             )}
                           </p>
 
