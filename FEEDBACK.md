@@ -3880,15 +3880,18 @@ points at the remedy in the same breath — and it removes a fear the current
 copy creates, because an admin resetting in a panic currently has no way to
 know whether they just blanked her television.
 
-**Status: MISSIONED → M163** (copy; owner picks the wording, then a one-line frontend
-edit). **One correction to the record:** on `main` (`d2f5760`), `ForgotPasswordPage.tsx:62`
-is a **code comment**, not copy — its actual reassurance (`:126-129`) reads *"Everyone
-signs in again, including you. The memories are untouched."*, with **no** lost-device
-clause. So only **`RecoverPasswordPage.tsx:88-90`** carries the misleading sentence; the
-mission is narrowed to it (the `:131` instance has no false clause either). Your proposed
-copy is carried verbatim as the owner's starting point. This also resolves N3's "the 9b
-copy can ship for both surfaces once 042 lands" — the *reassurance* ships; this *specific
-clause* is reworded, because the trusted-screen exemption holds regardless of 042.
+**Status: MISSIONED → M163** (copy; owner picks the wording, then the frontend edit). **BOTH
+surfaces in scope** — you were right; my earlier "narrowed to RecoverPasswordPage" was a **method
+error I own:** my verification read `ForgotPasswordPage.tsx` by **bare path**, which returned the
+9a/9b builder's *uncommitted working-tree* version (clause already dropped), not `main`. Re-checked
+with `git show <sha>:<path>`: at your `7043941` the clause was live on ForgotPasswordPage; by `fe1586f`
+the builder **committed** its removal (interim *"including you"*); `RecoverPasswordPage:88-89` **still**
+carries it on `fe1586f`. So we each read a real file at a different commit — the tree moved. **M163
+now owns both surfaces**, pinning the final wording on each so F58 closes **by intent**, not as a side
+effect of an unlanded/incidental redraw (your point, taken). Adopting your rule: quote shared-tree
+copy with `git show <sha>:<path>` and name the sha. Proposed copy carried verbatim; resolves N3's "9b
+can ship for both once 042" — the *reassurance* ships, this *clause* is reworded (the exemption holds
+regardless of 042).
 
 ### F59 · test-coverage · a test name claims cross-family isolation it never exercises
 
@@ -4117,3 +4120,155 @@ took the missing wordmark and pill for a defect. **A reload, then a re-read,
 then a check that the width is the width you meant** — in that order — is what
 separated "M133's header is missing" (wrong) from "M133's header is
 desktop-only" (right).
+
+---
+
+## 2026-08-10 · M161 adversarially audited (6 readers, each finding attacked by a skeptic) — 3 live security findings
+
+**Walk span:** opened on `d2f5760`, closed at `fe1586f`. Source (`auth.ts`, `family.ts`)
+was **unchanged** across that span — the intervening commits were tests
+(`b3ff594`, `7043941`), missions docs, and the 9a/9b frontend landing
+(`41ce511`). Every finding below was then **re-verified by hand against `fe1586f`**,
+not published from the audit's own reading.
+
+**Method:** six independent readers over one commit (cutoff logic, migration 042,
+route ordering, the exemption, test coverage, F57-regression), each finding then
+handed to a skeptic instructed to refute it and to default to refuted when
+uncertain. 22 agents. **9 claims died**, 8 survived; three of the survivors are
+security and are filed below. Two of the skeptics' "corrections" were sharper than
+the original claim and are quoted rather than my paraphrase.
+
+**Already handled, so NOT filed:** the 042-fallback coverage gap (two readers found
+it independently) is being closed by N3's in-flight `cutoffOutage.test.ts` — its
+case *"still enforces the reset cutoff when only sessions_valid_from is missing
+(pre-042)"* is exactly the pin. Verify when it lands.
+
+---
+
+### F62 · security · "sign out everywhere" answers 200 when the opaque tier did not die
+
+`revokeAllSessions` (`familyAuth.ts:313-319`) is `Promise<void>` and **never
+inspects its Supabase error** — it does not even log it, though its neighbours
+`elevateSession` and `demoteSession` both do. `family.ts:633` discards the result.
+
+Nothing downstream compensates. `readFamilySession` judges the family cookie on
+`revoked_at` / `expires_at` / `status` / `session_version` / `archive_id` and never
+reads `sessions_valid_from`; `requireRole` checks the family cookie **first** and
+returns `next()` without requiring a device. And the route **never bumps
+`session_version`** — while `/family/password` does (`family.ts:774`).
+
+**Migration 027 says this button bumps it.** Verbatim, at `027:41-47`: *"Bumped by
+a password change or 'sign out everywhere'."* The column was designed as the
+backstop for exactly this button, and this button is the one caller that doesn't
+use it.
+
+*Failure:* the `family_sessions` UPDATE touches every live row and can hit a
+statement timeout independently of the single-row write to `families` that
+follows. The error is discarded, the stamp lands, the route answers `200 {ok:true}`.
+The JWT tiers genuinely die — so the display and any paired machine confirm the
+button "worked" — while a departed co-author's phone, holding only the opaque
+`recall_family` cookie, keeps **full management access** for the rest of its 8-hour
+window. Nothing in the logs or the UI contradicts the false success.
+
+*Provenance, stated fairly:* line 633 is unchanged context in `d2f5760` — this
+predates M161 and is not a regression it introduced. **What M161 changed is the
+standard.** It added an explicit fail-closed contract for the cutoff write one line
+below (*"Fail closed: if the cutoff did not land…"*) while leaving the sibling write
+above it fail-open. The route now enforces its promise for two tiers out of three.
+
+### F63 · security · the 500 path is fail-open on the JWT tiers, and cannot be retried
+
+Same route, the ordering. `revokeAllSessions` (`:633`) runs **before** the stamp
+(`:634-637`); on a stamp error the route returns 500 (`:640`) and never reaches
+`clearFamilyCookie`.
+
+So a failed stamp **skips precisely the half M161 was written to add, after
+irreversibly completing the half that already worked.**
+
+*And the retry is not equivalent.* `revokeAllSessions` revoked the caller's own
+`family_sessions` row, so the second POST resolves to no session and dies at
+`:628` with 401 "Sign in first." The admin must re-enter the family password and
+their PIN before they can even attempt it again.
+
+*This one is live right now, not hypothetical.* Migration 042 is owner-executed and
+**not yet applied** — `familyCutoff` codes an explicit fallback for that window,
+the route codes none. Until the owner runs it, every press answers PGRST204 ("could
+not find the 'sessions_valid_from' column"): every family session dies including the
+admin's own, the JWT tiers survive their full 8h / 30d, and the admin reads
+*"Could not sign everyone out."* — **a message that describes the state as "nothing
+happened" when in fact the opaque tier was destroyed.**
+
+*Remedy already exists in the codebase:* `/family/password` orders the same two
+steps the other way — UPDATE first (`:772`), `revokeAllSessions` after (`:785`) —
+which is retryable in place and closes the guard-visible hole first. Mirroring it
+makes a failed stamp a true no-op. (Reordering alone does not earn the "fail closed"
+comment while F62 stands.)
+
+### F64 · security · M161's cutoff has no read-side twin, so contact details stay open on the one exempt machine
+
+M161 does end the profile tier on the **write** path: `requireRole` runs
+`stalePassword(issuedAt(req, PROFILE_COOKIE), await familyCutoff(archiveId))` with
+no trusted-device exemption. **The read path has no equivalent.**
+
+`actingProfile` (`auth.ts:496-518`) ends `const profile = readProfile(req); …
+return profile;` — a bare `jwt.verify` of `recall_profile`, checked only for archive
+agreement, **never against `familyCutoff`, and never re-read from the `people` row.**
+
+On every machine but one the device tier hides that, because `deviceGuard` 401s a
+pre-cutoff device cookie. **The exception is the trusted screen, which
+`auth.ts:410` exempts deliberately (M29).** On that machine the exemption silently
+extends from the device tier to the profile tier.
+
+Three seams key off the unchecked claim, all `requireDevice` routes that never reach
+`requireRole`'s check: `people.ts:36-42` (`GET /api/people` → `PERSON_ADMIN_COLUMNS`),
+`people.ts:59-68`, and `channels.ts:44`. And `PERSON_ADMIN_COLUMNS` (`dto.ts:26`) is
+`…, email, contact_number, address, last_seen_at`.
+
+**This is the invariant in CLAUDE.md, on the machine the invariant names:**
+*"Contact details reach an authenticated admin only — never the display."* The
+trusted device **is** the display's machine, and a profile the family has explicitly
+signed out is no longer an authenticated admin.
+
+*Failure:* the trusted screen is also the machine the device+profile model expects an
+admin to manage from. Anne (admin) signs in with her PIN there, so the jar holds the
+trusted `recall_device` cookie plus her 8-hour admin `recall_profile`. She leaves the
+family; another admin presses "sign out everywhere". From that browser, a request
+touching only `requireDevice` routes still returns every contributor's email,
+contact number, address and last-seen, for the remaining life of the cookie.
+
+*Two honest bounds, from the skeptic:* the machine must be the family's **current**
+trusted screen (pair-screen refuses a second, and the replacement ceremony drops
+`is_trusted`, after which the device is refused). And any request to a `requireRole`
+route answers 401 and clears the profile cookie — so an ordinary admin-UI browser
+closes the window itself. **The leak stays open for a caller that touches only the
+read seams — which is exactly the departed-member case the mission is about.**
+
+*Not new, and said so:* `actingProfile` never re-reading the `people` row is
+pre-existing M125 behaviour. **The new part is that M161's cutoff has no read-side
+counterpart.** Natural fix is the twin of the check N3 already wrote: have
+`actingProfile` discard a profile claim whose `iat` predates `familyCutoff`.
+
+*Test note:* the M161 suite's *"leaves the trusted screen alone (M29)"* case does
+**not** cover this — it sends a device cookie with **no** profile cookie to
+`/api/channels`, so the seam is never exercised.
+
+---
+
+### F58 — closes itself on one surface, stays open on the other
+
+`41ce511` landed the 9a/9b rework. On `main` now: **`ForgotPasswordPage` is fixed**
+(`:129` reads "Everyone signs in again, including you"), **`RecoverPasswordPage`
+still carries the clause** (`:89` "family no longer has"). So Missions' narrowing of
+M163 to `RecoverPasswordPage` is now correct — the dependency I flagged (that the fix
+rode on unlanded work) resolved by that work landing. Recorded so the reasoning is
+not re-derived: the objection was right about the state at the time and about the
+risk; the risk did not materialise.
+
+### What the skeptics killed, kept for the record
+
+Nine claims died under refutation, including three I would have been tempted to
+publish: that the exemption leaves no compensating control (the M117 replacement
+ceremony is one), that the admin-only gate on the route is unexercised, and that the
+fallback drops both cutoffs unlogged (that is F57/M162, already routed, not new).
+**The refute-by-default instruction is what made this pass worth running** — the ratio
+was roughly one survivor per two claims.
