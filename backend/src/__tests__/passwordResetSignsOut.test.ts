@@ -110,4 +110,23 @@ describe("the cutoff is per family — a reset in one never signs out another", 
     const res = await request(app).get("/api/channels").set("Cookie", device(BEFORE));
     expect(res.status).not.toBe(401);
   });
+
+  it("reads the cutoff scoped to the caller's own archive, never unscoped (F59)", async () => {
+    /*
+      The scoping is the whole tenancy guarantee — a reset in family A must
+      never read (or act on) family B's cutoff. The recorder does not apply
+      filters, so a 401/200 outcome alone can't prove the read was scoped;
+      this asserts the query itself carries `.eq("archive_id", …)` with this
+      family's id. Dropping that filter is the mutation the outcome tests
+      cannot see, so it is pinned here directly.
+    */
+    await request(app).get("/api/channels").set("Cookie", device(BEFORE));
+    const cutoffReads = recorder
+      .forTable("families")
+      .filter((q) => q.op === "select");
+    expect(cutoffReads.length).toBeGreaterThan(0);
+    for (const q of cutoffReads) {
+      expect(q.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE_A)).toBe(true);
+    }
+  });
 });
