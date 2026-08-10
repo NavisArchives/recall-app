@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { PinInput } from "@/components/login/PinInput";
+import { PinCard } from "@/components/login/PinCard";
 import { useIsMobile } from "@/mobile/useIsMobile";
 
 /**
@@ -223,18 +224,20 @@ export function FamilyProfilesPage() {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-          <Face person={selected} size={76} />
-          <p
-            className="mt-5 text-[30px] font-light md:text-[36px]"
-            style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}
+          <PinCard
+            avatar={<Face person={selected} size={100} />}
+            title={`Hi ${first}`}
+            subtitle={`Enter your PIN to open ${subject ? `${subject}'s` : "the family"} archive.`}
+            footer={
+              <>
+                Forgot your PIN?{" "}
+                <span style={{ color: "rgba(242,241,238,.85)" }}>
+                  Ask {otherAdmin ? otherAdmin.name.trim().split(/\s+/)[0] : "an administrator"} to
+                  reset it
+                </span>
+              </>
+            }
           >
-            Hi {first}
-          </p>
-          <p className="mt-2.5 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
-            Enter your PIN to open {subject ? `${subject}'s` : "the family"} archive.
-          </p>
-
-          <div className="mt-8">
             <PinInput
               value={pin}
               onChange={(next) => {
@@ -249,26 +252,18 @@ export function FamilyProfilesPage() {
               state={error ? "error" : "idle"}
               disabled={busy}
             />
-          </div>
 
-          <p
-            role="alert"
-            className="mt-6 h-5 text-sm"
-            style={{
-              visibility: error || busy ? "visible" : "hidden",
-              color: error ? "var(--destructive)" : "var(--fg-faint)",
-            }}
-          >
-            {busy ? "Checking…" : error || " "}
-          </p>
-
-          <p className="mt-4 text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
-            Forgot your PIN?{" "}
-            <span style={{ color: "rgba(242,241,238,.85)" }}>
-              Ask {otherAdmin ? otherAdmin.name.trim().split(/\s+/)[0] : "an administrator"} to
-              reset it
-            </span>
-          </p>
+            <p
+              role="alert"
+              className="mt-5 h-5 text-sm"
+              style={{
+                visibility: error || busy ? "visible" : "hidden",
+                color: error ? "var(--destructive)" : "var(--fg-faint)",
+              }}
+            >
+              {busy ? "Checking…" : error || " "}
+            </p>
+          </PinCard>
         </div>
       </div>
     );
