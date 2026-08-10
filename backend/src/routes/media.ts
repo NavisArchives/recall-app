@@ -37,9 +37,21 @@ async function resolve(
   bucket: string,
   archive: string | null
 ): Promise<{ bucket: string; path: string } | null> {
-  let query = supabase.from(table).select(column).eq("id", id);
-  // A file belongs to one family. Asking for another's by id gets nothing.
-  if (archive) query = query.eq("archive_id", archive);
+  /*
+   * A caller with no archive resolves nothing (M152 / F50).
+   *
+   * The platform owner's session carries a null archive by design — its
+   * family owns none — and by rule it reaches no family's content. Without
+   * this line the query below scoped by id alone whenever the archive was
+   * null, so `/api/media/person/:id/photo` served any household's face to
+   * that one credential. The sibling `lookupMedia` already opens this way;
+   * the two resolvers agreeing is the fix. Refusing here rather than at the
+   * route guards every caller of `resolve()`, present and future, and the
+   * null answer is the same 404 a genuinely missing id gets — no oracle.
+   */
+  if (!archive) return null;
+
+  const query = supabase.from(table).select(column).eq("id", id).eq("archive_id", archive);
 
   const { data, error } = await query.maybeSingle();
 
