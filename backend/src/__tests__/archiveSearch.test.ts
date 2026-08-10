@@ -101,7 +101,11 @@ function world() {
         id: "aaaaaaaa-0000-0000-0000-00000000ch07",
         number: 7,
         title: "Un message de Suzanne",
-        description: "Sa petite-fille, filmée dans la cuisine",
+        // Decomposed on purpose: "filme\u0301e" is e + a combining acute,
+        // which is what macOS hands over when a carer types or pastes a
+        // caption. Folding strips the mark and the string gets *shorter*,
+        // so any offset computed against the folded copy lands wrong here.
+        description: "Sa petite-fille, filme\u0301e dans la cuisine",
         date: "2021-03-02",
         archived_at: null,
         archive_id: ARCHIVE_A,
@@ -350,5 +354,72 @@ describe("it does not claim to have found what it has not", () => {
 
     const titles = res.body.results.map((r: { text: string }) => r.text).join(" | ");
     expect(titles).toContain("Rue Verte");
+  });
+});
+
+/**
+ * M154 — the highlight is a by-product of the match.
+ *
+ * The card used to be handed a list of matched *terms* and work out for
+ * itself which words to underline, using its own copy of the fold and
+ * same-word rules. Two implementations of one rule, agreeing by luck: the
+ * day they disagreed, the card would have underlined a word that did not
+ * cause the result — the matcher's old lie, moved into the explanation,
+ * where nobody would think to look for it.
+ *
+ * So the matcher returns the ranges it matched. There is no second rule to
+ * drift, and these tests are about that property rather than about
+ * highlighting: the ranges must come from the *same* decision that produced
+ * the result, and must be true offsets into the text the family reads.
+ */
+describe("the evidence comes from the match itself", () => {
+  function span(text: string, r: { start: number; end: number }) {
+    return text.slice(r.start, r.end);
+  }
+
+  it("locates the matched word in the text it returned", async () => {
+    const res = await search("roses");
+
+    const hit = res.body.results.find((r: { text: string }) => r.text.includes("Roses"));
+    expect(hit.matches.length).toBeGreaterThan(0);
+    // Sliced out of the very string the card renders — the archive's own
+    // capitalisation, not the query's.
+    expect(span(hit.text, hit.matches[0])).toBe("Roses");
+  });
+
+  it("marks the inflected word the matcher accepted, not the word typed", async () => {
+    // The rule allows "cook" to reach "cooked"; the evidence must point at
+    // "cooked", which is what is actually written in the archive. If this
+    // ever points at something else, the ending set and the ranges have
+    // come apart — which is the drift this mission exists to make
+    // impossible.
+    const res = await search("cook");
+
+    const hit = res.body.results.find((r: { text: string }) => r.text.includes("cooked"));
+    expect(hit.matched_terms).toEqual(["cook"]);
+    expect(hit.matches.map((r: { start: number; end: number }) => span(hit.text, r))).toEqual([
+      "cooked",
+    ]);
+  });
+
+  it("counts positions in the text as written, accents and all", async () => {
+    // Folding decomposes and strips accents, so a range computed against the
+    // folded copy could land off by one per accent. "filmée" sits after two
+    // accented characters in that description.
+    const res = await search("filmee");
+
+    const hit = res.body.results.find((r: { text: string }) => r.text.includes("filme\u0301e"));
+    expect(span(hit.text, hit.matches[0])).toBe("filme\u0301e");
+  });
+
+  it("marks nothing it did not match", async () => {
+    const res = await search("roses");
+
+    for (const r of res.body.results) {
+      for (const m of r.matches) {
+        const word = span(r.text, m).toLowerCase();
+        expect(["rose", "roses"]).toContain(word);
+      }
+    }
   });
 });

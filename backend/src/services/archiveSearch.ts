@@ -24,10 +24,32 @@ import { env } from "../config/env.js";
  *   one more snippet source below.
  */
 
+/**
+ * Where in `text` the match actually happened — character offsets, half-open.
+ *
+ * M154. The card used to re-derive this in the browser from `matched_terms`,
+ * which meant the evidence a family reads was computed by a *different
+ * implementation* than the claim it justifies: a second opinion that happened
+ * to agree. When the two drifted, the card would underline a word that did
+ * not cause the result — the same lie the matcher itself once told, moved
+ * into the explanation, where it is far harder to notice.
+ *
+ * So the ranges come from the match itself. They are produced by the one
+ * traversal that decides whether a snippet matches at all, which means the
+ * highlight cannot disagree with the matcher: there is nothing to disagree
+ * with.
+ */
+export interface MatchRange {
+  start: number;
+  end: number;
+}
+
 export interface SearchSnippet {
   source: "channel" | "photo" | "person";
   text: string;
   matched_terms: string[];
+  /** The words that caused this result, located in `text`. */
+  matches: MatchRange[];
   provenance:
     | {
         channel_id: string;
@@ -153,16 +175,50 @@ function isSameWord(word: string, term: string): boolean {
   return shorter.length >= 4 && (ENDINGS_FOR_LONGER_WORDS as readonly string[]).includes(ending);
 }
 
-/** Whether a term is really in a text — as a word, not as a run of letters. */
-function hasWord(folded: string, term: string): boolean {
-  const words = folded.split(/[^\p{L}\p{N}]+/u);
-  return words.some((w) => isSameWord(w, term));
+/**
+ * The one traversal: which terms a text matched, and exactly where (M154).
+ *
+ * Both answers come out of the same walk, deliberately. The alternative —
+ * decide the match here, describe it as a list of terms, and let the card
+ * work out the positions — is what put a second implementation of this rule
+ * in the browser. Anything that has to be re-derived downstream will
+ * eventually be re-derived *differently*.
+ *
+ * Positions are counted in the original text, not the folded one: folding
+ * decomposes and strips accents, and there is no promise that it preserves
+ * length. So each word is located as written and folded only to compare —
+ * the offsets stay true to the string the family actually reads.
+ */
+function matchWords(text: string, wanted: string[]): { terms: string[]; matches: MatchRange[] } {
+  const terms = new Set<string>();
+  const matches: MatchRange[] = [];
+
+  /*
+    `\p{M}` earns its place: a combining accent is a mark, not a letter, so
+    without it "filmée" typed on a Mac — where the accent arrives as a
+    separate character — tokenises as "filme" + "e" and matches nothing at
+    all. The old matcher folded the whole string before splitting and so
+    never met this; folding word by word does, and a search that quietly
+    failed on half of one family's captions would have been a far worse bug
+    than the one this mission is fixing.
+  */
+  for (const m of text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) {
+    const word = fold(m[0]);
+    const hit = wanted.filter((t) => isSameWord(word, t));
+    if (hit.length === 0) continue;
+    for (const t of hit) terms.add(t);
+    matches.push({ start: m.index, end: m.index + m[0].length });
+  }
+
+  return { terms: [...terms], matches };
 }
 
-interface Candidate {
-  snippet: SearchSnippet;
-  folded: string;
-}
+/*
+  A candidate is just its snippet now. It used to carry a pre-folded copy of
+  its own text for the matcher to scan; the matcher folds word by word
+  instead, so the second copy — and the chance of it going stale — is gone.
+*/
+type Candidate = Omit<SearchSnippet, "matched_terms" | "matches">;
 
 const MAX_RESULTS = 20;
 
@@ -225,13 +281,9 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
   for (const c of channels) {
     const text = [c.title, c.description, c.date].filter(Boolean).join(" — ");
     candidates.push({
-      snippet: {
-        source: "channel",
-        text,
-        matched_terms: [],
-        provenance: { channel_id: c.id, channel_number: c.number, channel_title: c.title },
-      },
-      folded: fold(text),
+      source: "channel",
+      text,
+      provenance: { channel_id: c.id, channel_number: c.number, channel_title: c.title },
     });
   }
 
@@ -241,32 +293,24 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
     if (!channel) continue; // an orphaned caption names nothing she can see
     const text = [m.caption, m.taken_on].filter(Boolean).join(" — ");
     candidates.push({
-      snippet: {
-        source: "photo",
-        text,
-        matched_terms: [],
-        provenance: {
-          channel_id: channel.id,
-          channel_number: channel.number,
-          channel_title: channel.title,
-          media_id: m.id,
-          media_url: `${env.publicUrl}/api/media/${m.id}/file`,
-        },
+      source: "photo",
+      text,
+      provenance: {
+        channel_id: channel.id,
+        channel_number: channel.number,
+        channel_title: channel.title,
+        media_id: m.id,
+        media_url: `${env.publicUrl}/api/media/${m.id}/file`,
       },
-      folded: fold(text),
     });
   }
 
   for (const p of people) {
     const text = [p.name, p.relationship, p.description, p.birthday].filter(Boolean).join(" — ");
     candidates.push({
-      snippet: {
-        source: "person",
-        text,
-        matched_terms: [],
-        provenance: { person_id: p.id, name: p.name },
-      },
-      folded: fold(text),
+      source: "person",
+      text,
+      provenance: { person_id: p.id, name: p.name },
     });
   }
 
@@ -274,8 +318,10 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
   // at least one. Deterministic, explainable, and honest about "no match".
   const results = candidates
     .map((c) => {
-      const matched = wanted.filter((t) => hasWord(c.folded, t));
-      return { ...c.snippet, matched_terms: matched };
+      // One walk decides the match and locates it. The card marks what
+      // came back; it never works out for itself what should be marked.
+      const { terms: matched, matches } = matchWords(c.text, wanted);
+      return { ...c, matched_terms: matched, matches };
     })
     .filter((s) => s.matched_terms.length > 0)
     .sort((a, b) => b.matched_terms.length - a.matched_terms.length)
