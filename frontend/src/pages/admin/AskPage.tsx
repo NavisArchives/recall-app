@@ -17,6 +17,18 @@ import { placeholderProps } from "@/lib/placeholder";
  * then — under WHERE IT LIVES — the channels that hold it, showing only the
  * matched photographs.
  *
+ * **This page says "memories" where it speaks to the family** (M155). The
+ * owner asked for the answer to read "found in 3 memories", and a screen
+ * that then said "Open channel" underneath was asking one person to hold
+ * two nouns for one thing. So the headline, the scope hint and the card's
+ * button all use the family's word.
+ *
+ * Everything under the surface is still a **channel** — the data model, the
+ * routes, the numbers, Memory Shelf, the display and the NFC cards — and
+ * the comments in this file keep that word deliberately. Whether the rest
+ * of the product should follow this page is the owner's open question, not
+ * a gap to be tidied: do not rename outward from here without it.
+ *
  * The frames' deepest rule is carried in the layout: the now-playing bar
  * stays at the foot of 8c and 8a because asking the archive NEVER touches
  * her screen, and the bar proves it by keeping the screen in view. The
@@ -473,7 +485,7 @@ export function AskPage() {
                 borderTop: "1px solid rgba(255,255,255,.07)",
               }}
             >
-              Searches channel titles, descriptions and photo captions across all channels.
+              Searches your memories — titles, descriptions and photo captions.
             </div>
           </div>
         )}
@@ -555,7 +567,7 @@ export function AskPage() {
                       /* Channels matched by their own words, no photographs:
                          "0 photographs across the archive" is true and reads
                          like a failure — say what actually matched. */
-                      <>Matched in channel titles and descriptions.</>
+                      <>Matched in memory titles and descriptions.</>
                     )
                   ) : (
                     <>
@@ -668,7 +680,7 @@ export function AskPage() {
 
                           <div className="mt-auto flex items-center justify-between gap-3 pt-1">
                             <span className="text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
-                              {full?.content_type ?? "channel"}
+                              {full?.content_type ?? "memory"}
                               {total !== null ? <> · {total} photographs</> : null} · {matched} match
                             </span>
                             <span className="flex items-center gap-2.5">
@@ -690,7 +702,7 @@ export function AskPage() {
                                   color: "rgba(242,241,238,.85)",
                                 }}
                               >
-                                Open channel
+                                Open memory
                               </button>
                             </span>
                           </div>
