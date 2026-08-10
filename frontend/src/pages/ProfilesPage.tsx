@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { useAuth, isSubjectDevice, type Role } from "@/context/AuthContext";
+import { useAuth, type Role } from "@/context/AuthContext";
 import { useScreenState } from "@/hooks/useAdminData";
 import { PinInput } from "@/components/login/PinInput";
 import { PinCard } from "@/components/login/PinCard";
@@ -82,7 +82,6 @@ export function ProfilesPage() {
   const signedInId = signedIn?.id ?? null;
   // Where the chip was pressed, so the chooser can hand you back (M61).
   const cameFrom = (location.state as { from?: string } | null)?.from ?? null;
-  const onHerScreen = isSubjectDevice();
   // The corner states the screen's own status, not the hour (owner-directed).
   const { data: screen } = useScreenState();
   // The header's switcher can arrive asking for one person's PIN directly.
@@ -277,12 +276,13 @@ export function ProfilesPage() {
       onBack={cameFrom ? () => navigate(cameFrom) : undefined}
       screen={screen}
       /*
-        The sign-out is here now, on the chooser, at the owner's word. It was
-        suppressed on her own screen (M29) so a display could not strand
-        itself; the button stays absent there for that reason, present
-        everywhere else.
+        The sign-out is on the chooser, on every device, at the owner's word.
+        It was once suppressed on her own screen (M29) so a display could not
+        strand itself; the owner has asked for it here regardless — an admin
+        signing the family screen out is a deliberate act, and the way back is
+        the family password on the same machine.
       */
-      onSignOut={onHerScreen ? undefined : () => void signOut().then(() => navigate("/login", { replace: true }))}
+      onSignOut={() => void signOut().then(() => navigate("/login", { replace: true }))}
       footNote="Not on the shelf? Someone in the family adds you — Recall is invitation-only."
     >
       <div className="flex items-stretch gap-7">
