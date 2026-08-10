@@ -23,7 +23,12 @@ screenStateRouter.get("/", requireDevice, async (req, res) => {
   try {
     const screen = await screenNow(archive);
     res.json({
+      live: screen.live,
       current_channel_number: screen.channel_number,
+      // Which photograph is up (040) — null together when not reported,
+      // and always null while the screen is not live.
+      photo_index: screen.photo_index,
+      photo_count: screen.photo_count,
       screen_synced_at: screen.synced_at,
       last_channel_number: screen.last_channel_number,
       last_seen_at: screen.last_seen_at,
@@ -45,10 +50,43 @@ screenStateRouter.post("/", requireDevice, async (req, res) => {
     return res.status(400).json({ error: "Invalid channel number." });
   }
 
+  /*
+    The photo position (040). Optional and paired: the display sends
+    `photo_index`/`photo_count` as it advances, or neither. One without the
+    other, an index outside the count, or a non-integer is a malformed
+    report and refused — the database's coherence constraint would refuse
+    it anyway, but a 400 names the caller's mistake where a 500 would hide
+    it. Absent fields clear the position: a report that only names a channel
+    means "position unknown", never "still photo 4" — the stale answer is
+    worse than none.
+  */
+  const rawIndex = req.body?.photo_index;
+  const rawCount = req.body?.photo_count;
+  const hasPosition = rawIndex !== undefined && rawIndex !== null;
+  const hasCount = rawCount !== undefined && rawCount !== null;
+  if (hasPosition !== hasCount) {
+    return res.status(400).json({ error: "Photo position needs both index and count." });
+  }
+  const photoIndex = hasPosition ? Number(rawIndex) : null;
+  const photoCount = hasCount ? Number(rawCount) : null;
+  if (
+    photoIndex !== null &&
+    photoCount !== null &&
+    (!Number.isInteger(photoIndex) ||
+      !Number.isInteger(photoCount) ||
+      photoIndex < 0 ||
+      photoCount < 1 ||
+      photoIndex >= photoCount)
+  ) {
+    return res.status(400).json({ error: "Photo position must sit inside its count." });
+  }
+
   const { error } = await supabase
     .from("settings")
     .update({
       current_channel_number: number,
+      current_photo_index: photoIndex,
+      current_photo_count: photoCount,
       screen_synced_at: new Date().toISOString(),
     })
     .eq("archive_id", archive);

@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Settings } from "lucide-react";
 import { MobileShell } from "@/mobile/MobileShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
@@ -26,6 +26,7 @@ export function AdminLayout() {
 
 function AdminLayoutDesktop() {
   const { isAdmin } = useAuth();
+  const asking = useLocation().pathname.startsWith("/admin/ask");
 
   return (
     <div
@@ -51,8 +52,16 @@ function AdminLayoutDesktop() {
         is sized by its own content and stays truly centred while the
         wordmark and the right-hand cluster take what is left.
       */}
+      {/*
+        Behind the ask flow the whole shell steps back to 35% (frames 8a/8c)
+        — the overlay look without an overlay. It stays clickable: pressing
+        a dimmed nav pill leaves the ask, which is exactly what the frames'
+        "Esc drops back" means by another door.
+      */}
       <header
-        className="grid h-[72px] flex-none grid-cols-[1fr_auto_1fr] items-center gap-6 px-8"
+        className={`grid h-[72px] flex-none grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 ${
+          asking ? "opacity-[.35]" : ""
+        }`}
         style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
       >
         <Link

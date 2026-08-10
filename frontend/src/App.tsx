@@ -58,6 +58,9 @@ const ShelfPage = lazy(() =>
 const CardsPage = lazy(() =>
   import("@/pages/admin/CardsPage").then((m) => ({ default: m.CardsPage }))
 );
+const AskPage = lazy(() =>
+  import("@/pages/admin/AskPage").then((m) => ({ default: m.AskPage }))
+);
 const MissionsPage = lazy(() =>
   import("@/pages/admin/MissionsPage").then((m) => ({ default: m.MissionsPage }))
 );
@@ -303,6 +306,7 @@ function App() {
             <Route index element={<OverviewPage />} />
             <Route path="shelf" element={<ShelfPage />} />
             <Route path="missions" element={<MissionsPage />} />
+            <Route path="ask" element={<AskPage />} />
             <Route path="activity" element={<ActivityPage />} />
             <Route path="christine" element={<ChristineProfilePage />} />
             <Route path="edit-channel/:id" element={<EditChannel />} />

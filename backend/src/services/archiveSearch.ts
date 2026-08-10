@@ -1,4 +1,5 @@
 import { supabase } from "../config/supabase.js";
+import { env } from "../config/env.js";
 
 /**
  * M104 — the ask bar's roots: read-only retrieval over one archive.
@@ -28,7 +29,19 @@ export interface SearchSnippet {
   text: string;
   matched_terms: string[];
   provenance:
-    | { channel_id: string; channel_number: number; channel_title: string; media_id?: string }
+    | {
+        channel_id: string;
+        channel_number: number;
+        channel_title: string;
+        media_id?: string;
+        /*
+          The matched photograph itself, as the stable backend media URL the
+          channel routes already hand out (8b draws up to three matched
+          thumbnails per channel). Same authenticated door as everywhere
+          else — never a storage path.
+        */
+        media_url?: string;
+      }
     | { person_id: string; name: string };
 }
 
@@ -146,6 +159,7 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
           channel_number: channel.number,
           channel_title: channel.title,
           media_id: m.id,
+          media_url: `${env.publicUrl}/api/media/${m.id}/file`,
         },
       },
       folded: fold(text),

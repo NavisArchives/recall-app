@@ -2,7 +2,6 @@ import { ChevronDown, Mic, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
-import { placeholderProps } from "@/lib/placeholder";
 import {
   useChannels,
   useContentStream,
@@ -144,39 +143,35 @@ export function OverviewMasthead() {
 
       <div className="mt-6 flex items-end gap-3.5">
         {/*
-          The ask bar is a real field that is honestly not ready (F26).
-
-          It was a span dressed as an input — the most inviting element on the
-          page, and pressing it did nothing at all. A control that looks
-          usable and is not is the fault the placeholder register exists to
-          catch, and this one had slipped past it. It is now a genuine input
-          and a genuine button, both `disabled`, both registered, so the
-          cursor, the screen reader and the register all say the same thing:
-          this arrives with M104.
+          The ask bar opens the ask flow (8c→8a→8b, M104 arrived). It spent
+          its holder period as a disabled input registered under
+          `ask.retrieval`; the register entry retires with this. It stays a
+          button rather than a live input on purpose — the asking happens on
+          /admin/ask, where the mic, the recents and the dropdown live, and
+          a second half-wired input here would drift from that one.
         */}
-        <div
-          {...placeholderProps("ask.retrieval")}
-          className="flex h-[52px] w-[390px] flex-none items-center gap-2.5 rounded-full pl-5 pr-1.5"
+        <button
+          type="button"
+          onClick={() => navigate("/admin/ask")}
+          aria-label={subject ? `Ask about ${subject}'s archive` : "Ask about this archive"}
+          className="flex h-[52px] w-[390px] flex-none items-center gap-2.5 rounded-full pl-5 pr-1.5 text-left"
           style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)" }}
         >
           <Search size={15} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.6)" }} aria-hidden />
-          <input
-            disabled
-            placeholder={subject ? `Ask about ${subject}'s archive…` : "Ask about this archive…"}
-            aria-label="Ask about the archive — not yet available"
-            className="w-full cursor-not-allowed bg-transparent text-[13px] outline-none placeholder:font-light placeholder:italic"
-            style={{ color: "var(--cream)" }}
-          />
-          <button
-            type="button"
-            disabled
-            aria-label="Ask by voice — not yet available"
-            className="ml-auto flex h-[42px] w-[42px] flex-none cursor-not-allowed items-center justify-center rounded-full"
+          <span
+            className="w-full text-[13px] font-light italic"
+            style={{ color: "rgba(242,241,238,.55)" }}
+          >
+            {subject ? `Ask about ${subject}'s archive…` : "Ask about this archive…"}
+          </span>
+          <span
+            aria-hidden
+            className="ml-auto flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full"
             style={{ background: "#efeae2" }}
           >
-            <Mic size={18} strokeWidth={1.7} color="#000" aria-hidden />
-          </button>
-        </div>
+            <Mic size={18} strokeWidth={1.7} color="#000" />
+          </span>
+        </button>
 
         <Pill label="DESCRIBED" pushRight>
           {/* An archive with no photographs has no share to describe: "—". */}

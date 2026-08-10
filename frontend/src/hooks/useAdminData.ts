@@ -66,7 +66,16 @@ export interface SuggestionsPayload {
 }
 
 export interface ScreenState {
+  /** True while the display has reported within the liveness window. */
+  live: boolean;
   current_channel_number: number | null;
+  /*
+    Which photograph is up, as the display reported it (040). 0-based —
+    readers add one for people. Null together means "not reported", and the
+    UI says nothing about position rather than guessing.
+  */
+  photo_index: number | null;
+  photo_count: number | null;
   screen_synced_at: string | null;
   last_channel_number: number | null;
   last_seen_at: string | null;
@@ -233,4 +242,44 @@ export const useScreenState = () =>
     queryKey: ["screen-state"],
     queryFn: () => api.get<ScreenState>("/screen-state"),
     refetchInterval: 30_000,
+  });
+
+/*
+  The ask (8a→8b, M104's retrieval root). One snippet per matched thing,
+  each carrying its provenance; the page groups them into "the channels
+  that hold it". Fires only on a submitted question — the dropdown while
+  typing shows the action and recents, never half-fetched results.
+*/
+export interface AskSnippet {
+  source: "channel" | "photo" | "person";
+  text: string;
+  matched_terms: string[];
+  provenance:
+    | {
+        channel_id: string;
+        channel_number: number;
+        channel_title: string;
+        media_id?: string;
+        media_url?: string;
+      }
+    | { person_id: string; name: string };
+}
+
+export interface AskResult {
+  query: string;
+  results: AskSnippet[];
+  corpus: {
+    channels: number;
+    captioned_photos: number;
+    people: number;
+    voice_notes: { available: false; reason: string };
+  };
+}
+
+export const useAsk = (question: string) =>
+  useQuery({
+    queryKey: ["ask", question],
+    queryFn: () => api.get<AskResult>(`/search?q=${encodeURIComponent(question)}`),
+    enabled: question.trim().length > 0,
+    staleTime: 60_000,
   });

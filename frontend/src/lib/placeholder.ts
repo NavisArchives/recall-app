@@ -37,20 +37,20 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
    * Their keys are gone because the values are measured now — the check is
    * the key's absence, not the screen looking plausible.
    */
-  "screen.photoIndex": {
-    shows: "“NOW SHOWING · PHOTO n OF m” and the dot strip",
-    because: "screen state records the channel, not which photograph is up",
-    owedBy: "M103 · subject stream",
-  },
   "device.software": {
     shows: "the display's software version",
     because: "no version is reported by the installation",
     owedBy: "M103 · device stream",
   },
-  "ask.retrieval": {
-    shows: "the ask bar and its mic on the Overview",
-    because: "nothing answers a question about the archive yet",
-    owedBy: "M104 · ask-bar archive search",
+  "ask.voice": {
+    shows: "the mic button on the ask screen",
+    because: "this browser has no speech engine; typing still works",
+    owedBy: "a browser with SpeechRecognition — no backend is owed",
+  },
+  "ask.playOnScreen": {
+    shows: "“Play on …'s screen” beside each answer",
+    because: "nothing can change the display remotely — it reports state, it does not take orders",
+    owedBy: "a mission: a push path (or display polling) for remote channel change",
   },
   "insights.watchRhythm": {
     shows: "the Mon–Sun bars and “sits down after lunch, around 14:00”",
