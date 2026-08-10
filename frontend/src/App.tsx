@@ -111,6 +111,16 @@ const EditChannel = lazy(() =>
 const ChannelPreviewPage = lazy(() =>
   import("@/pages/admin/ChannelPreviewPage").then((m) => ({ default: m.ChannelPreviewPage }))
 );
+/*
+ * Recovery is rare and never on the kiosk's path — it is reached from a link
+ * in the family's inbox, on a connected machine — so it loads on demand.
+ */
+const ForgotPasswordPage = lazy(() =>
+  import("@/pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const RecoverPasswordPage = lazy(() =>
+  import("@/pages/RecoverPasswordPage").then((m) => ({ default: m.RecoverPasswordPage }))
+);
 
 /** The display needs a trusted machine, but nobody in particular signed in. */
 function Display({ children }: { children: React.ReactNode }) {
@@ -204,6 +214,10 @@ function App() {
 
   const chromeless =
     pathname.startsWith("/login") ||
+    // The two recovery doors are the sign-in page's own corridor and wear the
+    // same nothing: no clock, no channel number, no subject's name.
+    pathname === "/forgot-password" ||
+    pathname === "/recover" ||
     pathname === "/profiles" ||
     pathname === "/welcome" ||
     pathname === "/signup" ||
@@ -256,6 +270,13 @@ function App() {
           {/* The emailed replacement-ceremony link opens here, on the new
               screen (M117); nothing happens until its one button is pressed. */}
           <Route path="/login/replace-screen" element={<ReplaceScreenPage />} />
+          {/*
+           * P1b, both halves. `/recover` is the address the recovery email has
+           * been sending families to since migration 027 — it must keep that
+           * exact path, because links already in inboxes point at it.
+           */}
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/recover" element={<RecoverPasswordPage />} />
           {/*
            * The public front door, frame 15a. It lives at /welcome rather than
            * / because / is Christine's display and she is using it: M44 moves
