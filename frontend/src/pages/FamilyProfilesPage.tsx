@@ -8,6 +8,7 @@ import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { PinInput } from "@/components/login/PinInput";
 import { PinCard } from "@/components/login/PinCard";
 import {
+  ChooserHeader,
   ChooserShell,
   FirstTimeTile,
   ProfileTile,
@@ -84,23 +85,6 @@ function Face({
       }}
       className="flex-none rounded-full object-cover"
     />
-  );
-}
-
-/** The pre-auth wordmark, stated once, as the frames draw it. */
-function Wordmark() {
-  return (
-    <div
-      className="flex items-baseline gap-2.5 rounded-full px-5 py-[11px]"
-      style={{ border: "1px solid rgba(255,255,255,.13)" }}
-    >
-      <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
-        Recall
-      </span>
-      <span className="text-[11px] font-light italic" style={{ color: "rgba(242,241,238,.6)" }}>
-        A living archive
-      </span>
-    </div>
   );
 }
 
@@ -199,33 +183,22 @@ export function FamilyProfilesPage() {
 
     return (
       <div className="flex h-full flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9">
-        <div className="flex flex-none items-start justify-between">
-          <div className="flex flex-col items-start gap-3">
-            <Wordmark />
-            <button
-              type="button"
-              onClick={() => {
-                setSelected(null);
-                setPin("");
-                setError(null);
-              }}
-              className="pl-2 text-[12px] text-fg-muted hover:text-fg"
-            >
-              ← Back to profiles
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSelected(null);
-              setPin("");
-              setError(null);
-            }}
-            className="text-[12px] text-fg-muted hover:text-fg"
-          >
-            Not {first}? Switch profile
-          </button>
-        </div>
+        {/* The chooser's own header, unchanged — picking a profile must not
+            rearrange the top of the page (owner). The circled back-arrow is
+            "back to profiles"; it replaces the old text link and the
+            "Switch profile" twin, which said the same thing twice. */}
+        <ChooserHeader
+          onBack={() => {
+            setSelected(null);
+            setPin("");
+            setError(null);
+          }}
+          screen={
+            data?.display_name
+              ? { display_name: data.display_name, current_channel_number: undefined }
+              : null
+          }
+        />
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
           <PinCard
