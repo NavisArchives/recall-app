@@ -77,7 +77,10 @@ function footerLine(row: ActivityRow, name: string): string {
 /** One measured figure of the stats row: 27px light over an 11px label. */
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <span className="min-w-0">
+    /* flex-none: the three figures are a fixed vocabulary and must not be
+       squeezed into an ellipsis by a long status line beside them (the
+       status yields instead — see the stats row). */
+    <span className="flex-none">
       <span className="block text-[27px] font-light leading-none short:text-[23px]" style={{ color: "var(--cream)" }}>
         {value}
       </span>
@@ -444,7 +447,7 @@ export function ContributorsPage() {
                       <Stat value={m.done} label={m.done === 1 ? "mission done" : "missions done"} />
                     )}
 
-                    <span className="ml-auto flex-none">
+                    <span className="ml-auto min-w-0 truncate text-right">
                       {person.id === mostActiveId ? (
                         <RolePill text="MOST ACTIVE" accent />
                       ) : activeNow ? (
