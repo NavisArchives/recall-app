@@ -50,7 +50,7 @@ beforeEach(() => {
         archive_id: ARCHIVE_A,
         pin_hash: "some-hash",
         locked_until: null,
-        profile_picture_path: null,
+        profile_picture_path: "profiles/claire.jpg",
         email: "claire@example.invalid",
         contact_number: "+3222222222",
       },
@@ -59,6 +59,51 @@ beforeEach(() => {
 });
 
 describe("the family chooser's tiles", () => {
+  /*
+   * The spec's own words for this screen: "a password alone gets you this
+   * list and no further, so it says as little as a front door does — a
+   * first name and a face." The face was the half never delivered: the
+   * route reported `has_photo` — that a photograph exists — and then kept
+   * it, so every tile drew initials for people who had uploaded a picture
+   * of themselves. The URL is the stable backend one, never the storage
+   * path.
+   */
+  it("carry the face people actually uploaded", async () => {
+    const res = await request(app)
+      .get("/api/family/profiles")
+      .set("Cookie", ["recall_family=any-opaque-token"]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.profiles[0].photo_url).toBe(
+      `http://localhost:4000/api/media/person/${ADMIN_A}/photo`
+    );
+    // The private storage path never leaves the server.
+    expect(JSON.stringify(res.body)).not.toContain("profiles/claire.jpg");
+  });
+
+  it("says null rather than a broken image when there is no photograph", async () => {
+    recorder.responses.people = [
+      {
+        id: ADMIN_A,
+        name: "Claire Fournier",
+        relationship: "Daughter",
+        role: "admin",
+        status: "active",
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+        pin_hash: "some-hash",
+        locked_until: null,
+        profile_picture_path: null,
+      },
+    ];
+
+    const res = await request(app)
+      .get("/api/family/profiles")
+      .set("Cookie", ["recall_family=any-opaque-token"]);
+
+    expect(res.body.profiles[0].photo_url).toBe(null);
+  });
+
   it("carry the relationship, and never a contact detail", async () => {
     const res = await request(app)
       .get("/api/family/profiles")

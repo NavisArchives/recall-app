@@ -34,13 +34,54 @@ interface FamilyProfile {
   name: string;
   relationship: string | null;
   role: "admin" | "co_author";
-  has_photo: boolean;
+  /** The photograph they chose for themselves, or null. */
+  photo_url: string | null;
   locked: boolean;
   /** A face nobody has claimed yet cannot be entered from out here. */
   claimable: boolean;
 }
 
 const TILE_CHIP = "rounded-full px-2.5 py-[5px] font-mono text-[9px] leading-none tracking-[0.08em]";
+
+/**
+ * Somebody's actual face, when they have given one.
+ *
+ * "Who's here?" is a question answered fastest by recognition, and the
+ * people on this list have already chosen photographs of themselves — the
+ * chooser was drawing initials over them. Initials remain the honest
+ * fallback for a profile with no picture, and for one whose picture fails
+ * to load: a broken-image glyph on the sign-in screen would be worse than
+ * the letter it replaced.
+ */
+function Face({
+  person,
+  size,
+  ring,
+}: {
+  person: { name: string; photo_url: string | null; role: string };
+  size: number;
+  ring?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!person.photo_url || failed) {
+    return <InitialsAvatar name={person.name} size={size} ring={ring ?? person.role === "admin"} />;
+  }
+
+  return (
+    <img
+      src={person.photo_url}
+      alt=""
+      onError={() => setFailed(true)}
+      style={{
+        width: size,
+        height: size,
+        ...((ring ?? person.role === "admin") ? { boxShadow: "0 0 0 4px var(--accent-tint)" } : {}),
+      }}
+      className="flex-none rounded-full object-cover"
+    />
+  );
+}
 
 /** The pre-auth wordmark, stated once, as the frames draw it. */
 function Wordmark() {
@@ -191,7 +232,7 @@ export function FamilyProfilesPage() {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-          <InitialsAvatar name={selected.name} size={76} ring={selected.role === "admin"} />
+          <Face person={selected} size={76} />
           <p
             className="mt-5 text-[30px] font-light md:text-[36px]"
             style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}
@@ -278,7 +319,7 @@ export function FamilyProfilesPage() {
                 onClick={() => press(p)}
                 className="mb-2.5 flex w-full items-center gap-3.5 rounded-[16px] border border-line-soft p-3 text-left disabled:opacity-40"
               >
-                <InitialsAvatar name={p.name} size={44} ring={p.role === "admin"} />
+                <Face person={p} size={44} />
 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium">{p.name}</span>
@@ -435,7 +476,7 @@ export function FamilyProfilesPage() {
                       : "1px solid rgba(255,255,255,.09)",
                   }}
                 >
-                  <InitialsAvatar name={p.name} size={88} ring={p.role === "admin"} />
+                  <Face person={p} size={88} />
                   <span className="flex flex-col items-center gap-[5px] text-center">
                     <span
                       className="text-[17px] font-semibold leading-[1.2]"
