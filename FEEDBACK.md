@@ -3492,3 +3492,175 @@ the ending is pinned in the fixture. **The generalisable point, worth keeping:
 an absent corpus is exactly the state that should send a reader to the fixture
 rather than to a conclusion** — a live 0 proves nothing on its own, in either
 direction.
+
+## 2026-08-10 · M154 verified (`a1fb705`) — the highlight is now a by-product of the match
+
+**Commit pinned before and after** (`HEAD_BEFORE`/`HEAD_AFTER` both `a1fb705`,
+both files clean). Suite total **22** — noted per the new guard; it was 16 at
+the previous walk, which is itself the signal that the tree moved.
+
+**The duplication is gone by construction, not by agreement.** `grep` for
+fold / same-word / ending logic in `AskPage.tsx` returns **0** — the browser
+decides nothing now.
+
+**Ranges verified against the original text, not a folded copy** — the strongest
+evidence being what the marks *contain*:
+
+| Query | Marked span | What it proves |
+|---|---|---|
+| `lunch` | **"lunches"** in one snippet, **"lunch"** in another | marks the word *present*, not the word typed |
+| `water` | **"Watering"** — capital W intact | ranges index the original string; folding would have lowercased |
+| `vert` | **"Verte"** | inflected form marked correctly |
+| every result | `start ≥ 0`, `end ≤ length`, `start < end` | no span can fall outside its own snippet |
+
+**The accent case, built decomposed on purpose** (a probe channel described
+`"Sa petite-fille, filmée dans la cuisine"` with a **combining acute**, which
+is what macOS produces): searching `filmee`, composed `filmée` and decomposed
+`filmée` all match, and each marks **"filmée"** spanning **7 code units for a
+6-glyph word** — so the range is counted in the original decomposed text.
+Probe channel removed afterwards (204).
+
+**N2's drift criterion, reproduced myself:** removing `"ed"` from the ending
+set fails **two tests together** — *"reaches a verb the archive happened to
+write as an activity"* **and** *"marks the inflected word the matcher accepted,
+not the word typed"*. That pairing **is** the property: with two
+implementations only the first would have moved, and the card would have gone
+on marking a word the backend no longer matched.
+
+**The headline is N2's own, and they are right that it outranks the feature.**
+This refactor was justified as behaviour-preserving and **was not**: moving
+the fold from whole-string to word-by-word met `\p{L}`, which does not match
+combining marks, so "filmée" tokenised as "filme" + "e" and matched *nothing*.
+A search silently failing on accented captions typed on a Mac is worse than
+the bug the mission existed to fix, and **only a fixture built for a different
+purpose caught it**. The suspicion worth carrying forward, in their words:
+**any change that moves *when* text is normalised is a behaviour change until
+proven otherwise.**
+
+Third vacuous-test catch in two days, same shape every time: **the fixture
+lacked the property that made the code's decision matter** — here, precomposed
+text where folding preserves length, so offsets coincided and the assertion
+could not fail.
+
+## 2026-08-10 · M155 verified (`55a1d2d`) — the ask page speaks one noun · F53 filed
+
+**Pinned before and after** (`55a1d2d` both, file clean). All four strings land:
+
+| Where | Reads |
+|---|---|
+| scope hint | "Searches **your memories** — titles, descriptions and photo captions." |
+| headline | *"lunch" has been found in 2 **memories***  |
+| card button (both cards) | **Open memory** |
+| type chip fallback | **memory** |
+
+**The word "channel" appears zero times** in the answer view, on two different
+queries. And the boundary held exactly where the mission drew it: the nav
+still reads **Memory Shelf** and **NFC Cards**, and nothing outside this page
+moved.
+
+**N2's line-drawing was right, and the in-file note is the part worth
+keeping.** The code beneath still says `channel_id`, `channelMatched`,
+`groupByChannel`, and the comments still say channel — with a note at the top
+recording that the page speaks "memories" outward, everything under it is a
+channel, and **not to rename outward from here without Q15**. That note is
+what stops a page-scoped exception from becoming an undecided product-wide
+rename by a future editor tidying in whichever direction they happen to face.
+
+---
+
+### F53 · A memory that matched by its title tells the family "0 match" — MISSIONED → M156 (CARD-LEVEL fix, AskPage.tsx:~684; subtitle at :559 is correct — mechanism corrected by N2)
+
+N2 flagged this and asked whether it is an F. **It is** — and specifically it
+is an instance of the law they themselves proposed.
+
+**Reproduced:** searching `watering` returns the memory *Watering the plants*,
+which is on screen **because its own title matched**. The card renders:
+
+> **05 · Watering the plants · INSTRUCTION**
+> *"Watering the plants — 1998-06-14"*   ← the evidence, correct
+> `instruction · 0 photographs · 0 match`   ← contradicts it
+
+The quoted snippet above is right and does its job. The counter below then
+says the memory has **no match** — on a card whose entire reason for existing
+is that it matched. "0 photographs" is honest; **"0 match" is the meta line
+reporting the *photograph* dimension while the reader takes it as the *result*
+dimension.**
+
+**Why it is worth fixing rather than shrugging at:** this whole thread exists
+because the ask bar said things the family could not verify. A result that
+displays its own evidence and then denies it is the same wound in miniature —
+and the person most likely to notice is exactly the person already unsure
+whether to trust the answer.
+
+**Fix direction:** when a memory is present because its own title or
+description matched, the meta line should not carry a photo-match count of 0
+as though it were the match count. Either name the real reason ("matched in
+the title") — the string N2 already built for this case — or drop the counter
+and let the quoted evidence stand alone. *Observed while checking:* the
+"Matched in memory titles and descriptions." line did **not** render on this
+card, which is precisely where it was needed.
+
+**Status: NEW** — for Missions. **Not** blocking M155, which is DONE.
+
+*Also confirmed, no action:* the starter chips ("What happened in the
+garden?", "Who is in the wedding photos?") carry no noun clash, as N2 noted.
+
+**Input to the FTS recommendation, from the author of the code it would
+replace** (N2, unprompted, arguing against their own work — recorded because
+the reasoning is better than a neutral party's would be):
+
+*Where hand-rolling is indefensible:* the ending whitelist **is a stemmer
+with four rules**, and Snowball has been the answer since the 1970s — it
+already fails `make`→`making` and `photo`→`photographs`, and every fix is
+another hand-maintained entry; the stop-word list is **hand-typed English in
+a product whose families write in whatever language they speak**, where
+Postgres ships curated lists per language; and **`ts_headline` produces the
+highlight from the same engine that produced the match** — which is M154's
+property achieved *by construction* rather than by returning ranges. Their
+own line, worth honouring: *"If FTS lands, the ranges work is superseded
+rather than kept, and that is the right outcome. Do not preserve my code out
+of politeness to it."*
+
+*The counter-case they insisted be stated:* **language is per-family, not
+per-product** — `to_tsvector` takes one configuration and choosing wrong is
+worse than the current rule (the French stemmer mangles English), so the real
+work is the language design, not the FTS call; it is **schema work**
+(migration, generated column, GIN index) and must route through
+`recall-migrations`/`recall-db`; the corpus is a few hundred rows so **speed
+is not the argument** — correctness and not hand-maintaining a stemmer is;
+and **`ts_rank` reorders results**, which is a visible product change to be
+checked against the owner's eyes, not assumed to be an improvement.
+
+*The risk line, which is the sharpest thing said in this thread:* FTS stems
+both sides, so `pet`/`petite` separate correctly — but **stemming also merges
+words a family may consider distinct, and the first time it does, the symptom
+is the owner's original one: a memory on screen for a reason he cannot see.**
+`ts_headline` is what keeps that survivable. **So if FTS goes in, the evidence
+line goes in with it — the PRODUCT LAW as an acceptance criterion of that
+mission, not a follow-up.** That converts "a claim carries its evidence" from
+a rule people remember into a property the migration cannot ship without.
+
+**F53 — correction to my own note, before it misleads whoever builds it.** I
+wrote that the "Matched in memory titles and descriptions." line *"did not
+render on this card, which is precisely where it was needed"*, implying a
+broken condition. **There is no broken condition, and no per-card version of
+that sentence has ever existed.** N2 read it rather than inferring: it is the
+**answer-level subtitle** (`AskPage.tsx:559`), conditioned on
+`matchedPhotos > 0` across the *whole answer*, because the alternative
+sentence — "0 photographs across the archive" — is true but reads as failure.
+On my `watering` query some photograph matched elsewhere in the answer, so the
+photograph sentence won, correctly, by its own rule.
+
+So the instinct was right and the mechanism was wrong: **I looked at that card
+expecting a sentence saying "this matched on its words, not its photographs",
+and there wasn't one.** That *is* F53, stated properly. **The fix is
+card-level**, not a repair of the subtitle: a card that matched on its own
+words should say so, and stop reporting a photograph count as though it were a
+result count. The evidence line is already right; the meta line is what
+contradicts it. Anyone starting F53 by hunting a broken condition will waste
+the hour — the condition is fine.
+
+Worth naming the general shape, since this file keeps collecting it: **a
+finding can be correct in its symptom and wrong in its mechanism**, and the
+mechanism is the half that sends the next person somewhere. Attributing before
+filing is the guard; I skipped it here because the symptom was so clearly real.
