@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { LockedNotice } from "@/components/admin/LockedNotice";
+import { PageFrame, PageHeader } from "@/components/admin/kit";
 import { useNavigate } from "react-router-dom";
 import { useAuth, isSubjectDevice } from "@/context/AuthContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
@@ -134,8 +135,24 @@ export function SettingsPage() {
   const currentPhoto = preview ?? subject?.photo_url ?? null;
 
   return (
-    <div className="scroll-thin max-w-4xl md:h-full md:overflow-y-auto md:pb-10 md:pr-2">
-      <h1 className="text-[26px] font-bold tracking-[-0.01em]">Settings</h1>
+    /*
+      Settings joins the shared frame (M129).
+
+      It was the one page M114 never took in: its own wrapper, its own 26px
+      heading, its own top padding — so moving between it and any other page
+      moved the title. It takes the 44px title standard now, and the compact
+      start line, because the rule that picks the line asks one question —
+      does this page carry a control row? Settings does not; its controls
+      live inside its sections. ("Roster" names the class, and the graduation
+      clause is about collections, so the word is a stretch here — flagged
+      rather than papered over with a third redundant value.)
+    */
+    <PageFrame
+      type="roster"
+      scroll
+      header={<PageHeader title="Settings" subtitle={`Who this archive is for, and how it reaches the family`} />}
+    >
+      <div className="max-w-4xl">
 
       <section className="mt-7">
         <p className={LABEL}>SUBJECT PROFILE</p>
@@ -350,6 +367,7 @@ export function SettingsPage() {
           uses it.
         </p>
       </section>
-    </div>
+      </div>
+    </PageFrame>
   );
 }
