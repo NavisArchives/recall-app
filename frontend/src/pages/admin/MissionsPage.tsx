@@ -142,13 +142,16 @@ function MissionsDesktop() {
     (location.state as { focusId?: string } | null)?.focusId ?? null
   );
   /*
-   * Which list you land on (M54).
+   * Which list you land on — the family's, then yours.
    *
-   * "First my missions, then all missions." Your own work is what you came
-   * for, so it opens there — unless you have none, in which case greeting
-   * you with an empty page would be a worse answer than showing the family's.
-   * A filter, not a route: switching is instant and the Done column beside
-   * it never moves.
+   * This was the other way round (M54: "first my missions, then all"), on
+   * the reasoning that your own work is what you came for. The owner has
+   * reversed it: the board opens on **All open**, because the Missions page
+   * is how the family sees what the archive needs, and a personal list is
+   * the narrower question you ask second. So All open leads and is the
+   * default; My missions is one press away and still remembers your choice
+   * for the rest of the visit. A filter, not a route — the Done column
+   * beside it never moves.
    */
   const [scope, setScope] = useState<"mine" | "all" | null>(null);
   const [adding, setAdding] = useState(false);
@@ -264,7 +267,7 @@ function MissionsDesktop() {
   const mine = open.filter((m) => m.assigned_to === profile?.id);
   // Decided once, when the missions first arrive: landing on an empty list is
   // worse than landing on a full one.
-  const view = scope ?? (mine.length > 0 ? "mine" : "all");
+  const view = scope ?? "all";
   const shown = view === "mine" ? mine : open;
 
   const inProgress = shown.filter((m) => m.status === "in_progress");
@@ -563,8 +566,8 @@ function MissionsDesktop() {
               <div className="flex flex-none items-center gap-2">
                 {(
                   [
-                    ["mine", "My missions", mine.length],
                     ["all", "All open", open.length],
+                    ["mine", "My missions", mine.length],
                   ] as const
                 ).map(([key, label, count]) => (
                   <button
