@@ -221,7 +221,12 @@ export function ContributorsPage() {
   }, [stream]);
 
   return (
+    /* A roster: a filter over three contributors would be fake
+       functionality, so there is no control row and the cards start on the
+       higher line every roster shares. The one add-affordance stays the
+       cream invite card in the grid. */
     <PageFrame
+      type="roster"
       header={
         <PageHeader
           title="Contributors"

@@ -322,7 +322,11 @@ export function CardsPage() {
   );
 
   return (
+    /* A roster, like Contributors — no control row over two cards. The
+       register/order buttons stay where the owner wants them, at the
+       title's right, and the grid deliberately gains no dashed add tile. */
     <PageFrame
+      type="roster"
       header={
         <>
           {missionMode && mission && (
