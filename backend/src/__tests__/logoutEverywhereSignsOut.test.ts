@@ -139,6 +139,20 @@ describe("the cutoff read asks for the logout stamp (F59-style pin on M161's lin
     expect(cutoffRead).toBeDefined();
     expect(cutoffRead!.select).toContain("sessions_valid_from");
   });
+
+  it("reads the cutoff scoped to the caller's own archive (M164, sibling of the reset pin)", async () => {
+    // The logout cutoff shares familyCutoff with the reset, so the same
+    // archive-scope guarantee is pinned here too: the read carries this
+    // family's id, and dropping .eq("archive_id", …) turns this red.
+    world({ logout: LOGOUT_AT });
+    await request(app).get("/api/channels").set("Cookie", device(NOW));
+
+    const cutoffReads = recorder.forTable("families").filter((q) => q.op === "select");
+    expect(cutoffReads.length).toBeGreaterThan(0);
+    for (const q of cutoffReads) {
+      expect(q.filters.some((f) => f.column === "archive_id" && f.value === ARCHIVE_A)).toBe(true);
+    }
+  });
 });
 
 describe("the route stamps the cutoff", () => {
