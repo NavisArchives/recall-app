@@ -93,24 +93,7 @@ export function ChooserShell({
 }) {
   return (
     <div className="flex h-screen flex-col overflow-hidden px-8 pb-6 pt-6 md:px-10" style={GROUND}>
-      {/* head: wordmark + circled back on the left, the screen's status right */}
-      <div className="flex flex-none items-start justify-between">
-        <div className="flex items-center gap-3.5">
-          <div
-            className="flex items-baseline gap-2.5 rounded-full px-5 py-[11px]"
-            style={{ border: "1px solid rgba(255,255,255,.13)" }}
-          >
-            <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
-              Recall
-            </span>
-            <span className="text-[11px] font-light italic" style={{ color: "rgba(242,241,238,.6)" }}>
-              A living archive
-            </span>
-          </div>
-          {onBack && <BackButton onClick={onBack} />}
-        </div>
-        <ScreenPill screen={screen} />
-      </div>
+      <ChooserHeader onBack={onBack} screen={screen} />
 
       {/* the question and the profiles */}
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
@@ -366,6 +349,124 @@ export function FirstTimeTile({ onClick }: { onClick: () => void }) {
         <span className="mt-[5px] block text-[11px] leading-[1.4]" style={{ color: "rgba(242,241,238,.55)" }}>
           Find your name +<br />enter your code.
         </span>
+      </span>
+    </button>
+  );
+}
+
+/* ──────────────────────── density: 7f and its stack ────────────────────── */
+
+/**
+ * How many people the chooser grid can hold before it must collapse (7f).
+ *
+ * The grid is a fixed six cells — three across, two down — and the sixth is
+ * permanently "First time here?". That leaves five for people. Once a sixth
+ * person exists, the fifth cell is surrendered to the See more card, so four
+ * faces are drawn and the rest are stacked behind it.
+ *
+ * Six is not a taste: measured on the live chooser at 1440x900, a 212x245
+ * tile gets exactly two rows between the title block and the foot. The
+ * design's "the 3x2 grid from 7a never grows" and the viewport agree, which
+ * is the happiest kind of constraint — the layout refuses to grow because
+ * there is nowhere to grow into, on a screen that by charter never scrolls.
+ *
+ * A NOTE ON A CONFLICT IN THE SOURCE, because the next person will meet it:
+ * 7f's margin annotation says "under 4 contributors the See more card simply
+ * isn't there", but 7a — the frame it is a variant of — draws FIVE people and
+ * no See more card. The drawn pixels win here: the artwork is the thing the
+ * owner approved, and prose about a layout is easier to get wrong than the
+ * layout itself. So the card appears at the sixth person, not the fifth. If
+ * the annotation was the intent, this is a one-constant change.
+ */
+export const GRID_CELLS = 6;
+export const PEOPLE_WHEN_COLLAPSED = GRID_CELLS - 2; // one cell each: See more, First time
+export const MAX_PEOPLE_SHOWN = GRID_CELLS - 1; // no See more card needed
+
+/** Split a family into the faces the grid draws and the ones it stacks. */
+export function splitForDensity<T>(people: T[]): { shown: T[]; hidden: T[] } {
+  if (people.length <= MAX_PEOPLE_SHOWN) return { shown: people, hidden: [] };
+  return {
+    shown: people.slice(0, PEOPLE_WHEN_COLLAPSED),
+    hidden: people.slice(PEOPLE_WHEN_COLLAPSED),
+  };
+}
+
+/**
+ * The fifth cell when the family outgrows the grid (7f).
+ *
+ * Dressed as a peer of the person cards on purpose — same surface, same
+ * border, same radius, same name and role slots — so the grid still reads as
+ * one row of faces rather than a grid with a control wedged into it. The one
+ * amber element in the whole grid is the count bubble, which is the only
+ * thing here that is not a person.
+ *
+ * The stack shows three initials and then counts the rest, so it degrades the
+ * same way the grid does: it never grows, it says how much it is hiding.
+ */
+export function SeeMoreCard({
+  hidden,
+  total,
+  onOpen,
+}: {
+  /** The people not drawn in the grid — their initials fill the stack. */
+  hidden: { id: string; name: string }[];
+  /** Everyone in the family circle, excluding the subject (chip: "ALL n"). */
+  total: number;
+  onOpen: () => void;
+}) {
+  const faces = hidden.slice(0, 3);
+  const rest = hidden.length - faces.length;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`See ${hidden.length} more ${hidden.length === 1 ? "contributor" : "contributors"}`}
+      className="flex w-[212px] flex-none flex-col items-center gap-3 rounded-[26px] px-5 py-6"
+      style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+    >
+      {/* The stack: 40px circles stepped 22px, each ringed in the ground
+          colour so the overlap reads as depth rather than as a smear. */}
+      <span className="relative block h-[84px] w-[106px]">
+        <span className="absolute left-0 top-[22px] block h-[40px] w-[106px]">
+          {faces.map((person, i) => (
+            <span
+              key={person.id}
+              className="absolute top-0 flex h-[40px] w-[40px] items-center justify-center rounded-full text-[14px]"
+              style={{
+                left: i * 22,
+                background: "rgba(255,255,255,.12)",
+                border: "2px solid #121113",
+                color: "#F2F1EE",
+              }}
+            >
+              {person.name.charAt(0).toUpperCase()}
+            </span>
+          ))}
+          {rest > 0 && (
+            <span
+              className="absolute top-0 flex h-[40px] w-[40px] items-center justify-center rounded-full font-mono text-[11px] font-medium"
+              style={{
+                left: faces.length * 22,
+                background: "rgba(200,121,65,.22)",
+                border: "2px solid #121113",
+                color: "#E29A68",
+              }}
+            >
+              +{rest}
+            </span>
+          )}
+        </span>
+      </span>
+
+      <span className="text-[15px] font-semibold" style={{ color: "#F2F1EE", letterSpacing: "-.01em" }}>
+        See more
+      </span>
+      <span className="-mt-1.5 text-[10.5px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        {hidden.length} more {hidden.length === 1 ? "contributor" : "contributors"}
+      </span>
+      <span className={TILE_CHIP} style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}>
+        ALL {total}
       </span>
     </button>
   );
