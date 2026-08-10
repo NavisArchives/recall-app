@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Clock, ImageIcon, Mic, Search, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
-import { useAsk, useChannels, type AskSnippet } from "@/hooks/useAdminData";
+import { useAsk, useChannels, type AskSnippet, type MatchRange } from "@/hooks/useAdminData";
 import { NowPlayingBar } from "@/components/admin/NowPlayingBar";
 import { placeholderProps } from "@/lib/placeholder";
 
@@ -70,7 +70,7 @@ interface ChannelGroup {
     as an invented one. So the evidence comes with the claim.
   */
   matchedIn: string | null;
-  matchedTerms: string[];
+  matchedRanges: MatchRange[];
 }
 
 function groupByChannel(results: AskSnippet[]): ChannelGroup[] {
@@ -87,7 +87,7 @@ function groupByChannel(results: AskSnippet[]): ChannelGroup[] {
         photos: [],
         channelMatched: false,
         matchedIn: null,
-        matchedTerms: [],
+        matchedRanges: [],
       };
       groups.set(p.channel_id, g);
     }
@@ -97,66 +97,49 @@ function groupByChannel(results: AskSnippet[]): ChannelGroup[] {
     if (s.source === "channel") {
       g.channelMatched = true;
       g.matchedIn = s.text;
+      // The ranges belong to this snippet's own text; they are never mixed
+      // with another snippet's, or they would point into the wrong string.
+      g.matchedRanges = s.matches;
     }
-    for (const t of s.matched_terms) if (!g.matchedTerms.includes(t)) g.matchedTerms.push(t);
   }
   return [...groups.values()].sort((a, b) => b.photos.length - a.photos.length);
 }
 
 /**
  * The matched text with the matched words marked, so the eye lands on the
- * reason. Matching is the backend's business; this only *shows* what it
- * decided, on the same whole-word terms — never a looser highlight than
- * the match, which would put emphasis on a word that did not match.
+ * reason a memory is on screen.
+ *
+ * This component decides nothing (M154). It is handed the character ranges
+ * the matcher itself produced and marks exactly those. It used to re-run
+ * the backend's fold and same-word rules here in the browser — two
+ * implementations of one rule, agreeing by luck — and the day they
+ * disagreed, this card would have underlined a word that did not cause the
+ * result. Evidence computed by different code than the claim is not
+ * evidence; it is a second opinion. So there is no rule left in this file
+ * to drift, and adding one back would be the bug.
  */
-function Evidence({ text, terms }: { text: string; terms: string[] }) {
-  if (terms.length === 0) return <>{text}</>;
+function Evidence({ text, matches }: { text: string; matches: MatchRange[] }) {
+  if (matches.length === 0) return <>{text}</>;
 
-  /*
-    The same two rules the backend matched on — fold away the accents, and
-    accept only the word or its plural. Written out rather than imported
-    because the browser cannot reach backend code; if one side ever moves,
-    the other must follow, or this will underline a word that did not match
-    (or fail to underline one that did), and the card would be lying in a
-    new way.
-  */
-  const fold = (s: string) =>
-    s
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "");
-  const wanted = terms.map(fold);
-  const sameWord = (word: string, term: string) => {
-    if (word === term) return true;
-    const [longer, shorter] = word.length > term.length ? [word, term] : [term, word];
-    if (!longer.startsWith(shorter)) return false;
-    const ending = longer.slice(shorter.length);
-    if (ending === "s" || ending === "es") return true;
-    return (
-      shorter.length >= 4 &&
-      (ending === "e" || ending === "d" || ending === "ed" || ending === "ing")
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const [i, r] of matches.entries()) {
+    // Defensive only against a malformed payload, never a second opinion
+    // about what should be marked.
+    if (r.start < at || r.end > text.length) continue;
+    if (r.start > at) out.push(text.slice(at, r.start));
+    out.push(
+      <em
+        key={i}
+        style={{ color: "rgba(242,241,238,.95)", fontStyle: "normal", fontWeight: 500 }}
+      >
+        {text.slice(r.start, r.end)}
+      </em>
     );
-  };
-
-  // A capturing split keeps the punctuation, so the text reads as stored;
-  // the odd indices are the words.
-  const parts = text.split(/([\p{L}\p{N}]+)/u);
-  return (
-    <>
-      {parts.map((part, i) =>
-        i % 2 === 1 && wanted.some((t) => sameWord(fold(part), t)) ? (
-          <em
-            key={i}
-            style={{ color: "rgba(242,241,238,.95)", fontStyle: "normal", fontWeight: 500 }}
-          >
-            {part}
-          </em>
-        ) : (
-          part
-        )
-      )}
-    </>
-  );
+    at = r.end;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return <>{out}</>;
 }
 
 type Stage = "idle" | "typing" | "answer";
@@ -647,7 +630,7 @@ export function AskPage() {
                             ) : g.matchedIn ? (
                               // The reason itself, quoted from the memory's
                               // own words. Not "its description says it".
-                              <Evidence text={g.matchedIn} terms={g.matchedTerms} />
+                              <Evidence text={g.matchedIn} matches={g.matchedRanges} />
                             ) : (
                               <>The memory itself matches — its title or description says it</>
                             )}

@@ -254,10 +254,22 @@ export const useScreenState = () =>
   that hold it". Fires only on a submitted question — the dropdown while
   typing shows the action and recents, never half-fetched results.
 */
+/**
+ * Where a match happened, in characters, in the snippet's own `text`
+ * (M154). Produced by the matcher itself so the card can mark the exact
+ * words that caused the result — never re-derived here, which would put a
+ * second copy of the matching rule in the browser.
+ */
+export interface MatchRange {
+  start: number;
+  end: number;
+}
+
 export interface AskSnippet {
   source: "channel" | "photo" | "person";
   text: string;
   matched_terms: string[];
+  matches: MatchRange[];
   provenance:
     | {
         channel_id: string;
