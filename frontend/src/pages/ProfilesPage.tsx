@@ -7,12 +7,11 @@ import { useScreenState } from "@/hooks/useAdminData";
 import { PinInput } from "@/components/login/PinInput";
 import { PinCard } from "@/components/login/PinCard";
 import {
-  BackButton,
+  ChooserHeader,
   ChooserShell,
   FirstTimeTile,
   GROUND,
   ProfileTile,
-  ScreenPill,
   SubjectCard,
   type ChooserPerson,
   SeeMoreCard,
@@ -205,16 +204,14 @@ export function ProfilesPage() {
   if (selected) {
     return (
       <div className="flex h-screen flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9" style={GROUND}>
-        <div className="flex flex-none items-center justify-between">
-          <BackButton
-            onClick={() => {
-              setSelected(null);
-              setPin("");
-              setMessage(null);
-            }}
-          />
-          <ScreenPill screen={screen} />
-        </div>
+        <ChooserHeader
+          onBack={() => {
+            setSelected(null);
+            setPin("");
+            setMessage(null);
+          }}
+          screen={screen}
+        />
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
           <PinCard

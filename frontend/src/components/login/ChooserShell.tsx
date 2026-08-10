@@ -73,6 +73,41 @@ export function ScreenPill({
   );
 }
 
+/**
+ * The one header, used by the chooser and the PIN screen alike — so the
+ * moment you pick a profile the top of the page does not rearrange itself.
+ * Wordmark and the circled back-arrow on the left, the screen's status on
+ * the right. The back-arrow is the same disc everywhere; it never becomes a
+ * line of text on one screen and a circle on another.
+ */
+export function ChooserHeader({
+  onBack,
+  screen,
+}: {
+  onBack?: () => void;
+  screen?: { display_name: string | null; current_channel_number?: number | null } | null;
+}) {
+  return (
+    <div className="flex flex-none items-start justify-between">
+      <div className="flex items-center gap-3.5">
+        <div
+          className="flex items-baseline gap-2.5 rounded-full px-5 py-[11px]"
+          style={{ border: "1px solid rgba(255,255,255,.13)" }}
+        >
+          <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
+            Recall
+          </span>
+          <span className="text-[11px] font-light italic" style={{ color: "rgba(242,241,238,.6)" }}>
+            A living archive
+          </span>
+        </div>
+        {onBack && <BackButton onClick={onBack} />}
+      </div>
+      <ScreenPill screen={screen} />
+    </div>
+  );
+}
+
 export function ChooserShell({
   title,
   subtitle,
