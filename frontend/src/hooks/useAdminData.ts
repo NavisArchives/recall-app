@@ -184,6 +184,27 @@ export interface DeviceStreamPayload {
   backup: null;
 }
 
+export interface PeopleStreamPayload {
+  contributors: number;
+  circle: {
+    id: string;
+    name: string;
+    relationship: string | null;
+    role: string;
+    status: string;
+    joined_at: string | null;
+    channels_authored: number;
+    channels_created: number;
+    media_added: number;
+  }[];
+}
+
+export const usePeopleStream = () =>
+  useQuery({
+    queryKey: ["streams", "people"],
+    queryFn: () => api.get<PeopleStreamPayload>("/streams/people"),
+  });
+
 export const useContentStream = () =>
   useQuery({
     queryKey: ["streams", "content"],
