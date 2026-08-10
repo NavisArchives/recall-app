@@ -3695,3 +3695,411 @@ silently into results.)
 
 **Status: NEW** — for Missions, and it should not wait on the larger
 stemmer decision below; it is correct to fix under either outcome.
+
+## 2026-08-10 · M156, M157, M160 verified — and N2's disclosed gap closed by shedding the device session
+
+**Pinned:** `HEAD_BEFORE=4b73624`. Walked on scratch.
+
+**M157 (`0cf031c`) — names no longer stemmed. F54 closes.**
+
+| Query | `subject.label` | people claimed |
+|---|---|---|
+| `mari` | **"mari"** — the word typed | **none** |
+| `sophi` | **"sophi"** | **none** |
+| `marie` | "Marie Scratch" | Marie Scratch |
+
+The headline stops naming a person the archive did not find. *Scope line
+confirmed as agreed, not a miss:* `mari` still returns Marie's rows as **text**
+hits, because ordinary word matching is unchanged — only the person recogniser
+became exact. N2 pre-declared this and Missions confirmed it.
+
+**A warning for M158 that this walk produced:** French Snowball will very
+plausibly stem the verb form *marie* (from *marier*) to *mari* — so a real
+stemmer could **collapse the two and reintroduce F54 through the front door**.
+**M157 is therefore a precondition for M158 being safe, not merely a fix that
+precedes it:** keeping names out of the stemmer is what stops better stemming
+from making the person headline worse. `mari`/`marie` must be a test case in
+M158.
+
+**M156 (`e80b1c8`) — the contradiction is gone.** A word-matched card now reads
+`instruction · 0 photographs` with **no "0 match"**, while a photo-matched card
+still correctly reads `instruction · 3 photographs · 1 match`. The
+explanatory line renders too — *"watering is mentioned — 1 photograph"*.
+
+**M160 (`77551ab`) — and N2's disclosed gap is now closed by observation.**
+They could not reproduce the owner's lock-out because this browser held a
+device session. **I shed it deliberately** (signed the screen out, re-paired
+afterwards) and got both halves:
+
+| With **no** device session | Result |
+|---|---|
+| the **old** destination `/channel/03` | **redirected to `/login`** — the owner's lock-out reproduced exactly |
+| the **new** destination `/admin/channels/:id/preview` | **renders** ("Making coffee…"), not bounced |
+
+So the diagnosis is observed rather than inferred, **and — the half that
+actually matters — the fix works in the state the owner is actually in.**
+N2 had only been able to confirm the new destination from a browser *with* a
+device, where the old one would have worked too.
+
+**Bonus confirmation:** on the preview page, its own "View channel" button is
+**absent** without a device — hidden rather than drawn-and-dead, exactly as
+N2 said M147 already had it. That is the correct pattern, now verified in the
+one state that distinguishes it.
+
+**Fixture disclosed and restored:** I signed the scratch screen out to run
+this, then re-paired it — `pair 200`, `login 200`, `elevate 200`, screen name
+back to "The family screen", session `device:true, family:true, admin`. The
+screen-facing fixture is intact for the next walker.
+
+*Not claimed:* a green suite. Another session's prefetch work has
+`mediaStreaming` red on the tree; none of these three commits touch it, and
+N2 correctly did not claim green either.
+
+---
+
+## 2026-08-10 · M159 verified (865304d) — the fix holds, and three things it does not cover
+
+Pinned `HEAD_BEFORE=02215b9`, `HEAD_AFTER=02215b9` (unchanged through the walk).
+`backend/src/middleware/auth.ts` restored byte-clean after mutation testing —
+`git diff --quiet` returns clean.
+
+### What I verified myself, rather than accepting
+
+**The claim that `sign()` drops the old `iat`** (`auth.ts:76-83`) — true; the
+destructure discards `iat, exp, nbf` before re-signing, so a re-issued token
+genuinely carries a fresh stamp. Without this, re-issuing a session would
+carry its original `iat` forward and the guard would refuse a live session.
+
+**That both password paths write the cutoff.** N3 named the signed-in change
+(`family.ts:757`). There is a second door — `POST /family/recover/complete`,
+the forgotten-password link — which sets the password through the
+`recover_family_password` RPC. That RPC writes `password_set_at = now()`
+(`037_atomic_pin_lockout_and_recovery.sql:87`). **Both doors stamp the
+cutoff.** Had the recovery RPC not stamped it, F55 would have survived on the
+path the departed-member story most often actually takes.
+
+**That the opaque family tier is genuinely revoked**, not merely intended to
+be — `readFamilySession` refuses on `family.session_version !== row.session_version`
+(`familyAuth.ts:257`), and both password paths bump `session_version`.
+
+**That the cutoff read is scoped by the database, not by a token claim** —
+`familyCutoff(archiveFromRow)`, where `archiveFromRow` comes from the
+`installations` row (`auth.ts:350`), not from the cookie. A forged cookie
+cannot point the cutoff read at a family with no stamp.
+
+**That `.maybeSingle()` is safe here** — `families_one_per_archive`
+(migration 027) is a unique index on `archive_id`, so one archive is one
+family row. Without that index this read would error on a second row and
+fail open.
+
+**That her display never comes through `requireRole`.** N3's comment asserts
+it; I checked. **No `requireRole([...])` anywhere in the backend includes
+`"user"`** — Christine's role. The display is device-tier only, so the
+unconditional profile-tier check cannot interrupt her screen. M29 holds.
+
+### Mutation testing — which tests actually pin anything
+
+| Mutation | Result |
+|---|---|
+| `stalePassword()` → `return false` (the pre-fix world) | **2 of 6 fail** — both "refuses" cases. Exactly as N3 disclosed. |
+| drop `!device.isTrusted &&` (i.e. tighten the guard onto her screen) | **the M29 test fails** — her screen is genuinely pinned against a future tightening |
+| drop `.eq("archive_id", archiveId)` from `familyCutoff` | **all 6 still pass** ← see F59 |
+
+The other four tests assert the *absence* of a refusal and so would pass
+against the pre-fix code too. That is not a criticism — it is what those
+tests are for — but it means the suite's discriminating power is two tests
+plus the exemption test, not six.
+
+---
+
+### F57 · security · the cutoff read has no failure story, so it fails open
+
+`familyCutoff` (`auth.ts:130-140`) destructures `data` and **discards
+`error`**. A failed read is indistinguishable from "this family never reset
+its password", so the guard silently stops enforcing and the stale session is
+admitted.
+
+Worse in one specific place. `deviceGuard`'s offline branch
+(`auth.ts:327-343`) `return next()`s **before** the stale check ever runs. So
+during a Supabase outage, an untrusted device whose row was verified inside
+the grace window keeps working *despite* a reset — `VERIFIED_GRACE_MS` is
+24h on an api process and the full 30 days on a kiosk.
+
+This is not my preference against the code; **it is the file's own stated
+doctrine.** `auth.ts:309-325` says an outage "must not become a skeleton key"
+and "one it last saw revoked stays refused", and `requireRole` returns 503
+when the people-read fails. The cutoff is the only check in this guard with
+neither a fail-closed rule nor a remembered-state rule.
+
+*Failure scenario, concretely:* a member leaves, the family resets the
+password at 14:00, Supabase has a wobble at 14:05. The departed member's
+laptop — untrusted, verified at 13:58 — keeps reading the archive for the
+length of the outage. The reset's whole promise is "immediately".
+
+*Shape of a fix (builder's call):* destructure `error`; on an untrusted
+device a failed cutoff read refuses or 503s rather than passing; and carry
+the cutoff into `lastVerified` beside `revoked`, so the offline branch can
+enforce the last thing the database actually said about the family, not only
+about the device.
+
+**Status: MISSIONED → M162** (SECURITY; auth corridor / N3, recall-security owns
+enforcement). Re-verified against **`d2f5760`** — M161 rewrote `familyCutoff`, and
+the fail-open persists: M161 binds `error` only to drive the pre-042 column-missing
+fallback, whose own error is unbound, so a genuine outage still collapses to `null`
+= "nothing to enforce". Both surfaces (the read-level `null`, and the offline branch
+returning before the cutoff with `lastVerified` not carrying it) are in the mission.
+Crux stated firmly: **fail closed for untrusted devices only — the trusted screen
+keeps playing (M29).**
+
+### F58 · copy · the reset promises a reclamation the exemption withholds
+
+`ForgotPasswordPage.tsx:62` — "Setting a new password signs everyone out,
+everywhere — including a device the family no longer has."
+`RecoverPasswordPage.tsx:88` — "Everyone has been signed out, everywhere —
+including any device the family no longer has."
+
+After M159 that is true of every tier **except the one trusted screen**,
+which is deliberately exempt. And the trusted screen is precisely the device
+a family is most likely to "no longer have": left in a room she has moved out
+of, or gone with the person who left.
+
+The honest residual, stated plainly: **after a reset, a family screen the
+family no longer has can still show her memories, but can no longer manage
+anything** — the device tier is exempt, the profile tier is not. Reclaiming
+that screen is a different button (M117, "replace the screen"), which does
+set `is_trusted:false, revoked_at` and is refused thereafter.
+
+*The harm is not the inaccuracy; it is that the sentence makes the real
+remedy feel unnecessary.* An admin who reads "including a device the family
+no longer has" will not then go and replace the screen.
+
+*Proposed copy (owner's call on wording):* "Everyone signs in again — every
+phone, laptop and browser. Christine's screen keeps playing. If the family
+screen itself is gone, replace it in Settings." That names the exemption and
+points at the remedy in the same breath — and it removes a fear the current
+copy creates, because an admin resetting in a panic currently has no way to
+know whether they just blanked her television.
+
+**Status: MISSIONED → M163** (copy; owner picks the wording, then a one-line frontend
+edit). **One correction to the record:** on `main` (`d2f5760`), `ForgotPasswordPage.tsx:62`
+is a **code comment**, not copy — its actual reassurance (`:126-129`) reads *"Everyone
+signs in again, including you. The memories are untouched."*, with **no** lost-device
+clause. So only **`RecoverPasswordPage.tsx:88-90`** carries the misleading sentence; the
+mission is narrowed to it (the `:131` instance has no false clause either). Your proposed
+copy is carried verbatim as the owner's starting point. This also resolves N3's "the 9b
+copy can ship for both surfaces once 042 lands" — the *reassurance* ships; this *specific
+clause* is reworded, because the trusted-screen exemption holds regardless of 042.
+
+### F59 · test-coverage · a test name claims cross-family isolation it never exercises
+
+`passwordResetSignsOut.test.ts:101` — the block is titled *"the cutoff is per
+family — a reset in one never signs out another"*. It contains **one test,
+with one family, whose stamp is null.** What it actually proves is "no stamp,
+nothing enforced" — a different and lesser claim.
+
+Proved by experiment, not by reading: **removing `.eq("archive_id", archiveId)`
+from `familyCutoff` leaves all six tests green.** Nothing in the suite
+distinguishes a scoped cutoff read from an unscoped one.
+
+The behaviour is correct today — I read the scoping and it is right. The gap
+is that the suite would not notice if it stopped being. Given the owner asked
+for strict family separation to be verified by hand rather than trusted, a
+test bearing that title should have a second family in its fixture, or the
+title should be narrowed to what it tests.
+
+**Status: MISSIONED → M164** (test-coverage; auth corridor / N3). The mission adds a
+second family (A stamped, B not) so removing `.eq("archive_id", …)` turns the suite RED,
+and asks that the `logoutEverywhereSignsOut.test.ts` sibling (M161) be checked for the
+same single-family gap — both cutoffs now share `familyCutoff`, so the archive scope
+should be pinned once for both.
+
+---
+
+### Not claimed
+
+**No live reset was run.** The mechanism is a JWT `iat` compared against a
+database timestamp, and the tests drive it through the real app and the real
+guards, so the source + mutation evidence is strong. But a live walk would
+mean changing the scratch family's password, which signs out every other
+session sharing that fixture — a shared-tree cost I am not entitled to
+impose. **The observable half that remains unverified is narrow: that the
+live `families.password_set_at` read returns a row rather than silently
+erroring.** F57 is what makes that gap matter — with the error discarded, a
+live failure there would look exactly like success.
+
+**No green-suite claim.** I ran only `passwordResetSignsOut.test.ts` (6/6 at
+HEAD). Another session's prefetch work has `mediaStreaming` red on the tree.
+
+---
+
+## 2026-08-10 · M133's remote chooser walked (desktop verified, phone path is a different screen), plus two new findings
+
+**Pinned:** `HEAD=1c54bbd`, unchanged across the walk. **Tree movement disclosed:**
+during the walk N3 began M161 — `backend/src/middleware/auth.ts`,
+`backend/src/routes/family.ts` and a new `logoutEverywhereSignsOut.test.ts`
+appeared as uncommitted edits. **None of those are files this walk read for a
+verdict**, and the frontend chooser files (`FamilyProfilesPage.tsx`,
+`ChooserShell.tsx`) stayed unmodified throughout, so the walk stands.
+
+**Fixture:** scratch family (`backend/.scratch-family.json`), signed in as
+Scratch Admin with `device:true, family:true`. **The fixture does contain a
+subject** — `/api/people` returns `Scratch Subject`, role `user`, alongside
+Marie, Paul, Sophie and Scratch Admin. That matters: it means the privacy law
+below is *exercised*, not merely unexercised-and-assumed.
+
+### M133's privacy law — VERIFIED, and the mechanism is stronger than the mission claims
+
+The law: *Christine's hand-back card renders only on her trusted device, never
+on a remote phone.* I expected a client-side gate. It is **two server-side
+gates on two separate routes**, which is a much better answer:
+
+| route | who serves it | how the subject is withheld |
+|---|---|---|
+| `/api/family/profiles` (remote) | `family.ts:481` | `.neq("role", "user")` in the query — **unconditional**, so her row never leaves the server on this route at all |
+| `/api/auth/profiles` (kiosk) | `auth.ts:103` | behind `requireDevice`, then `const visible = trusted ? all : filter(role !== "user")` — an untrusted device gets nothing either |
+
+**Probe:** `GET /api/family/profiles` from the family session returned exactly
+three profiles — Scratch Admin, Marie, Sophie. **Scratch Subject absent**,
+though the family demonstrably has one. Not hidden in the DOM — **never sent**.
+
+**A forward risk that follows from that, worth a guard-rail:** because the
+remote route's exclusion is *unconditional*, the two choosers cannot share a
+data source. M133 unified the *shell*; the board still lists a "next
+claim/hand-back pass". **If that pass also unifies the endpoint, her hand-back
+card disappears from her own screen** — the kiosk needs `/auth/profiles`
+precisely because `/family/profiles` can never return her.
+
+### The desktop remote chooser — verified at 1280×800
+
+Wordmark "Recall · A living archive"; the **M146 screen pill reading "The
+family screen"** — name only, no play-state, which is the gate M146 put there;
+role chips ADMIN / CONTRIBUTOR / INVITED; Marie's photo served from
+**`/api/media/person/:id/photo`** (the backend, correctly); the "First time
+here?" tile; "Log out of this family". Nothing hidden (`offsetParent`),
+nothing clipped past the viewport, `scrollHeight == 800` so the page does not
+scroll. **The subject's card is absent, as required.**
+
+**Confirmed still-missing, consistent with the board (not a new finding):** the
+footer reads *"Not on the shelf? Someone in the family adds you — Recall is
+invitation-only."* — a statement, not a route. The owner-approved "Ask [admin]
+to add you" request is M134 and is not built yet.
+
+---
+
+### F60 · security/invariant · the kiosk chooser hands the browser a signed Supabase URL
+
+`/api/auth/profiles` builds each face with
+`photo_url: await signUrl(PROFILE_PICTURES_BUCKET, p.profile_picture_path)`
+(`auth.ts:141`). **Observed payload**, from a device session on the scratch
+family:
+
+```
+https://dqdfksqmhcauddjctzfl.supabase.co/storage/v1/object/sign/
+  profile-pictures/people/5ea3f1d3-…-0ca18d372377.png?token=eyJ…
+```
+
+That single field puts three things in a living-room browser: **the Supabase
+project reference** (in the hostname), **the private storage object path**,
+and **a signed download token** — `SIGNED_URL_TTL_SECONDS = 60 * 60`
+(`media.ts:9`), so one hour.
+
+**Against the project's own invariants**, both of them: *"The browser never
+receives Supabase credentials and never calls Supabase directly"* and *"Both
+storage buckets are private. Media is served through backend routes."* The
+browser is being told to fetch this image **from Supabase, not from us**.
+
+**The sibling route already does it correctly and says why.** `/api/family/profiles`
+returns `http://localhost:4000/api/media/person/:id/photo` and its comment reads:
+*"The stable backend URL rather than a signed one, like every other media URL
+the browser is handed (dto.ts): it does not expire, and the private storage
+path stays on the server."* The kiosk route was simply never brought across.
+
+**The sharpest part, and it is the same shape as F55 itself:** a signed URL is
+a **bearer token that outlives every revocation we have.** Revoke the screen
+(M42), reset the password (M159) — the URL already handed out keeps working
+against Supabase for its full hour, where none of Recall's guards exist. A
+credential that survives its session is exactly what M159 was written to
+eliminate; this is one on the route that serves **the subject's face**.
+
+*Remedy exists and is one line:* the same `/api/media/person/:id/photo` builder
+the remote chooser already uses.
+
+### F61 · copy · the same sign-out button describes itself two different ways
+
+`FamilyProfilesPage` has two render paths, labelled in the source:
+`// phone: the list` (`:250`) and `// 2a · the desktop` (`:357`), split by
+`useIsMobile()` — `(max-width: 1023px)`, so **every phone, tablet and small
+laptop window** takes the first.
+
+Same session, same button, two accounts of what it does:
+
+| width | copy |
+|---|---|
+| ≥ 1024px | **"Log out of this family"** |
+| ≤ 1023px | **"SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN"** |
+
+The phone version is the wrong one, and not only in tone. It is **device-tier
+language on a remote family session**: a phone is not "this device" in the
+household sense, and the family password does not sign a phone back in — that
+sentence describes re-pairing a screen. The recent owner-directed log-out work
+(`a67985`, `53a42d6`) corrected the desktop path and left the phone path behind.
+
+**Scope note, so this is not mistaken for a regression:** M133's brief says
+"device kiosk + remote **desktop**", so the phone path being pre-2a is very
+plausibly intended for now. **The copy is wrong regardless of that scope** —
+and the M146 screen pill is also absent on the phone path, which Missions may
+want to place under M133 or a follow-up.
+
+### F58 — UPDATE · half of it is being fixed in flight, and it is the lesser half
+
+The 9a/9b rework is **uncommitted in the tree right now**
+(`ForgotPasswordPage.tsx`, `SignInPage.tsx`, `ProfilesPage.tsx`, plus
+`docs/specs/sign-in-9a-9b-rework.md`). Its new `ForgotPasswordPage` **drops
+the false clause** — "including a device the family no longer has" is gone,
+replaced by *"Everyone signs in again, including you."* That is true, and it
+resolves F58 for that screen. It reads incidental rather than aimed at F58: the
+builder's own comment frames the change as hierarchy, not correction.
+
+**`RecoverPasswordPage.tsx` is untouched** — `git status` shows it unmodified —
+and still reads: *"Everyone has been signed out, everywhere — including any
+device the family no longer has."*
+
+**That is the worse of the two to leave standing.** The forgot screen is read
+*before* anything happens; the recover screen is read **after the password is
+actually set**, which is the moment the admin decides whether there is anything
+left to do. F58 must not be closed when 9b lands.
+
+### In-flight heads-up (uncommitted, so not a finding — for the 9a/9b builder)
+
+The new "Send it again" on `ForgotPasswordPage` swallows every failure:
+
+```js
+try { await api.post("/family/recover", …); setCooldown(60); } catch { /* … */ }
+```
+
+Its comment justifies the swallow with *"the route answers 200 either way; only
+an unreachable server lands here"* — **a 429 lands there too**, and `api.ts`
+throws on it. Then the button does nothing, silently, with no cooldown started.
+
+And the 60-second countdown is not the guarantee the comment claims. It reasons
+from "20 attempts per 15 minutes", but **`loginLimiter` is a single
+`rateLimit()` instance shared by eight routes** — `/login`, `/pair-screen`,
+`/replace-screen`, `/replace-screen/complete`, `/profiles/:id/enter`,
+`/recover`, `/recover/complete` (`family.ts:52`). One store, one counter per IP,
+across all of them. A household where someone is also entering PINs can exhaust
+the budget well inside the 60s, and the countdown will offer a resend the server
+then refuses — into a catch block that says nothing.
+
+### Instrument notes (both cost me a wrong reading this walk)
+
+**`innerWidth: 0` again.** The pane reported 0×0 for the first several probes;
+`resize_window` with a *preset* did not fix it, an explicit `{width, height}`
+did. Layout and visibility claims are void until `innerWidth > 0` — I made only
+DOM/network claims while it was 0, which are layout-independent.
+
+**A route read before it settles gives the wrong page.** My first reads of
+`/profiles` showed the compact path while the viewport was 0-wide; I briefly
+took the missing wordmark and pill for a defect. **A reload, then a re-read,
+then a check that the width is the width you meant** — in that order — is what
+separated "M133's header is missing" (wrong) from "M133's header is
+desktop-only" (right).
