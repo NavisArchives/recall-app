@@ -27,6 +27,8 @@ screenStateRouter.get("/", requireDevice, async (req, res) => {
       screen_synced_at: screen.synced_at,
       last_channel_number: screen.last_channel_number,
       last_seen_at: screen.last_seen_at,
+      // The display's own label, for the pre-auth pill (M146).
+      display_name: screen.display_name,
     });
   } catch (err) {
     fail(res, 500, "The screen state could not be read.", err);

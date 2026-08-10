@@ -485,7 +485,25 @@ familyRouter.get("/profiles", async (req, res) => {
 
   if (error) return fail(res, 500, "The profiles could not be loaded.", error);
 
+  /*
+   * The display's own label, for the pre-auth pill (M146).
+   *
+   * It rides on the chooser because the chooser is the only call an
+   * un-elevated family session may make — the elevation gate closed
+   * `/screen-state` to it. The name only: what is playing on her screen
+   * right now is a fact about her, and it stays behind the gate.
+   */
+  const { data: screens } = await supabase
+    .from("installations")
+    .select("name, is_trusted, revoked_at")
+    .eq("archive_id", session.archiveId)
+    .eq("is_trusted", true)
+    .limit(1);
+
+  const screen = (screens ?? []).find((row) => row.is_trusted === true && !row.revoked_at);
+
   res.json({
+    display_name: (screen?.name as string | null) ?? null,
     profiles: (data ?? []).map((p) => ({
       id: p.id,
       name: p.name,

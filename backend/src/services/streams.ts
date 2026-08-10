@@ -67,10 +67,19 @@ export interface ScreenNow {
   synced_at: string | null;
   last_channel_number: number | null;
   last_seen_at: string | null;
+  /**
+   * What the family calls the screen in the living room (M146) — the
+   * installation's own label, and null when it has none rather than a
+   * borrowed one. It is read before anybody has chosen a profile, so it is
+   * the *only* thing about the machine that comes out of here: the
+   * installation's username is its internal credential identity (M111) and
+   * stays on the server.
+   */
+  display_name: string | null;
 }
 
 export async function screenNow(archiveId: string): Promise<ScreenNow> {
-  const [settingsRes, visitRes] = await Promise.all([
+  const [settingsRes, visitRes, screenRes] = await Promise.all([
     supabase
       .from("settings")
       .select("current_channel_number, screen_synced_at")
@@ -83,6 +92,14 @@ export async function screenNow(archiveId: string): Promise<ScreenNow> {
       .order("started_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // The name only. Widening this select is how a pre-auth pill starts
+    // disclosing a machine's credentials.
+    supabase
+      .from("installations")
+      .select("name, is_trusted, revoked_at")
+      .eq("archive_id", archiveId)
+      .eq("is_trusted", true)
+      .limit(1),
   ]);
 
   if (settingsRes.error) throw new Error(`screen state: ${settingsRes.error.message}`);
@@ -98,12 +115,16 @@ export async function screenNow(archiveId: string): Promise<ScreenNow> {
   const syncedAt = settings?.screen_synced_at ? new Date(settings.screen_synced_at).getTime() : 0;
   const live = Date.now() - syncedAt < SCREEN_LIVE_MS;
 
+  const screen = ((screenRes.data ?? []) as { name?: string | null; is_trusted?: boolean; revoked_at?: string | null }[])
+    .find((row) => row.is_trusted === true && !row.revoked_at);
+
   return {
     live,
     channel_number: live ? (settings?.current_channel_number ?? null) : null,
     synced_at: settings?.screen_synced_at ?? null,
     last_channel_number: lastVisit?.channel_number ?? settings?.current_channel_number ?? null,
     last_seen_at: lastVisit?.started_at ?? null,
+    display_name: screen?.name ?? null,
   };
 }
 
