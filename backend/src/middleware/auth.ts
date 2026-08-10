@@ -130,32 +130,56 @@ function issuedAt(req: Request, cookie: string): number | null {
  * there is no archive or neither stamp is set: nothing to enforce, rather
  * than "reject everything".
  */
-async function familyCutoff(archiveId: string | undefined): Promise<number | null> {
-  if (!archiveId) return null;
-  let { data, error } = await supabase
+/**
+ * The read has three outcomes, not two (M162): a cutoff (or null = no stamp),
+ * or a genuine failure. Collapsing failure to null is how a reset silently
+ * stopped being enforced during an outage — a failed read looked exactly like
+ * "this family never reset." `readFailed` lets the caller fail closed instead.
+ */
+interface Cutoff {
+  at: number | null;
+  readFailed: boolean;
+}
+
+/** Postgres "column does not exist" — the one error that means pre-042, not an outage. */
+const UNDEFINED_COLUMN = "42703";
+
+async function familyCutoff(archiveId: string | undefined): Promise<Cutoff> {
+  if (!archiveId) return { at: null, readFailed: false };
+
+  const first = await supabase
     .from("families")
     .select("password_set_at, sessions_valid_from")
     .eq("archive_id", archiveId)
     .maybeSingle();
-  /*
-   * Migration 042 (sessions_valid_from) is owner-executed and may not have
-   * run yet. If the column is missing the two-field select errors, and the
-   * reset cutoff (M159) must not go dark in that window — so fall back to
-   * reading `password_set_at` alone. Once 042 lands, the first select
-   * succeeds and the logout cutoff joins in.
-   */
-  if (error) {
-    ({ data } = await supabase
+
+  let row = first.data as { password_set_at?: string | null; sessions_valid_from?: string | null } | null;
+
+  if (first.error) {
+    /*
+     * Only a missing column (pre-042, owner-executed migration not yet run)
+     * is a benign, expected state worth retrying with the reset stamp alone —
+     * M161's resilience. ANY OTHER error is an outage or a real fault, and
+     * must NOT be mistaken for "no cutoff": that is the F57 skeleton key. So
+     * a genuine error signals the caller to fail closed, and only `42703`
+     * narrows to the reset-only retry.
+     */
+    if ((first.error as { code?: string }).code !== UNDEFINED_COLUMN) {
+      return { at: null, readFailed: true };
+    }
+    const retry = await supabase
       .from("families")
       .select("password_set_at")
       .eq("archive_id", archiveId)
-      .maybeSingle());
+      .maybeSingle();
+    if (retry.error) return { at: null, readFailed: true };
+    row = retry.data as { password_set_at?: string | null } | null;
   }
-  const row = data as { password_set_at?: string | null; sessions_valid_from?: string | null } | null;
+
   const stamps = [row?.password_set_at, row?.sessions_valid_from]
     .map((raw) => (raw ? Date.parse(raw) : NaN))
     .filter((t) => !Number.isNaN(t));
-  return stamps.length ? Math.max(...stamps) : null;
+  return { at: stamps.length ? Math.max(...stamps) : null, readFailed: false };
 }
 
 /** A token issued before the family's last password reset is stale (M159). */
@@ -216,6 +240,16 @@ interface VerifiedInstallation {
   archiveId?: string;
   revoked: boolean;
   at: number;
+  /*
+   * What the database last said about this device's family and trust, so the
+   * offline branch can enforce it (M162). `cutoff` is the family's last-known
+   * session cutoff; `trusted` is whether this was the family's one screen. A
+   * departed member's untrusted device that predates the remembered cutoff is
+   * refused even through an outage; the trusted screen rides through, exactly
+   * as it does online (M29).
+   */
+  cutoff?: number | null;
+  trusted?: boolean;
 }
 
 const lastVerified = new Map<string, VerifiedInstallation>();
@@ -356,6 +390,31 @@ function deviceGuard(allowChooserStage: boolean) {
       if (device.archiveId && known.archiveId && device.archiveId !== known.archiveId) {
         return res.status(401).json({ error: "This device is not authorised." });
       }
+      /*
+       * The cutoff holds through the outage, from remembered state (M162).
+       *
+       * A reset/logout writes the family stamp but never sets
+       * `installations.revoked_at`, so `known.revoked` stays false and a
+       * pre-cutoff device would otherwise ride its grace window straight
+       * through the outage — the skeleton key F57 named. The last successful
+       * verify recorded the family's cutoff, so it is enforced here too: an
+       * untrusted device that predates it is refused. The trusted screen was
+       * remembered as trusted and rides through, so her display never blanks
+       * (M29) — the whole reason this branch exists.
+       *
+       * Accepted limit: `known.cutoff` is only as fresh as this device's last
+       * successful read. If a reset lands and an outage begins before this
+       * device makes any request in the gap, its remembered cutoff is the
+       * pre-reset value and it rides until the DB recovers (the online path
+       * then refuses it) or the grace window lapses. Closing that would need
+       * the reset to push into every replica's in-memory map — a broadcast
+       * layer, not a tweak here — and it is the same staleness the `revoked`
+       * flag already carries. Enforcing the last thing the database said is
+       * the honest ceiling of a per-process remembered state.
+       */
+      if (!known.trusted && stalePassword(issuedAt(req, DEVICE_COOKIE), known.cutoff ?? null)) {
+        return res.status(401).json({ error: "This device is not authorised." });
+      }
       console.error("[auth] database unreachable, using last verified state:", error.message);
       req.device = device;
       req.archiveId = device.archiveId ?? known.archiveId;
@@ -374,11 +433,53 @@ function deviceGuard(allowChooserStage: boolean) {
       return res.status(401).json({ error: "This device is not authorised." });
     }
 
+    device.isTrusted = installation.is_trusted === true;
+
+    /*
+     * A reset / "sign out everywhere" signs out the remote tiers, not her
+     * screen (M159/M161, owner's call).
+     *
+     * The trusted device is Christine's living-room display; the reset must
+     * not blank it (M29) — moving Recall to a new screen is M117's ceremony.
+     * So her screen is exempt and never pays the cutoff read. Every other
+     * device — a superseded machine, one that lost trust — is a remote key,
+     * and a cookie minted before the last reset or sign-out stops working.
+     *
+     * A failed cutoff read fails CLOSED for an untrusted device (M162/F57):
+     * the read error must not read as "no cutoff", which is how an outage
+     * used to hand a departed member's key straight through.
+     */
+    let cutoffAt: number | null = null;
+    if (!device.isTrusted) {
+      const cutoff = await familyCutoff(archiveFromRow);
+      // A failed read fails closed; there is no fresh cutoff to remember, and
+      // the offline branch will hold the last one it did learn.
+      if (cutoff.readFailed) {
+        return res.status(401).json({ error: "This device is not authorised." });
+      }
+      cutoffAt = cutoff.at;
+    }
+
+    /*
+     * Remember the last thing the row said — archive, trust, and cutoff —
+     * BEFORE the stale verdict, so the offline branch can enforce it (M162).
+     * Remembering first is deliberate: a device we are about to refuse online
+     * still leaves the *current* family cutoff behind, so a Supabase outage a
+     * moment later cannot roll enforcement back to a pre-reset value and let
+     * that same device ride its grace window. The trusted screen is
+     * remembered as trusted and is exempt online and offline alike (M29).
+     */
     rememberVerified(device.installationId, {
       archiveId: archiveFromRow,
       revoked: false,
       at: Date.now(),
+      cutoff: cutoffAt,
+      trusted: device.isTrusted,
     });
+
+    if (!device.isTrusted && stalePassword(issuedAt(req, DEVICE_COOKIE), cutoffAt)) {
+      return res.status(401).json({ error: "This device is not authorised." });
+    }
 
     if (!device.archiveId && archiveFromRow) {
       device.archiveId = archiveFromRow;
@@ -392,23 +493,6 @@ function deviceGuard(allowChooserStage: boolean) {
       } catch (err) {
         console.error("[auth] could not refresh the device cookie:", err);
       }
-    }
-
-    device.isTrusted = installation.is_trusted === true;
-
-    /*
-     * A reset signs out the remote tiers, not her screen (M159, owner's call).
-     *
-     * The trusted device is Christine's living-room display; a password reset
-     * must not blank it (M29) — moving Recall to a new screen is M117's
-     * ceremony, not the reset's. So her screen is exempt. Every *other* device
-     * — a superseded machine, one that lost trust — is a remote key, and a
-     * reset is exactly the family saying "not that one any more": a device
-     * cookie minted before the last password change stops working here. Only
-     * untrusted devices pay the extra read, so her display never does.
-     */
-    if (!device.isTrusted && stalePassword(issuedAt(req, DEVICE_COOKIE), await familyCutoff(archiveFromRow))) {
-      return res.status(401).json({ error: "This device is not authorised." });
     }
 
     req.device = device;
@@ -642,8 +726,16 @@ export function requireRole(allowed: Role[]) {
      * `iat` to the family cutoff closes that: a departed admin's management
      * session is refused now, and they re-enter their PIN if they return.
      * Her display never comes through here, so her screen is untouched.
+     *
+     * A failed cutoff read fails closed with the same 503 this guard already
+     * gives a failed person-read (M162/F57): management must not degrade to
+     * "allow" during an outage, and there is no trusted-screen to spare here.
      */
-    if (stalePassword(issuedAt(req, PROFILE_COOKIE), await familyCutoff(archiveId))) {
+    const cutoff = await familyCutoff(archiveId);
+    if (cutoff.readFailed) {
+      return res.status(503).json({ error: "Verification is not possible right now." });
+    }
+    if (stalePassword(issuedAt(req, PROFILE_COOKIE), cutoff.at)) {
       clearSessions(res, { device: false });
       return res.status(401).json({ error: "Your session has expired." });
     }
