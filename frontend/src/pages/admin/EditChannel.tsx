@@ -899,7 +899,27 @@ export function EditChannel() {
         <div className="flex w-full flex-wrap items-center gap-2.5 gap-y-2 md:w-auto md:flex-nowrap md:shrink-0 md:gap-3">
           <button
             type="button"
-            onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
+            /*
+              The admin preview, not Christine's screen (M160).
+
+              This used to open `/channel/:number` — the kiosk display itself
+              — and the display is gated on the *machine*, not the person:
+              `AuthGuard requireProfile={false}` turns away anything without a
+              device session. So an admin working from their own laptop, which
+              is not the paired screen, pressed "View channel" and was bounced
+              to sign-in. It read as being locked out of their own archive.
+
+              The gate is right and is not the thing to change: a screen in a
+              living room is a machine the family trusted, not a person who
+              knows a password. Loosening it to make this button work would
+              trade the one guard protecting her display for a convenience.
+              The button was simply pointing at the wrong page.
+
+              `/admin/channels/:id/preview` is the read-only view built for
+              exactly this — openable from anywhere a family session reaches.
+              It takes the channel's id, not its number.
+            */
+            onClick={() => navigate(`/admin/channels/${id}/preview`)}
             className="pressable flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-[13px] text-[13px] leading-none md:flex-none"
             style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
           >
