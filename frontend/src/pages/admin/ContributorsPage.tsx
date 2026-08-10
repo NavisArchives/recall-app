@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { Lock, UserPlus } from "lucide-react";
+import { Lock, MoreVertical, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { LockedNotice } from "@/components/admin/LockedNotice";
 import { useDisplay } from "@/lib/DisplayContext";
@@ -10,20 +10,112 @@ import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { PageFrame, PageHeader, CreamInset } from "@/components/admin/kit";
+import {
+  useActivity,
+  useMissions,
+  usePeopleStream,
+  type ActivityRow,
+} from "@/hooks/useAdminData";
 import type { Author, Channel } from "@/types";
 
-/**
- * The cream invite card from frame 1d.
+/*
+ * Contributors, frame 1d.
  *
- * The palette inverts here for the same reason it does on the mission list:
- * this is the thing being offered, not another surface among surfaces. The
- * copy says what an invitation actually costs the person receiving it —
- * no password, no app — because that is the objection a family member
- * raises, and answering it is most of the work of getting them in.
+ * A card per person: who they are, what they have put in, and what they did
+ * last. Every figure on a card is measured — photographs and channels from
+ * the people stream (M103), missions from the board, the footer line and
+ * "last active" from the activity log. Presence is the one thing nothing
+ * records, so "Active now" is derived: an activity entry in the last
+ * fifteen minutes is evidence somebody is here, and past that the card says
+ * when they last were, which is what the family actually wants to know.
+ *
+ * The frame draws no back control and no header invite button, both on
+ * purpose: 1d is a top-level destination — the pill nav is the way out —
+ * and the cream card is the one door into the invite flow (3b's note:
+ * "the header button is gone").
+ */
+
+/** "joined May 2026" — or leading its line, "Joined May 2026". */
+function joinedLabel(iso: string | null, leading: boolean): string | null {
+  if (!iso) return null;
+  const when = new Date(iso).toLocaleDateString("en", { month: "long", year: "numeric" });
+  return `${leading ? "Joined" : "joined"} ${when}`;
+}
+
+/** Day-grained relative time: today · yesterday · Tuesday · 12 Jul. */
+function dayLabel(iso: string): string {
+  const then = new Date(iso);
+  const days = Math.floor(
+    (new Date().setHours(0, 0, 0, 0) - new Date(then).setHours(0, 0, 0, 0)) / 86_400_000
+  );
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return then.toLocaleDateString("en", { weekday: "long" });
+  return then.toLocaleDateString("en", { day: "numeric", month: "short" });
+}
+
+/**
+ * The footer sentence: the person's latest log line, without their own name
+ * leading it — the card has already said who they are. The activity log
+ * writes "Anne added 2 photographs"; on Anne's card that reads "Added
+ * 2 photographs · today". A line that does not start with the name passes
+ * through untouched rather than being guessed at.
+ */
+function footerLine(row: ActivityRow, name: string): string {
+  let text = row.description;
+  // The log's actorName writes the first name ("Marie added…"), so try the
+  // full name first and the first name after it — checked against the live
+  // log, where full-name-only left "Marie added 2 photographs" on Marie's
+  // own card.
+  const first = name.split(/\s+/)[0];
+  if (text.startsWith(name)) text = text.slice(name.length).trim();
+  else if (first && text.startsWith(`${first} `)) text = text.slice(first.length).trim();
+  text = text.charAt(0).toUpperCase() + text.slice(1);
+  return `${text} · ${dayLabel(row.created_at)}`;
+}
+
+/** One measured figure of the stats row: 27px light over an 11px label. */
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <span className="min-w-0">
+      <span className="block text-[27px] font-light leading-none short:text-[23px]" style={{ color: "var(--cream)" }}>
+        {value}
+      </span>
+      <span
+        className="mt-1.5 block text-[11px] leading-[1.25]"
+        style={{ color: "rgba(242,241,238,.6)" }}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/** The mono role pill: ADMIN in the accent, a relationship in quiet white. */
+function RolePill({ text, accent }: { text: string; accent: boolean }) {
+  return (
+    <span
+      className="flex-none rounded-full px-2 py-1 font-mono text-[9px] font-medium tracking-[0.08em]"
+      style={
+        accent
+          ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
+          : { background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }
+      }
+    >
+      {text}
+    </span>
+  );
+}
+
+/**
+ * The cream invite card — the fourth grid cell, and the one door into the
+ * invite flow. The palette inverts here for the same reason it does on the
+ * mission list: this is the thing being offered, not another surface among
+ * surfaces. The copy answers the objection a family member actually raises.
  */
 function InviteCard() {
   return (
-    <CreamInset className="flex flex-col p-6">
+    <CreamInset className="flex h-full flex-col rounded-[22px] p-6">
       <div className="flex items-center gap-2.5">
         <UserPlus size={16} strokeWidth={1.8} aria-hidden />
         <span className="text-[15px] font-medium">Invite a contributor</span>
@@ -42,7 +134,8 @@ function InviteCard() {
         Create invite
       </Link>
 
-      {/* Demoted, not deleted — see the note at the call site. */}
+      {/* Demoted, not deleted — the only route to a no-email member until
+          M102 moves that branch inside the invite flow. */}
       <Link
         to="/admin/create-author"
         className="mt-3 text-[12px] underline"
@@ -58,32 +151,71 @@ export function ContributorsPage() {
   const navigate = useNavigate();
   const { isAdmin, profile } = useAuth();
   const { setStatus, subjectName } = useDisplay();
+  const [menuFor, setMenuFor] = useState<string | null>(null);
 
   useEffect(() => {
     setStatus({ hint: "CONTRIBUTORS" });
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: people, isLoading } = useQuery({
+  const { data: people, isLoading, isError, error } = useQuery({
     queryKey: ["people"],
     queryFn: () => api.get<Author[]>("/people"),
   });
-
-  const contributors = (people ?? []).filter((p) => p.role !== "user");
-  const subject = subjectName?.trim() || null;
-
   const { data: channels } = useQuery({
     queryKey: ["channels"],
     queryFn: () => api.get<Channel[]>("/channels"),
   });
+  const { data: stream } = usePeopleStream();
+  const { data: missions } = useMissions();
+  const { data: activity } = useActivity();
 
-  const channelsBy = (personId: string) =>
-    (channels ?? []).filter((c) => c.author_id === personId || c.created_by === personId).length;
+  const contributors = (people ?? []).filter((p) => p.role !== "user");
+  const subject = subjectName?.trim() || null;
 
   const photographs = (channels ?? []).reduce(
     (n, c) => n + (c.photo_count ?? c.media_count ?? 0),
     0
   );
+
+  /* One pass over each source, then O(1) per card. */
+  const streamBy = useMemo(
+    () => new Map((stream?.circle ?? []).map((c) => [c.id, c])),
+    [stream]
+  );
+  const missionsBy = useMemo(() => {
+    const m = new Map<string, { open: number; done: number }>();
+    for (const row of missions ?? []) {
+      if (!row.assigned_to) continue;
+      const entry = m.get(row.assigned_to) ?? { open: 0, done: 0 };
+      if (row.status === "completed") entry.done += 1;
+      else entry.open += 1;
+      m.set(row.assigned_to, entry);
+    }
+    return m;
+  }, [missions]);
+  const lastActBy = useMemo(() => {
+    const m = new Map<string, ActivityRow>();
+    for (const row of activity ?? []) {
+      const id = row.author?.id;
+      if (id && !m.has(id)) m.set(id, row); // rows arrive newest first
+    }
+    return m;
+  }, [activity]);
+
+  /*
+    MOST ACTIVE is a comparison, so it needs the whole circle: the person
+    with the most photographs added, provided anyone has added any. One
+    holder of the pill, ties to whoever the stream lists first.
+  */
+  const mostActiveId = useMemo(() => {
+    let best: { id: string; n: number } | null = null;
+    for (const c of stream?.circle ?? []) {
+      if (c.media_added > 0 && (!best || c.media_added > best.n))
+        best = { id: c.id, n: c.media_added };
+    }
+    return best?.id ?? null;
+  }, [stream]);
 
   return (
     <PageFrame
@@ -110,106 +242,261 @@ export function ContributorsPage() {
         </p>
       )}
 
-      {!isLoading && contributors.length === 0 && (
+      {/* The failure said out loud — it used to fall through to "No
+          contributors yet.", inviting an admin to re-create people who
+          exist. The message is api.ts's or the backend's own sentence. */}
+      {isError && (
         <div className="flex flex-1 items-center justify-center">
-          <p style={{ color: "rgba(242,241,238,.6)" }}>No contributors yet.</p>
+          <p style={{ color: "rgba(242,241,238,.6)" }}>
+            {error instanceof Error ? error.message : "The contributors could not be loaded."}
+          </p>
         </div>
       )}
 
-      {contributors.length > 0 && (
-        <div className="scroll-thin min-h-0 flex-1 md:overflow-y-auto pr-1">
-          {/* Two across at phone width: three gave each card ~130px, which
-              broke "Co-author" across a hyphen and stacked every name. */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">
-            {contributors.map((person) => (
-              <button
-                key={person.id}
-                type="button"
-                /*
-                 * Where a card goes depends on who is pressing it (M51/M52).
-                 *
-                 * Your own card is your own details — My Info, the one page
-                 * you may change. Everyone else's opens their profile if you
-                 * administer the archive, and otherwise does nothing: the
-                 * lock has already said why, and greying the card would say
-                 * "broken" instead.
-                 */
-                onClick={() => {
-                  if (person.id === profile?.id) navigate("/admin/my-info");
-                  else if (isAdmin) navigate(`/admin/contributors/${person.id}`);
-                }}
-                className="pressable relative flex flex-col items-center gap-2.5 rounded-[20px] p-4 text-center md:gap-3 md:rounded-[26px] md:p-6"
-                style={{
-                  background: "rgba(255,255,255,.045)",
-                  border: "1px solid rgba(255,255,255,.09)",
-                }}
-              >
-                {!isAdmin && person.id !== profile?.id && (
-                  <span
-                    title="Only an administrator can open this profile"
-                    className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full"
-                    style={{ background: "rgba(0,0,0,.5)", color: "rgba(255,255,255,.7)" }}
-                  >
-                    <Lock className="h-3 w-3" aria-hidden />
-                    <span className="sr-only">You cannot open this profile</span>
-                  </span>
-                )}
-                {person.profile_picture_url ? (
-                  <img
-                    src={person.profile_picture_url}
-                    alt=""
-                    className="h-16 w-16 rounded-full object-cover md:h-24 md:w-24"
-                    style={
-                      person.role === "admin"
-                        ? { boxShadow: "0 0 0 4px var(--accent-tint)" }
-                        : undefined
-                    }
-                  />
-                ) : (
-                  <>
-                    <span className="md:hidden">
-                      <InitialsAvatar name={person.name} size={64} ring={person.role === "admin"} />
-                    </span>
-                    <span className="hidden md:inline">
-                      <InitialsAvatar name={person.name} size={96} ring={person.role === "admin"} />
-                    </span>
-                  </>
-                )}
-                <span className="w-full truncate text-[15px] font-medium md:text-lg">
-                  {person.name}
-                </span>
-                {/* One line, never split mid-word: "Co-/author" across a
-                    hyphen is the fault M101 names. Truncating is honest;
-                    hyphenating a role is not. */}
-                <span
-                  className="w-full truncate text-[12px] md:text-sm"
-                  style={{ color: "rgba(242,241,238,.6)" }}
+      {/* Empty no longer hides the door: the one moment the invite card
+          matters most is when there is nobody yet. */}
+      {!isLoading && !isError && contributors.length === 0 && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-6">
+          <p style={{ color: "rgba(242,241,238,.6)" }}>No contributors yet.</p>
+          {isAdmin && (
+            <div className="w-full max-w-[448px]">
+              <InviteCard />
+            </div>
+          )}
+        </div>
+      )}
+
+      {!isError && contributors.length > 0 && (
+        <div className="scroll-thin min-h-0 flex-1 pr-1 md:overflow-y-auto">
+          <div
+            className="grid content-start grid-cols-1 gap-3 md:grid-cols-2 md:gap-3.5 md:[grid-auto-rows:236px] short:md:[grid-auto-rows:176px] xl:grid-cols-3"
+          >
+            {contributors.map((person) => {
+              const own = person.id === profile?.id;
+              const locked = !isAdmin && !own;
+              const facts = streamBy.get(person.id);
+              const m = missionsBy.get(person.id) ?? { open: 0, done: 0 };
+              const lastAct = lastActBy.get(person.id);
+              const activeNow =
+                !!lastAct && Date.now() - new Date(lastAct.created_at).getTime() < 15 * 60_000;
+
+              /* The pill names the role when it is ADMIN, the relationship
+                 otherwise; the meta line carries whichever the pill did not. */
+              const pill = person.role === "admin"
+                ? "ADMIN"
+                : (person.relationship || roleLabel(person.role)).toUpperCase();
+              const meta = [
+                person.role === "admin" ? person.relationship : null,
+                joinedLabel(person.joined_at ?? null, person.role !== "admin" || !person.relationship),
+              ]
+                .filter(Boolean)
+                .join(" · ");
+
+              return (
+                <div
+                  key={person.id}
+                  role="button"
+                  tabIndex={0}
+                  /*
+                   * Where a card goes depends on who is pressing it (M51/M52).
+                   * Your own card is My Info, the one page you may change;
+                   * everyone else's opens their profile if you administer the
+                   * archive, and otherwise does nothing — the lock has said
+                   * why, and greying the card would say "broken" instead.
+                   */
+                  onClick={() => {
+                    if (own) navigate("/admin/my-info");
+                    else if (isAdmin) navigate(`/admin/contributors/${person.id}`);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    if (own) navigate("/admin/my-info");
+                    else if (isAdmin) navigate(`/admin/contributors/${person.id}`);
+                  }}
+                  className="pressable relative flex cursor-pointer flex-col gap-4 rounded-[22px] p-[20px_20px] text-left short:gap-3 short:p-[15px_17px]"
+                  style={{
+                    background: "rgba(255,255,255,.045)",
+                    border: "1px solid rgba(255,255,255,.09)",
+                  }}
                 >
-                  {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
-                </span>
-                <span className="w-full truncate text-[11px] text-fg-faint md:text-xs">
-                  {channelsBy(person.id)} channel{channelsBy(person.id) === 1 ? "" : "s"}
-                </span>
-                <StatusPill status={person.status} />
-              </button>
-            ))}
+                  {/* ── Identity ────────────────────────────────────── */}
+                  <div className="flex flex-none items-center gap-[11px]">
+                    {person.profile_picture_url ? (
+                      <img
+                        src={person.profile_picture_url}
+                        alt=""
+                        className="h-10 w-10 flex-none rounded-full object-cover"
+                        style={
+                          person.role === "admin"
+                            ? { boxShadow: "0 0 0 4px var(--accent-tint)" }
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      <InitialsAvatar name={person.name} size={40} ring={person.role === "admin"} />
+                    )}
 
-            {/*
-              The one cream card, and what it is honest about.
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="block truncate text-[16px] font-semibold leading-[1.2]"
+                        style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
+                      >
+                        {person.name}
+                      </span>
+                      <span
+                        className="mt-0.5 block truncate text-[11px] leading-[1.3]"
+                        style={{ color: "rgba(242,241,238,.6)" }}
+                      >
+                        {meta}
+                      </span>
+                    </span>
 
-              Frame 1d puts a single "Invite a contributor" here instead of
-              the two header buttons this page carried. M102 asks for that —
-              one action, with the no-email case as a branch *inside* the
-              flow. Only the branch does not exist yet: creating a
-              display-only shelf member still lives on its own page.
+                    <RolePill text={pill} accent={person.role === "admin"} />
+                    {person.status && person.status !== "active" && (
+                      <StatusPill status={person.status} />
+                    )}
 
-              So the invite card leads, and the second door is demoted to a
-              line beneath it rather than deleted. Hiding a door whose
-              capability has nowhere else to go would strand the ability to
-              add somebody without an email — the same fault as a control
-              that does nothing, running the other way. It goes when M102
-              moves the branch inside.
-            */}
+                    {locked ? (
+                      <span
+                        title="Only an administrator can open this profile"
+                        className="flex h-6 w-6 flex-none items-center justify-center rounded-full"
+                        style={{ background: "rgba(0,0,0,.5)", color: "rgba(255,255,255,.7)" }}
+                      >
+                        <Lock className="h-3 w-3" aria-hidden />
+                        <span className="sr-only">You cannot open this profile</span>
+                      </span>
+                    ) : (
+                      /* The kebab the frame draws, wired to the two real
+                         verbs this app has for a person. Dead controls are
+                         the fault this codebase keeps paying for (F26,
+                         F36); a glyph with no menu would be another. */
+                      <span className="relative flex-none">
+                        <button
+                          type="button"
+                          aria-label={`Actions for ${person.name}`}
+                          aria-expanded={menuFor === person.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMenuFor(menuFor === person.id ? null : person.id);
+                          }}
+                          className="pressable flex h-6 w-6 items-center justify-center rounded-full"
+                          style={{ color: "rgba(242,241,238,.55)" }}
+                        >
+                          <MoreVertical size={15} aria-hidden />
+                        </button>
+                        {menuFor === person.id && (
+                          <>
+                            <button
+                              type="button"
+                              aria-label="Close menu"
+                              className="fixed inset-0 z-10 cursor-default"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setMenuFor(null);
+                              }}
+                            />
+                            <span
+                              className="absolute right-0 top-8 z-20 flex w-[168px] flex-col overflow-hidden rounded-[14px] py-1"
+                              style={{
+                                background: "#19181a",
+                                border: "1px solid rgba(255,255,255,.13)",
+                              }}
+                            >
+                              <Link
+                                to={own ? "/admin/my-info" : `/admin/contributors/${person.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="px-4 py-2.5 text-[13px] hover:bg-white/5"
+                                style={{ color: "var(--cream)" }}
+                              >
+                                {own ? "My info" : "View profile"}
+                              </Link>
+                              {isAdmin && !own && (
+                                <Link
+                                  to={`/admin/contributors/${person.id}/edit`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="px-4 py-2.5 text-[13px] hover:bg-white/5"
+                                  style={{ color: "var(--cream)" }}
+                                >
+                                  Edit details
+                                </Link>
+                              )}
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* ── What they have put in ───────────────────────── */}
+                  <div className="flex min-h-0 flex-1 items-center gap-5 px-1.5 xl:gap-6">
+                    <Stat
+                      value={facts?.media_added ?? 0}
+                      label={(facts?.media_added ?? 0) === 1 ? "photograph" : "photographs"}
+                    />
+                    <Stat
+                      value={facts?.channels_created ?? 0}
+                      label={(facts?.channels_created ?? 0) === 1 ? "channel made" : "channels made"}
+                    />
+                    {m.open > 0 ? (
+                      <Stat value={m.open} label={m.open === 1 ? "mission open" : "missions open"} />
+                    ) : (
+                      <Stat value={m.done} label={m.done === 1 ? "mission done" : "missions done"} />
+                    )}
+
+                    <span className="ml-auto flex-none">
+                      {person.id === mostActiveId ? (
+                        <RolePill text="MOST ACTIVE" accent />
+                      ) : activeNow ? (
+                        <span
+                          className="flex items-center gap-2 text-[12px]"
+                          style={{ color: "rgba(242,241,238,.75)" }}
+                        >
+                          <span
+                            aria-hidden
+                            className="h-[6px] w-[6px] rounded-full"
+                            style={{
+                              background: "var(--accent-soft)",
+                              boxShadow: "0 0 8px rgba(226,154,104,.8)",
+                            }}
+                          />
+                          Active now
+                        </span>
+                      ) : lastAct ? (
+                        <span className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                          Last active {dayLabel(lastAct.created_at)}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+
+                  {/* ── What they did last ──────────────────────────── */}
+                  <div
+                    className="mt-auto flex flex-none items-center justify-between gap-2.5 pt-[11px]"
+                    style={{ borderTop: "1px dashed rgba(255,255,255,.14)" }}
+                  >
+                    <span
+                      className="min-w-0 truncate text-[11px] leading-[1.4]"
+                      style={{ color: "rgba(242,241,238,.6)" }}
+                    >
+                      {lastAct ? footerLine(lastAct, person.name) : "Nothing in the log yet."}
+                    </span>
+                    <Link
+                      to="/admin/activity"
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex-none text-[11px] font-medium"
+                      style={{ color: "rgba(242,241,238,.85)" }}
+                    >
+                      View activity →
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* The one cream card — the single door into the invite flow
+                (3b: "the header button is gone"), with the no-email line
+                demoted beneath it until M102 moves that branch inside. */}
             {isAdmin && <InviteCard />}
           </div>
         </div>
