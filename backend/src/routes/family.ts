@@ -611,7 +611,18 @@ familyRouter.post("/logout", async (req, res) => {
   res.json({ ok: true });
 });
 
-/** Every browser, everywhere, at once. */
+/**
+ * Every browser, everywhere, at once.
+ *
+ * Revoking the opaque `family_sessions` was only ever a third of the promise
+ * (M161): the `recall_device` and `recall_profile` JWT tiers are stateless
+ * and outlived it, so a departed member's phone kept working after an admin
+ * pressed this. Stamping `sessions_valid_from` is what makes the guards
+ * refuse those tokens too — a device or profile cookie minted before this
+ * moment is now stale. The trusted screen is exempt in `requireDevice`
+ * exactly as it is for a reset (M29, owner's call), so Christine's display
+ * keeps playing while every remote key dies.
+ */
 familyRouter.post("/logout-everywhere", async (req, res) => {
   const session = await currentSession(req);
   if (!session) return res.status(401).json({ error: "Sign in first." });
@@ -620,6 +631,14 @@ familyRouter.post("/logout-everywhere", async (req, res) => {
   }
 
   await revokeAllSessions(session.familyId);
+  const { error } = await supabase
+    .from("families")
+    .update({ sessions_valid_from: new Date().toISOString() })
+    .eq("id", session.familyId);
+  // Fail closed: if the cutoff did not land, the JWT tiers would silently
+  // survive, and the button would keep the very promise it just broke.
+  if (error) return fail(res, 500, "Could not sign everyone out.", error);
+
   clearFamilyCookie(res);
   res.json({ ok: true });
 });

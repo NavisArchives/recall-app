@@ -119,24 +119,43 @@ function issuedAt(req: Request, cookie: string): number | null {
 }
 
 /**
- * The family's session cutoff — the moment its password was last set (M159).
+ * The family's session cutoff — the later of its two revocation stamps.
  *
- * A password reset writes `password_set_at` and expects every session from
- * before it to stop working; a token whose `iat` predates this is refused.
- * Read per guarded request, scoped to the archive, so a reset in one family
- * never signs out another. Null when there is no archive or no stamp, which
- * means "nothing to enforce" rather than "reject everything".
+ * Two deliberate acts end the remote tiers, each with its own timestamp: a
+ * password reset (`password_set_at`, M159) and "sign out everywhere"
+ * (`sessions_valid_from`, M161). A token is stale if it was issued before
+ * EITHER, so the cutoff is the **later** of the two — neither shadows the
+ * other, and each keeps its own meaning. Read per guarded request, scoped to
+ * the archive, so an act in one family never signs out another. Null when
+ * there is no archive or neither stamp is set: nothing to enforce, rather
+ * than "reject everything".
  */
 async function familyCutoff(archiveId: string | undefined): Promise<number | null> {
   if (!archiveId) return null;
-  const { data } = await supabase
+  let { data, error } = await supabase
     .from("families")
-    .select("password_set_at")
+    .select("password_set_at, sessions_valid_from")
     .eq("archive_id", archiveId)
     .maybeSingle();
-  const raw = (data as { password_set_at?: string | null } | null)?.password_set_at;
-  const t = raw ? Date.parse(raw) : NaN;
-  return Number.isNaN(t) ? null : t;
+  /*
+   * Migration 042 (sessions_valid_from) is owner-executed and may not have
+   * run yet. If the column is missing the two-field select errors, and the
+   * reset cutoff (M159) must not go dark in that window — so fall back to
+   * reading `password_set_at` alone. Once 042 lands, the first select
+   * succeeds and the logout cutoff joins in.
+   */
+  if (error) {
+    ({ data } = await supabase
+      .from("families")
+      .select("password_set_at")
+      .eq("archive_id", archiveId)
+      .maybeSingle());
+  }
+  const row = data as { password_set_at?: string | null; sessions_valid_from?: string | null } | null;
+  const stamps = [row?.password_set_at, row?.sessions_valid_from]
+    .map((raw) => (raw ? Date.parse(raw) : NaN))
+    .filter((t) => !Number.isNaN(t));
+  return stamps.length ? Math.max(...stamps) : null;
 }
 
 /** A token issued before the family's last password reset is stale (M159). */
