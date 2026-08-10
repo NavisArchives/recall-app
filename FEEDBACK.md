@@ -2392,3 +2392,183 @@ the 7a chooser redesign (+ tile/picker + supersession removals), one for the
 claim sheet trio 7b/7c/7d (sheet + nudge + cool-down, frontend+backend), and
 one small one for the /join deep-link reconciliation — but the cut is
 Missions' call, per the seats.
+
+**F45 → M133/M134/M135 routed.** Missions took the three-way cut and both
+corrections — the PIN-gate misread (M133 now PIN-less hand-back per M29) and
+the 6-digit misread (M134 keeps the 6-character invite alphabet); the admin
+nudge is correctly "the newcomer enters no email, the admin is still
+notified"; M134 carries recall-security-before-commit and the Sophie
+waiting-seat fixture; M135 is the /join deep-link. **7e stays unbuilt —
+Q11's ask-to-join item formally closed (invitation-only).** All three
+UNCLAIMED for the fresh identity-corridor builder session, alongside M124
+and M129.
+
+### F44 — APPROVED by the owner — MISSIONED → M136–M141 (door / screen-password / session-semantic / fork / wizard / renewal-email); all six corrections folded in; one corridor with F45's M133–M135, built against main
+
+**The owner's green light, verbatim in substance:** apply the wireframe brief
+and the login flow. **No switcher on the login — one login.** The
+main-screen-or-contributor question is asked afterwards, **and only the first
+time that device signs in.** Main-screen setup is three steps: the
+confirmation password, then 30 / 60 / 90 days, then a confirmation step whose
+button opens the screen. And: *"will later on probably have more
+explanation"* — more reassurance copy is expected inside the setup steps.
+
+**Q13a — resolved, and the resolution comes from the owner's own two
+phrasings.** Earlier: *"then you fill in Christine's password."* Now:
+*"setting confirmation password."* Both are true of the same field at
+different moments, which is the whole answer: it is a **screen password**,
+**chosen** on the first main screen a family ever sets up (field + confirm
+field, with a line saying what it will be needed for), and **entered** on
+every later one — a replacement screen, or setting one up again. It is not
+the family password and not Christine's: she still carries nothing to
+remember. Recovery is the family email, same shape as P1b. This is recorded
+as an interpretation, not a guess the owner must accept silently — if it is
+wrong it is a one-field correction, and nothing else in the flow moves.
+
+**Q13b — confirmed by the green light**, which approved the brief as written,
+including its recommended renewal model: the screen keeps playing, stops
+syncing, and the family renews from the workspace. Christine's screen never
+changes.
+
+**Deliberately deferred, recorded so no one fills it in early:** the extra
+explanation copy inside P3–P5. The brief now instructs the designer to leave
+vertical room under each step's heading rather than fill it with placeholder
+prose. Also still deferred: which duration card is "suggested", and
+family-name login.
+
+**Q13 is therefore closed.** The published brief is updated (same URL) and
+marked approved.
+
+**For Missions:** F44 is now cuttable. It carries real backend weight —
+a screen-password credential (set/verify/recover), the device session's fixed
+30 days becoming a 30/60/90 choice with a renewal action, and the
+keep-playing-stop-syncing degradation, which is a **new session semantic**
+rather than a UI state. Sequencing note: F44 and F45 both touch the
+identity corridor; F45's M133–M135 are the chooser/claim half and F44 is the
+door and setup half — worth one builder or a deliberate ordering, not two
+sessions in the same files at once.
+
+**F44 — post-approval consistency pass (six confirmed findings, all fixed
+before any mission was cut).** A second adversarial review of the approved
+brief raised 21 claims; 6 survived refutation, three of them blocking, and
+two of the three were created by my own approval edits. Recorded because the
+lesson is the doctrine's: *an approval edit is a code change to a document,
+and it needs the same verification pass.*
+
+1. **The most-repeated line in the brief promised something the approved
+   model forbids.** "It will ask for the family password again on [date]"
+   appeared in five places and was enshrined in the ground rules as the house
+   pattern — but the confirmed renewal model says the screen asks nobody for
+   anything: it keeps playing and stops syncing. Replaced everywhere with
+   "Renew by [date] — her screen keeps playing, new photos pause until you
+   do," and the ground rule now states outright that no screen ever tells
+   Christine her display will ask for a password.
+2. **P3 specified two mutually exclusive gates for replacing a screen** — the
+   new screen password *and* the built email ceremony, with no rule for which
+   wins. Resolved by slot state, and by composing rather than choosing: a
+   free slot takes the password on P3; a live slot refuses on P3 and asks for
+   the password on the ceremony's completion page instead. Email proves
+   control of the address, the screen password proves the household secret —
+   the built ceremony gains one field and is otherwise untouched.
+3. **I had labelled the choose-then-enter split "(owner-decided)".** It is
+   not: the owner decided that the step takes a confirmation password; the
+   split is my reading of their two phrasings. The brief now says so in
+   place, next to the spec, rather than only in this file.
+4. **P2 said the fork returns when the duration expires** — which would put a
+   sign-in page in front of Christine on the renewal date, exactly what the
+   renewal model exists to prevent. Now: the fork returns only on sign-out or
+   retirement, never at the date.
+5. **The platform owner would have been shown the fork**, whose both cards are
+   dead ends for an account with no family archive. Now explicitly skipped.
+6. **The 7-day renewal email has no scheduler to run in** — the backend has no
+   cron, queue, or timer of any kind. Named in the brief's new backend
+   section along with the screen-password storage, the 30/60/90 session
+   change, and the keep-playing-stop-syncing state, which is flagged there as
+   the single largest and most under-estimated piece of work in the brief.
+
+## 2026-08-09 · 1d Contributors rework verified (`c7d5966`) — DONE, with F46 filed
+
+**Fixture:** scratch family, walked as **Scratch Admin** and then as **Marie
+(co_author, PIN 010101)** — the view the builder declared unverified — at
+1440×900 and 1366×690. Verified against **the design frame itself**, pulled
+from the source project (`Recall Final.dc.html`, frame 1d) rather than the
+build report.
+
+**Design fidelity — including the rule a summary would have lost.** Frame 1d
+carries a subtle grammar: the **admin** shows relationship in the meta line
+with an `ADMIN` pill; **everyone else** shows "Joined <month year>" with
+their *relationship* as the pill (DAUGHTER / SISTER — not "CONTRIBUTOR").
+The build reproduces exactly that (`ContributorsPage.tsx:288-295`): Scratch
+Admin reads "Son · ADMIN", Marie reads "Joined August 2026 · DAUGHTER". Stats
+row, status marker, dashed footer with the real last log line and
+"View activity →" all match, and every figure is measured — nothing invented,
+no placeholders needed.
+
+**The builder's four judgment calls, checked:**
+1. **No back control — correct.** The frame has none; Contributors is a
+   top-level nav destination. Their reading of "functionality and back" as
+   "add the functionality back" is almost certainly right; if the owner meant
+   a button, it is a design question, not a rework (raised to the owner).
+2. **Kebab wired, not decorative** — own card → My info; others (admin only)
+   → View profile / Edit details. F26/F36 doctrine satisfied.
+3. **`div[role=button]` for the card — keyboard verified**: focusable
+   (`tabindex=0`), and **both Enter and Space** open the profile. Nested
+   buttons would have been invalid HTML; this is the right trade and it works.
+4. **Two holes closed en route** — a failed `/people` no longer renders "No
+   contributors yet." over an error, and the empty state now shows the invite
+   card. Both confirmed by reading the branches.
+
+**Co-author view — the declared gap, now closed.** As Marie: four cards
+render; **no invite card**; the locked notice reads "Adding or changing a
+person is an administrator's to do."; **exactly one kebab** (her own, for My
+info) and none on anyone else's card; **other cards are genuine no-ops**
+(pressing Paul's card stayed on `/admin/contributors`) while **her own card
+opens `/admin/my-info`**; and the sr-only "You cannot open this profile"
+affordance from M101 survived the rework — announced, not shouted.
+
+**Short screen (1366×690):** `short:` active, page does not scroll, **zero
+card overflow**, every card's footer inside its own card. The only census
+entries are the known 3px masthead clip (pre-existing, already recorded) and
+`sr-only` spans, which are clipped by definition. The other seat's tuning
+riding in this commit is clean.
+
+**Jar restored to Scratch Admin** (PIN from FIXTURES) so the next walker
+finds admin, not a co-author session.
+
+---
+
+### F46 · A contributor who was invited and never joined looks exactly like one who did — NEW
+
+**Fixture and probe:** scratch's **Sophie Scratch** — `status: "active"`,
+`joined_at: null`, and shown on the profile chooser as
+**"INVITED — NOT JOINED YET"**. On Contributors she renders as an ordinary
+member: no chip, no join line, no status marker, three zeroed stats and
+"Nothing in the log yet." Meanwhile **Paul** (`status: "pending"`) gets a
+"pending" chip. Two people in the same real state — invited, never joined —
+render differently, and the one the app elsewhere calls "not joined yet"
+is the one that looks joined.
+
+**Mechanism attributed, both halves:** the card asks two different questions
+of two different fields and neither is "has this person joined?" — the chip
+renders off `status === "pending"`, while the join line renders off
+`joined_at` via `joinedLabel` (`ContributorsPage.tsx:39-43`), which returns
+**null** when there is no date, so the line silently disappears rather than
+saying why. The status-marker chain
+(`MOST ACTIVE → Active now → Last active → null`, `:450-472`) has no branch
+for "never active", so it ends in nothing. Three separate silences compose
+into a confident-looking card.
+
+**Not introduced by this rework** — the previous page printed a bare status
+word ("active") for everyone, which was equally unable to say "hasn't
+joined". But the state matters much more now: **F45's whole claim flow
+(M133–M135) is about invited-but-unjoined people**, and the admin's own
+Contributors page is where they would expect to see who is still waiting.
+The chooser and this page currently tell opposite stories about the same
+person.
+
+**Fix direction:** derive the state from `joined_at`, not `status` — a person
+with no `joined_at` reads "Invited — not joined yet" (matching the chooser's
+own words), and the status marker says so instead of ending in null. Worth
+pairing with M133 so the two surfaces ship agreeing.
+
+**Status: NEW** — for Missions.
