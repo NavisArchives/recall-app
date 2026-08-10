@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 
 import { env } from "./config/env.js";
+import { UploadBudgetExceededError } from "./middleware/upload.js";
 import { peopleRouter } from "./routes/people.js";
 import { channelsRouter } from "./routes/channels.js";
 import { mediaFilesRouter } from "./routes/mediaFiles.js";
@@ -26,6 +27,12 @@ import { streamsRouter } from "./routes/streams.js";
 import { searchRouter } from "./routes/search.js";
 
 const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (err instanceof UploadBudgetExceededError) {
+    return res
+      .status(413)
+      .json({ error: "That upload is too large — send fewer files at once (200 MB per request)." });
+  }
+
   if (err instanceof multer.MulterError) {
     const message =
       err.code === "LIMIT_FILE_SIZE"

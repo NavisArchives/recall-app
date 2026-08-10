@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { supabase } from "../config/supabase.js";
+import { env } from "../config/env.js";
 
 /**
  * On-disk cache of the media files.
@@ -42,6 +43,24 @@ export interface CachedMedia {
  * that is exactly the offline case this exists for.
  */
 export async function getMedia(bucket: string, storagePath: string): Promise<CachedMedia | null> {
+  /*
+   * Only a kiosk keeps bytes (the same line env.ts draws for prefetch).
+   *
+   * The cache exists because Christine's machine runs this backend in her
+   * own living room, and her family's photographs on her own disk is the
+   * offline story working as designed. A shared `api` process serves every
+   * family, and the same code there quietly accumulated up to 5 GB of
+   * customers' media on whatever disk the server happened to have — an
+   * on-demand mirror of the product, with none of the storage bucket's
+   * access control. So an api process streams through and retains nothing;
+   * only a machine that has said "I am a kiosk, and whose" caches.
+   */
+  if (env.role !== "kiosk") {
+    const { data, error } = await supabase.storage.from(bucket).download(storagePath);
+    if (error || !data) return null;
+    return { body: Buffer.from(await data.arrayBuffer()), fromCache: false };
+  }
+
   await ensureDir();
   const file = path.join(CACHE_DIR, cacheKey(bucket, storagePath));
 
