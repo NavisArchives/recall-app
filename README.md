@@ -99,4 +99,5 @@ before shipping.
 - **Rotate the service-role key** if it has ever been copied into an archive, shared, or synced to cloud storage. Supabase dashboard → Project Settings → API → roll the secret key, then update `backend/.env`.
 - `.env` files and archive formats (`*.zip`, `*.tar.gz`, …) are gitignored, since archives commonly capture `.env` alongside source.
 - Set `NODE_ENV=production` in production so session cookies are marked `Secure`. Serve over HTTPS.
-- Uploads are capped at 50 MB per file and 20 files per request; files are buffered in memory, so raise these only alongside a memory budget.
+- Uploads are capped at 50 MB per file, 20 files and 200 MB per request, with at most 4 requests parsing at once. Bytes stream to a temporary file under `.cache/uploads` and are removed when the response ends — the process holds one file at a time, not a request. The 200 MB budget is counted **while parsing**, so a chunked request that declares no `Content-Length` meets the same limit. Raise these alongside a disk budget, and note the concurrency cap is per process.
+- Media is served by streaming from disk or storage to the socket; nothing is buffered whole. Only a `RECALL_ROLE=kiosk` process keeps a local media cache — a shared `api` process retains no customer bytes.

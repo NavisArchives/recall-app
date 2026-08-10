@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdir, readdir, rename, stat, unlink, utimes } from "node:fs/promises";
 import path from "node:path";
-import { supabase } from "../config/supabase.js";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { env } from "../config/env.js";
 
 /**
@@ -32,17 +34,93 @@ async function ensureDir() {
   await mkdir(CACHE_DIR, { recursive: true });
 }
 
-export interface CachedMedia {
-  body: Buffer;
+export interface OpenedMedia {
+  /** Piped straight to the response — the bytes never gather in one place. */
+  stream: Readable;
+  /** Known for a cached file and for a download; omitted when it is not. */
+  size?: number;
   fromCache: boolean;
 }
 
-/**
- * Returns the file, reading from disk when possible and falling back to
- * Supabase. A download failure while a cached copy exists is not an error:
- * that is exactly the offline case this exists for.
+/*
+ * On the concurrency ceiling that is deliberately *not* here.
+ *
+ * A draft of this file queued downloads behind a semaphore, on the theory
+ * that simultaneous videos pressure the process. Streaming is what actually
+ * removes that pressure: a download in flight now holds one chunk, not one
+ * file, so twenty at once cost twenty socket buffers rather than a gigabyte.
+ * With the memory argument gone, the ceiling only bought a new failure —
+ * slots are given back when a stream closes, so a handful of clients that
+ * stall mid-file (a phone that slept, a tab left open on a train) would hold
+ * every slot and wedge the door for everyone behind them, including her
+ * screen on a cache miss. A bound whose worst case is "no photographs at all"
+ * is a worse bound than none.
+ *
+ * The real ceiling for a fleet belongs at the gateway, with the shared rate
+ * limiter — the same place, for the same reason: per-process counters cannot
+ * see the fleet, and a wedged process cannot be reasoned with from inside.
  */
-export async function getMedia(bucket: string, storagePath: string): Promise<CachedMedia | null> {
+
+/**
+ * Fetches an object as a genuine byte stream.
+ *
+ * Not `supabase.storage.download()`, deliberately. That returns a `Blob`,
+ * and a Blob is the whole body already in memory — calling `.stream()` on one
+ * only re-reads what has been buffered. Measured against real storage, a
+ * 1.5 MB photograph arrived as a single 1.5 MB chunk, which is the buffering
+ * this was supposed to remove wearing a stream's clothes.
+ *
+ * The storage REST endpoint hands back a real `ReadableStream`, so the bytes
+ * cross the process a chunk at a time and a 50 MB video costs a chunk rather
+ * than 50 MB. The service key never leaves the server; this is the same
+ * credential the SDK sends, on the same host.
+ */
+async function fetchObject(
+  bucket: string,
+  storagePath: string
+): Promise<{ stream: Readable; size?: number } | null> {
+  const encoded = storagePath.split("/").map(encodeURIComponent).join("/");
+  const res = await fetch(
+    `${env.supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encoded}`,
+    {
+      headers: {
+        apikey: env.supabaseServiceRoleKey,
+        Authorization: `Bearer ${env.supabaseServiceRoleKey}`,
+      },
+    }
+  );
+
+  if (!res.ok || !res.body) {
+    // A missing object is not an outage, and storage answers for it with both
+    // 404 and 400 — neither is worth a line in the log, because a deleted
+    // photograph is an ordinary thing. Anything else is the server having a
+    // problem, and that is worth saying out loud.
+    if (res.status !== 404 && res.status !== 400) {
+      console.error("[cache] storage refused", storagePath, res.status);
+    }
+    return null;
+  }
+
+  const declared = Number(res.headers.get("content-length"));
+  return {
+    stream: Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]),
+    size: Number.isFinite(declared) && declared > 0 ? declared : undefined,
+  };
+}
+
+/**
+ * Opens the file for reading, from disk when possible and from storage when
+ * not. A download failure while a cached copy exists is not an error: that is
+ * exactly the offline case this exists for.
+ *
+ * **Nothing is buffered whole.** This used to return a `Buffer`, so every
+ * request for a 50 MB video briefly put 50 MB in the process — and a handful
+ * of simultaneous viewers put a handful of those there together, on the
+ * machine that also has to keep a screen alive in a living room. Bytes now
+ * travel as a stream from disk or from storage to the socket, and the only
+ * thing held is a chunk at a time.
+ */
+export async function openMedia(bucket: string, storagePath: string): Promise<OpenedMedia | null> {
   /*
    * Only a kiosk keeps bytes (the same line env.ts draws for prefetch).
    *
@@ -56,42 +134,76 @@ export async function getMedia(bucket: string, storagePath: string): Promise<Cac
    * only a machine that has said "I am a kiosk, and whose" caches.
    */
   if (env.role !== "kiosk") {
-    const { data, error } = await supabase.storage.from(bucket).download(storagePath);
-    if (error || !data) return null;
-    return { body: Buffer.from(await data.arrayBuffer()), fromCache: false };
+    try {
+      const object = await fetchObject(bucket, storagePath);
+      return object ? { ...object, fromCache: false } : null;
+    } catch (err) {
+      console.error("[cache] could not open", storagePath, err);
+      return null;
+    }
   }
 
   await ensureDir();
   const file = path.join(CACHE_DIR, cacheKey(bucket, storagePath));
 
   try {
-    const body = await readFile(file);
+    const info = await stat(file);
     // Touch it so eviction can tell what is actually being looked at.
     const now = new Date();
     void utimes(file, now, now).catch(() => {});
-    return { body, fromCache: true };
+    return { stream: createReadStream(file), size: info.size, fromCache: true };
   } catch {
     // Not cached yet — fall through and fetch it.
   }
 
-  const { data, error } = await supabase.storage.from(bucket).download(storagePath);
-  if (error || !data) return null;
+  if (!(await downloadToCache(bucket, storagePath, file))) return null;
 
-  const body = Buffer.from(await data.arrayBuffer());
-
-  // Write to a temporary name first so a crash mid-write cannot leave a
-  // truncated file that would then be served as if it were whole.
-  const temporary = `${file}.${process.pid}.tmp`;
   try {
-    await writeFile(temporary, body);
+    const info = await stat(file);
+    return { stream: createReadStream(file), size: info.size, fromCache: false };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetches one file into the cache, streaming it to disk. Returns whether the
+ * file is now on disk.
+ *
+ * Written to a temporary name first so a crash mid-write cannot leave a
+ * truncated file that would then be served as if it were whole.
+ */
+async function downloadToCache(
+  bucket: string,
+  storagePath: string,
+  file: string
+): Promise<boolean> {
+  const temporary = `${file}.${process.pid}.${Math.floor(performance.now())}.tmp`;
+  try {
+    const object = await fetchObject(bucket, storagePath);
+    if (!object) return false;
+
+    await pipeline(object.stream, createWriteStream(temporary));
     await rename(temporary, file);
     void evictIfOverBudget().catch(() => {});
+    return true;
   } catch (err) {
     console.error("[cache] could not store", storagePath, err);
     await unlink(temporary).catch(() => {});
+    return false;
   }
+}
 
-  return { body, fromCache: false };
+/**
+ * Warms the cache without handing the bytes back — what the prefetcher wants.
+ * It only ever asked "did this arrive?", and returning a whole file to answer
+ * a yes/no was how a background job came to hold photographs in memory.
+ */
+export async function warmMedia(bucket: string, storagePath: string): Promise<boolean> {
+  if (env.role !== "kiosk") return false;
+  await ensureDir();
+  const file = path.join(CACHE_DIR, cacheKey(bucket, storagePath));
+  return downloadToCache(bucket, storagePath, file);
 }
 
 /**

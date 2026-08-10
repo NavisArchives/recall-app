@@ -3,7 +3,7 @@ import { supabase } from "../config/supabase.js";
 import { requireDevice, requireDeviceOrChooser, requireRole, archiveOf } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "../services/media.js";
-import { getMedia, cacheStats } from "../services/mediaCache.js";
+import { openMedia, cacheStats } from "../services/mediaCache.js";
 import { rememberMedia, lookupMedia } from "../services/mediaIndex.js";
 
 export const mediaRouter = Router();
@@ -93,13 +93,32 @@ async function serve(
 ) {
   if (!found) return res.status(404).json({ error: "Media not found." });
 
-  const file = await getMedia(found.bucket, found.path);
+  const file = await openMedia(found.bucket, found.path);
   if (!file) return res.status(503).json({ error: "Media unavailable." });
 
   res.setHeader("Content-Type", contentTypeFor(found.path));
   res.setHeader("Cache-Control", "private, max-age=3600, must-revalidate");
   res.setHeader("X-Recall-Cache", file.fromCache ? "hit" : "miss");
-  res.send(file.body);
+  if (file.size !== undefined) res.setHeader("Content-Length", String(file.size));
+
+  /*
+   * Piped, not buffered. A 50 MB video used to become 50 MB of process memory
+   * on its way out, once per viewer at the same time.
+   *
+   * Two failure modes to close, both after the headers have gone: the source
+   * can die mid-file, and the viewer can navigate away. Once bytes are on the
+   * wire there is no status code left to send, so the honest end is to drop
+   * the connection — a truncated response the browser can detect — and to let
+   * go of the read either way, because a stream nobody is draining holds its
+   * slot open.
+   */
+  file.stream.on("error", (err) => {
+    console.error("[media] stream failed mid-response:", err);
+    res.destroy();
+  });
+  res.on("close", () => file.stream.destroy());
+
+  file.stream.pipe(res);
 }
 
 // Every one of these needs a trusted installation. The display has one and no
