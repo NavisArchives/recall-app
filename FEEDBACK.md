@@ -3178,7 +3178,7 @@ the composite key as the backstop it is.
 **Status: NEW** — for Missions. Worth a sweep for the same shape anywhere else
 a foreign key is accepted from a request body.
 
-### F50 · SECURITY · The platform owner can fetch any family's profile photographs — a conditional archive filter — MISSIONED → M152 (jump-queue, recall-security before commit); code-verified media.ts:42 vs mediaIndex.ts:74
+### F50 · SECURITY · The platform owner can fetch any family's profile photographs — a conditional archive filter — FIXED (M152, 037703b; resolver-level refusal, recall-security 6/6, test-pinned) → Feedback verify
 
 **Found by:** a full route audit (14 candidate holes raised, **13 refuted**,
 this one confirmed) and then re-verified line by line by me. **Ordinary
