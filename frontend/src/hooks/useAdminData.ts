@@ -189,8 +189,12 @@ export interface EngagementStreamPayload {
 
 export interface DeviceStreamPayload {
   display: { paired: boolean; online: boolean; last_seen_at: string | null };
-  /** Declared gaps — null means "not measured", never zero. */
-  software_version: null;
+  /*
+    The build the trusted screen last reported (041). Null means it has never
+    said — the card stays quiet rather than printing a dash.
+  */
+  software_version: string | null;
+  /** Still-declared gaps — null means "not measured", never zero. */
   storage: null;
   backup: null;
 }

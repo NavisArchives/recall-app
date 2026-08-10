@@ -9,3 +9,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** The build this bundle is, from package.json — reported on check-in (041). */
+declare const __APP_VERSION__: string;
