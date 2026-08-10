@@ -2609,3 +2609,90 @@ travel with the missions rather than living in a chat):
 **One gap flagged back:** the seven-day **workspace banner** — the durable,
 delivery-proof half of the notice — does not appear in any of the six
 missions; M141 carries only the email and its scheduler. Raised.
+
+## 2026-08-09 · Stepper fix verified in situ (`b689486`) · the "dead Start/Continue" report corrected · F47 filed
+
+**The stepper — DONE, verified where it actually lives.** The builder verified
+it in isolation because the board's button wouldn't carry them to the rail.
+I reached the real thing: started the add_photos mission on **Channel 04
+(album)**, dropped three PNGs, and the describe rail rendered **`1` `2` `3` —
+one number per step**. The doubling is gone in situ, not only in a mounted
+component. (First attempt landed on Channel 13, a *documentary*, which
+refused the PNGs with "stepper-a33.png is not a video." — a correct, honest
+rejection, worth recording as behaviour working rather than a wall.)
+
+**The finding, corrected — this matters more than the fix.** The report was
+"Start mission / Continue mission does not navigate." **Start navigates
+correctly.** Pressed live, twice, on two different missions: PATCH → 200 and
+the route changed to `/admin/edit-channel/<id>` both times. What is dead is
+narrower and stranger, and the mechanism is now fully attributed:
+
+- `launch()` (`MissionsPage.tsx:245-252`) flips a suggested mission's status,
+  then navigates **only if `missionDestination()` returns non-null**.
+- `missionDestination()` (`MissionBanner.tsx:14-37`) returns **null** when the
+  mission is not `link_nfc`, has **no `channel_id`**, and is not
+  `record | add_photos | create_channel`.
+- So a destination-less mission's button flips status and silently no-ops —
+  and once it is `in_progress`, the guard is false too, so the press does
+  **literally nothing**: no request, no navigation, no feedback. I reproduced
+  exactly that: zero network calls, route unchanged.
+
+**Why this is systemic and not a bad seed row:** the board's own
+**"+ New mission" form manufactures precisely this mission.** Its default
+task choice is "Custom task", and with no channel picked it stores
+`task_kind: null, channel_id: null` (`MissionsPage.tsx:212-213`) — a card
+whose button will never do anything, created by the product's own primary
+affordance. The specs make it worse-shaped, not better: a free-form custom
+mission is **specified to carry a "Done" control instead of Start/Continue**,
+so the board is rendering the wrong control for the one class of mission that
+cannot navigate.
+
+**`MobileMissions.tsx` carries a byte-identical `launch`** — the same dead end
+exists on the phone board.
+
+**One claim in the report is not reproducible.** "With a valid channel_id it
+still doesn't navigate" — the describe mission still reads `channel_id: null`
+on the server, and every mission I pressed *with* a channel navigated. The
+PATCH did not take on the row that was then pressed. Recorded gently: this is
+the same instrument family the whole loop keeps logging — a mutation assumed
+to have landed, then reasoned from.
+
+**Fixture disclosure:** two scratch missions moved suggested → in_progress by
+my presses (Channel 01 description, Channel 04 first-memories). Three PNGs
+were staged in the editor but **never saved** — Channel 04 still reads 0
+photographs, so the rail rendered from pending state and nothing persisted.
+
+---
+
+### F47 · A mission with nowhere to go is a button that never says so — MISSIONED → M145 (both boards; control-by-destination + the factory + the dead link)
+
+**Three defects, one root.** Filed together because they share a cause and a
+fix direction.
+
+**(a) The silent no-op.** A destination-less mission's Start press changes a
+status and nothing else; its Continue press does nothing at all. No toast, no
+disabled state, no explanation — the exact doctrine the loop has enforced
+since F26 (dead controls), F36 (the unlink whose confirm rendered off-screen)
+and F42 (the gate that now says "A title and a date first"). **A press that
+cannot do anything must say why before it is pressed.**
+
+**(b) The factory.** "+ New mission" defaults to "Custom task"; leaving the
+channel unset produces `task_kind: null, channel_id: null` — a permanently
+inert card. Either the form requires a channel for custom missions, or such a
+mission renders the **"Done" control the specs already assign it** instead of
+Start/Continue.
+
+**(c) A dead link on the finished card.** The completed (cream) card's
+"View channel →" points at `/admin/channels/:id/edit`
+(`MissionsPage.tsx:769`). That route does not exist — the registered one is
+`edit-channel/:id`. **Verified live:** navigating there lands silently on
+`/admin` via the catch-all. It does not error; it quietly goes somewhere
+else, which reads to a family as "I must have clicked wrong."
+
+**Fix direction:** make the destination decide the control. A mission with a
+destination gets Start/Continue; one without gets Done (per spec); the form
+stops producing channel-less custom missions, or names what pressing them
+will do. Fix `:769`'s path to `edit-channel/:id`. Mirror all of it into
+`MobileMissions.tsx`, which shares the handler.
+
+**Status: NEW** — for Missions.
