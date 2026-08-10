@@ -99,6 +99,16 @@ export function ProfilesPage() {
    * subject, whose card is the one this screen exists for.
    */
   const [held, setHeld] = useState<string | null>(null);
+  /*
+   * Declared up here with the others, and not beside the grid it belongs to.
+   *
+   * It used to sit below the `isLoading` early return, so the chooser called
+   * one fewer hook while the profiles were still arriving and one more once
+   * they had — and React refuses a component whose hook count changes between
+   * renders. On the family screen that is the `99` chooser throwing instead
+   * of drawing, in the one room where nobody can read an error.
+   */
+  const [seeingMore, setSeeingMore] = useState(false);
 
   const { data: profiles, isLoading } = useQuery({
     queryKey: ["profiles"],
@@ -198,7 +208,6 @@ export function ProfilesPage() {
     repeats" is 7g's own caption.
   */
   const { shown, hidden } = splitForDensity(others);
-  const [seeingMore, setSeeingMore] = useState(false);
 
   // ------------------------------------------------------------ PIN entry
   if (selected) {

@@ -1,6 +1,6 @@
 import { supabase } from "../config/supabase.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "./media.js";
-import { getMedia, isCached, cacheStats } from "./mediaCache.js";
+import { warmMedia, isCached, cacheStats } from "./mediaCache.js";
 import { rememberMedia } from "./mediaIndex.js";
 
 /**
@@ -64,7 +64,7 @@ export async function prefetchMedia(archive: string): Promise<void> {
     for (const [bucket, storagePath] of wanted) {
       if (await isCached(bucket, storagePath)) continue;
 
-      const result = await getMedia(bucket, storagePath);
+      const result = await warmMedia(bucket, storagePath);
       if (result) fetched += 1;
       else failed += 1;
 

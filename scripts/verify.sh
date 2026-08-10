@@ -12,8 +12,17 @@
 # The staging integration suite is not here because it needs credentials and
 # a scratch project; run it deliberately when the database contract changed:
 #
-#   STAGING_SUPABASE_URL=... STAGING_SUPABASE_SERVICE_ROLE_KEY=... \
-#   STAGING_PROJECT_REF=... npm --prefix backend run test:staging
+#   STAGING_SUPABASE_URL=https://<ref>.supabase.co \
+#   STAGING_SUPABASE_SERVICE_ROLE_KEY=<the scratch project's service key> \
+#   STAGING_PROJECT_REF=<ref> \
+#   npm --prefix backend run test:staging
+#
+# All three are required and there is no fallback to the application's own
+# SUPABASE_URL — a destructive suite must never be able to reach production by
+# inheriting whatever happened to be in .env. STAGING_PROJECT_REF must repeat
+# the ref inside the URL: naming the target twice is how the operator says
+# "yes, that exact project is the scratch one". Until it runs at least once,
+# every claim about migration bodies, constraints and RLS rests on mocks.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,13 +33,21 @@ step "backend: typecheck"
 npm --prefix backend run typecheck
 
 step "backend: tests"
-npm --prefix backend test
+# Serial, for reproducibility rather than as a fix: two different test files
+# have each failed once in a parallel run and passed on retry and in
+# isolation. The cause is not established — do not read this flag as one — but
+# a release gate is the wrong place to carry an unexplained intermittent, and
+# a few seconds is a cheap price for a run that means the same thing twice.
+npm --prefix backend test -- --no-file-parallelism
 
 step "backend: dependency audit (high+)"
 npm --prefix backend audit --audit-level=high
 
 step "frontend: typecheck"
 npm --prefix frontend run typecheck
+
+step "frontend: lint"
+npm --prefix frontend run lint
 
 step "frontend: tests"
 npm --prefix frontend test

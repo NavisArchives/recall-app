@@ -1,13 +1,23 @@
 /**
- * Seeds the database with demo content from a Contentful asset export.
+ * ⚠ RETIRED — this script cannot run, and has not been able to since M111.
  *
- * Everything goes through the running backend API, so this also exercises the
- * real authentication, upload-validation and storage paths.
+ * It seeded demo content from a Contentful asset export by signing in at
+ * `POST /admin/login` with an `ADMIN_PASSWORD`. Both are gone: there is no
+ * `/admin/login` route in `backend/src/routes/` any more, and `ADMIN_PASSWORD`
+ * is read by nothing in the codebase. The single-admin-password model was
+ * replaced by the family identity corridor — a family email and password, a
+ * profile, and a PIN (`docs/specs/identity-model.md`).
  *
- * Usage:
+ * It is kept for the CSV-parsing and channel-shaping logic below, which is
+ * still the record of how the original archive was imported. **Do not run it**
+ * expecting it to work; the sign-in call at the bottom will 404.
+ *
+ * If you need seeded content today, use `scripts/seed/` (the scene seeders) or
+ * `scripts/scratch-family.mjs`, which talk to the current model. Porting this
+ * importer would mean giving it a family session and an admin PIN.
+ *
+ * Original usage, for the record:
  *   node scripts/seed.mjs <export.csv> [--dry-run]
- *
- * Requires the backend to be running and ADMIN_PASSWORD to be set.
  */
 import { readFileSync } from "node:fs";
 import { config } from "dotenv";
