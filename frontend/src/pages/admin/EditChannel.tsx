@@ -848,7 +848,15 @@ export function EditChannel() {
           </button>
 
           <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-3">
+            {/*
+              On a phone the title takes its own row (owner, with screenshot:
+              "Making cof…" at 34px between the chip and the type pill left
+              room for eleven letters). The chip and the pill share line one,
+              the full title wraps beneath — `order-last w-full` under `md`,
+              back inline and truncating on the desktop, where 1c is the
+              approved reference and the row must not change.
+            */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap">
               <span
                 className="flex-none rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] font-medium leading-none"
                 style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
@@ -856,7 +864,7 @@ export function EditChannel() {
                 {number}
               </span>
               <span
-                className="truncate text-[34px] font-light leading-none"
+                className="order-last w-full whitespace-normal text-[27px] font-light leading-[1.15] md:order-none md:w-auto md:truncate md:whitespace-nowrap md:text-[34px] md:leading-none"
                 style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
               >
                 {channel.title}
@@ -868,8 +876,11 @@ export function EditChannel() {
                 {channel.content_type}
               </span>
             </div>
+            {/* The "cannot be changed" line was desktop-only; the owner asked
+                for it on the phone as well. It wraps there — truncating the
+                one sentence that explains the page's limits defeats it. */}
             <div
-              className="mt-2 hidden truncate text-[13px] md:block"
+              className="mt-2 text-[13px] leading-[1.4] md:truncate"
               style={{ color: "rgba(242,241,238,.55)" }}
             >
               {channel.author?.name ? `Added by ${channel.author.name} · ` : ""}
@@ -881,13 +892,15 @@ export function EditChannel() {
           </div>
         </div>
 
-        {/* On a phone the verbs take the full width as one even row; on the
-            desktop they keep their corner, and never compress to make room. */}
-        <div className="flex w-full items-center gap-2.5 md:w-auto md:shrink-0 md:gap-3">
+        {/* On a phone the verbs take the full width as one even row — and a
+            label never breaks across lines ("View channel" was wrapping
+            mid-word into a two-line pill). If the row runs out of width a
+            whole pill drops, not half a word. */}
+        <div className="flex w-full flex-wrap items-center gap-2.5 gap-y-2 md:w-auto md:flex-nowrap md:shrink-0 md:gap-3">
           <button
             type="button"
             onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
-            className="pressable flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-[13px] text-[13px] leading-none md:flex-none"
+            className="pressable flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-[13px] text-[13px] leading-none md:flex-none"
             style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
           >
             View channel
@@ -917,7 +930,7 @@ export function EditChannel() {
               <button
                 type="button"
                 onClick={() => setConfirmArchive(true)}
-                className="flex-1 rounded-full px-5 py-[13px] text-[13px] leading-none transition-colors md:flex-none"
+                className="flex-1 whitespace-nowrap rounded-full px-5 py-[13px] text-[13px] leading-none transition-colors md:flex-none"
                 style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
               >
                 Archive

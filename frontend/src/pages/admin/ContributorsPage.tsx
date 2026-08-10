@@ -274,8 +274,16 @@ export function ContributorsPage() {
         </div>
       )}
 
+      {/*
+        The scroller is `overflow-y-auto` at every width, not `md:`. Below
+        768 this region clipped instead of scrolling — 974px of cards in a
+        453px box, the third card sliced mid-height, Sophie and the invite
+        card unreachable in the dark below. The no-scroll rule is the kiosk
+        display's, not this page's (wireframes-mobile: "scrolls vertically,
+        nothing clipped, nothing off-screen").
+      */}
       {!isError && contributors.length > 0 && (
-        <div className="scroll-thin min-h-0 flex-1 pr-1 md:overflow-y-auto">
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
           <div
             className="grid content-start grid-cols-1 gap-3 md:grid-cols-2 md:gap-3.5 md:[grid-auto-rows:236px] short:md:[grid-auto-rows:176px] xl:grid-cols-3"
           >
@@ -437,7 +445,14 @@ export function ContributorsPage() {
                   </div>
 
                   {/* ── What they have put in ───────────────────────── */}
-                  <div className="flex min-h-0 flex-1 items-center gap-5 px-1.5 xl:gap-6">
+                  {/*
+                    `flex-wrap` below md: three stats and a status marker do
+                    not share one phone-width line, and clipping chose for us
+                    — "Last active Saturday" rendered as "L." and the MOST
+                    ACTIVE pill as a sliced disc. Wrapped, the marker takes
+                    its own line and the card grows (phone rows are auto).
+                  */}
+                  <div className="flex min-h-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2 px-1.5 md:flex-nowrap md:gap-5 xl:gap-6">
                     <Stat
                       value={facts?.media_added ?? 0}
                       label={(facts?.media_added ?? 0) === 1 ? "photograph" : "photographs"}

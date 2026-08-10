@@ -306,8 +306,14 @@ export function PageFrame({
   type?: PageType;
 }) {
   const band = type === "roster" ? ROSTER_SUBNAV_HEIGHT : SUBNAV_HEIGHT;
+  /*
+    `gap-5 md:gap-0`: on the desktop the fixed band owns the space between
+    the sub-nav and the action section, so the frame itself adds none. On a
+    phone the band collapses to its content and the two touched — the first
+    card sat directly under the subtitle.
+  */
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden pb-[30px] pt-2">
+    <div className="flex h-full min-h-0 flex-col gap-5 overflow-hidden pb-[30px] pt-2 md:gap-0">
       <div
         className="flex flex-none flex-col justify-start gap-4 md:h-[var(--subnav)] md:overflow-hidden"
         style={{ ["--subnav" as string]: `${band}px` }}
