@@ -129,13 +129,30 @@ export function ChooserShell({
 
       {/* one foot: the sign-out, and the note beneath it */}
       <div className="flex flex-none flex-col items-center gap-2 pb-1">
+        {/*
+          The sign-out is a bubble, like every other standing control on this
+          screen — the wordmark, the back circle, the screen pill (owner).
+          As a bare line of mono text it was the one thing here that did not
+          look pressable, which is a strange shape for the most consequential
+          control on the page.
+
+          Grey rather than the accent: it is a way out, not the thing to do.
+          The consequence stays in the label, because this hands the machine
+          back and only the family password returns it — a bubble reading
+          just "Log out" would be a smaller promise than the act.
+        */}
         {onSignOut && (
           <button
             type="button"
             onClick={onSignOut}
-            className="font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
+            className="rounded-full px-5 py-[9px] font-mono text-[11px] tracking-[0.14em] transition-colors hover:bg-white/[.07]"
+            style={{
+              background: "rgba(255,255,255,.05)",
+              border: "1px solid rgba(255,255,255,.13)",
+              color: "rgba(242,241,238,.6)",
+            }}
           >
-            SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN
+            LOG OUT — THE FAMILY PASSWORD SIGNS THIS DEVICE BACK IN
           </button>
         )}
         {footNote && (
@@ -230,7 +247,11 @@ export function SubjectCard({
       onMouseEnter={onHold}
       onFocus={onHold}
       aria-label={`${name} — her main screen, opens with one touch`}
-      className="flex w-[236px] flex-none flex-col items-center justify-center gap-4 rounded-[26px] px-6 py-9"
+      /* Wider than the profile tiles by design, and wider again at the
+         owner's ask: this card is the whole left column, and its sentence
+         ("Back to her channels, just as she left them.") was wrapping to
+         three lines inside 236px. */
+      className="flex w-[300px] flex-none flex-col items-center justify-center gap-4 rounded-[26px] px-7 py-9"
       style={{
         background: "rgba(200,121,65,.06)",
         border: held ? "1.5px solid rgba(200,121,65,.7)" : "1.5px solid rgba(200,121,65,.38)",
@@ -251,7 +272,7 @@ export function SubjectCard({
       <span className={TILE_CHIP} style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}>
         MAIN SCREEN
       </span>
-      <span className="max-w-[180px] text-center text-[11px] leading-[1.5]" style={{ color: "rgba(242,241,238,.45)" }}>
+      <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "rgba(242,241,238,.45)" }}>
         Back to her channels, just as she left them.
       </span>
     </button>
