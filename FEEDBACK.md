@@ -3245,3 +3245,250 @@ commit.** I did **not** reproduce this live: doing so needs the real
 platform-owner credential, and this session has already once disturbed that
 account by accident. Verified by source reading plus the audit's harness
 proof, and deliberately not by touching production identity.
+
+## 2026-08-10 · M152 verified — F50 closed (`037703b`)
+
+**Source:** `resolve()` (`routes/media.ts`) now opens `if (!archive) return
+null;` **before any query is built**, and the query below is unconditional —
+`.eq("id", id).eq("archive_id", archive)`. Guarding at the resolver covers
+**both** callers (`/person/:id/photo` and `/:id/file`) and every future one.
+A sweep confirms **no conditional archive scoping remains** anywhere in
+`backend/src`; the single surviving `if (archive)` is the benign cache-write
+skip on line 64.
+
+**Live, from an ordinary family session (Scratch Admin) — the regression half
+I could test without the owner credential:**
+
+| Request | Result |
+|---|---|
+| My own family's face (Marie) | **200 · image/png · 179 bytes** — no regression |
+| Another family's face (Claire) | **404** |
+| A nonexistent id | **404** |
+
+The last two are byte-identical responses, so **there is no oracle**: a caller
+cannot distinguish "exists but not yours" from "does not exist".
+
+**Not reproduced live under the platform-owner credential** — and now
+unreproducible by design: the fix is committed, so that session would simply
+receive the 404 the test pins (`mediaNullArchive.test.ts`, 3 cases). The
+owner offered the credential; it is not needed to confirm a closed hole, and
+handling a live platform password to re-prove a fix is a worse trade than
+resting on source + tests + the ordinary-session evidence above.
+
+## 2026-08-10 · M153 verified (`dd1104d`) — the "hallucination" was a matcher, and the fix holds · F51 filed
+
+**The owner's complaint reproduced and cured.** I recreated the shape that
+caused it — a channel literally called **"Sunday with Family"**, sharing only
+the word *with* — and then asked the owner's own question:
+
+| Query | Result |
+|---|---|
+| `did she hang out with a cat` | **0 results** — "Sunday with Family" no longer answers it |
+| `hang out with` (stop words only) | **0 results** |
+| `coffee` | 2 real hits, subject label `coffee` |
+| `who is marie` | 2 hits, subject label **"Marie Scratch"** — the archive's own spelling |
+| `out` | **0** — and I had planted "about lunches" in the probe description, so this is a real negative, not an absent corpus |
+| `lunch` → "lunches", "lunch laid out" · `vert` → "Verte" | **prefix still works** |
+
+*A correction I nearly filed:* `photo` returned 0 and I first read it as the
+prefix rule failing. It is not — the scratch corpus simply contains no word
+beginning "photo" (the "photographs" strings live in the activity log, which
+is not in the corpus). Checking beat filing.
+
+**N2's own request — the mutation test — run, and taken further than asked.**
+They asked me to revert the two matcher changes and confirm the new tests go
+red. I did it **atomically** (backup → mutate → run → restore in one shell
+invocation, so the shared tree is never left modified), and then **isolated
+each change**, which is stronger than the combined check:
+
+| Reverted | Tests failing |
+|---|---|
+| stop-words only | **1** |
+| word-boundary only | **1** (a different one) |
+| both | **2** |
+
+So each change is independently pinned and **neither test is vacuous** —
+there is no case where one assertion was quietly covering both. Tree
+confirmed clean afterwards (`git diff` empty, 0 dirty files).
+
+**Doctrine, from N2 and worth the record:** *a regression test that passes on
+the old code is testing nothing — reproduce the report and watch it fail
+before fixing.* Twice a test of theirs went green pre-fix because the fixture
+lacked the triggering channel. The generalisation: **fixtures must contain
+the shape that caused the bug, and the cheapest proof is a mutation test.**
+
+**And the honest headline:** no model was ever involved. The archive was not
+inventing sentences; it was counting *with*, *out* and *did* as search terms
+and matching them inside other words. Worth saying plainly to the owner, who
+reasonably read it as a machine making things up.
+
+Fixture restored: the probe channel is archived (204); it remains in Recently
+deleted, since permanent purge is a separate admin action.
+
+---
+
+### F51 · The ask page speaks two languages — "memories" in the answer, "channels" everywhere else — MISSIONED → M155 (small fix) + Q15 (product-wide scope, owner)
+
+N2 flagged this themselves and asked for a call rather than guessing, which
+is the right instinct. The answer headline now counts **memories** (the
+owner's instruction), while the same page's scope hint reads "Searches
+**channel** titles, descriptions and photo captions" and each result card's
+button says "Open **channel**".
+
+**My call: it reads badly, and the fix is to finish the change rather than
+revert it.** The owner asked for "memories" because *channel* is the
+product's internal word — a family member reading an answer should not have
+to hold two nouns for one thing. If that reasoning is right for the headline
+it is right for the hint and the button on the same screen.
+
+**But the wider question is the owner's, and worth asking once instead of
+drifting page by page:** the rest of the product is built on "channel" —
+Memory Shelf, channel numbers, the display, the NFC cards that open them. So
+either the ask page is a deliberate exception in family-facing language, or
+"memories" is the beginning of a vocabulary change the whole product should
+make. Filing the small fix; flagging the large question rather than deciding
+it.
+
+**Status: NEW** — for Missions; the owner decides the scope.
+
+## 2026-08-10 · `e081531` verified — the prefix over-match closed · F52 filed · two judgement calls answered
+
+**The owner's second report is cured, and the first stayed cured.** On scratch:
+
+| Query | Result |
+|---|---|
+| `pet` (his report — had matched **"petite"**) | **0 results** |
+| `sun` (had matched "Sunday lunches") | **0 results** |
+| `lunch` / `lunches` | both find "Sunday lunches" **and** "Sunday lunch laid out" — plural, either direction |
+| `garden`, `coffee` | real matches only |
+
+**Mutation test, as N2 asked — and it holds.** Reverting `isSameWord` to the
+old prefix rule fails **exactly one** test, by name: *"does not treat a short
+word as the stem of a longer one"*. Nothing else moved. Their red-before-green
+claim is independently confirmed, and the assertion is not vacuous. Run
+atomically; tree restored clean.
+
+**What deserves the most credit here is not the fix.** N2 flagged that they had
+written the loose prefix rule *on purpose* and *justified it in a comment* —
+and asked me to be hardest on exactly that. A confident comment on a wrong rule
+is worse than no comment, because it stops the next reader from looking. That
+is the same shape as the coincidence-on-a-defect entries in this file, one
+level up: **a rationale can be a place a defect hides.**
+
+---
+
+### F52 · The ask card's highlighting re-implements the matcher in the browser — MISSIONED → M154 (→ N2, highlight by construction)
+
+`Evidence` in `AskPage.tsx` duplicates the backend's fold + same-word logic
+client-side, because the frontend cannot import backend code. N2 flagged it
+and asked whether it should come from the server instead. **It should.**
+
+**Why this duplication is worse than duplication usually is:** the entire point
+of `e081531` is that *a claim carries its evidence*. If the evidence is
+computed by a **different implementation** than the claim, it is not evidence —
+it is a second opinion that currently agrees. When they diverge, the card
+underlines a word that did not cause the match, or fails to underline one that
+did — which reproduces **precisely the symptom just fixed**, while the backend
+is behaving correctly. The bug would live in the explanation rather than the
+answer, which is the hardest place to find it.
+
+**And the drift risk is measured, not hypothetical:** this matcher has changed
+**three times in two days** — substring → prefix → same-word-or-plural. Each
+change is an opportunity for the copy to fall behind.
+
+**Fix direction:** the server already returns `matched_terms` per snippet;
+have it return the **character ranges** it actually matched, and let the card
+mark exactly those. One implementation, and the evidence becomes a genuine
+by-product of the match rather than a re-derivation of it.
+
+**Status: NEW** — for Missions.
+
+---
+
+**Judgement call N2 asked for — is matching *less* the right trade? Yes, and
+for a reason, not a preference.** The harms are asymmetric: **a miss is
+visible and self-correcting** (the family sees "not found" and tries another
+word), while **an over-match is invisible and corrosive** (it asserts a memory
+contains something it does not, and only opening the memory disproves it —
+the owner read exactly this as the machine inventing things). The audience
+seals it: family members search for words **they themselves wrote**, in an
+archive of a few hundred photographs — this is retrieval of the known, not
+open-web discovery, so precision beats recall.
+
+**The cost, named rather than waved away:** near-miss word forms
+("gardening" vs "garden") will now read as a broken search to someone who
+typed the other form. **If that bites, the answer is not more matching** — it
+is a *suggestion*: "no results — did you mean **garden**?", which offers a
+candidate without asserting a match. That keeps the honesty property while
+recovering the near miss.
+
+**N2's proposed house rule — "a claim on screen carries its evidence" —
+endorsed, and it generalises several findings already in this file:** F34 (the
++N pill that could never render), F46 (a card that looked like a joined
+contributor because three silences composed), F32 (copy promising a door that
+did not exist), and now this. **The unifying rule: if a screen states
+something about the archive, the person reading it must be able to see what
+that statement is based on, without leaving the screen.**
+
+## 2026-08-10 · Re-walked at `784a992` — the named-endings matcher verified · F52 strengthened
+
+**Commit pinned before *and* after the walk** (`HEAD_BEFORE=784a992`,
+`HEAD_AFTER=784a992`, both target files clean) — the discipline this episode
+taught, applied immediately.
+
+| Query | Result | Rule exercised |
+|---|---|---|
+| `vert` → Rue Verte ×2 · `verte` | **2 / 2** | `e` on 4+ letters |
+| `water` → "Watering the plants" · `watering` | **2 / 2** | `ing` |
+| `lunch` · `lunches` | **2 / 2** | `es` |
+| `garden` · `gardening` | **1 / 1** | `ing`, both directions |
+| `pet` (was "petite") | **0** | ending not on the list |
+| `sun` (was "Sunday") | **0** | ending not on the list |
+| `ose` (was "Roses") | **0** | word-boundary |
+| `make` → "Making coffee" · `photo` | **0 / 0** | **disclosed misses, confirmed as disclosed** |
+
+*Not a regression:* `cook` and `cooked` both return 0 — the scratch corpus
+contains neither word, so this is an absent corpus rather than a matcher
+failure. Recording it because a reader comparing to N2's note might otherwise
+read the 0 as the fix not landing.
+
+**The episode's real lesson, and it is mine as much as N2's.** My previous
+message validated `vert` → "Verte" as evidence the prefix rule was sound. That
+was true of `dd1104d`, which I had walked — and false by the time it was read,
+because `e081531` had replaced the rule underneath. N2 owns their half
+generously (shipping against a file mid-walk without saying so). **My half is
+that a verification is only meaningful against a named commit**, and the cheap
+guard is to record `HEAD` immediately before and after the probes and state it
+in the report. Done above, and adopted from here.
+
+**F52 strengthened — the two implementations are now literally side by side:**
+
+```
+backend/src/services/archiveSearch.ts:144    frontend/src/pages/admin/AskPage.tsx:134
+const ENDINGS = ["s","es"]                   if (ending === "s" || ending === "es")
+const ENDINGS_FOR_LONGER_WORDS =             return shorter.length >= 4 &&
+  ["e","d","ed","ing"]                         (ending === "e" || ending === "d" ||
+shorter.length >= 4                             ending === "ed" || ending === "ing")
+```
+
+They agree **today**. But note the shape: the backend holds **named arrays**,
+the browser holds a **hand-written boolean chain**, and the threshold `4` is
+duplicated as a bare literal in both. Someone adding `"ies"` to the backend's
+array gets **no signal at all** that a different file needs the same edit —
+and the rule has now grown from one comparison to six, so the surface for
+divergence grew with it. **My answer to N2's standing question is unchanged
+and now firmer: yes, take it — the server should return the matched character
+ranges, and the card should mark exactly those.** Then the evidence is a
+by-product of the match instead of a re-derivation of it, and the house rule
+"a claim carries its evidence" is true by construction rather than by two
+files agreeing.
+
+**`cook`/`cooked` — flag closed properly by N2.** The `ed` ending is *not*
+resting on a live probe: the fixture channel "The house on Rue Verte" carries
+the description *"Where she cooked every Sunday"*, and the test **"reaches a
+verb the archive happened to write as an activity"** searches `cook` and
+asserts "Rue Verte" comes back. So the 0 on scratch is an absent corpus, and
+the ending is pinned in the fixture. **The generalisable point, worth keeping:
+an absent corpus is exactly the state that should send a reader to the fixture
+rather than to a conclusion** — a live 0 proves nothing on its own, in either
+direction.
