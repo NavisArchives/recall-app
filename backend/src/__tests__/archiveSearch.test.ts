@@ -258,6 +258,47 @@ describe("the archive recognises the people in a question", () => {
     expect(res.body.results).toEqual([]);
     expect(res.body.subject.label).toBe(null);
   });
+
+  /*
+   * M157 — a name is not a word with endings on it.
+   *
+   * The person recogniser was reusing the corpus matcher, so names went
+   * through the ending whitelist: "mari" — French for husband — plus the
+   * permitted "e" recognised **Marie**, and the headline then announced
+   * her by name. That is the owner's original complaint in its purest
+   * form: the archive naming, with confidence, somebody it had not found.
+   *
+   * Endings are the wrong apparatus for names by construction. Names do
+   * not inflect: nobody has two Maries in the plural. A person is
+   * recognised when the word *is* their name, folded — accents and case
+   * normalised, because "geraldine" must still find Géraldine, but nothing
+   * added and nothing taken away.
+   */
+  it("recognises a person only when the word is their name", async () => {
+    // "clair" is one letter short of Claire, and the ending rule used to
+    // close that gap on her behalf.
+    const nearly = await search("clair");
+    expect(nearly.body.subject.people).toEqual([]);
+    // The headline is the thing that was lying, so this is what must not
+    // happen: her name announced as the subject of the question. The word
+    // itself may still fall back into the label, which is honest — it says
+    // what was typed, not who was found.
+    expect(nearly.body.subject.label).not.toBe("Claire");
+
+    const exactly = await search("claire");
+    expect(exactly.body.subject.people).toEqual([
+      expect.objectContaining({ name: "Claire" }),
+    ]);
+  });
+
+  it("still forgives an accent, which is spelling and not an ending", async () => {
+    const res = await search("geraldine");
+    expect(res.body.subject.label).toBe("Géraldine Fournier");
+
+    // ...but not a letter short of it.
+    const short = await search("geraldin");
+    expect(short.body.subject.people).toEqual([]);
+  });
 });
 
 describe("it does not claim to have found what it has not", () => {

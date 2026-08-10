@@ -328,18 +328,25 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
     .slice(0, MAX_RESULTS);
 
   /*
-   * Who the question named. A person counts as recognised when one of the
-   * asked-for words *is* a part of their name — "geraldine" finds Géraldine,
-   * because the fold above already took the accent off both sides.
+   * Who the question named — by their name exactly, and nothing near it
+   * (M157).
    *
-   * Same word rule as the corpus, and for the same reason: a prefix match
-   * here would answer "pet" with a person called Petra and then put her
-   * name in the headline as the thing the family had asked about.
+   * This used to share the corpus matcher, which meant names were run
+   * through the ending whitelist. "mari" — French for husband — plus the
+   * permitted "e" recognised **Marie**, and the headline then announced
+   * her by name: the archive naming, with confidence, a person it had not
+   * been asked about. The owner's original complaint, in its purest form.
+   *
+   * Endings are simply the wrong apparatus here. A name does not inflect —
+   * there is no plural of Marie, no past tense of Sophie — so every ending
+   * the whitelist allows is, for a name, a different name or no name at
+   * all. Folding stays, because that is spelling rather than grammar:
+   * "geraldine" must still find Géraldine. Nothing added, nothing removed.
    */
   const named = people
     .filter((p) => {
       const parts = fold(p.name).split(/\s+/).filter(Boolean);
-      return wanted.some((t) => parts.some((part) => isSameWord(part, t)));
+      return wanted.some((t) => parts.includes(t));
     })
     .map((p) => ({ id: p.id, name: p.name, relationship: p.relationship ?? null }));
 
