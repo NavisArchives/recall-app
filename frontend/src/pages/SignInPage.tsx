@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { api } from "@/lib/api";
 
 /**
  * One door, one credential, one form (M136, frame P1).
@@ -20,22 +19,32 @@ import { api } from "@/lib/api";
  * screen is decided later, in the chooser, by someone the archive has already
  * recognised (F44: the setup lives behind sign-in, never in front of it).
  *
- * Two doors sit under the form, deliberately quiet, because both are for the
- * day something has gone wrong: a forgotten password, and the ceremony that
- * moves Recall to a new screen.
+ * 9a — one card, one action, no side doors.
+ *
+ * The public front door now knows nothing about who is behind it: no family
+ * named, no faces, no contributor count. That is the redraw's point. A page
+ * that greets you by your family's name is a page that confirms your family
+ * exists to anyone who guesses the address, and these are households caring
+ * for someone with dementia.
+ *
+ * Two side doors that used to live here are gone. "Email the family a setup
+ * link" — the ceremony that moves Recall to a new screen — now sits behind
+ * sign-in on the chooser, because setup belongs to someone the archive has
+ * already recognised (F44). "Use the code from your email" is gone because
+ * invitees no longer arrive here at all: they arrive by the link in their
+ * invitation, which lands on the claim sheet. Deleting a door is only safe
+ * once its room has another entrance, so the ceremony link moved before this
+ * one was removed — it is on ProfilesPage's foot.
+ *
+ * The families count the frame draws is deliberately NOT here. The design
+ * says it "must be a live count at page load, never a hardcoded number", and
+ * the companion frame 9c is the same page without it — the version that ships
+ * until the number is both real and large enough to reassure. Nothing in the
+ * layout leans on it, so turning it on later adds a row and moves nothing.
  */
 
 const FIELD =
   "w-full rounded-md border border-input bg-white/[0.04] px-4 py-3.5 text-base outline-none focus:border-accent";
-
-/**
- * One sentence for every outcome, sent or not (M19's rule, this door's turn).
- * Whether an address belongs to a family is exactly what these two doors must
- * not answer — a family caring for someone with dementia is not a fact a form
- * gets to confirm to a stranger.
- */
-const CEREMONY_SENT =
-  "If that address belongs to a family, the link is on its way. Open it on this screen — the old screen is retired the moment this one takes over.";
 
 export function SignInPage() {
   const navigate = useNavigate();
@@ -45,19 +54,8 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reveal, setReveal] = useState(false);
 
-  /*
-   * The replacement ceremony's door (M117), kept reachable.
-   *
-   * It used to open only when pairing was refused with `screen_taken` — the
-   * switcher's 409. With the switcher gone that refusal can no longer happen
-   * here, and this was the only place in the product that could *request* the
-   * emailed link, so the ceremony would have become a page you can only reach
-   * if you are already holding a link to it. It is a plain link now rather
-   * than a second way to sign in: it changes nothing about the form, asks for
-   * no password, and is gated by the family inbox exactly as before.
-   */
-  const [ceremony, setCeremony] = useState<"idle" | "asking" | "sent">("idle");
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -75,129 +73,163 @@ export function SignInPage() {
     }
   }
 
-  async function requestCeremonyLink() {
-    const address = email.trim();
-    if (!address) {
-      setCeremony("asking");
-      setError("Enter the family email first — the link is sent there.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await api.post("/family/replace-screen", { email: address });
-      setCeremony("sent");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "The link could not be sent.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     /*
-     * Sized for a phone first and centred on anything larger — whoever is
-     * signing in is most often holding one.
-     */
-    <div className="flex h-full flex-col items-center justify-center px-6">
-      <div className="w-full max-w-[380px]">
-        <p className="text-center text-2xl font-bold tracking-tight">Recall</p>
+      Two columns on a desktop, stacked on a phone. The frame is 1440-wide
+      and centres the pair; below `lg` the left column's argument sits above
+      the card rather than beside it, because a 430px column and a 480px card
+      cannot share a phone.
+    */
+    <div
+      className="flex h-full flex-col overflow-y-auto px-[34px] pb-[30px] pt-[26px]"
+      style={{
+        background: "#0B0B0C",
+        backgroundImage:
+          "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%)," +
+          "radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
+      }}
+    >
+      <div className="flex flex-none items-center justify-between">
+        <span
+          className="flex items-baseline gap-[9px] rounded-full px-5 py-[11px]"
+          style={{ border: "1px solid rgba(255,255,255,.13)" }}
+        >
+          <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
+            Recall
+          </span>
+          <span className="text-[11px] font-light italic" style={{ color: "rgba(242,241,238,.6)" }}>
+            A living archive
+          </span>
+        </span>
+        {/* Help stays top right, out of the one action's way. */}
+        <span className="text-[12.5px]" style={{ color: "rgba(242,241,238,.45)" }}>
+          Need help?{" "}
+          <a
+            href="https://recall.family/help"
+            className="underline underline-offset-2"
+            style={{ color: "rgba(242,241,238,.7)" }}
+          >
+            recall.family/help
+          </a>
+        </span>
+      </div>
 
-        <p className="mt-4 text-center text-[13px] leading-[1.6] text-fg-faint">
-          Sign in with your family email and password.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <label className="label-caps" htmlFor="email">
-              Family email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoFocus
-              required
-              autoComplete="email"
-              inputMode="email"
-              spellCheck={false}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={FIELD}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="label-caps" htmlFor="password">
-              Family password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={FIELD}
-            />
-            <button
-              type="button"
-              onClick={() => navigate("/forgot-password")}
-              className="self-end text-[13px] text-fg-faint underline underline-offset-2 hover:text-fg"
-            >
-              Forgotten it?
-            </button>
-          </div>
-
-          {/* Reserved, so a wrong password does not move the button under a
-              thumb already on its way — but allowed to grow, because some
-              refusals here are a sentence rather than a word. */}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-12 py-10 lg:flex-row lg:gap-20">
+        <div className="w-full max-w-[430px] flex-none">
+          <h1
+            className="text-[38px] font-light leading-[1.05] lg:text-[52px]"
+            style={{ color: "#F2F1EE", letterSpacing: "-.02em" }}
+          >
+            One archive,
+            <br />
+            one family key.
+          </h1>
           <p
-            role="alert"
-            className="min-h-5 text-sm leading-[1.45] text-destructive"
-            style={{ visibility: error ? "visible" : "hidden" }}
+            className="mt-5 max-w-[360px] text-[14px] leading-[1.6]"
+            style={{ color: "rgba(242,241,238,.6)" }}
           >
-            {error || " "}
+            Sign in with your family email and password. Everyone picks their own
+            profile on the next screen.
           </p>
+          {/*
+            9a draws a live families count here, on a hairline rule. It is not
+            rendered: the number must be real at page load, and nothing serves
+            it publicly today. Frame 9c — this page without the row — is what
+            ships until it is both real and reassuring. Adding it later is one
+            row; the composition does not lean on it.
+          */}
+        </div>
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-[12px] bg-accent px-8 py-[15px] text-[15px] font-medium leading-none text-accent-foreground disabled:opacity-40"
-          >
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
+        <div
+          className="w-full max-w-[480px] flex-none rounded-[26px] p-[38px_40px_34px]"
+          style={{
+            background: "#151517",
+            border: "1px solid rgba(255,255,255,.12)",
+            boxShadow: "0 30px 80px rgba(0,0,0,.5)",
+          }}
+        >
+          <h2 className="text-[20px] font-medium" style={{ color: "#F2F1EE" }}>
+            Sign in
+          </h2>
 
-        {ceremony === "sent" ? (
-          <p role="status" className="mt-8 text-center text-[13px] leading-[1.6] text-fg-muted">
-            {CEREMONY_SENT}
-          </p>
-        ) : (
-          <p className="mt-8 text-center text-[13px] leading-[1.6] text-fg-faint">
-            Moving Recall to this screen?{" "}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void requestCeremonyLink()}
-              className="underline underline-offset-2 hover:text-fg disabled:opacity-40"
+          <form onSubmit={handleSubmit} className="mt-[22px] flex flex-col gap-[22px]">
+            <div className="flex flex-col gap-[9px]">
+              <label className="label-caps" htmlFor="email">
+                Family email
+              </label>
+              <input
+                id="email"
+                type="email"
+                autoFocus
+                required
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={FIELD}
+              />
+            </div>
+
+            <div className="flex flex-col gap-[9px]">
+              <span className="flex items-baseline justify-between">
+                <label className="label-caps" htmlFor="password">
+                  Family password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => navigate("/forgot-password")}
+                  className="text-[12.5px] underline underline-offset-2"
+                  style={{ color: "rgba(242,241,238,.5)" }}
+                >
+                  Forgotten it?
+                </button>
+              </span>
+              <span className="relative block">
+                <input
+                  id="password"
+                  type={reveal ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={FIELD}
+                />
+                {/* Typing a shared password on a shared machine is exactly when
+                    people mistype it — the frame gives them a way to look. */}
+                <button
+                  type="button"
+                  onClick={() => setReveal((r) => !r)}
+                  aria-label={reveal ? "Hide the password" : "Show the password"}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[12.5px]"
+                  style={{ color: "rgba(242,241,238,.5)" }}
+                >
+                  {reveal ? "Hide" : "Show"}
+                </button>
+              </span>
+            </div>
+
+            <p
+              role="alert"
+              className="min-h-5 text-sm leading-[1.45] text-destructive"
+              style={{ visibility: error ? "visible" : "hidden" }}
             >
-              Email the family a setup link
-            </button>
-            .
-          </p>
-        )}
+              {error || " "}
+            </p>
 
-        <p className="mt-4 text-center text-[13px] leading-[1.6] text-fg-faint">
-          Invited by a family member?{" "}
-          <button
-            type="button"
-            onClick={() => navigate("/join")}
-            className="underline underline-offset-2 hover:text-fg"
-          >
-            Use the code from your email
-          </button>
-          .
-        </p>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-[12px] bg-accent px-8 py-[15px] text-[15px] font-medium leading-none text-accent-foreground disabled:opacity-40"
+            >
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+
+            <p className="text-[12.5px] leading-[1.6]" style={{ color: "rgba(242,241,238,.45)" }}>
+              Profiles and PINs come after this — the family key only opens the door.
+            </p>
+          </form>
+        </div>
       </div>
     </div>
   );

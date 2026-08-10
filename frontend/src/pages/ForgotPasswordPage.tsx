@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { Mail } from "lucide-react";
 import { api } from "@/lib/api";
 
 /**
@@ -27,6 +28,27 @@ export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Seconds until "Send it again" is offered — see the note beside it. */
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
+
+  async function resend() {
+    setBusy(true);
+    try {
+      await api.post("/family/recover", { email: email.trim() });
+      setCooldown(60);
+    } catch {
+      /* The route answers 200 either way; only an unreachable server lands
+         here, and the page already says what it can honestly say. */
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -35,6 +57,7 @@ export function ForgotPasswordPage() {
     try {
       await api.post("/family/recover", { email: email.trim() });
       setSent(true);
+      setCooldown(60);
     } catch (err) {
       // Only a failure to *reach* the server lands here — the route answers
       // 200 whether or not the address is known, which is the point.
@@ -50,27 +73,98 @@ export function ForgotPasswordPage() {
         <p className="text-center text-2xl font-bold tracking-tight">Recall</p>
 
         {sent ? (
-          <>
-            <h1 className="mt-10 text-center text-[22px] font-medium leading-[1.3]">
+          /*
+            9b — the same words, ranked.
+
+            Every sentence here was already on the page; they sat in three grey
+            paragraphs of equal weight, so the one that matters — a new password
+            signs everyone out — read as a footnote. It is a bordered block now,
+            which is the whole argument of the redraw: hierarchy, not new copy.
+
+            Two things are load-bearing and must not be "tidied" later. The
+            result line stays conditional ("If that address belongs to a
+            family"), because whether an address belongs to a family caring for
+            someone with dementia is not a fact this form gets to confirm to a
+            stranger. And the consequence says "including you", because the
+            person reading it is the one most likely to assume they are the
+            exception.
+          */
+          <div className="flex flex-col items-center">
+            <span
+              className="flex h-[76px] w-[76px] items-center justify-center rounded-full"
+              style={{ background: "rgba(200,121,65,.14)", border: "1px solid rgba(200,121,65,.35)" }}
+            >
+              <Mail size={30} strokeWidth={1.5} style={{ color: "var(--accent)" }} aria-hidden />
+            </span>
+
+            <h1 className="mt-[18px] text-center text-[26px] font-medium leading-[1.2]">
               Check the family inbox
             </h1>
-            <p role="status" className="mt-3 text-center text-[13px] leading-[1.6] text-fg-muted">
+
+            <p role="status" className="mt-3 text-center text-[13.5px] leading-[1.6] text-fg-muted">
               If that address belongs to a family, we have sent the next step.
-              The link works once and lasts 30 minutes.
             </p>
-            <p className="mt-3 text-center text-[13px] leading-[1.6] text-fg-faint">
-              Setting a new password signs everyone out, everywhere — including
-              a device the family no longer has. The memories are untouched.
-            </p>
+
+            {/*
+              A chip, not a sentence — and a true one: the reset token really
+              is single-use and really does expire in 30 minutes
+              (`family.ts`, `expires_at: now + 30 * 60_000`). If that TTL ever
+              changes, this line is the thing that starts lying.
+            */}
+            <span
+              className="mt-[18px] rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.06em]"
+              style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.7)" }}
+            >
+              Works once · expires in 30 minutes
+            </span>
+
+            <div
+              className="mt-[26px] w-full rounded-[16px] p-4"
+              style={{ border: "1px solid rgba(200,121,65,.35)", background: "rgba(200,121,65,.07)" }}
+            >
+              <p className="text-[14px] font-medium leading-[1.4]" style={{ color: "var(--accent-soft)" }}>
+                A new password signs everyone out
+              </p>
+              <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
+                Everyone signs in again, including you. The memories are untouched.
+              </p>
+            </div>
+
             <button
               type="button"
               onClick={() => navigate("/login")}
-              className="mt-8 w-full rounded-[12px] px-8 py-[13px] text-sm font-medium leading-none"
+              className="mt-[26px] w-full rounded-[12px] px-8 py-[13px] text-sm font-medium leading-none"
               style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
             >
               Back to sign-in
             </button>
-          </>
+
+            {/*
+              A way forward instead of a dead end. Sixty seconds is not a
+              decoration: the reset route allows 20 attempts per 15 minutes —
+              one every 45 seconds sustained — so a 60s wait is stricter than
+              the server's own limit and the countdown can never promise a
+              resend that is then refused.
+            */}
+            <p className="mt-[18px] text-center text-[13px] leading-[1.6] text-fg-faint">
+              Nothing arrived?{" "}
+              {cooldown > 0 ? (
+                <>
+                  <span style={{ color: "rgba(242,241,238,.5)" }}>Send it again</span> in{" "}
+                  {Math.floor(cooldown / 60)}:{String(cooldown % 60).padStart(2, "0")}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void resend()}
+                  className="underline underline-offset-2 hover:text-fg disabled:opacity-40"
+                >
+                  Send it again
+                </button>
+              )}
+            </p>
+          </div>
         ) : (
           <>
             <h1 className="mt-10 text-center text-[22px] font-medium leading-[1.3]">
