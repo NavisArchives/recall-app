@@ -8,6 +8,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 const { createApp } = await import("../app.js");
+const { forgetVerifiedInstallations } = await import("../middleware/auth.js");
 const app = createApp();
 
 /**
@@ -60,7 +61,12 @@ const PEOPLE = [
   },
 ];
 
-beforeEach(() => recorder.reset({}));
+beforeEach(() => {
+  recorder.reset({});
+  // The outage cache is process state; carried between tests it would let one
+  // test's verification answer another's outage.
+  forgetVerifiedInstallations();
+});
 
 describe("revoking a screen takes effect at once", () => {
   it("accepts a device whose row is live", async () => {
@@ -105,15 +111,47 @@ describe("revoking a screen takes effect at once", () => {
 
   it("keeps the display alive when the database cannot be reached", async () => {
     // The outage the offline fallback exists for. Failing closed here would
-    // make the outage itself the thing that blanks the living room.
-    recorder.reset({});
-    recorder.failure = { message: "connection refused" };
+    // make the outage itself the thing that blanks the living room. The door
+    // only opens on the last-known-good rule, so the device is verified once
+    // before the plug is pulled — which is what the display's constant
+    // polling does in life.
+    recorder.reset({ installations: [installation()], people: PEOPLE, settings: [] });
+    expect((await request(app).get("/api/settings").set("Cookie", device)).status).toBe(200);
 
+    recorder.failure = { message: "connection refused" };
     const res = await request(app).get(`/api/media/${INSTALL}/file`).set("Cookie", device);
 
     // Not 401: the device got through. What it gets is the media route's own
     // answer, which is a different question.
     expect(res.status).not.toBe(401);
+  });
+
+  it("gives an outage nothing for a device it has never verified", async () => {
+    // The outage door opens on memory, and there is none: a cookie this
+    // process has never seen verified gets a temporary refusal, not a
+    // fallback. 503, not 401 — an outage is not a sign-out.
+    recorder.failure = { message: "connection refused" };
+
+    const res = await request(app).get("/api/settings").set("Cookie", device);
+
+    expect(res.status).toBe(503);
+  });
+
+  it("keeps refusing a revoked device during an outage", async () => {
+    // The exact weakening an outage must not perform: revoked while the
+    // database was up, the revocation is remembered — pulling the plug does
+    // not un-revoke the screen.
+    recorder.reset({
+      installations: [installation({ revoked_at: new Date().toISOString() })],
+      people: PEOPLE,
+      settings: [],
+    });
+    expect((await request(app).get("/api/settings").set("Cookie", device)).status).toBe(401);
+
+    recorder.failure = { message: "connection refused" };
+    const res = await request(app).get("/api/settings").set("Cookie", device);
+
+    expect(res.status).toBe(401);
   });
 });
 

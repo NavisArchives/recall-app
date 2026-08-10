@@ -16,8 +16,8 @@ import { normaliseSecret, verifySecret, LANDING_PATH } from "../services/accessC
 import {
   isLocked,
   isValidPinFormat,
-  lockoutUntil,
   verifyPin,
+  LOCKOUT_MINUTES,
   MAX_FAILED_ATTEMPTS,
 } from "../services/pins.js";
 import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
@@ -188,17 +188,17 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
 
   if (person.pin_hash) {
     if (!isValidPinFormat(pin) || !(await verifyPin(person.pin_hash, pin))) {
-      const attempts = person.failed_pin_attempts + 1;
-      const lock = attempts >= MAX_FAILED_ATTEMPTS;
-
-      await supabase
-        .from("people")
-        .update({
-          failed_pin_attempts: lock ? 0 : attempts,
-          locked_until: lock ? lockoutUntil() : null,
-        })
-        .eq("id", person.id)
-        .eq("archive_id", archive);
+      // One database move (037): the increment and the lockout decision are
+      // a single UPDATE, so simultaneous wrong guesses each cost an attempt
+      // instead of overwriting each other's count.
+      const { data } = await supabase.rpc("record_pin_failure", {
+        p_person: person.id,
+        p_archive: archive,
+        p_max: MAX_FAILED_ATTEMPTS,
+        p_lockout: `${LOCKOUT_MINUTES} minutes`,
+      });
+      const lock = ((Array.isArray(data) ? data[0] : data) as { locked?: boolean } | null)
+        ?.locked === true;
 
       return res.status(401).json({
         error: lock ? "Too many attempts. Profile locked for 15 minutes." : "Incorrect code.",

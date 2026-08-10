@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice, requireRole, archiveOf } from "../middleware/auth.js";
+import { requireDevice, requireDeviceOrChooser, requireRole, archiveOf } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "../services/media.js";
 import { getMedia, cacheStats } from "../services/mediaCache.js";
@@ -97,8 +97,14 @@ mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
   await serve(res, await resolve(req.params.id, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archiveOf(req)));
 });
 
-/** Profile photos, shown beside a memory and in the profile chooser. */
-mediaRouter.get("/person/:id/photo", requireDevice, async (req, res) => {
+/**
+ * Profile photos, shown beside a memory and in the profile chooser.
+ *
+ * Chooser-stage on purpose: the family chooser draws these faces before any
+ * PIN has been entered, and a face on the front door is what the password
+ * alone is allowed to see. Still scoped to the session's own archive.
+ */
+mediaRouter.get("/person/:id/photo", requireDeviceOrChooser, async (req, res) => {
   await serve(
     res,
     await resolve(req.params.id, "people", "profile_picture_path", PROFILE_PICTURES_BUCKET, archiveOf(req))

@@ -702,6 +702,39 @@ describe("M16 — invitations", () => {
     expect(recorder.forTable("invitations")).toHaveLength(0);
   });
 
+  it("closes the door on a spray of different guesses", async () => {
+    /*
+     * The per-secret counter cannot see this shape: every distinct wrong
+     * guess is its own fingerprint's first attempt, so an attacker walking
+     * the code space never trips it. What all the guesses share is the
+     * attempts table, so past a global budget of recent failures the lookup
+     * refuses everyone until the window passes — before reading the
+     * invitation, before recording anything.
+     */
+    recorder.reset({
+      invitation_attempts: Array.from({ length: 50 }, (_, i) => ({ id: `a${i}` })),
+      invitations: [
+        {
+          id: "inv1",
+          archive_id: ARCHIVE,
+          email: "aunt@example.com",
+          name: "Aunt",
+          role: "co_author",
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          code_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+    });
+
+    const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
+
+    expect(res.status).toBe(404);
+    expect(recorder.forTable("invitations")).toHaveLength(0);
+    // Refused guesses are not recorded: the attack throttles to the budget
+    // instead of holding the door shut against real invitees forever.
+    expect(recorder.forTable("rpc:record_invitation_attempt")).toHaveLength(0);
+  });
+
   it("locks an invitation whose invitee is being hammered", async () => {
     recorder.reset({
       "rpc:invitation_attempt_pressure": [{ by_fingerprint: 0, by_email: 15 }],

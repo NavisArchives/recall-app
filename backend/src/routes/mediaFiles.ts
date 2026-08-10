@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { upload } from "../middleware/upload.js";
+import { upload, uploadGate } from "../middleware/upload.js";
 import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_DELETE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import {
@@ -28,7 +28,7 @@ function asList(value: unknown): (string | null)[] {
   );
 }
 
-mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), upload.array("files"), async (req, res) => {
+mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.array("files"), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
   const { channel_id } = req.body;

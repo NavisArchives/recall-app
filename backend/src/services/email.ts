@@ -17,6 +17,20 @@ export interface EmailResult {
 
 const SEND_TIMEOUT_MS = 10_000;
 
+/**
+ * Logs must not become a mailing list.
+ *
+ * Server logs travel further than the database does — into hosting dashboards,
+ * log shippers, support screenshots. An address in a security log is personal
+ * data with none of the access control the tables have, so what gets logged is
+ * enough to correlate ("did the mail to a***@gmail.com go out?") and no more.
+ */
+function redact(address: string): string {
+  const at = address.indexOf("@");
+  if (at <= 0) return "***";
+  return `${address[0]}***@${address.slice(at + 1)}`;
+}
+
 const transporter =
   env.emailUser && env.emailPass
     ? nodemailer.createTransport({
@@ -31,13 +45,13 @@ const transporter =
 async function send(to: string, subject: string, text: string): Promise<EmailResult> {
   if (!transporter) {
     const reason = "Email is not configured (EMAIL_USER / EMAIL_PASS).";
-    console.warn(`[email] skipped -> ${to}: ${reason}`);
+    console.warn(`[email] skipped -> ${redact(to)}: ${reason}`);
     return { success: false, reason };
   }
 
   try {
     await transporter.sendMail({ from: env.emailFrom, to, subject, text });
-    console.log(`[email] sent -> ${to}: ${subject}`);
+    console.log(`[email] sent -> ${redact(to)}: ${subject}`);
     return { success: true };
   } catch (err) {
     // Gmail rejects the account password; only an App Password works. Say so
@@ -47,7 +61,7 @@ async function send(to: string, subject: string, text: string): Promise<EmailRes
       ? "Gmail refused the credentials. EMAIL_PASS must be a 16-character App Password, not the account password."
       : raw;
 
-    console.error(`[email] failed -> ${to}: ${reason}`);
+    console.error(`[email] failed -> ${redact(to)}: ${reason}`);
     return { success: false, reason };
   }
 }

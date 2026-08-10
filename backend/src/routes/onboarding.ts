@@ -569,12 +569,37 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 const ATTEMPT_WINDOW_MINUTES = 15;
 const MAX_FAILURES_PER_SECRET = 8;
 const MAX_FAILURES_PER_EMAIL = 15;
+const MAX_FAILURES_GLOBAL = 50;
 const INVITATION_LOCKOUT_MINUTES = 15;
 
 async function findLiveInvitation(secret: { token?: string; code?: string }) {
   const byToken = !!secret.token;
   const hash = byToken ? hashInviteToken(secret.token!) : hashInviteCode(secret.code!);
   const fingerprint = hash.slice(0, 16);
+
+  /*
+   * The per-secret counter cannot see a spray.
+   *
+   * Each distinct wrong guess hashes to its own fingerprint, so an attacker
+   * walking the code space never trips the per-secret threshold — every
+   * guess is that fingerprint's first. And a wrong guess names no invitation,
+   * so the per-email counter never sees the attack either. The one thing all
+   * those guesses share is this table, so the shared limit is global: too
+   * many failures across every fingerprint in the window and lookups close
+   * for everyone until the window passes. Blunt on purpose — a legitimate
+   * invitee mistypes a handful of times, so the budget is invisible to
+   * families, while a brute force against a 30-bit space is capped at a few
+   * thousand guesses a day instead of whatever the network could carry.
+   * Refused guesses are not recorded, so the attack throttles to the budget
+   * rather than locking families out indefinitely.
+   */
+  const windowStart = new Date(Date.now() - ATTEMPT_WINDOW_MINUTES * 60_000).toISOString();
+  const { count: recentFailures } = await supabase
+    .from("invitation_attempts")
+    .select("id", { count: "exact", head: true })
+    .eq("succeeded", false)
+    .gte("created_at", windowStart);
+  if ((recentFailures ?? 0) >= MAX_FAILURES_GLOBAL) return null;
 
   // Refuse before doing any work. A guess that arrives during a lockout is
   // answered exactly like a wrong one: the attacker learns nothing from

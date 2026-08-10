@@ -26,9 +26,15 @@ config();
  * convention — see the check below.
  */
 
-const url = process.env.STAGING_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "";
-const key =
-  process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+/*
+ * Staging credentials only — the application's own SUPABASE_URL is never a
+ * fallback. This suite writes rows and races them deliberately; a fallback to
+ * the credentials every developer already has in .env is a loaded gun pointed
+ * at whichever project those happen to name. If the staging variables are not
+ * set, the suite skips, loudly. It does not improvise.
+ */
+const url = process.env.STAGING_SUPABASE_URL ?? "";
+const key = process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY ?? "";
 
 /**
  * Production is named explicitly and refused explicitly. Anything listed in
@@ -73,11 +79,15 @@ const litter = { archives: [] as string[], emails: [] as string[] };
 const FUNCTIONS = [
   {
     name: "create_household",
+    // 032's shape: ...p_residence, the three p_install_*, then the optional
+    // p_password_hash and p_founder_hash.
     signature:
-      "create_household(text, text, text, text, text, text, text, text, date, text, text, text, text)",
+      "create_household(text, text, text, text, text, text, text, text, date, text, text, text, text, text, text)",
   },
   {
     name: "accept_invitation",
+    // 036's shape: the p_install_* parameters are gone — a join mints a
+    // family session, never a trusted device.
     signature: "accept_invitation(uuid, uuid, text, text, text, text, text, text)",
   },
 ];
@@ -171,9 +181,7 @@ describe("the bodies actually run", () => {
       p_name: "probe",
       p_address: null,
       p_pin_hash: "x",
-      p_install_name: "probe",
-      p_install_username: `probe-${randomBytes(4).toString("hex")}`,
-      p_install_secret: "x",
+      p_secret_kind: "token",
     });
 
     expect(error).toBeTruthy();
@@ -447,9 +455,7 @@ suite("staging — the database itself", () => {
           p_name: "Aunt Marie",
           p_address: null,
           p_pin_hash: "$argon2id$staging",
-          p_install_name: "aunt browser",
-          p_install_username: `web-${randomBytes(6).toString("hex")}`,
-          p_install_secret: "x",
+          p_secret_kind: "token",
         });
 
       const results = await Promise.all([accept(), accept()]);
