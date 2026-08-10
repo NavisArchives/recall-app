@@ -9,9 +9,16 @@ interface ImageGalleryProps {
   media: MediaFile[];
   /** Lets the surrounding page show detail for whichever photo is active. */
   onActiveChange?: (item: MediaFile | null) => void;
+  /**
+   * Fires with (index, total) whenever the active position changes — the
+   * hook the display's position report hangs from (040). The gallery knows
+   * where it is; the page knows which channel it is in, so the page owns
+   * the report.
+   */
+  onPositionChange?: (index: number, total: number) => void;
 }
 
-export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
+export function ImageGallery({ media, onActiveChange, onPositionChange }: ImageGalleryProps) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const { setBackdrop, setStatus } = useDisplay();
@@ -44,8 +51,9 @@ export function ImageGallery({ media, onActiveChange }: ImageGalleryProps) {
       current: index + 1,
       total,
     });
+    onPositionChange?.(index, total);
     return () => setStatus(null);
-  }, [index, total, setStatus]);
+  }, [index, total, setStatus, onPositionChange]);
 
   // The remote: arrows move between memories; OK starts or pauses a film.
   useRemoteKeys({

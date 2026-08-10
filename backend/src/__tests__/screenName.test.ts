@@ -77,8 +77,20 @@ describe("the screen-state payload names the display", () => {
     const text = JSON.stringify(res.body);
     expect(text).not.toContain("web-3f9c22d1");
     expect(text).not.toContain("argon2");
+    // The allow-list, extended deliberately for 040: `live` and the photo
+    // position are display facts. The installation's username and secret
+    // remain the things this test exists to keep in.
     expect(Object.keys(res.body).sort()).toEqual(
-      ["current_channel_number", "display_name", "last_channel_number", "last_seen_at", "screen_synced_at"].sort()
+      [
+        "current_channel_number",
+        "display_name",
+        "last_channel_number",
+        "last_seen_at",
+        "live",
+        "photo_count",
+        "photo_index",
+        "screen_synced_at",
+      ].sort()
     );
   });
 

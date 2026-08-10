@@ -157,13 +157,24 @@ export function OverviewBento() {
               </div>
 
               <div className="mt-auto">
-                <div
-                  {...placeholderProps("screen.photoIndex")}
-                  className="font-mono text-[9px] font-medium tracking-[0.15em]"
-                  style={{ color: "rgba(242,241,238,.55)" }}
-                >
-                  NOW SHOWING · PHOTO 4 OF {live.photo_count ?? live.media_count ?? 9}
-                </div>
+                {/*
+                  Real since 040: the display reports its position as she
+                  moves through the album, and this line reads the report.
+                  When no position has been reported the line stays absent —
+                  the fixed "PHOTO 4 OF n" it used to show was a registered
+                  holder, and a silent gap beats a confident guess.
+                */}
+                {screen?.photo_index !== null &&
+                  screen?.photo_index !== undefined &&
+                  screen?.photo_count !== null &&
+                  screen?.photo_count !== undefined && (
+                    <div
+                      className="font-mono text-[9px] font-medium tracking-[0.15em]"
+                      style={{ color: "rgba(242,241,238,.55)" }}
+                    >
+                      NOW SHOWING · PHOTO {screen.photo_index + 1} OF {screen.photo_count}
+                    </div>
+                  )}
                 <p
                   className="mt-1.5 text-[17px] font-light italic leading-[1.45] short:mt-1 short:text-[14px]"
                   style={{ color: "rgba(242,241,238,.85)" }}

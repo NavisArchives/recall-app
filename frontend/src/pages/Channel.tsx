@@ -39,6 +39,37 @@ export function Channel() {
     if (channel && number) rememberChannel(number);
   }, [channel, number]);
 
+  /*
+    Which photograph is up (040), debounced. The gallery calls on every
+    position change; arrows and the wheel can move several times a second,
+    and each report is a database write, so the report waits 400ms for the
+    browsing to settle. Fire-and-forget with a swallowed catch, exactly like
+    the channel report below — her screen never surfaces a reporting error.
+  */
+  const positionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handlePositionChange = useCallback(
+    (index: number, total: number) => {
+      if (!number) return;
+      if (positionTimer.current) clearTimeout(positionTimer.current);
+      positionTimer.current = setTimeout(() => {
+        void api
+          .post("/screen-state", {
+            number: Number(number),
+            photo_index: index,
+            photo_count: total,
+          })
+          .catch(() => {});
+      }, 400);
+    },
+    [number]
+  );
+  useEffect(
+    () => () => {
+      if (positionTimer.current) clearTimeout(positionTimer.current);
+    },
+    []
+  );
+
   // What her screen is showing, so the dashboard can say so, and one visit
   // recorded for as long as this channel stays open.
   useEffect(() => {
@@ -178,7 +209,11 @@ export function Channel() {
       </div>
 
       <div className="h-full min-h-0 min-w-0 flex-1 py-[3vh]">
-        <ImageGallery media={channel.media} onActiveChange={handleActiveChange} />
+        <ImageGallery
+          media={channel.media}
+          onActiveChange={handleActiveChange}
+          onPositionChange={handlePositionChange}
+        />
       </div>
     </div>
   );

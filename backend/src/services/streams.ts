@@ -64,6 +64,16 @@ const SCREEN_LIVE_MS = 5 * 60 * 1000;
 export interface ScreenNow {
   live: boolean;
   channel_number: number | null;
+  /*
+    Which photograph is up, as the display reported it (040). 0-based index;
+    readers add one for people. Null together means "not reported" — an
+    older display build or a channel with nothing to page through — and the
+    UI stays silent about position rather than guessing. Only meaningful
+    while `live`; a dark screen has no current photograph, so both go null
+    with the channel.
+  */
+  photo_index: number | null;
+  photo_count: number | null;
   synced_at: string | null;
   last_channel_number: number | null;
   last_seen_at: string | null;
@@ -82,7 +92,7 @@ export async function screenNow(archiveId: string): Promise<ScreenNow> {
   const [settingsRes, visitRes, screenRes] = await Promise.all([
     supabase
       .from("settings")
-      .select("current_channel_number, screen_synced_at")
+      .select("current_channel_number, current_photo_index, current_photo_count, screen_synced_at")
       .eq("archive_id", archiveId)
       .maybeSingle(),
     supabase
@@ -105,6 +115,8 @@ export async function screenNow(archiveId: string): Promise<ScreenNow> {
   if (settingsRes.error) throw new Error(`screen state: ${settingsRes.error.message}`);
   const settings = settingsRes.data as {
     current_channel_number?: number | null;
+    current_photo_index?: number | null;
+    current_photo_count?: number | null;
     screen_synced_at?: string | null;
   } | null;
   const lastVisit = visitRes.data as {
@@ -121,6 +133,8 @@ export async function screenNow(archiveId: string): Promise<ScreenNow> {
   return {
     live,
     channel_number: live ? (settings?.current_channel_number ?? null) : null,
+    photo_index: live ? (settings?.current_photo_index ?? null) : null,
+    photo_count: live ? (settings?.current_photo_count ?? null) : null,
     synced_at: settings?.screen_synced_at ?? null,
     last_channel_number: lastVisit?.channel_number ?? settings?.current_channel_number ?? null,
     last_seen_at: lastVisit?.started_at ?? null,
