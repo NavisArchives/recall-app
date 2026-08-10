@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import { supabase } from "../config/supabase.js";
+import { env } from "../config/env.js";
 import { fail } from "../lib/errors.js";
 import {
   DEVICE_COOKIE,
@@ -490,7 +491,22 @@ familyRouter.get("/profiles", async (req, res) => {
       // A fact about the family, like the role — not a contact detail (M108).
       relationship: p.relationship ?? null,
       role: p.role,
-      has_photo: !!p.profile_picture_path,
+      /*
+       * The face this screen was always meant to show.
+       *
+       * This said `has_photo: true` and stopped there — the chooser knew a
+       * photograph existed and drew initials anyway, so people who had
+       * uploaded a picture of themselves were represented by a letter. The
+       * stable backend URL rather than a signed one, like every other media
+       * URL the browser is handed (dto.ts): it does not expire, and the
+       * private storage path stays on the server. `/media/person/:id/photo`
+       * is reachable by a family session through requireDevice's M40
+       * fallback and is scoped to the caller's own archive, so this hands
+       * out nothing the session could not already fetch.
+       */
+      photo_url: p.profile_picture_path
+        ? `${env.publicUrl}/api/media/person/${p.id}/photo`
+        : null,
       // Whether a PIN is needed, never whether one is set to something.
       locked: !!p.locked_until && new Date(p.locked_until).getTime() > Date.now(),
       // A profile that has never been claimed cannot be entered remotely.
