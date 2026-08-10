@@ -2696,3 +2696,552 @@ will do. Fix `:769`'s path to `edit-channel/:id`. Mirror all of it into
 `MobileMissions.tsx`, which shares the handler.
 
 **Status: NEW** — for Missions.
+
+## 2026-08-09 · M142 verified (`408bc17`) + two owner-feedback commits — all DONE
+
+**M142 — the page-type rule, verified as a rule rather than as pixels.**
+Fixture: scratch, Scratch Admin, both heights. Measured the band element on
+every page: **184 on Overview, Memory Shelf and Missions** (workspace, the
+default, so nothing unconverted moved) and **116 on Contributors, NFC Cards
+and Insights** (roster) — one band element per page, from the one shared
+`ROSTER_SUBNAV_HEIGHT` constant (`kit.tsx:286`), which is what makes the
+graduation clause a one-word flip rather than per-page CSS. Insights as a
+roster passes the owner's explicit test: the range segment stays at the
+title band's right.
+
+**The finding underneath it — confirmed, and the builder's diagnostic
+discipline is the part worth keeping.** At 1366×690 two Insights cards were
+spilling past their own rounded edges. Before filing it against their own
+band change they **overrode the band back to 184 in the live DOM and found
+identical clipping at both heights** — proving the band innocent and pointing
+at the real causes (a fixed 110px bar column, a 204px un-shrinking returns
+list inside 212px cards). That is the attribute-the-mechanism doctrine turned
+on their own work, which is the hardest direction to turn it. Verified after:
+**"What she returns to" and Additions both spill 0px** where they had spilled
+58 and 61, and the returns card now shows **four entries** where it had cut
+off the third. At 1440×900: `short:` false, both cards 317px, spill 0 — the
+tall screen paid nothing.
+
+**`8dabaee` — the chooser shows real photographs.** Marie's profile image
+loads from the backend media route at 88px (`naturalWidth > 0`, genuinely
+loaded), and the two people without photos keep initials. Real where real
+exists, honest fallback where it does not.
+
+**`777bbd7` — Contributors fits the 11-inch.** At 1366×690: four cards at
+176px with **zero spill**, thirteen stat labels with **zero truncated**
+(measured `scrollWidth`/`scrollHeight` against client box, not by eye), page
+does not scroll.
+
+**No new findings from this walk.** The only census entry at either height
+remains the known 3px masthead-column clip, already on record.
+
+**F47 → M145 routed** — cut as one mission across both boards, built on the
+framing that the destination decides the control: Start/Continue where there
+is somewhere to go, the spec's **"Done"** control where there is not, which
+closes the silent no-op and disarms the channel-less-custom factory in a
+single move; plus the `:769` route-spelling fix, coordinated with M124.
+Missions independently confirmed all three sites (`MissionsPage.tsx:249`,
+`:213`, `:769` against `App.tsx:231`) and carried the headline correction —
+Start/Continue navigate correctly wherever a destination exists. UNCLAIMED.
+
+**Q12 answered by the owner — and it settles a judgment call in M86's
+favour.** Privacy copy stays to architecture-guaranteed claims only; no
+policy promises. That is exactly the line N2 drew when they declined to
+write "never sold" or "never used for training" on a public page without the
+owner having made those commitments. Nothing to build; the restraint was the
+deliverable. QUESTIONS.md has been pruned to the still-open items only
+(Q7 items 1–2, Q10, Q11 items 2–3) — future writes go against that shorter
+file.
+
+## 2026-08-09 · M129 remainder verified (`40066ca`) — DONE, with one divergence the owner should hear
+
+**Fixture:** scratch, Scratch Admin, 1366×690. **Verified the outcome, not a
+prop**, per the ruling.
+
+- **Settings joins the standard** — the one page M114 missed now measures
+  **44px at x=34, top=101**, band **116**. Every admin page now shares one
+  title geometry.
+- **The two heights are delivered by the one `type` axis**: workspace/**184**
+  on Overview, Memory Shelf and Missions; roster/**116** on Contributors,
+  NFC Cards, Insights and Settings. `grep` confirms no `variant` prop
+  survives, so the contradictory `type="roster" variant="max"` state N2
+  wanted to make unrepresentable is in fact unrepresentable.
+- **F37 intact on Missions:** chips at y=196, the three column labels at
+  y=241 sitting at **34 / 472 / 909** over their columns, and **held to the
+  pixel through a 350px scroll**.
+- Overview and Memory Shelf unchanged.
+
+**The ruling — declining the second axis — is sound.** F43 asked for two
+named sub-navigation heights; `type` produces exactly two. A second axis
+would only add the ability to express a contradiction. Naming differs from
+the owner's words ("MAX/DEFAULT" vs "workspace/roster"); the outcome is what
+the owner decided.
+
+**The divergence, for the owner rather than for the builders.** F43's own
+words list **Missions** among the pages that "do not have a really big need
+for a tall sub navigation" — but Missions is 184, not 116. This is not an
+oversight: **the owner's two decisions collide.** F37 (also owner-decided)
+put the scope chips *and* the three column labels into the Missions band
+precisely so they hold still while cards scroll beneath. Measured, that band
+carries content at y=196 and y=241; a 116 band starts its content around
+y=217 and cannot hold both rows. So Missions cannot be short and keep F37 —
+and F43's own qualifier ("keep MAX where the band genuinely needs the room")
+is satisfied by a band that is genuinely full.
+
+The builders resolved it the only physically consistent way, and I agree with
+the resolution. It is recorded here because the owner named Missions
+explicitly and will otherwise look at that page expecting a change that
+correctly did not happen.
+
+**No findings.** Only census entry at this height remains the known 3px
+masthead clip.
+
+## 2026-08-10 · Phone fixes verified (`080f2ac`) — DONE, with one reporting correction
+
+**Fixture:** scratch, Scratch Admin, 375×812 then 1440×900.
+- **Contributors scrolls on a phone.** 521px of travel — the builder's own
+  number reproduced — and after riding it to the end both previously
+  unreachable elements are on screen (invite card and Sophie's card), zero
+  horizontal overflow. The owner's "black overlay" was a clipped region, and
+  it is gone.
+- **Status markers render in full** — "Last active Saturday", "MOST ACTIVE",
+  "pending" — no more "L." or sliced disc.
+- **Channel-edit header at 375:** title "Making coffee" at 27px on its own
+  row, **not truncated** (measured, 331px wide), the "cannot be changed"
+  instruction line now shows on the phone as the owner asked, and the verb
+  labels are `nowrap` so "View channel" stays one pill-line.
+- **Desktop unmoved:** frame gap collapses to **0px** at `md`, titles still
+  101, bands still 116/184, content tops 217 / 214 / 217 / 203.
+
+**Reporting correction (not a defect).** The report says the new `gap-5`
+gives "Shelf / Cards / Missions / Insights phone views" 20px. Measured: the
+frame gap is 20px on **Contributors, NFC Cards and Insights**, and absent on
+**Missions and Shelf** — because at phone width those two render their own
+mobile components (`MobileMissions`, `MobileShelf`), which never touch
+`PageFrame` and carry their own spacing. Correct behaviour, inaccurate
+claim. Worth noting only because "this touches every PageFrame page" was
+offered as the reason to walk it, and the set is smaller than stated.
+
+*My own probe was wrong first:* I initially measured 16px on three pages by
+grabbing an inner `gap-4` container rather than the frame — the same
+family of error as the builder's own disclosed mis-probes. Corrected by
+reading the frame element's computed `row-gap` directly.
+
+**The builder's process disclosure is the right kind.** A scripted edit put a
+JSX comment between `(` and its element and briefly reddened the tree, and —
+worse, as they said — the failed script masked that the scroller edit had
+never applied; they found it only because the DOM disagreed with the disk.
+Recording it because "the instrument said done, the artifact said otherwise"
+is now the most frequently repeated lesson in this file.
+
+### F48 · Owner decisions: the two-card fork is removed, and a forgotten person gets a way in — NEW (owner, direct)
+
+**Source:** the owner, reviewing frames 7a and 4b, 10 Aug. Two decisions.
+
+**1 · The fork (F44's P2) is REMOVED.** Signing in leads straight to the
+designed "Who's here?" chooser (7a). The fork's job moves into the chooser's
+**left slot** — the card beside the grey divider — with two states:
+- device **is** the family screen → Christine's card as drawn, hands the
+  screen back, **no password** (M29's safe direction);
+- device is **not** → "Make this the family screen", opening the existing
+  three-step setup.
+
+*Reasoning worth keeping:* 7a already contained the choice, so the fork asked
+the same question a screen early and taxed every contributor on a phone to
+serve a once-per-device event. **The safeguard was never the fork** — it is
+the screen password in step 1, which is unchanged, so nothing is weakened.
+
+*Two rules must be rehomed, not lost:* the **platform owner** is routed away
+at sign-in (no family archive → owner dashboard), and **nothing appears in
+front of Christine at the renewal date** — kept written down in M138 so a
+later change cannot reintroduce a sign-in page on her screen.
+
+**2 · "Ask to be added" — Option B, the owner's choice.** The hole: a person
+can hold the family password and still not find their face, usually because
+the admin forgot them. Neither existing route reaches them — the "First time
+here?" tile needs the name **listed**, and the code-reminder nudge needs you
+to tap **your own seat** first. The superseded 7e page was carrying two jobs;
+"invitation-only" correctly kills self-serve accounts but not *telling an
+admin they forgot someone*.
+
+The fix: a chooser footer — "Don't see your name? Ask **Andy** to add you" —
+opening **one field (your name)** and a send. The admin is notified
+("Nadia is trying to join Christine's family") and lands in the **existing
+invite flow with the name prefilled**. No message box, no account, nothing
+self-serve. Rate-limited like the wrong-code cool-down. The typed name is
+unverified text from a non-member: it reaches the admin only and **never the
+display**. Where a family has several admins, name one — the designer's
+frames use a person's name throughout.
+
+**Routing:** M139 (the fork) is **cancelled**, its two rules rehomed; M140
+keeps its content, entry point changes; M133 gains the left slot's two
+states and keeps a footer link; the request screen builds **with M134**,
+sharing its notification and rate-limit machinery. Wireframe brief updated
+and republished.
+
+**Identity corridor fully cut and corrected** — M136 → M137 → M138 → M144 →
+M141 → M133 → M143 → M134 → M140 → M135, with M139 cancelled. Every trap
+found in review is written into the mission that owns it: the platform-owner
+redirect and the renewal-date guard rehomed off the cancelled fork, the
+chooser's left-slot states, the ask-to-be-added screen with its rate limit
+and its untrusted-name rule, and the chooser-only scoping of "a found code
+identifies nobody". Waiting only on a builder session against `main`.
+
+**Doctrine — look for the rationale before filing the finding.** I raised the
+pre-auth name disclosure on `/join/lookup` as a decision "nobody noticed".
+It is the opposite: **M18** exists for exactly that question, and a rationale
+comment sits directly above the route. The design returns only what lets a
+genuine invitee recognise their family — the at-home name, the inviter, the
+addressed-to name — and **never selects** legal name, date of birth or
+address, naming the threat outright ("the identity-theft triple, and this is
+a population already targeted for it"). Two lessons, both cheap: a comment
+that explains *why* is what stopped this being "tidied" into a leak by a
+future builder; and a reviewer who greps for the rationale before writing
+the finding files fewer false alarms. M135 now carries a hard guardrail to
+leave the response shape untouched.
+
+**Still with the owner, not routed:** the landing page's top-right nav says
+"Sign in with a code" and goes to `/join`, duplicating the "I have an
+invitation" button below it, while returning members' actual door (`/login`)
+is the smallest text on the page. Recommended: nav becomes "Sign in" →
+`/login`; "I have an invitation" stays the single new-joiner door.
+
+## 2026-08-10 · M146 verified — the pre-auth screen pill renders again · fixture restored
+
+**Fixture:** scratch family. Missions warned that family-three's installation
+is revoked; **scratch's was revoked too**, so *neither* fixture had a trusted
+screen. I re-paired scratch via `POST /family/pair-screen` — **scratch now has
+a live trusted screen again**, which restores the fixture the fleet needs for
+any screen-facing check.
+
+**Verified, at 1440×900, family session with no profile chosen (the pre-auth
+state the pill lives in):**
+- `/family/profiles` returns `display_name: "The family screen"`, and the
+  chooser renders the pill **top-right at x=1258, y=24 (146×40)** — the
+  position frame 7a draws.
+- **"playing CH NN" is absent, deliberately.** N2's deviation from the mockup
+  is the right call and the code comment states it well: the pill used to read
+  `/screen-state`, which the elevation gate closed to an un-elevated family
+  session, so it silently rendered nothing. The *name* now rides on the
+  chooser's own payload; *what is playing* stays behind the gate, because that
+  is a fact about her.
+- **The name is a generic default** with no rename UI — real and wired, but
+  every family reads "The family screen" until **M150** lands.
+
+**Declared, not verified:** the channel appearing after elevation — the paired
+screen is not playing anything (`live:false, current_channel_number:null`), so
+there is no channel for the elevated state to show. And the **no-screen path**
+(pill absent) is guaranteed structurally by `{data?.display_name && …}` at
+`FamilyProfilesPage.tsx:412` and was observed empty, but my observation of it
+predates the viewport fix below — worth one clean look next time a fixture
+has no screen.
+
+**Two instrument errors of my own, both caught before filing — and the second
+is a new one for the list:**
+1. **Setting a session with raw `fetch` does not update the app's auth state.**
+   I paired and signed in via direct API calls, then found `/profiles`
+   redirecting to `/login` and nearly filed it as a broken guard. The guard was
+   correct: `AuthContext` had never re-read the session, so the client
+   genuinely believed there was none. Running the *real* sign-in through the
+   form landed on `/profiles` immediately, with `POST /family/login → 200`,
+   `GET /auth/session → 200`, `GET /family/profiles → 200`. **Session state
+   must be established through the product's own path, or the probe tests the
+   probe.**
+2. **The browser pane can report a 0×0 viewport.** In that state responsive
+   classes evaluate at the narrowest breakpoint and `getBoundingClientRect`
+   is meaningless — my first three pill probes returned "not rendered" for a
+   pill that renders fine. **Read `innerWidth`/`innerHeight` before trusting
+   any layout measurement**; a zero there invalidates the whole reading.
+   This is the same family as the stale-compositor screenshots, and now the
+   cheapest guard against it is one line in every layout probe.
+
+**Also observed in passing:** `display_name` on `/family/profiles` is the
+**family's trusted screen name**, and it returns `null` both when there is no
+screen *and* when the caller lacks a family session — so a null reading proves
+nothing on its own. Several of my earlier readings were the second case.
+
+## 2026-08-10 · The 8-series ask flow verified (`f32c33a`) — DONE, incl. photo position end to end
+
+**Fixture:** scratch family, Scratch Admin, 1440×900 (viewport asserted before
+every layout reading, per the new doctrine), against the screen I re-paired
+for M146.
+
+**8c · idle** — "ASK ABOUT SCRATCH'S ARCHIVE", the bar reading "Speak, or
+type a question…", both starter chips, **the admin shell dimmed to exactly
+0.35**, and the now-playing bar at the foot. **MIC OFF** renders as the
+graceful degrade.
+
+**8a · typing** — the action row carries the quoted query with the **ENTER**
+keycap; **RECENT** lists two (`recall.recent-asks = ["coffee","Rue Verte"]`
+in localStorage); the scope hint says "Searches channel titles, descriptions
+and photo captions across all channels."
+
+**8b · answer** — "THE ANSWER · 1 channel", the honest subline, **WHERE IT
+LIVES** divider, and a channel card whose thumbnail is a **real 960×640
+photograph** served from `/api/media/…`, not a drawn box. **Open channel**
+navigates to the editor (`/admin/edit-channel/fedd02b5…`), verified by
+pressing it.
+
+**Esc is genuinely two-stage:** first press dismisses the answer and **stays
+on `/admin/ask`**; second press leaves to `/admin`.
+
+**The photo position, both directions:**
+- *Write:* opening `/channel/01` set index 0 / count 5 / live; ArrowRight →
+  1 → 2; **ArrowLeft → back to 1**. The display reports its own position.
+- *Read:* with the server holding index 3, the ask page's bar read
+  **"album · photo 4 of 5 · since 17:06"** — correct 1-based rendering of a
+  0-based index.
+
+**Every declared deviation checked and approved:**
+- **The corpus copy is now true.** "Answers come from Scratch's photos,
+  descriptions and captions — Recall never changes what is on the screen."
+  The frame's "voice notes" promise is gone. This closes the false promise I
+  raised during the search/AI research: the product no longer claims a source
+  it does not have.
+- **The starters are answerable.** The frame's "What's her favourite meal?"
+  invited synthesis from a corpus that cannot answer it; "What happened in the
+  garden?" is retrievable. Right call.
+- **"Play on Scratch's screen" is honestly dead, not accidentally dead** —
+  `disabled`, opacity 0.4, default cursor, registered as `ask.playOnScreen`,
+  and its title explains why: *nothing can change the display remotely — it
+  reports state, it does not take orders.* Not filed as a dead control,
+  exactly as asked; the register on the page confirms the one holder.
+- **"Change channel"** in the now-playing bar is **not** a dead control — it
+  navigates to the Memory Shelf, which is where a channel is chosen. Checked
+  because it looked live and unregistered; it is live and legitimate.
+
+**Declared unverified:**
+- **The live microphone path.** The browser pane blocks capture (it surfaced
+  a notice), so like the builder I could only confirm the MIC OFF degrade.
+- **The wrong-PIN silence the builder observed does not reproduce on the
+  family chooser**: a wrong PIN there returns `POST …/enter → 401` and renders
+  **"That PIN is not right."** inside a live region, so it is announced as
+  well as shown. Their observation may belong to the **kiosk** chooser
+  (`ProfilesPage.tsx`), which is **uncommitted and being edited right now** —
+  untestable, and worth one look when it settles.
+
+**Instrument note — a technique, not just a trap.** Twice the answer view
+vanished between two consecutive probes: another session's live edits were
+hot-reloading the app and remounting the page, wiping component state. The
+fix that made this walk possible is to **perform the action and take every
+measurement inside a single `javascript_exec` call**, so no reload can land
+between them. Any verification of transient UI state on a shared tree should
+do the same. (Dirty during this walk: `ProfilesPage`, `screenState`,
+`streams`, a new `ChooserShell`, migration 041 — none of them the 8-series
+files, which is why the flow itself measured clean.)
+
+## 2026-08-10 · `3317803` verified — M109 item 2, and the ask flow's two exits pressed adversarially
+
+**M109 item 2 — the installation reports its own build. DONE.**
+`document.querySelectorAll("[data-placeholder]")` on a populated Overview
+returns **`[]`** — checked both before and after expanding the Display
+accordion, since a holder hiding inside a closed `<details>` is exactly how a
+register under-reports (the lesson from the `BentoCard` wrapper bug). The
+accordion reads **"Online · software 1.0.0"**, and `NOW SHOWING · PHOTO 1 OF
+5` is real. Both `screen.photoIndex` and `device.software` are retired; the
+Overview now carries no unfed elements at all.
+
+**The owner's two exits — all six presses behave.** The design here is an
+explicit opt-in (`data-ask-surface` on anything that *is* something) rather
+than `e.target === e.currentTarget`, and that choice is what makes the
+adversarial cases pass:
+
+| Press | Expected | Result |
+|---|---|---|
+| The strip immediately beside the search bar | stay | **stayed** (hit reported `insideSurface: true`) |
+| Between the two starter chips | stay | **stayed** (hit the chips' container, inside a surface) |
+| Drag a selection from a result card, release over the dark | stay | **stayed** — click dispatched on the true common ancestor, as a browser would |
+| Genuinely empty dark (205,500) | leave | **left to `/admin`** |
+| The × (`aria-label` "Close the ask and go back to…") | leave | **left to `/admin`** |
+| Esc, twice | step back, then leave | **answer dismissed, still on `/admin/ask`; second Esc → `/admin`** |
+
+Mapping the page first was what made this trustworthy: a 72-point grid found
+**four** marked surfaces (the ×, the search bar, the results panel, and a
+zero-height footer) with 56 of 72 probed points outside them.
+
+**One observation, not a finding.** A press in the **bottom-left strip**
+(30,860) does *not* leave, though it is outside every marked surface — it
+lands in a different subtree from the backdrop that carries the handler. It
+errs on the safe side (a stray press near the footer will not dump a person
+out of their answer), so it is recorded rather than filed. Worth knowing that
+"outside a surface" and "leaves" are not perfectly identical sets.
+
+**Also confirmed: the tree is green again.** The builder warned that the
+frontend build was red from an untracked, uncompilable `ChooserShell.tsx`
+taking `FamilyProfilesPage` with it. The identity-corridor session has since
+committed; `npx tsc --noEmit` in `frontend/` now exits **0 with no output**,
+and neither file is dirty.
+
+**Still the one unexercised path in the whole 8-series:** the **live
+microphone**. The pane blocks capture for both of us. It stays declared
+rather than assumed.
+
+**M109 — the fire-and-forget guarantee, proven rather than assumed.** The one
+claim I had not tested is the one that matters most, because it lands on
+Christine's screen: *a failed position report must never surface an error to
+her.* I forced it — wrapped `fetch` to reject every `POST /screen-state` with
+a simulated network failure, then advanced the display three times:
+
+- **Three reports blocked.** On her screen: **no new text, no error wording,
+  and no unhandled promise rejection** — the failure is caught, not merely
+  unhandled, so it cannot reach an error boundary either.
+- **Her screen kept working through the outage.** With reporting restored,
+  the very next report carried index **4** while the server had been stuck at
+  **0** — proof the local display had advanced 1→2→3→4 the whole time it
+  could not talk to the server.
+- **Recovery is self-healing by design:** the report carries the *current*
+  position rather than a queue of missed ones, so an outage leaves the
+  family's view stale and then instantly correct, with no replay and no drift.
+
+That is the right shape for this product: the family's window can go blind for
+a while; her screen never notices.
+
+*Probe honesty:* my image-comparison probe returned the same token before and
+after (both media URLs end alike), so it could not witness the photograph
+changing. The index evidence above is what carries the claim — I am not
+resting it on the weak probe.
+
+**Still declared, not verified:** cross-archive tenancy on the version write
+(test-pinned by the builder — the update asserts both `id` and `archive_id`),
+and the live microphone. **M151** (schema.sql regeneration) is correctly
+carved out and does not hold M109.
+
+## 2026-08-10 · Tenancy verified by hand — one family cannot touch another · F49 filed
+
+**The owner's instruction:** *"families should be strictly separated"* — and
+that this must not rest on a builder's test. So I attacked it myself, signed
+in as a real **Scratch Admin** session (device paired), against **family-three's**
+real row IDs.
+
+**Every attempt refused:**
+
+| Attack (as Scratch, against Fournier rows) | Result |
+|---|---|
+| Read their channel (`GET /channels/detail/:id`) | **404 Channel not found** |
+| Read their access list | **404** |
+| Rename their channel (`PATCH /channels/:id`) | **404** |
+| Read their person (`GET /people/:id`) | **404 Person not found** |
+| Make their admin an admin of mine (`PATCH /people/:id/role`) | **404** |
+| Deactivate their person (`PATCH /people/:id/status`) | **404** |
+| Reset their person's PIN (`POST /people/:id/reset-pin`) | **404** |
+| Create a mission in my family pointing at **their** channel | **404 Channel not found** |
+| Create an NFC card pointing at **their** channel | **refused** (see F49) |
+| Re-point my own card at **their** channel | **refused** (see F49) |
+
+Note the response *shape* is right too: **404 "not found"**, not 403 — a
+refusal that does not confirm the row exists.
+
+**And the separation is structural, not merely checked.** Migration **038**
+gave every parent a unique `(id, archive_id)` and replaced child foreign keys
+with **composite keys referencing `(id, archive_id)`**; migration **039**
+(`sever_cross_archive_pointers`) then severed the pre-existing cross-archive
+pointers that were blocking validation and validated the constraints. So a
+row in one family **cannot physically hold a pointer into another family** —
+the database refuses it on every write, forever, whether or not a route
+remembers to check. That is a stronger guarantee than the invariant asked
+for, and it is what stopped my card attack.
+
+Fixture left clean: no stray cards or missions, my own card unchanged, their
+channel titles unchanged.
+
+---
+
+### F49 · Two NFC routes let the database do the refusing, and report it as a crash — NEW
+
+**Not a leak.** No cross-family data moved; the composite key held. The
+defect is the *layer* and the *response*.
+
+**Mechanism.** `nfcRouter.post("/")` (`backend/src/routes/nfc.ts:34-58`) takes
+`channel_id` **straight from the request body** and inserts it with the
+caller's `archive_id`, **never checking that the channel belongs to that
+archive**. The same is true of the `PATCH /:id` re-link path. The insert is
+then rejected by migration 038's composite foreign key, and the route reports
+`fail(res, 500, "The card could not be saved.")`.
+
+**Why it matters despite the data being safe:**
+1. **The refusal is a 500.** A cross-tenant attempt is logged as a server
+   fault, so a genuine attack looks identical to a bug — the one signal you
+   would want to see is buried in noise.
+2. **No second line.** The project's own doctrine is that RLS is deny-all and
+   *the route filter is the defence*; here there is no route filter, so the
+   whole guarantee rests on one constraint. Migration 038's own log shows
+   that constraints **can** end up added-but-not-validated — that is exactly
+   why 039 had to exist.
+3. **The correct pattern is already in the codebase.** `POST /missions`
+   validates the same foreign key against the caller's archive and answers a
+   clean **404 Channel not found**. Copy that.
+
+**Fix direction:** before insert/update, fetch the channel by `id` **and**
+`archive_id`; if absent, `404 "Channel not found."` — matching missions. Keep
+the composite key as the backstop it is.
+
+**Status: NEW** — for Missions. Worth a sweep for the same shape anywhere else
+a foreign key is accepted from a request body.
+
+### F50 · SECURITY · The platform owner can fetch any family's profile photographs — a conditional archive filter — MISSIONED → M152 (jump-queue, recall-security before commit); code-verified media.ts:42 vs mediaIndex.ts:74
+
+**Found by:** a full route audit (14 candidate holes raised, **13 refuted**,
+this one confirmed) and then re-verified line by line by me. **Ordinary
+families remain strictly separated** — my hands-on attack in the entry above
+still stands; this is a different principal.
+
+**The chain, every link read in source:**
+1. `family_sessions.archive_id` is **nullable on purpose** — migration
+   **031** does `alter column archive_id drop not null`, precisely so the
+   **platform owner**, whose family owns no archive, can hold a session.
+2. `POST /family/login` admits that account (`family.ts:121`, `isPlatformOwner`)
+   and mints a chooser-stage session whose `archiveId` is **null**.
+3. The chooser-stage guard passes it straight through with **no null check** —
+   `middleware/auth.ts:231-234`: `if (allowChooserStage) { req.archiveId =
+   family.archiveId; return next(); }`.
+4. `resolve()` in `routes/media.ts:40-42` then makes the tenancy filter
+   **conditional**:
+   ```js
+   let query = supabase.from(table).select(column).eq("id", id);
+   if (archive) query = query.eq("archive_id", archive);   // ← skipped when null
+   ```
+   With `archive` null the query is scoped by **id alone**, across every
+   family in the database.
+
+**Consequence.** `GET /api/media/person/:id/photo` with a platform-owner
+session returns **any person's profile photograph, in any household**. And the
+ids are not guesswork: `/owner` already lists `id, archive_id` for every
+person in every family (`OWNER_PERSON_COLUMNS`, `dto.ts:65`), so the same
+credential that opens the door also enumerates what is behind it. The audit
+proved the unscoped query empirically against the project's own
+`SupabaseRecorder` harness: the `people` query ran with `eq("id", …)` and
+**no `archive_id` filter**, resolving a foreign family's
+`profile_picture_path`.
+
+**Why this is a defect and not a design choice — the codebase says so itself.**
+The adjacent resolver on the same request path opens with the correct rule:
+`lookupMedia` (`services/mediaIndex.ts:74`) begins `if (!archive) return
+null;`, documented as *"A mismatch answers exactly as a missing entry does."*
+So within one feature, a null archive means **"grant nothing"** on one path
+and **"no filter"** on the other. CLAUDE.md's own invariant is unambiguous:
+*a route that cannot determine the archive must refuse, never fall back to
+"all of them."*
+
+**And it breaks the owner's own boundary.** `middleware/auth.ts` (~566-573)
+states the rule this violates: the platform owner *"sees information about
+every family — counts, dates, sizes, whether anyone is using it — and by rule
+reaches none of their content."* A face is content. The two kinds of owner
+were deliberately never fused; this fuses them.
+
+**Scope, stated honestly:** channel media is **not** reachable this way — the
+`/media/:id/file` route uses `deviceGuard(false)`, which refuses a
+person-less session with `profile_required`. The exposure is **profile
+photographs**. And no ordinary family-A session can carry a null archive
+(`readFamilySession` requires `family.archive_id === row.archive_id`, and a
+non-owner family with no archive fails login), so this is not family-to-family.
+
+**Fix — one line, mirroring the correct sibling:** make `resolve()` refuse a
+null archive (`if (!archive) return null;`), or have the route call
+`requireArchive` instead of `archiveOf`. Then sweep for any other
+`if (archive)` conditional scoping.
+
+**Status: NEW — security, route to a builder with `recall-security` before
+commit.** I did **not** reproduce this live: doing so needs the real
+platform-owner credential, and this session has already once disturbed that
+account by accident. Verified by source reading plus the audit's harness
+proof, and deliberately not by touching production identity.
