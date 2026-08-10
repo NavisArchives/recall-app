@@ -64,6 +64,37 @@ function guessTaskFromTitle(title: string): string | null {
   return null;
 }
 
+/**
+ * A done card always says what changed (owner's rule: the cards stand at one
+ * height, and the report line is the difference). When nobody wrote a
+ * sentence, one is built from the mission's own facts — the kind, the count,
+ * the channel — so the line is a record, never filler. The one honest blank
+ * left is a free-form task with no channel: it has no facts to speak of, and
+ * the card reserves the line's height rather than inventing words.
+ */
+function doneDetail(m: Mission): string | null {
+  if (m.detail) return m.detail;
+  const channel = m.channel ? `“${m.channel.title}”` : null;
+  switch (m.task_kind) {
+    case "describe_photos":
+      return m.task_count
+        ? `${m.task_count} description${m.task_count === 1 ? "" : "s"} written${channel ? ` in ${channel}` : ""}.`
+        : `The photographs${channel ? ` in ${channel}` : ""} have their words now.`;
+    case "link_nfc":
+      return channel ? `A card now opens ${channel} by touch.` : "A card is linked.";
+    case "add_photos":
+      return m.task_count
+        ? `${m.task_count} photograph${m.task_count === 1 ? "" : "s"} added${channel ? ` to ${channel}` : ""}.`
+        : `Photographs added${channel ? ` to ${channel}` : ""}.`;
+    case "record":
+      return "A voice recording joined the archive.";
+    case "create_channel":
+      return "A new channel stands on the shelf.";
+    default:
+      return channel ? `Finished, in ${channel}.` : null;
+  }
+}
+
 /** "DONE · 2 DAYS AGO", the way the frame's done card reports it. */
 function doneAgo(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -710,11 +741,15 @@ function MissionsDesktop() {
                       {mission.title}
                     </span>
                   </div>
-                  {mission.detail && (
-                    <p className="text-[13px] leading-[1.55]" style={{ color: "rgba(26,25,23,.6)" }}>
-                      {mission.detail}
-                    </p>
-                  )}
+                  {/* Always rendered: the line's height is part of the card's
+                      shape, so a mission with nothing to say still stands as
+                      tall as its neighbours. */}
+                  <p
+                    className="min-h-5 text-[13px] leading-[1.55]"
+                    style={{ color: "rgba(26,25,23,.6)" }}
+                  >
+                    {doneDetail(mission) ?? " "}
+                  </p>
                   {chips(mission, true)}
                   <div
                     className="flex items-center gap-2.5 pt-3.5"
