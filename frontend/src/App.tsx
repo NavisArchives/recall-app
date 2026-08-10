@@ -105,6 +105,9 @@ const AdminUpload = lazy(() =>
 const EditChannel = lazy(() =>
   import("@/pages/admin/EditChannel").then((m) => ({ default: m.EditChannel }))
 );
+const ChannelPreviewPage = lazy(() =>
+  import("@/pages/admin/ChannelPreviewPage").then((m) => ({ default: m.ChannelPreviewPage }))
+);
 
 /** The display needs a trusted machine, but nobody in particular signed in. */
 function Display({ children }: { children: React.ReactNode }) {
@@ -303,6 +306,10 @@ function App() {
             <Route path="activity" element={<ActivityPage />} />
             <Route path="christine" element={<ChristineProfilePage />} />
             <Route path="edit-channel/:id" element={<EditChannel />} />
+            {/* Seeing a channel is not editing it (M147): a read-only
+                preview a remote family session can open, unlike the
+                device-guarded display route. */}
+            <Route path="channels/:id/preview" element={<ChannelPreviewPage />} />
             <Route path="create-channel" element={<AdminUpload />} />
 
             <Route path="cards" element={<Admin><CardsPage /></Admin>} />
