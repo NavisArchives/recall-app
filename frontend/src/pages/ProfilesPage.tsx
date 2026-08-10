@@ -110,6 +110,24 @@ export function ProfilesPage() {
    */
   const [seeingMore, setSeeingMore] = useState(false);
 
+  /*
+    The emailed setup link that moves Recall to a new screen (M117), requested
+    from here since 9a. Gated by the family inbox exactly as before — this asks
+    for no password and changes nothing about the chooser.
+  */
+  const [ceremonySent, setCeremonySent] = useState(false);
+  async function requestCeremonyLink() {
+    try {
+      await api.post("/family/replace-screen", {});
+      setCeremonySent(true);
+    } catch {
+      /* The route answers the same either way; a failure to reach the server
+         is the only thing that lands here, and the foot has nothing useful to
+         add about it. */
+      setCeremonySent(true);
+    }
+  }
+
   const { data: profiles, isLoading } = useQuery({
     queryKey: ["profiles"],
     queryFn: () => api.get<Profile[]>("/auth/profiles"),
@@ -316,7 +334,40 @@ export function ProfilesPage() {
         the family password on the same machine.
       */
       onSignOut={() => void signOut().then(() => navigate("/login", { replace: true }))}
-      footNote="Not on the shelf? Someone in the family adds you — Recall is invitation-only."
+      /*
+        The replacement ceremony's door, rehoused (9a).
+
+        It used to sit on the public sign-in page, which was the wrong side of
+        the lock: moving Recall to a new screen is setup, and setup belongs to
+        someone the archive has already recognised (F44). 9a deletes it from
+        the front door and says it "now lives behind sign-in", which is here.
+
+        It moved BEFORE it was deleted there, deliberately. This is the only
+        place in the product that can *request* the emailed link, so removing
+        it without a new home would have left the ceremony reachable only by
+        someone already holding a link to it — a door you can open only if you
+        are already inside.
+      */
+      footNote={
+        ceremonySent ? (
+          <span role="status">
+            If that address belongs to a family, the link is on its way. Open it on
+            this screen — the old screen is retired the moment this one takes over.
+          </span>
+        ) : (
+          <>
+            Not on the shelf? Someone in the family adds you — Recall is
+            invitation-only.{" "}
+            <button
+              type="button"
+              onClick={() => void requestCeremonyLink()}
+              className="underline underline-offset-2 hover:text-fg"
+            >
+              Moving Recall to this screen?
+            </button>
+          </>
+        )
+      }
     >
       <div className="flex items-stretch gap-7">
         {/* Her hand-back card, left of the divider — device only. */}
