@@ -131,7 +131,11 @@ function Evidence({ text, terms }: { text: string; terms: string[] }) {
     const [longer, shorter] = word.length > term.length ? [word, term] : [term, word];
     if (!longer.startsWith(shorter)) return false;
     const ending = longer.slice(shorter.length);
-    return ending === "s" || ending === "es";
+    if (ending === "s" || ending === "es") return true;
+    return (
+      shorter.length >= 4 &&
+      (ending === "e" || ending === "d" || ending === "ed" || ending === "ing")
+    );
   };
 
   // A capturing split keeps the punctuation, so the text reads as stored;

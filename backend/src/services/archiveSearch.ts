@@ -118,29 +118,39 @@ function terms(query: string): string[] {
 }
 
 /**
- * Whether two words are the same word, allowing only for a plural.
+ * Whether two words are the same word, allowing for an ending.
  *
- * The prefix rule this replaces was too generous by half. It let "photo"
- * find "photographs", which is nice, and it let **"pet" find "petite"**,
- * which is not: the archive answered a search for a pet with a video of
- * somebody's granddaughter, and no prefix rule can tell the difference,
- * because "pet" is not the stem of "petite" in any language.
+ * Two wrong answers came before this one, and both are worth keeping in
+ * view because they fail in opposite directions.
  *
- * Guessing at stems is how a search starts producing matches its family
- * cannot account for. So: the same word, or the same word pluralised, in
- * either direction — the family may type "rose" or "roses" and the archive
- * may say either. Everything else is a different word.
+ * A plain prefix rule ("anything starting with the term") was too
+ * generous: it let "photo" find "photographs", which is pleasant, and it
+ * let **"pet" find "petite"**, which had the archive answer a question
+ * about a pet with a video of somebody's granddaughter.
  *
- * This deliberately matches *less*. Under-matching shows up honestly as
- * "not found"; over-matching shows up as the archive making things up, and
- * only one of those is worth having.
+ * Allowing only a plural was then too mean: it also refused "vert" →
+ * "Verte" and "cook" → "cooked", which are the same word by any reading,
+ * in an archive whose families write in more than one language.
+ *
+ * Neither can be fixed by counting letters — "petite" is exactly as far
+ * from "pet" as "cooked" is from "cook". So the endings are *named*: a
+ * plural, or the few that mark a tense or a gender. "ite" is not among
+ * them and never will be. A whitelist is honest about being a judgement:
+ * to widen the reach, add an ending deliberately and say why.
+ *
+ * The `>= 4` guard keeps the softer endings off very short words, so
+ * "pet" cannot reach a person called Pete.
  */
+const ENDINGS = ["s", "es"] as const;
+const ENDINGS_FOR_LONGER_WORDS = ["e", "d", "ed", "ing"] as const;
+
 function isSameWord(word: string, term: string): boolean {
   if (word === term) return true;
   const [longer, shorter] = word.length > term.length ? [word, term] : [term, word];
   if (!longer.startsWith(shorter)) return false;
   const ending = longer.slice(shorter.length);
-  return ending === "s" || ending === "es";
+  if ((ENDINGS as readonly string[]).includes(ending)) return true;
+  return shorter.length >= 4 && (ENDINGS_FOR_LONGER_WORDS as readonly string[]).includes(ending);
 }
 
 /** Whether a term is really in a text — as a word, not as a run of letters. */

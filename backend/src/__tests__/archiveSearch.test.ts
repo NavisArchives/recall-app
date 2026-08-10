@@ -106,6 +106,21 @@ function world() {
         archived_at: null,
         archive_id: ARCHIVE_A,
       },
+      /*
+       * A word with an ending on it, next door to one that only looks like
+       * it has. "Verte" is "vert" inflected; "petite" is not "pet" inflected.
+       * The two live in the same fixture so no rule can satisfy one by
+       * quietly breaking the other.
+       */
+      {
+        id: "aaaaaaaa-0000-0000-0000-00000000ch01",
+        number: 1,
+        title: "The house on Rue Verte",
+        description: "Where she cooked every Sunday",
+        date: "1975-01-01",
+        archived_at: null,
+        archive_id: ARCHIVE_A,
+      },
     ],
     media_files: [
       {
@@ -306,5 +321,34 @@ describe("it does not claim to have found what it has not", () => {
 
     expect(singular.body.results.length).toBeGreaterThan(0);
     expect(plural.body.results.length).toBeGreaterThan(0);
+  });
+
+  /*
+   * The over-correction, caught by Feedback's walk. Refusing every ending
+   * but a plural also refused "vert" → "Verte" and "cook" → "cooked",
+   * which are the same word by any reading. Counting letters cannot tell
+   * an inflection from a different word either — so the endings are named:
+   * a plural, or the handful that mark a tense or a gender. "petite" is
+   * still not "pet" with an ending on it.
+   */
+  it("reaches an inflected form without reaching a different word", async () => {
+    const inflected = await search("vert"); // the channel says "Verte"
+    expect(inflected.body.results.length).toBeGreaterThan(0);
+
+    const different = await search("pet"); // the channel says "petite"
+    expect(different.body.results).toEqual([]);
+  });
+
+  /*
+   * Found by asking the live archive rather than the fixture: a channel
+   * called "Watering the plants" was unreachable by the word "water". The
+   * same class Feedback caught, so it is fixed in the same breath rather
+   * than left for someone to report.
+   */
+  it("reaches a verb the archive happened to write as an activity", async () => {
+    const res = await search("cook"); // the channel says "cooked"
+
+    const titles = res.body.results.map((r: { text: string }) => r.text).join(" | ");
+    expect(titles).toContain("Rue Verte");
   });
 });
