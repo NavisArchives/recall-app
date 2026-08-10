@@ -4024,6 +4024,14 @@ eliminate; this is one on the route that serves **the subject's face**.
 *Remedy exists and is one line:* the same `/api/media/person/:id/photo` builder
 the remote chooser already uses.
 
+**Status: MISSIONED → M165** (SECURITY; auth corridor / N3, recall-security before
+commit). Confirmed against current HEAD: `authRouter.get("/profiles", requireDevice, …)`
+returns `photo_url: await signUrl(PROFILE_PICTURES_BUCKET, …)` at `auth.ts:140`; the
+sibling `family.ts:526-527` returns the backend URL. Mission asks the swap **plus** two
+things: confirm the **device-tier** session reaches `/api/media/person/:id/photo` (don't
+trade a leak for a blank face on her screen), and a **sweep** for any other `signUrl(` that
+reaches a response body (record the result, F50/M152 spirit).
+
 ### F61 · copy · the same sign-out button describes itself two different ways
 
 `FamilyProfilesPage` has two render paths, labelled in the source:
@@ -4049,6 +4057,12 @@ sentence describes re-pairing a screen. The recent owner-directed log-out work
 plausibly intended for now. **The copy is wrong regardless of that scope** —
 and the M146 screen pill is also absent on the phone path, which Missions may
 want to place under M133 or a follow-up.
+
+**Status: MISSIONED → M166** (copy; sign-in/chooser corridor). Confirmed at HEAD
+(`:249`/`:352` phone, `:359` desktop). Mission fixes the phone copy to the remote-session
+truth and asks the M146 pill be added or **explicitly** recorded as a scoped omission (not
+left silently missing). Scope note carried: the phone path being pre-2a is plausibly
+intended; the copy is wrong regardless.
 
 ### F58 — UPDATE · half of it is being fixed in flight, and it is the lesser half
 
