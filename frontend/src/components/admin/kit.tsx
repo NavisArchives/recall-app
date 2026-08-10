@@ -262,22 +262,55 @@ export const CAPS = "font-mono text-[10px] tracking-[0.16em]";
  */
 export const SUBNAV_HEIGHT = 184;
 
+/**
+ * The roster line (owner, 2026-08-09) — the amendment to the law above.
+ *
+ * One band everywhere was right for pages that fill it and too tall for
+ * pages that cannot. So a page now declares its *type* rather than its
+ * pixels:
+ *
+ *   workspace — it has a genuine control row (Memory Shelf, Missions), so
+ *     its content starts on the low line the band buys. Unchanged.
+ *   roster    — its collection is small enough that any control would be
+ *     fake (a filter over three contributors), so the control row is
+ *     omitted and the content starts on a second, HIGHER line.
+ *
+ * The higher line is one number shared by every roster page, not a value
+ * each page picks — the consistency the owner asked for lives in the rule,
+ * so two rosters can never drift apart the way the six pages did before
+ * M114. And the type is the only thing a page states, which is what makes
+ * the graduation clause a flag rather than a rewrite: when a roster's
+ * collection genuinely earns controls (~8+ items), it says `workspace` and
+ * drops onto the lower line with its real filter row.
+ */
+export const ROSTER_SUBNAV_HEIGHT = 116;
+
+export type PageType = "workspace" | "roster";
+
 export function PageFrame({
   header,
   children,
   scroll = false,
+  type = "workspace",
 }: {
   /** The sub-nav's contents: a PageHeader, plus this page's own controls. */
   header: React.ReactNode;
   children: React.ReactNode;
   /** Whether the action section scrolls internally or is handed a fixed box. */
   scroll?: boolean;
+  /**
+   * Which start line this page's content sits on. Defaults to `workspace`,
+   * so a page that has not declared itself keeps exactly today's band and
+   * nothing regresses silently.
+   */
+  type?: PageType;
 }) {
+  const band = type === "roster" ? ROSTER_SUBNAV_HEIGHT : SUBNAV_HEIGHT;
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden pb-[30px] pt-2">
       <div
         className="flex flex-none flex-col justify-start gap-4 md:h-[var(--subnav)] md:overflow-hidden"
-        style={{ ["--subnav" as string]: `${SUBNAV_HEIGHT}px` }}
+        style={{ ["--subnav" as string]: `${band}px` }}
       >
         {header}
       </div>

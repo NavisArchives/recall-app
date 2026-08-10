@@ -55,7 +55,12 @@ export function InsightsPage() {
   );
 
   return (
+    /* Roster, as a test (owner, 2026-08-09: "let's test Insights as a
+       roster page first"). The range segment stays at the title's right
+       where M126 put it — the reclaimed height goes into the widgets,
+       which the owner finds cramped, not into a control row. */
     <PageFrame
+      type="roster"
       header={
         <PageHeader
           title="Insights"
@@ -109,7 +114,7 @@ export function InsightsPage() {
         page fill its frame at any height instead of only at the one the
         minimums were chosen for.
       */}
-      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-4">
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-5 short:gap-4">
         {/* ── Time with the archive — real ─────────────────────────────── */}
         {/*
           `overflow-hidden` + `min-h-0` on the ring row: M122's rows are
@@ -119,7 +124,7 @@ export function InsightsPage() {
           The squeeze lands on the ring row's whitespace; the sentences are
           facts and stay whole.
         */}
-        <BentoCard className="flex flex-col overflow-hidden p-6">
+        <BentoCard className="flex flex-col overflow-hidden p-7 short:p-6">
           <span className="flex-none text-[17px]" style={{ color: "var(--cream)" }}>
             Time with the archive
           </span>
@@ -166,7 +171,7 @@ export function InsightsPage() {
         </BentoCard>
 
         {/* ── Watch rhythm — no source ─────────────────────────────────── */}
-        <BentoCard className="flex flex-col p-6" {...placeholderProps("insights.watchRhythm")}>
+        <BentoCard className="flex flex-col p-7 short:p-6" {...placeholderProps("insights.watchRhythm")}>
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-[17px]" style={{ color: "var(--cream)" }}>
               Watch rhythm
@@ -183,7 +188,7 @@ export function InsightsPage() {
         </BentoCard>
 
         {/* ── What she returns to — real ───────────────────────────────── */}
-        <BentoCard className="flex flex-col p-6">
+        <BentoCard className="flex flex-col p-7 short:p-6">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-[17px]" style={{ color: "var(--cream)" }}>
               What {subject} returns to
@@ -196,7 +201,7 @@ export function InsightsPage() {
             </span>
           </div>
 
-          <ul className="mt-4 flex flex-1 flex-col gap-3.5">
+          <ul className="mt-4 flex flex-1 flex-col gap-3.5 short:mt-2.5 short:gap-2">
             {returns.map((c) => (
               <li key={c.id} className="flex items-center gap-3.5">
                 <span
@@ -206,10 +211,10 @@ export function InsightsPage() {
                   {String(c.number).padStart(2, "0")}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px]" style={{ color: "var(--cream)" }}>
+                  <span className="block truncate text-[15px] leading-tight short:text-[13px]" style={{ color: "var(--cream)" }}>
                     {c.title}
                   </span>
-                  <span className="block text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
+                  <span className="block text-[12px] leading-tight short:text-[11px]" style={{ color: "rgba(242,241,238,.55)" }}>
                     {hoursMinutes(c.seconds)} over {c.visits} {c.visits === 1 ? "visit" : "visits"}
                   </span>
                 </span>
@@ -227,12 +232,12 @@ export function InsightsPage() {
         </BentoCard>
 
         {/* ── Additions — no source ────────────────────────────────────── */}
-        <BentoCard className="flex flex-col p-6" {...placeholderProps("insights.additions")}>
+        <BentoCard className="flex flex-col p-7 short:p-6" {...placeholderProps("insights.additions")}>
           <span className="text-[17px]" style={{ color: "var(--cream)" }}>
             Additions
           </span>
           <div className="mt-3 flex items-baseline gap-2.5">
-            <span className="text-[34px] font-light" style={{ color: "var(--cream)" }}>
+            <span className="text-[34px] font-light short:text-[26px]" style={{ color: "var(--cream)" }}>
               {photographs}
             </span>
             <span className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
@@ -247,7 +252,7 @@ export function InsightsPage() {
         </BentoCard>
 
         {/* ── Described — the content stream's own share (M103) ─────────── */}
-        <BentoCard className="flex flex-col p-6">
+        <BentoCard className="flex flex-col p-7 short:p-6">
           <div className="flex items-baseline justify-between">
             <span className="text-[17px]" style={{ color: "var(--cream)" }}>
               Described
@@ -273,7 +278,7 @@ export function InsightsPage() {
         </BentoCard>
 
         {/* ── The nudge — no source ────────────────────────────────────── */}
-        <CreamInset className="flex flex-col p-6" {...placeholderProps("insights.nudge")}>
+        <CreamInset className="flex flex-col p-7 short:p-6" {...placeholderProps("insights.nudge")}>
           <span className={CAPS} style={{ color: "rgba(20,19,17,.55)" }}>
             THIS WEEK'S NUDGE
           </span>
@@ -359,10 +364,10 @@ function Bars({
   peak: number;
 }) {
   return (
-    <div className="mt-auto flex items-end gap-3 pt-6">
+    <div className="mt-auto flex items-end gap-3 pt-6 short:pt-3">
       {values.map((v, i) => (
         <div key={labels[i] + i} className="flex flex-1 flex-col items-center gap-2">
-          <div className="flex h-[110px] w-full items-end justify-center">
+          <div className="flex h-[110px] w-full items-end justify-center short:h-[62px]">
             <span
               className="w-[6px] rounded-full"
               style={{
