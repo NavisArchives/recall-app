@@ -7,6 +7,12 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { PinInput } from "@/components/login/PinInput";
 import { PinCard } from "@/components/login/PinCard";
+import {
+  ChooserShell,
+  FirstTimeTile,
+  ProfileTile,
+  type ChooserPerson,
+} from "@/components/login/ChooserShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
 
 /**
@@ -40,8 +46,6 @@ interface FamilyProfile {
   /** A face nobody has claimed yet cannot be entered from out here. */
   claimable: boolean;
 }
-
-const TILE_CHIP = "rounded-full px-2.5 py-[5px] font-mono text-[9px] leading-none tracking-[0.08em]";
 
 /**
  * Somebody's actual face, when they have given one.
@@ -380,191 +384,56 @@ export function FamilyProfilesPage() {
   }
 
   // ------------------------------------------------------ 2a · the desktop
+  //
+  // The same ChooserShell the device renders (owner-directed uniformity):
+  // identical header, circled back, screen pill, family grid, First-time
+  // tile and sign-out foot. The one thing absent here is the subject's
+  // hand-back card — her face is never sent to a remote device, so this
+  // route shows the family and nothing of hers.
+  const toPerson = (pp: FamilyProfile): ChooserPerson => ({
+    id: pp.id,
+    name: pp.name,
+    relationship: pp.relationship,
+    role: pp.role,
+    photoUrl: pp.photo_url,
+    locked: pp.locked,
+    pending: !pp.claimable,
+    isYou: pp.id === signedIn?.id,
+  });
+
   return (
-    <div className="flex h-full flex-col overflow-hidden px-8 pb-6 pt-6 md:px-9">
-      <div className="flex flex-none items-start justify-between">
-        <div className="flex flex-col items-start gap-3">
-          <Wordmark />
-          {/* Under the wordmark, not beside it (M80); only when there is
-              truly a way back (M61). */}
-          {cameFrom && (
-            <button
-              type="button"
-              onClick={() => navigate(cameFrom)}
-              className="pl-2 text-[12px] text-fg-muted hover:text-fg"
-            >
-              ← Back
-            </button>
-          )}
-        </div>
-
-        {/* Her screen's status, stated once — profiles are for the family. */}
-        {/*
-          The screen, named (M146).
-
-          The pill used to read `/screen-state`, which the elevation gate
-          then closed to an un-elevated family session — so pre-auth it had
-          no data at all and quietly rendered nothing. The name rides on the
-          chooser's own payload now, the one call this page may make. What is
-          *playing* stays behind the gate: that is a fact about her, and it
-          is not worth reopening a door somebody deliberately shut.
-        */}
-        {data?.display_name && (
-          <div
-            className="flex items-center gap-2.5 rounded-full px-4 py-2.5"
-            style={{ border: "1px solid rgba(255,255,255,.13)" }}
-          >
-            <span
-              className="h-[7px] w-[7px] rounded-full"
-              style={{ background: "rgba(242,241,238,.35)" }}
+    <ChooserShell
+      title="Who's here?"
+      subtitle={`Profiles are for the family — ${subject ? `${subject}'s` : "the"} frame just keeps playing.`}
+      onBack={cameFrom ? () => navigate(cameFrom) : undefined}
+      // The remote page knows the screen's name but not what is playing
+      // (M146) — undefined channel means "name only", never a claimed status.
+      screen={
+        data?.display_name
+          ? { display_name: data.display_name, current_channel_number: undefined }
+          : null
+      }
+      onSignOut={() => void signOut().then(() => navigate("/login", { replace: true }))}
+      footNote="Not on the shelf? Someone in the family adds you — Recall is invitation-only."
+    >
+      {isLoading ? (
+        <p className="text-sm text-fg-muted">Loading…</p>
+      ) : profiles.length === 0 ? (
+        <p className="text-sm text-fg-muted">Nobody in this family has a PIN yet.</p>
+      ) : (
+        <div className="grid grid-cols-3 content-start gap-4">
+          {profiles.map((p) => (
+            <ProfileTile
+              key={p.id}
+              person={toPerson(p)}
+              held={p.id === (held ?? signedIn?.id)}
+              onHold={() => setHeld(p.id)}
+              onPick={() => press(p)}
             />
-            <span className="text-[12px]" style={{ color: "rgba(242,241,238,.75)" }}>
-              {data.display_name}
-            </span>
-          </div>
-        )}
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-        <p
-          className="text-[44px] font-light"
-          style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em", lineHeight: 1.05 }}
-        >
-          Who's here?
-        </p>
-        <p className="mt-3.5 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
-          Profiles are for the family — {subject ? `${subject}'s` : "the"} frame just keeps
-          playing.
-        </p>
-
-        {isLoading && <p className="mt-11 text-sm text-fg-muted">Loading…</p>}
-
-        {!isLoading && (
-          <div className="thumb-strip mt-11 flex max-w-full items-stretch gap-4 overflow-x-auto px-4 py-1">
-            {profiles.map((p) => {
-              const pending = !p.claimable;
-              const isHeld = p.id === (held ?? signedIn?.id);
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={p.locked}
-                  aria-label={label(p)}
-                  onClick={() => press(p)}
-                  /*
-                    Hover holds (M80/F27b): the highlight is a selection that
-                    stays where the pointer last stood, moved by enter events
-                    and focus alike, opening on whoever is signed in.
-                  */
-                  onMouseEnter={() => setHeld(p.id)}
-                  onFocus={() => setHeld(p.id)}
-                  className="flex w-[216px] flex-none flex-col items-center gap-3.5 rounded-[26px] px-5 pb-6 pt-7 disabled:opacity-40"
-                  style={{
-                    background: "rgba(255,255,255,.045)",
-                    border: isHeld
-                      ? "1.5px solid rgba(200,121,65,.65)"
-                      : "1px solid rgba(255,255,255,.09)",
-                  }}
-                >
-                  <Face person={p} size={88} />
-                  <span className="flex flex-col items-center gap-[5px] text-center">
-                    <span
-                      className="text-[17px] font-semibold leading-[1.2]"
-                      style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}
-                    >
-                      {p.name}
-                    </span>
-                    <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
-                      {p.relationship ?? (p.role === "admin" ? "Administrator" : "Co-author")}
-                    </span>
-                  </span>
-                  <span
-                    className={TILE_CHIP}
-                    style={
-                      pending || p.locked
-                        ? { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-faint)" }
-                        : p.role === "admin"
-                          ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
-                          : { background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }
-                    }
-                  >
-                    {p.locked
-                      ? "LOCKED"
-                      : pending
-                        ? "INVITED"
-                        : p.role === "admin"
-                          ? "ADMIN"
-                          : "CONTRIBUTOR"}
-                  </span>
-                  {p.id === signedIn?.id && (
-                    <span
-                      className="font-mono text-[9px] tracking-[0.2em]"
-                      style={{ color: "var(--accent)" }}
-                    >
-                      YOU
-                    </span>
-                  )}
-                  {pending && (
-                    <span className="text-[12px]" style={{ color: "var(--accent)" }}>
-                      Invite again →
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-
-            {/* The door for the invited-but-not-set-up: find your name and
-                enter the code from your email. */}
-            <button
-              type="button"
-              onClick={() => navigate("/join")}
-              className="flex w-[216px] flex-none flex-col items-center justify-center gap-3.5 rounded-[26px] px-5 pb-6 pt-7"
-              style={{ border: "1px dashed rgba(255,255,255,.22)" }}
-            >
-              <span
-                className="flex h-[88px] w-[88px] items-center justify-center rounded-full text-[34px] font-light"
-                style={{ border: "1px dashed rgba(255,255,255,.3)", color: "rgba(242,241,238,.6)" }}
-              >
-                +
-              </span>
-              <span className="text-center">
-                <span
-                  className="block text-[15px] font-medium"
-                  style={{ color: "rgba(242,241,238,.85)" }}
-                >
-                  First time here?
-                </span>
-                <span
-                  className="mt-[5px] block text-[11px] leading-[1.4]"
-                  style={{ color: "rgba(242,241,238,.55)" }}
-                >
-                  Invited but not set up yet?
-                  <br />
-                  Enter the code from your email.
-                </span>
-              </span>
-            </button>
-          </div>
-        )}
-
-        {!isLoading && profiles.length === 0 && (
-          <p className="mt-8 text-sm text-fg-muted">Nobody in this family has a PIN yet.</p>
-        )}
-      </div>
-
-      {/* The foot keeps the list's one exit — this is always somebody's own
-          device, so the M29 suppression does not apply here. */}
-      <div className="flex-none pb-2 text-center">
-        <button
-          type="button"
-          onClick={() => {
-            void signOut().then(() => navigate("/login", { replace: true }));
-          }}
-          className="font-mono text-[11px] tracking-[0.14em] text-fg-faint hover:text-fg"
-        >
-          SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN
-        </button>
-      </div>
-    </div>
+          ))}
+          <FirstTimeTile onClick={() => navigate("/join")} />
+        </div>
+      )}
+    </ChooserShell>
   );
 }
