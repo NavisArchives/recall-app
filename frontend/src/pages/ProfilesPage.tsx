@@ -15,6 +15,8 @@ import {
   ScreenPill,
   SubjectCard,
   type ChooserPerson,
+  SeeMoreCard,
+  splitForDensity,
 } from "@/components/login/ChooserShell";
 
 interface Profile {
@@ -189,6 +191,16 @@ export function ProfilesPage() {
   const subject = profiles?.find((p) => p.role === "user");
   const others = profiles?.filter((p) => p.role !== "user") ?? [];
 
+  /*
+    Density (7f). The grid is six cells and never grows; the sixth is always
+    "First time here?", so five are left for people. Past five, the fifth
+    becomes the See more card and the tail stacks behind it. Christine is
+    outside the grid at every density and is not counted — "no Christine, no
+    repeats" is 7g's own caption.
+  */
+  const { shown, hidden } = splitForDensity(others);
+  const [seeingMore, setSeeingMore] = useState(false);
+
   // ------------------------------------------------------------ PIN entry
   if (selected) {
     return (
@@ -268,12 +280,27 @@ export function ProfilesPage() {
   return (
     <ChooserShell
       title="Who's here?"
+      /*
+        Opened, the See more card turns the grid into 7g: only the people it
+        was hiding, and the back arrow returns to the shelf rather than off
+        the page. Christine and the four already shown are not repeated —
+        showing a face twice would make the second one look like a different
+        person.
+      */
       subtitle={
-        subject
-          ? `Pick your profile — or hand the main screen back to ${subject.name}.`
-          : "Pick your profile."
+        seeingMore
+          ? `${hidden.length} more ${hidden.length === 1 ? "contributor" : "contributors"} — everyone else is on the shelf.`
+          : subject
+            ? `Pick your profile — or hand the main screen back to ${subject.name}.`
+            : "Pick your profile."
       }
-      onBack={cameFrom ? () => navigate(cameFrom) : undefined}
+      onBack={
+        seeingMore
+          ? () => setSeeingMore(false)
+          : cameFrom
+            ? () => navigate(cameFrom)
+            : undefined
+      }
       screen={screen}
       /*
         The sign-out is on the chooser, on every device, at the owner's word.
@@ -300,9 +327,9 @@ export function ProfilesPage() {
           </>
         )}
 
-        {/* The family grid, scaling past six (2a). */}
+        {/* The family grid — a fixed six cells, whatever the family's size (7f). */}
         <div className="grid grid-cols-3 content-start gap-4">
-          {others.map((profile) => (
+          {(seeingMore ? hidden : shown).map((profile) => (
             <ProfileTile
               key={profile.id}
               person={toPerson(profile)}
@@ -311,7 +338,14 @@ export function ProfilesPage() {
               onPick={() => choose(profile)}
             />
           ))}
-          <FirstTimeTile onClick={() => navigate("/join")} />
+          {!seeingMore && hidden.length > 0 && (
+            <SeeMoreCard
+              hidden={hidden.map((p) => ({ id: p.id, name: p.name }))}
+              total={others.length}
+              onOpen={() => setSeeingMore(true)}
+            />
+          )}
+          {!seeingMore && <FirstTimeTile onClick={() => navigate("/join")} />}
         </div>
       </div>
 
