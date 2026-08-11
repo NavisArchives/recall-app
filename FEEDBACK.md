@@ -4272,3 +4272,120 @@ ceremony is one), that the admin-only gate on the route is unexercised, and that
 fallback drops both cutoffs unlogged (that is F57/M162, already routed, not new).
 **The refute-by-default instruction is what made this pass worth running** — the ratio
 was roughly one survivor per two claims.
+
+**Status (all three re-verified by Missions against HEAD `f4cb651` via `git show`, then
+missioned to N3, recall-security before commit):**
+- **F62 → MISSIONED · M167** — `revokeAllSessions` (`familyAuth.ts:312-319`) is `void`,
+  swallows its error; the route checks only the stamp error and never bumps `session_version`
+  → `200 {ok:true}` possible with the opaque tier alive. Fix: check the revoke + bump the
+  version backstop.
+- **F63 → MISSIONED · M168 (TOP priority, LIVE)** — revoke-before-stamp; pre-042 every press
+  destroys the opaque tier (incl. the admin's own), 500s, leaves the JWT tiers, unretryable.
+  Fix: stamp-first like `/family/password` (`:772`/`:785`). **⚠ Owner warned: don't press
+  "sign out everywhere" until 042 applied OR M168 lands.** Siblings M167+M168, one pass.
+- **F64 → MISSIONED · M169** — `actingProfile` (`auth.ts:580`) has no `familyCutoff` twin;
+  invisible except on the trusted screen (device-cutoff-exempt), where a pre-cutoff admin
+  cookie still returns contact columns via the read seams. Fix at the resolver level; keep
+  Christine's `user` card (M29).
+- The **042-fallback coverage gap** (already handled by N3's `cutoffOutage.test.ts`) — noted,
+  will verify on landing, not missioned (per your note).
+
+---
+
+## 2026-08-11 · M162 (64b2d76) and M164 (f4cb651) verified by mutation — one new finding, F65
+
+**Pinned:** `HEAD=f4cb651` before and after. `auth.ts` byte-clean after mutation
+testing (`git diff --quiet` → clean). Baseline **24 tests** across
+`cutoffOutage`, `logoutEverywhereSignsOut`, `passwordResetSignsOut`.
+
+### Instrument failure, disclosed — my first run of this set proved nothing
+
+The first pass reported *no failures on any mutation*, which I nearly read as
+"all four caught". It was silence, not success: I passed the three test paths
+through an unquoted `$SUITE` variable, and **zsh does not word-split unquoted
+parameter expansions** — vitest received one bogus filename, ran zero tests, and
+printed nothing my grep matched. **Every mutation "passed" because nothing ran.**
+
+Standing rule, added to the ones already here: *a mutation run must print its
+baseline test count, and any run whose baseline is absent is void.* A green
+mutation result with no visible baseline is the exact shape of an instrument
+lying — and this one would have had me certify the offline branch on no evidence.
+
+### M162 (F57) — the skeleton key is genuinely closed
+
+| mutation | result |
+|---|---|
+| make a genuine read error stop failing closed (restore the F57 hole) | **caught** — "refuses an untrusted device when the families read errors — not 'no cutoff'" |
+| offline branch stops enforcing the remembered cutoff | **caught** — "refuses an untrusted device that predates the remembered cutoff" |
+| offline branch drops the trusted-screen exemption | **NOT caught — 24/24 green** ← F65 |
+
+The design is right, and the ordering N3 chose is the good part: `rememberVerified`
+runs **before** the stale verdict, so a device refused online still leaves the
+*current* cutoff behind and an outage a moment later cannot roll enforcement back.
+
+### M164 (F59) — reddens from three directions now
+
+Dropping `.eq("archive_id", archiveId)` fails **three** tests: the original F59
+pin, the new second-family test, and the mirrored assertion on the logout sibling.
+When I first filed F59 this mutation survived the entire suite.
+
+---
+
+### F65 · coverage · the M29 outage law is protected by an accident, and the guard that should protect it is unfalsifiable
+
+`auth.ts` offline branch:
+
+```js
+if (!known.trusted && stalePassword(issuedAt(req, DEVICE_COOKIE), known.cutoff ?? null))
+```
+
+Deleting `!known.trusted &&` — which would refuse **the trusted screen during an
+outage, blanking Christine's display exactly when Supabase is down** — leaves all
+24 tests green.
+
+**Why it survives, and this is the whole point.** On the online path the trusted
+device never pays the cutoff read:
+
+```js
+let cutoffAt: number | null = null;
+if (!device.isTrusted) { const cutoff = await familyCutoff(archiveFromRow); … cutoffAt = cutoff.at; }
+rememberVerified(…, { cutoff: cutoffAt, trusted: device.isTrusted });
+```
+
+So for her screen `known.cutoff` is **always null**, `stalePassword(iat, null)` is
+always false, and the `!known.trusted` clause **cannot change the outcome of that
+line in any reachable state.** Her display is protected by the *absence of a
+remembered cutoff*, not by the exemption that appears to protect it.
+
+**The behaviour today is correct** — her screen rides the outage on both paths, and
+the owner's law holds. Nothing is broken. What is missing is that the test named
+*"keeps the trusted screen playing through the outage (M29)"* passes for a
+different reason than its name claims, and would still pass with the exemption
+deleted.
+
+*The failure this sets up.* The clause reads as redundant, because today it is —
+a reader tidying dead code would delete it and see 24/24 green. The moment anyone
+makes the trusted device pay the cutoff read (unifying the two branches, or a
+feature that needs her cutoff), `known.cutoff` becomes populated and that clause
+becomes load-bearing — and if it was deleted in the meantime, **her screen goes
+dark during the next outage**, which is the single outcome M29 exists to forbid,
+in the exact branch built to prevent it.
+
+*Remedy — pin the real mechanism, not the redundant one.* The actual protection is
+"a trusted device makes **no** `families` select at all". That is assertable with
+the same query-shape technique already used twice here (b3ff594, 7043941):
+`recorder.forTable("families").filter(q => q.op === "select")` must be **empty**
+for a trusted-device request. That single assertion pins **both** guarantees at
+once — the M29 protection *and* the performance promise the code comment already
+makes ("her screen … never pays the read"), which is otherwise unpinned too.
+
+*Severity:* coverage, not security. Nothing to fix in the shipped behaviour. Filed
+because the thing left unpinned is the owner's most important law, and the code
+shape actively invites the deletion that would break it.
+
+**Status: MISSIONED → M170** (test-coverage; auth corridor / N3). The mission is the
+zero-`families`-selects assertion for a trusted-device request, with a mutation gate:
+deleting `!known.trusted &&` (or making the trusted device pay the read) must turn the
+suite red. Your mutation-baseline rule is recorded on the board's doctrine notes
+alongside the commit-pinning and test-total-movement rules — same family: the instrument
+must prove it ran before its result means anything.
