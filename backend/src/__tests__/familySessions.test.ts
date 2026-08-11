@@ -116,6 +116,25 @@ describe("the remote shape is accepted", () => {
       );
     }
   });
+
+  it("resolves the session by its token hash, never by cookie presence alone (F68 #11)", async () => {
+    /*
+      readFamilySession's whole security is `.eq("token_hash", hashToken(token))`:
+      delete that operand and the lookup matches any row, so any opaque cookie
+      resolves to a session — the token stops being a secret. The recorder
+      returns the seeded row regardless of filters, so no status code sees the
+      operand vanish; the lookup's shape is asserted directly. This is the read
+      seam Feedback found bare (F68 #11).
+    */
+    world();
+    await request(app).get("/api/channels").set("Cookie", remoteCookie);
+
+    const lookups = recorder.forTable("family_sessions").filter((q) => q.op === "select");
+    expect(lookups.length).toBeGreaterThan(0);
+    for (const q of lookups) {
+      expect(q.filters.some((f) => f.method === "eq" && f.column === "token_hash")).toBe(true);
+    }
+  });
 });
 
 describe("the password alone opens the chooser and nothing more", () => {
