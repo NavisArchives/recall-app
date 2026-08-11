@@ -9,6 +9,7 @@ import { PinInput } from "@/components/login/PinInput";
 import { PinCard } from "@/components/login/PinCard";
 import {
   ChooserHeader,
+  ScreenPill,
   ChooserShell,
   FirstTimeTile,
   ProfileTile,
@@ -273,6 +274,30 @@ export function FamilyProfilesPage() {
           <p className="mt-1 text-[13px] text-fg-muted">
             Your PIN says which of you is here.
           </p>
+
+          {/*
+            The screen's name, which this header alone was missing (M146,
+            reinstated by M166).
+
+            Every other face of the chooser names the family's screen — the
+            desktop list, and the PIN step on this very phone. Only the phone
+            list left it out, so the name appeared, vanished, and came back
+            as you moved through one flow. It is placed under the title
+            rather than beside a wordmark, because this compact header has no
+            wordmark to sit beside.
+
+            No channel number is passed, deliberately: a remote page knows
+            what the screen is called and not what it is showing, and an
+            absent number renders as the name alone rather than a claimed
+            status.
+          */}
+          {data?.display_name && (
+            <div className="mt-4 flex justify-center">
+              <ScreenPill
+                screen={{ display_name: data.display_name, current_channel_number: undefined }}
+              />
+            </div>
+          )}
         </div>
 
         {/* The page holds still; the list moves. */}
@@ -358,7 +383,23 @@ export function FamilyProfilesPage() {
             }}
             className="w-full text-center font-mono text-[10px] tracking-[0.14em] text-fg-faint hover:text-fg"
           >
-            SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT BACK IN
+            {/*
+              The remote truth, not the screen's (M166/F61).
+
+              This said "SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT
+              BACK IN", which describes replacing the family's screen (M117):
+              a trusted machine relinquishing its place, won back by a
+              ceremony. A phone is not that. It holds a remote family
+              session, it signs out like any browser, and it signs back in
+              the ordinary way — password, profile, PIN. Borrowing
+              device-tier language for it promised a ceremony that would
+              never happen and implied this phone was the family's screen.
+
+              The desktop path has said "Log out of this family" since the
+              owner-directed log-out work; this is the same sentence, in the
+              phone's own voice.
+            */}
+            LOG OUT OF THIS FAMILY
           </button>
         </div>
       </div>
