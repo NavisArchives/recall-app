@@ -108,3 +108,77 @@ describe("the offline fallback keeps families apart", () => {
     expect(res.status).toBe(404);
   });
 });
+
+/**
+ * The subject's own portrait gets the same outage fallback (M173).
+ *
+ * Her face lives on `settings`, not a row with an id, so M165 first served it
+ * through a bare read that had no local fallback — on the one screen the
+ * fallback exists for, her face would blank the moment Supabase blinked. It is
+ * cached under a namespaced `subject:<archive>` key now and reads back the same
+ * way channel media does, and must keep every wall channel media keeps: another
+ * family's face during an outage, and her own after it is removed, stay out.
+ */
+describe("the subject photo falls back like any other face", () => {
+  beforeEach(async () => {
+    recorder.reset({});
+    forgetVerifiedInstallations();
+    // The media index outlives recorder.reset; these keys recur across the
+    // cases below, so clear them or one test's warm cache warms the next.
+    await forgetMedia(`subject:${ARCHIVE_A}`);
+    await forgetMedia(`subject:${ARCHIVE_B}`);
+  });
+
+  it("still serves her own portrait during an outage", async () => {
+    await rememberMedia(`subject:${ARCHIVE_A}`, "profile-pictures", "a/christine.jpg", ARCHIVE_A);
+    await warmDevice();
+    recorder.failure = { message: "connection refused" };
+
+    const res = await request(app)
+      .get("/api/media/subject/photo")
+      .set("Cookie", deviceOf(ARCHIVE_A));
+
+    // 503, not 404: the path resolved from the index — the bytes just are not
+    // on this disk. A 404 would mean the settings-row fallback never ran.
+    expect(res.status).toBe(503);
+  });
+
+  it("refuses another archive's subject photo during an outage", async () => {
+    await rememberMedia(`subject:${ARCHIVE_B}`, "profile-pictures", "b/face.jpg", ARCHIVE_B);
+    await warmDevice();
+    recorder.failure = { message: "connection refused" };
+
+    const res = await request(app)
+      .get("/api/media/subject/photo")
+      .set("Cookie", deviceOf(ARCHIVE_A));
+
+    // The device is archive A; only B's face is cached. Namespaced by archive,
+    // so A computes `subject:A`, finds nothing, and serves nothing.
+    expect(res.status).toBe(404);
+  });
+
+  it("never serves her portrait once the settings row no longer names it", async () => {
+    // Cache warm, but the database is reachable and the photo is gone: a
+    // deletion, not an outage. The reachable-empty read must refuse before it
+    // ever consults the index — the same wall `resolve()` keeps.
+    await rememberMedia(`subject:${ARCHIVE_A}`, "profile-pictures", "a/christine.jpg", ARCHIVE_A);
+    await warmDevice();
+    recorder.reset({
+      installations: [
+        {
+          id: "11111111-1111-1111-1111-111111111111",
+          archive_id: ARCHIVE_A,
+          revoked_at: null,
+          is_trusted: false,
+        },
+      ],
+      settings: [{ archive_id: ARCHIVE_A, photo_path: null }],
+    });
+
+    const res = await request(app)
+      .get("/api/media/subject/photo")
+      .set("Cookie", deviceOf(ARCHIVE_A));
+
+    expect(res.status).toBe(404);
+  });
+});
