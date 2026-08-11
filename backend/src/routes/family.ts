@@ -354,18 +354,62 @@ familyRouter.post("/replace-screen", loginLimiter, async (req, res) => {
     ok: true,
     message: "If that address belongs to a family, we have sent the next step.",
   };
-  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) return res.json(answer);
 
-  const normalised = email.trim().toLowerCase();
-  const { data: family } = await supabase
+  /*
+   * Who the link is for is answered by the session first, and by the typed
+   * address only when there is no session (F-review).
+   *
+   * The chooser asks for this link from inside the house — the kiosk holds a
+   * device credential, a signed-in relative holds a family session — and
+   * neither page has a family email to send, nor should have to ask for one
+   * it already implies. The 9a foot posted an empty body, the route read no
+   * address, and its anti-enumeration answer ("if that address belongs to a
+   * family…") came back 200 with nothing sent: the screen said the email was
+   * on its way and no token was ever minted. A calm sentence covering an
+   * action that did not happen is the worst shape a refusal can take.
+   *
+   * Deriving from the session is also the stricter reading. A caller the
+   * archive already recognises can only ever aim this at their *own* family,
+   * where the typed-address form must stay open to anyone (the link lands in
+   * the family inbox, which is the actual gate — M117).
+   */
+  const session = await currentSession(req);
+  const device = readDevice(req);
+  const scopedArchive = session?.archiveId ?? device?.archiveId ?? null;
+
+  const lookup = supabase
     .from("families")
-    .select("id, display_name, archive_id, status")
-    .ilike("email", normalised)
-    .maybeSingle();
+    .select("id, email, display_name, archive_id, status");
 
-  // A row that could not complete the ceremony gets the same calm sentence:
-  // the platform owner has no screen, a suspended family has no standing.
-  if (!family || family.status !== "active" || !family.archive_id) return res.json(answer);
+  let family: {
+    id: string;
+    email: string;
+    display_name: string | null;
+    archive_id: string | null;
+    status: string;
+  } | null = null;
+
+  if (session?.familyId) {
+    ({ data: family } = await lookup.eq("id", session.familyId).maybeSingle());
+  } else if (scopedArchive) {
+    ({ data: family } = await lookup.eq("archive_id", scopedArchive).maybeSingle());
+  } else {
+    if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) return res.json(answer);
+    ({ data: family } = await lookup.ilike("email", email.trim().toLowerCase()).maybeSingle());
+  }
+
+  /*
+   * A row that could not complete the ceremony gets the same calm sentence:
+   * the platform owner has no screen, a suspended family has no standing, and
+   * a family with no address on file has nowhere to send a link. That last
+   * one is not hypothetical bookkeeping — the send path is reached with
+   * whatever this row holds, and handing it nothing used to throw inside an
+   * awaited call, which in an Express handler is a request that never answers
+   * rather than one that fails.
+   */
+  if (!family || family.status !== "active" || !family.archive_id || !family.email) {
+    return res.json(answer);
+  }
 
   // One live link per family (027's partial index): asking again supersedes
   // the last link rather than racing it or failing on the index.
@@ -387,7 +431,14 @@ familyRouter.post("/replace-screen", loginLimiter, async (req, res) => {
   // arrival, and the sentence below would still be true.
   if (error) return res.json(answer);
 
-  await sendScreenReplacementEmail(normalised, family.display_name ?? "there", token);
+  /*
+   * Sent to the address on the family's own row, never to one the caller
+   * supplied. The typed-address form finds the row by that address anyway, so
+   * this changes nothing there — and it means the session-derived paths, which
+   * were handed no address at all, cannot be talked into delivering a
+   * screen-takeover link anywhere but the family's own inbox.
+   */
+  await sendScreenReplacementEmail(family.email, family.display_name ?? "there", token);
   res.json(answer);
 });
 
