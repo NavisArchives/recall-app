@@ -28,7 +28,13 @@ export const PERSON_COLUMNS =
 */
 export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status, joined_at, show_on_display`;
 
-export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address, last_seen_at`;
+/*
+  `locked_until` rides with the admin columns (frame 12m). A lockout is NOT a
+  status — the pill stays green and active — it is a live fact with a clock on
+  it, and an admin who cannot see it cannot help the person who is stuck
+  outside. Exposed to an admin only, like the contact details beside it.
+*/
+export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address, last_seen_at, locked_until`;
 
 /**
  * What a person may know about themselves.

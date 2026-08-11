@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Lock } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { PinRevealDialog } from "@/components/admin/PinRevealDialog";
 import { useDisplay } from "@/lib/DisplayContext";
 import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
@@ -35,7 +37,7 @@ export function ContributorProfilePage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A reset PIN is shown exactly once, in a reserved slot so nothing moves.
-  const [newPin, setNewPin] = useState<{ pin: string; emailed: string } | null>(null);
+  const [newPin, setNewPin] = useState<{ pin: string; emailSent: boolean } | null>(null);
   const [confirming, setConfirming] = useState<"pin" | "role" | "status" | "remembered" | null>(null);
 
   useEffect(() => {
@@ -79,12 +81,13 @@ export function ContributorProfilePage() {
       const result = await api.post<{ pin: string; emailed: { success: boolean } }>(
         `/people/${id}/reset-pin`
       );
-      setNewPin({
-        pin: result.pin,
-        emailed: result.emailed.success
-          ? `An email was sent to ${person?.email ?? "them"}.`
-          : "No email could be sent — pass the code on yourself.",
-      });
+      /*
+        The outcome, not a sentence about it (12c/12d). The dialog decides how
+        to say "sent" or "we couldn't", and offers Try again on the failure —
+        which is the live case for most families, since a contributor with no
+        address never gets one.
+      */
+      setNewPin({ pin: result.pin, emailSent: result.emailed.success });
     });
 
   const toggleRole = () =>
@@ -110,6 +113,24 @@ export function ContributorProfilePage() {
     never change anybody's access, and the backend refuses to let it: the
     visibility route writes `show_on_display` and nothing else.
   */
+  /*
+    A lockout is a fact with a clock, not a status (12m). The pill stays green
+    and "active" beside it; this only says the door is jammed and when it
+    unjams. Recomputed on render rather than held in state — a stale "locked"
+    that has actually expired would send an admin chasing a problem that
+    solved itself.
+  */
+  const lockedUntil = person?.locked_until ? new Date(person.locked_until) : null;
+  const locked = !!lockedUntil && lockedUntil.getTime() > Date.now();
+  const lockMinutes = locked
+    ? Math.max(1, Math.round((lockedUntil!.getTime() - Date.now()) / 60000))
+    : 0;
+
+  const clearLockout = () =>
+    run("lockout", async () => {
+      await api.post(`/people/${id}/clear-lockout`);
+    });
+
   const visible = person?.show_on_display !== false;
   const toggleVisibility = () =>
     run("visibility", async () => {
@@ -179,7 +200,23 @@ export function ContributorProfilePage() {
               {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <StatusPill status={person.status} />
+          <span className="inline-flex items-center gap-2">
+            <StatusPill status={person.status} />
+            {/*
+              Beside the pill, never instead of it (12m). A locked person is
+              still active — the door is jammed, not closed — and colouring
+              the pill would say the opposite.
+            */}
+            {locked && (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em]"
+                style={{ background: "rgba(255,255,255,.08)", color: "var(--accent-soft)" }}
+              >
+                <Lock size={10} strokeWidth={2} aria-hidden />
+                LOCKED · {lockMinutes} MIN
+              </span>
+            )}
+          </span>
           <p className="text-sm text-fg-faint">
             {channelCount} channel{channelCount === 1 ? "" : "s"} in the archive
           </p>
@@ -216,19 +253,8 @@ export function ContributorProfilePage() {
           <div className="mt-8 border-t border-line-soft pt-6">
             <p className="label-caps">Membership</p>
 
-            {/* Reserved feedback lines: PIN result and errors never move the page. */}
-            <p
-              className="mt-2 h-6 text-sm"
-              style={{
-                visibility: newPin ? "visible" : "hidden",
-                color: "var(--accent-soft)",
-              }}
-              role="status"
-            >
-              {newPin
-                ? `New PIN: ${newPin.pin} — shown only once. ${newPin.emailed}`
-                : " "}
-            </p>
+            {/* The PIN gets a surface of its own now (12c–12f), not a line
+                of 14px text under a button. Errors keep their reserved row. */}
             <p
               role="alert"
               className="h-6 text-sm text-destructive"
@@ -388,6 +414,55 @@ export function ContributorProfilePage() {
                 </button>
               )}
 
+              {/*
+                What the access axis means right now, said in a sentence
+                (frames 12k, 12l, 12m). An admin arrives at this page because
+                somebody cannot get in; the state pill alone does not tell
+                them what to do about it.
+              */}
+              {(locked || person.status === "pending" || person.status === "deactivated" ||
+                person.status === "remembered") && (
+                <p
+                  className="mt-4 rounded-[16px] p-[13px_16px] text-[13px] leading-[1.55]"
+                  style={{
+                    background: "rgba(255,255,255,.04)",
+                    color: "rgba(255,255,255,.7)",
+                  }}
+                >
+                  {locked ? (
+                    <>
+                      Too many wrong PIN attempts. It clears itself in {lockMinutes}{" "}
+                      {lockMinutes === 1 ? "minute" : "minutes"} — or{" "}
+                      <button
+                        type="button"
+                        onClick={clearLockout}
+                        disabled={busy === "lockout"}
+                        className="underline underline-offset-2 disabled:opacity-40"
+                        style={{ color: "var(--accent-soft)" }}
+                      >
+                        {busy === "lockout" ? "clearing…" : "clear it now"}
+                      </button>{" "}
+                      if they are waiting on the phone. Their PIN still has to be right.
+                    </>
+                  ) : person.status === "pending" ? (
+                    <>
+                      The invitation was never completed, so there is no code to reset.
+                      Resending it is the way in.
+                    </>
+                  ) : person.status === "deactivated" ? (
+                    <>
+                      Paused: they cannot sign in, and their face is{" "}
+                      {visible ? "still on" : "off"} her screen. Everything they added stays.
+                    </>
+                  ) : (
+                    <>
+                      Kept as a memory. They cannot sign in and Recall does not write to
+                      them. Everything they added stays exactly where it is.
+                    </>
+                  )}
+                </p>
+              )}
+
               {/* ── The visibility axis (043, frame 12a) ─────────────────── */}
               <div
                 className="mt-4 rounded-[24px] p-[22px_24px]"
@@ -492,6 +567,31 @@ export function ContributorProfilePage() {
             </div>
           </div>
         </div>
+
+      {newPin && (
+        <PinRevealDialog
+          pin={newPin.pin}
+          name={person.name}
+          email={person.email}
+          emailSent={newPin.emailSent}
+          subject={subjectName?.trim() || "the family"}
+          /*
+            No `onRetryEmail`, and that is a deliberate deviation from 12d.
+
+            The frame draws "Try again" beside the failed-email line, which
+            reads as "send that code again". Recall cannot do that: the PIN is
+            shown once and only its hash is kept, so the only thing behind
+            that button would be issuing a NEW code — silently changing the
+            digits the admin is reading off the screen, directly under a
+            sentence that says "Shown once".
+
+            The failure line already carries the whole instruction: the code
+            above still works, pass it on yourself. A button that appears to
+            retry and actually re-rolls is worse than no button.
+          */
+          onClose={() => setNewPin(null)}
+        />
+      )}
       </div>
     </div>
   );

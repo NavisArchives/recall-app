@@ -351,6 +351,38 @@ peopleRouter.patch("/:id/visibility", requireRole(CAN_MANAGE_PEOPLE), async (req
   res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
 });
 
+/**
+ * Lets somebody back in early (frame 12m).
+ *
+ * A lockout already clears itself — 037 sets `locked_until` and time does the
+ * rest. This is for the case the clock cannot help with: the person is on the
+ * phone now, they have their code, and fifteen minutes of "wrong PIN" is a
+ * punishment for a typo. Clearing it is not granting access; their PIN still
+ * has to be right on the next try.
+ *
+ * The attempt counter goes with it. Leaving it at four would put them one
+ * mistake from being locked out again, which is the same wall with a shorter
+ * run-up.
+ */
+peopleRouter.post("/:id/clear-lockout", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await supabase
+    .from("people")
+    .update({ locked_until: null, failed_pin_attempts: 0, updated_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .select(PERSON_ADMIN_COLUMNS)
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The lockout could not be cleared.", error);
+  if (!data) return res.status(404).json({ error: "Person not found." });
+
+  res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
+});
+
 /** Issues a new PIN. Shown once, then only its hash is kept. */
 peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const archive = requireArchive(req, res);
