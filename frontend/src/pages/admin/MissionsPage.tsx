@@ -476,7 +476,7 @@ function MissionsDesktop() {
                     remove.mutate(mission.id);
                     setConfirmDismiss(null);
                   }}
-                  style={{ color: "var(--destructive)" }}
+                  style={{ color: "var(--destructive-soft)" }}
                 >
                   Dismiss
                 </button>
@@ -610,7 +610,7 @@ function MissionsDesktop() {
 
           <p
             role="alert"
-            className="-my-3 h-5 flex-none text-sm text-destructive"
+            className="-my-3 h-5 flex-none text-sm text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}

@@ -91,7 +91,7 @@ export function PinInput({
               background: "rgba(255,255,255,.05)",
               border:
                 shown === "error"
-                  ? "1.5px solid var(--destructive)"
+                  ? "1.5px solid var(--destructive-soft)"
                   : i === active
                     ? "1.5px solid rgba(200,121,65,.65)"
                     : "1px solid rgba(255,255,255,.14)",

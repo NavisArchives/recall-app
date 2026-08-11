@@ -57,9 +57,10 @@ export function ContributorProfilePage() {
   });
 
   const isSelf = person?.id === profile?.id;
-  const channelCount = (channels ?? []).filter(
+  const theirChannels = (channels ?? []).filter(
     (c) => c.author_id === person?.id || c.created_by === person?.id
-  ).length;
+  );
+  const channelCount = theirChannels.length;
 
   async function run(action: string, fn: () => Promise<void>) {
     setBusy(action);
@@ -157,8 +158,11 @@ export function ContributorProfilePage() {
     );
   }
 
+  /* min-h-[48px] is 12p's rule, and it is the phone that needs it: these rows
+     are ~44px from their padding alone, which is under every touch guideline
+     and this page is mostly used one-handed. */
   const ACTION =
-    "rounded-md border border-line px-5 py-2.5 text-left transition-colors hover:border-accent disabled:opacity-40";
+    "min-h-[48px] rounded-md border border-line px-5 py-2.5 text-left transition-colors hover:border-accent disabled:opacity-40";
 
   return (
     <div className="flex min-h-0 flex-col md:h-full">
@@ -182,17 +186,25 @@ export function ContributorProfilePage() {
         lets the child's `overflow-y-auto` do its job. `min-h-0` on the child
         alone is not enough when the parent is a grid.
       */}
-      <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(260px,1fr)_2fr] grid-rows-[minmax(0,1fr)] gap-[4vw]">
+      <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-[minmax(260px,1fr)_2fr] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]">
         {/* Who they are */}
         <div className="flex flex-col items-center gap-4 text-center">
           {person.profile_picture_url ? (
             <img
               src={person.profile_picture_url}
               alt=""
-              className="h-40 w-40 rounded-full object-cover"
+              className="h-28 w-28 rounded-full object-cover md:h-40 md:w-40"
             />
           ) : (
-            <InitialsAvatar name={person.name} size={160} />
+            /* Same two sizes as the photo above it. */
+            <>
+              <span className="md:hidden">
+                <InitialsAvatar name={person.name} size={112} />
+              </span>
+              <span className="hidden md:block">
+                <InitialsAvatar name={person.name} size={160} />
+              </span>
+            </>
           )}
           <div>
             <h1 className="text-3xl font-bold">{person.name}</h1>
@@ -224,7 +236,7 @@ export function ContributorProfilePage() {
 
         {/* Details and the admin's levers */}
         <div className="scroll-thin min-h-0 md:overflow-y-auto pr-2">
-          <div className="grid grid-cols-2 gap-x-8 gap-y-5">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
             <Detail label="Email" value={person.email} />
             <Detail label="Phone" value={person.contact_number} />
             <Detail
@@ -257,7 +269,7 @@ export function ContributorProfilePage() {
                 of 14px text under a button. Errors keep their reserved row. */}
             <p
               role="alert"
-              className="h-6 text-sm text-destructive"
+              className="h-6 text-sm text-destructive-soft"
               style={{ visibility: error ? "visible" : "hidden" }}
             >
               {error || " "}
@@ -362,57 +374,6 @@ export function ContributorProfilePage() {
                 </button>
               )}
 
-              {confirming === "status" ? (
-                <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
-                  <span className="flex-1 text-sm">
-                    {person.status === "deactivated"
-                      ? `Let ${person.name.split(" ")[0]} sign in again?`
-                      : `Block ${person.name.split(" ")[0]} from signing in? Their memories stay.`}
-                  </span>
-                  <button type="button" onClick={() => setConfirming(null)} className="font-mono text-xs text-fg-faint">
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={toggleStatus}
-                    disabled={busy === "status"}
-                    style={{
-                      color:
-                        person.status === "deactivated" ? "var(--accent)" : "var(--destructive)",
-                    }}
-                  >
-                    {busy === "status"
-                      ? "Saving…"
-                      : person.status === "deactivated"
-                        ? "Reactivate"
-                        : "Deactivate"}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className={ACTION}
-                  onClick={() => setConfirming("status")}
-                  disabled={isSelf}
-                  style={
-                    person.status === "deactivated" ? undefined : { borderColor: "var(--line)" }
-                  }
-                >
-                  <span
-                    style={{
-                      color:
-                        person.status === "deactivated" ? "var(--fg)" : "var(--destructive)",
-                    }}
-                  >
-                    {person.status === "deactivated" ? "Reactivate profile" : "Deactivate profile"}
-                  </span>
-                  <span className="block text-sm text-fg-faint">
-                    {isSelf
-                      ? "You cannot deactivate yourself"
-                      : "Blocks sign-in; nothing they added is touched"}
-                  </span>
-                </button>
-              )}
 
               {/*
                 What the access axis means right now, said in a sentence
@@ -508,9 +469,140 @@ export function ContributorProfilePage() {
                       Their memories stay either way.
                     </p>
                   </div>
+
+                  {/*
+                    What the switch is about, shown rather than described (12a,
+                    12q). On a phone this sits *underneath* the switch instead
+                    of beside it — `flex-wrap` plus a full-width basis below
+                    md — because cause and effect have to stay touching, and a
+                    390px screen has no room for two columns.
+
+                    It is fed from the channels already loaded, so it is their
+                    real first channel and not a drawn stand-in. When the
+                    switch is off the card dims and says so: the point of the
+                    visibility axis is that this is the only thing that changes.
+                  */}
+                  <div
+                    className="w-full flex-none rounded-[18px] p-[16px_18px] md:w-[210px]"
+                    style={{
+                      background: "rgba(255,255,255,.04)",
+                      border: "1px solid rgba(255,255,255,.1)",
+                      opacity: visible ? 1 : 0.45,
+                      transition: "opacity .18s",
+                    }}
+                  >
+                    <p className="label-caps" style={{ color: "rgba(255,255,255,.45)" }}>
+                      On her screen
+                    </p>
+                    <div className="mt-3 flex items-center gap-3">
+                      {person.profile_picture_url ? (
+                        <img
+                          src={person.profile_picture_url}
+                          alt=""
+                          className="h-11 w-11 flex-none rounded-full object-cover"
+                        />
+                      ) : (
+                        <InitialsAvatar name={person.name} size={44} />
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px]" style={{ color: "var(--fg)" }}>
+                          {person.name}
+                        </p>
+                        <p
+                          className="truncate font-mono text-[10px] tracking-[0.12em]"
+                          style={{ color: "rgba(255,255,255,.45)" }}
+                        >
+                          {theirChannels[0]
+                            ? `CH ${String(theirChannels[0].number).padStart(2, "0")} · ${theirChannels[0].title.toUpperCase()}`
+                            : "NO CHANNEL YET"}
+                        </p>
+                      </div>
+                    </div>
+                    <p
+                      className="mt-3 text-[12px] leading-[1.5]"
+                      style={{ color: "rgba(255,255,255,.45)" }}
+                    >
+                      {visible
+                        ? "Her people view, as it looks now."
+                        : "Not in her people view."}
+                    </p>
+                  </div>
                 </div>
               </div>
 
+              {/*
+                THE FENCE (12q). Everything above is an everyday errand — edit
+                a profile, hand out a PIN. These two are not, and on a phone a
+                flat list makes the last row look like more of the same. The
+                border is the whole point: it says the list ended and something
+                else began, and it is why "Pause access" no longer sits next to
+                "Make admin" as though they were the same weight of decision.
+
+                The heading is what an admin is actually here to do, and the
+                line under it is the reassurance they need before doing it.
+              */}
+              <div
+                className="mt-6 rounded-[20px] p-[18px_18px_20px]"
+                style={{ border: "1px solid rgba(255,255,255,.14)" }}
+              >
+                <p className="label-caps" style={{ color: "rgba(255,255,255,.45)" }}>
+                  If something changes
+                </p>
+                <p className="mt-1.5 text-[13px]" style={{ color: "rgba(255,255,255,.5)" }}>
+                  Memories stay. Neither of these removes anything they added.
+                </p>
+                <div className="mt-4 grid gap-3">
+              {confirming === "status" ? (
+                <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
+                  <span className="flex-1 text-sm">
+                    {person.status === "deactivated"
+                      ? `Let ${person.name.split(" ")[0]} sign in again?`
+                      : `Block ${person.name.split(" ")[0]} from signing in? Their memories stay.`}
+                  </span>
+                  <button type="button" onClick={() => setConfirming(null)} className="font-mono text-xs text-fg-faint">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleStatus}
+                    disabled={busy === "status"}
+                    style={{
+                      color:
+                        person.status === "deactivated" ? "var(--accent)" : "var(--destructive-soft)",
+                    }}
+                  >
+                    {busy === "status"
+                      ? "Saving…"
+                      : person.status === "deactivated"
+                        ? "Reactivate"
+                        : "Deactivate"}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={ACTION}
+                  onClick={() => setConfirming("status")}
+                  disabled={isSelf}
+                  style={
+                    person.status === "deactivated" ? undefined : { borderColor: "var(--line)" }
+                  }
+                >
+                  <span
+                    style={{
+                      color:
+                        person.status === "deactivated" ? "var(--fg)" : "var(--destructive-soft)",
+                    }}
+                  >
+                    {person.status === "deactivated" ? "Reactivate profile" : "Deactivate profile"}
+                  </span>
+                  <span className="block text-sm text-fg-faint">
+                    {isSelf
+                      ? "You cannot deactivate yourself"
+                      : "Blocks sign-in; nothing they added is touched"}
+                  </span>
+                </button>
+              )}
               {/* ── Remembered (043, frame 12h — the owner chose amber) ──── */}
               {person.status !== "remembered" && !isSelf && (
                 <div className="mt-4">
@@ -564,6 +656,8 @@ export function ContributorProfilePage() {
                   )}
                 </div>
               )}
+                </div>
+              </div>
             </div>
           </div>
         </div>

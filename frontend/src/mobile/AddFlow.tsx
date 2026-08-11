@@ -506,7 +506,7 @@ export function AddFlow({
         )}
 
         {error && (
-          <p role="alert" className="mt-4 text-[13px] text-destructive">
+          <p role="alert" className="mt-4 text-[13px] text-destructive-soft">
             {error}
           </p>
         )}

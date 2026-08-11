@@ -997,7 +997,7 @@ export function EditChannel() {
       {/* One reserved line of feedback for the whole page. */}
       <p
         role="alert"
-        className="h-5 flex-none text-sm text-destructive"
+        className="h-5 flex-none text-sm text-destructive-soft"
         style={{ visibility: error ? "visible" : "hidden" }}
       >
         {error || " "}
@@ -1024,7 +1024,7 @@ export function EditChannel() {
               maxLength={TITLE_MAX}
               onChange={(e) => setTitle(e.target.value)}
               className={INPUT}
-              style={{ ...BORDER, height: 48, borderColor: fieldErrors.title ? "var(--destructive)" : undefined }}
+              style={{ ...BORDER, height: 48, borderColor: fieldErrors.title ? "var(--destructive-soft)" : undefined }}
             />
           </label>
 
@@ -1036,7 +1036,7 @@ export function EditChannel() {
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className={INPUT}
-              style={{ ...BORDER, height: 48, borderColor: fieldErrors.date ? "var(--destructive)" : undefined }}
+              style={{ ...BORDER, height: 48, borderColor: fieldErrors.date ? "var(--destructive-soft)" : undefined }}
             />
           </label>
 
@@ -1167,7 +1167,7 @@ export function EditChannel() {
                 <button
                   type="button"
                   onClick={() => navigate("/admin/shelf")}
-                  style={{ color: "var(--destructive)" }}
+                  style={{ color: "var(--destructive-soft)" }}
                 >
                   Discard
                 </button>
@@ -1300,7 +1300,7 @@ export function EditChannel() {
                       <button
                         type="button"
                         onClick={() => void removeExisting(item)}
-                        style={{ color: "var(--destructive)" }}
+                        style={{ color: "var(--destructive-soft)" }}
                       >
                         Remove
                       </button>
@@ -1450,7 +1450,7 @@ export function EditChannel() {
               }`}
               style={{
                 border: p.error
-                  ? "1px solid var(--destructive)"
+                  ? "1px solid var(--destructive-soft)"
                   : "1px dashed rgba(255,255,255,.3)",
               }}
             >
@@ -1470,7 +1470,7 @@ export function EditChannel() {
               )}
               <div className="min-w-0 flex-1">
                 {p.error ? (
-                  <p className="text-sm text-destructive">{p.error}</p>
+                  <p className="text-sm text-destructive-soft">{p.error}</p>
                 ) : (
                   <>
                     <div className="flex justify-between">

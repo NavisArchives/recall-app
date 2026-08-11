@@ -245,7 +245,7 @@ export function FamilyProfilesPage() {
               className="mt-5 h-5 text-sm"
               style={{
                 visibility: error || busy ? "visible" : "hidden",
-                color: error ? "var(--destructive)" : "var(--fg-faint)",
+                color: error ? "var(--destructive-soft)" : "var(--fg-faint)",
               }}
             >
               {busy ? "Checking…" : error || " "}

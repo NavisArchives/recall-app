@@ -276,7 +276,7 @@ export function SettingsPage() {
               className="mt-3 h-5 text-sm"
               style={{
                 visibility: error || message ? "visible" : "hidden",
-                color: error ? "var(--destructive)" : "oklch(0.8 0.13 150)",
+                color: error ? "var(--destructive-soft)" : "oklch(0.8 0.13 150)",
               }}
               role={error ? "alert" : "status"}
             >
@@ -352,7 +352,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => void handleInstallationSignOut()}
-              style={{ color: "var(--destructive)" }}
+              style={{ color: "var(--destructive-soft)" }}
             >
               Sign out this screen
             </button>

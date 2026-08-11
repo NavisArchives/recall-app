@@ -385,7 +385,7 @@ export function SignUpPage() {
 
             <p
               role="alert"
-              className="h-5 text-sm text-destructive"
+              className="h-5 text-sm text-destructive-soft"
               style={{ visibility: error ? "visible" : "hidden" }}
             >
               {error || " "}
@@ -436,7 +436,7 @@ export function SignUpPage() {
             className="h-5 text-sm"
             style={{
               visibility: error || checking || busy ? "visible" : "hidden",
-              color: error ? "var(--destructive)" : "var(--fg-faint)",
+              color: error ? "var(--destructive-soft)" : "var(--fg-faint)",
             }}
           >
             {checking || busy ? "Checking…" : error || " "}
@@ -531,7 +531,7 @@ export function SignUpPage() {
             className="h-5 text-sm"
             style={{
               visibility: error || busy ? "visible" : "hidden",
-              color: error ? "var(--destructive)" : "var(--fg-faint)",
+              color: error ? "var(--destructive-soft)" : "var(--fg-faint)",
             }}
           >
             {busy ? "Creating…" : error || " "}
@@ -640,7 +640,7 @@ export function SignUpPage() {
 
           <p
             role="alert"
-            className="h-5 text-center text-sm text-destructive"
+            className="h-5 text-center text-sm text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}
@@ -689,7 +689,7 @@ export function SignUpPage() {
                 ) : r.code ? (
                   <span className="font-mono text-lg tracking-[0.2em]">{r.code}</span>
                 ) : (
-                  <span className="text-sm text-destructive">{r.error}</span>
+                  <span className="text-sm text-destructive-soft">{r.error}</span>
                 )}
               </div>
             ))}

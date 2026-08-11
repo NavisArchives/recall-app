@@ -297,7 +297,7 @@ export function MobileMissions() {
 
           <p
             role="alert"
-            className="h-5 text-sm text-destructive"
+            className="h-5 text-sm text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}

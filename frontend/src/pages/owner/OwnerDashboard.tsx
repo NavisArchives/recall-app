@@ -100,7 +100,7 @@ function Status({
       : state === "warn"
         ? "#d8a33c"
         : state === "bad"
-          ? "var(--destructive)"
+          ? "var(--destructive-soft)"
           : "rgba(255,255,255,.25)";
   return (
     <div className="flex-1 rounded-[12px] border border-line-soft px-4 py-3">
@@ -216,7 +216,7 @@ function Doorstep() {
           */}
           <p
             role="alert"
-            className="mt-auto h-5 text-sm text-destructive"
+            className="mt-auto h-5 text-sm text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}
@@ -323,7 +323,7 @@ function Doorstep() {
                 <button
                   type="button"
                   onClick={() => revoke.mutate(i.id)}
-                  className="flex-none text-xs text-fg-faint hover:text-destructive"
+                  className="flex-none text-xs text-fg-faint hover:text-destructive-soft"
                 >
                   Revoke
                 </button>

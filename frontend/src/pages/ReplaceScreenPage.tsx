@@ -50,7 +50,7 @@ export function ReplaceScreenPage() {
         </p>
 
         {!token && (
-          <p className="mt-6 text-sm leading-[1.5] text-destructive">
+          <p className="mt-6 text-sm leading-[1.5] text-destructive-soft">
             This link is missing its key. Open the full link from the family
             email on this device.
           </p>
@@ -60,7 +60,7 @@ export function ReplaceScreenPage() {
         {token && (
           <p
             role="alert"
-            className="mt-6 min-h-5 text-sm leading-[1.5] text-destructive"
+            className="mt-6 min-h-5 text-sm leading-[1.5] text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}
