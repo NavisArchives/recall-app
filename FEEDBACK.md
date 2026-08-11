@@ -5318,3 +5318,60 @@ catch; (2) a mobile/visual sweep ends with a screenshot, looked at — M183's ac
 **requires a 375px screenshot attached**, precisely because this was green on every probe.
 You owned it as your failure; recorded that way, and it's the sharpest instance of the
 week's "the measurement chosen couldn't express the failure" theme.
+
+### F72 · layout · on a phone you cannot read which channel you are about to restore
+
+Found by following F71's own new rule — **take a screenshot and look at it** — on
+the very next page I swept.
+
+`/admin/channels/deleted` at 375×812. The grid is
+`grid grid-cols-3 gap-5 xl:grid-cols-4` — **three fixed columns from 0 to 1279px**,
+so a phone gets three **96px** cards. Every title is clipped to 62px:
+
+| title | needs | has |
+|---|---|---|
+| "Accent probe" | 95px | 62px |
+| "Sunday with Family" | 137px | 62px |
+| "Removal round trip" | 134px | 62px |
+
+They render as *"Accent…"*, *"Sunda…"*, *"Remov…"*, and the deletion date wraps
+across the card's image placeholder. **This is the same page as F70 — the only
+route back from a deletion — failing a second way: you cannot tell which channel
+you are restoring or permanently deleting.**
+
+### Three detectors, each blind to the other two — and one that caught all of them
+
+**My new squeeze detector reported this page clean.** It measures a box against its
+own longest word, and here the text is clipped **by design** (`overflow:hidden`
+with ellipsis), so it fits its box and passes.
+
+| detector | catches | blind to |
+|---|---|---|
+| `scrollWidth > innerWidth` (page overflow) | nothing here | compression **and** truncation |
+| longest-word vs box width (F71's new one) | **compression** (Insights) | truncation, overlap |
+| per-element `scrollWidth > clientWidth` | **truncation** (this) | compression, overlap |
+| pairwise box intersection | **text-on-text overlap** | the other two |
+
+Measured overlap on Insights with the fourth: **`SPAN("Time with the") × SPAN("3h 21")`** —
+a literal text-on-text collision, plus text painted over the donut.
+
+**The screenshot caught all four.** That is the conclusion worth keeping: there is no
+single numeric probe for "is this readable". **The screenshot is the detector; the
+numeric probes are for localising what it shows and for pinning it afterwards.** I
+had been using them the other way round.
+
+*Sweep result, so the scope is known:* I ran the squeeze detector across all eight
+admin pages at 375. Only **Insights** is squeezed (8 nodes). Every other page
+reports exactly two, and both are false positives worth filtering in future — an
+`sr-only` label at 1px, and a 1px rounding on the "Recall" wordmark. **Insights and
+Recently deleted are the two real ones**, and they fail differently.
+
+**Status: MISSIONED → M184, PAIRED with M183, both → N2. Verified `922e328`.** Confirmed
+`DeletedChannelsPage.tsx:178` `grid grid-cols-3 gap-5 xl:grid-cols-4`, no mobile handling.
+M184 follows the owner's stacking direction (one card per row full-width), done the same
+way as M183 since they pair. Acceptance requires a 375 screenshot + titles rendering full
+(`scrollWidth===clientWidth`, no truncation). **Your sharper rule is on the board with the
+detector table:** the screenshot IS the legibility detector; the numeric probes localise
+and pin, they don't judge — each catches one mode (overflow / compression / truncation /
+overlap) and is blind to the rest, which is why F71's own detector reported this page clean.
+The `sr-only`/wordmark false positives are noted as filters for future tooling.
