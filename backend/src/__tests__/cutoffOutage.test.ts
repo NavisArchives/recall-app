@@ -104,6 +104,24 @@ describe("outage: the cutoff holds from remembered state", () => {
     expect(res.status).not.toBe(503);
   });
 
+  it("her screen never pays the cutoff read — the real M29 protection (F65)", async () => {
+    /*
+      The offline branch's `!known.trusted` clause looks like what protects
+      her display, but today it is unreachable: a trusted device skips the
+      cutoff read, so its remembered cutoff is always null and the stale
+      check is always false regardless of that clause. The actual protection
+      — and the performance promise the online comment makes — is that a
+      trusted device issues NO `families` select at all. Pinning THAT, rather
+      than the redundant clause, is what keeps her screen safe the day the
+      branches are unified or a feature populates the trusted cutoff: the
+      clause becomes load-bearing then, and this test is what stops it being
+      deleted as dead code in the meantime.
+    */
+    world(true);
+    await channels(device(BEFORE));
+    expect(recorder.forTable("families").filter((q) => q.op === "select")).toHaveLength(0);
+  });
+
   it("lets a device newer than the cutoff ride the outage", async () => {
     // Warm with a device issued after the reset (passes, cutoff remembered).
     await channels(device(AFTER));
