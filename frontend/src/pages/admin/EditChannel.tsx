@@ -12,6 +12,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import { fileProblem, IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/mediaTypes";
 import type { Author, ChannelWithMedia, MediaFile } from "@/types";
+import { listState } from "@/lib/listState";
 
 /**
  * The channel editor, frame 12a: the metadata keeps the left column, and
@@ -209,7 +210,11 @@ export function EditChannel() {
     retry: false,
   });
 
-  const { data: people } = useQuery({
+  const {
+    data: people,
+    isLoading: peopleLoading,
+    isError: peopleFailed,
+  } = useQuery({
     queryKey: ["people"],
     queryFn: () => api.get<Author[]>("/people"),
     enabled: isAdmin,
@@ -723,6 +728,17 @@ export function EditChannel() {
 
   const number = String(channel.number).padStart(2, "0");
   const co_authors = (people ?? []).filter((p) => p.role === "co_author");
+  /*
+    "No co-authors yet." beside a list of tick-boxes is an answer about the
+    family, and a failed load made it without having asked anyone (M181,
+    F70). Here it decides who a memory can be shared with, so the false
+    version quietly narrows the choice to nobody.
+  */
+  const coAuthorsState = listState({
+    isLoading: peopleLoading,
+    isError: peopleFailed,
+    count: co_authors.length,
+  });
 
   return (
     /*
@@ -1114,7 +1130,12 @@ export function EditChannel() {
                       {person.name}
                     </label>
                   ))}
-                  {co_authors.length === 0 && (
+                  {coAuthorsState === "error" && (
+                    <p className="text-sm text-fg-faint">
+                      The family could not be loaded, so this list may be incomplete.
+                    </p>
+                  )}
+                  {coAuthorsState === "empty" && (
                     <p className="text-sm text-fg-faint">No co-authors yet.</p>
                   )}
                 </div>

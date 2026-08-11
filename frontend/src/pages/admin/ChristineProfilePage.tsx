@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { SubjectProfile } from "@/types";
+import { listState } from "@/lib/listState";
 
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -28,15 +29,36 @@ export function ChristineProfilePage() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: subject, isLoading } = useQuery({
+  const { data: subject, isLoading, isError } = useQuery({
     queryKey: ["settings"],
     queryFn: () => api.get<SubjectProfile | null>("/settings"),
   });
 
-  if (isLoading || !subject) {
+  /*
+    "No profile yet." is the most dangerous of these sentences (M181, F70).
+
+    A null subject is a real state — nobody has filled her profile in — and
+    the page's answer to it is to invite someone to create one. But an
+    undefined subject is a *failed load*, and this code could not tell them
+    apart, so a dropped connection invited an admin to create a second
+    profile for a woman who already has one. The identity model has exactly
+    one subject per archive.
+
+    `listState` counts the subject as one row, so absence and failure stop
+    sharing an answer.
+  */
+  const state = listState({ isLoading, isError, count: subject ? 1 : 0 });
+
+  if (state !== "ready" || !subject) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <p className="text-fg-muted">{isLoading ? "Loading…" : "No profile yet."}</p>
+        <p className="text-fg-muted">
+          {state === "loading"
+            ? "Loading…"
+            : state === "error"
+              ? "Her profile could not be loaded, so we cannot say whether one exists."
+              : "No profile yet."}
+        </p>
       </div>
     );
   }
