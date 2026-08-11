@@ -140,3 +140,46 @@ describe("outage: the cutoff holds from remembered state", () => {
     expect(res.status).toBe(503);
   });
 });
+
+/**
+ * The management surface fails closed on its own cutoff read too (M171).
+ *
+ * The header promises "the two surfaces", but the tests above drive only
+ * `requireDevice` (via /api/channels). `requireRole` — an admin working from a
+ * device+profile pair — has the same `cutoff.readFailed` fail-closed line, and
+ * nothing exercised it: deleting that 503 stayed green, so a families-read
+ * outage would have waved a stale management token straight through. There is
+ * no trusted-screen to spare here (her display never manages), so the whole
+ * surface owes a 503, never an allow.
+ */
+describe("online: management fails closed when its own cutoff read errors", () => {
+  const PROFILE_ADMIN = "aaaaaaaa-0000-0000-0000-0000000000ad";
+  const profile = (issuedMs: number) =>
+    `recall_profile=${jwt.sign(
+      { personId: PROFILE_ADMIN, name: "Anne", role: "admin", archiveId: ARCHIVE_A, iat: Math.floor(issuedMs / 1000) },
+      SECRET
+    )}`;
+
+  function manageWorld() {
+    recorder.reset({
+      installations: [{ id: INSTALL_A, archive_id: ARCHIVE_A, is_trusted: false, revoked_at: null }],
+      families: [{ id: "fam-a", archive_id: ARCHIVE_A, password_set_at: RESET_AT, sessions_valid_from: null }],
+      people: [
+        { id: PROFILE_ADMIN, name: "Anne", role: "admin", status: "active", archived_at: null, archive_id: ARCHIVE_A },
+      ],
+      nfc_cards: [],
+    });
+  }
+
+  it("503s a management request when the cutoff read errors — even a fresh profile", async () => {
+    manageWorld();
+    // The person read resolves; the families (cutoff) read is the one that
+    // errors, so the guard cannot confirm the token is post-reset. A profile
+    // NEWER than the reset is still refused — the outage decides nothing.
+    recorder.failNext = { table: "families", op: "select", error: { message: "connection reset" } };
+    const res = await request(app)
+      .get("/api/nfc-cards")
+      .set("Cookie", [device(AFTER), profile(AFTER)]);
+    expect(res.status).toBe(503);
+  });
+});
