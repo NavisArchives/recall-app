@@ -6,6 +6,7 @@ import { useChannels, useContentStream, useInsights } from "@/hooks/useAdminData
 import { LockedNotice } from "@/components/admin/LockedNotice";
 import { BentoCard, CreamInset, PageFrame, PageHeader } from "@/components/admin/kit";
 import { placeholderProps } from "@/lib/placeholder";
+import { listState } from "@/lib/listState";
 
 const CAPS = "font-mono text-[10px] tracking-[0.16em]";
 const RANGES = ["Today", "This week", "This month"] as const;
@@ -36,7 +37,7 @@ export function InsightsPage() {
   const { subjectName } = useDisplay();
   const { isAdmin } = useAuth();
   const [range, setRange] = useState<Range>("This week");
-  const { data: insights, isLoading } = useInsights(RANGE_KEY[range]);
+  const { data: insights, isLoading, isError } = useInsights(RANGE_KEY[range]);
   const { data: channels } = useChannels();
   const { data: content } = useContentStream();
   const phrase = RANGE_PHRASE[range];
@@ -49,6 +50,8 @@ export function InsightsPage() {
   const subject = subjectName?.trim() || "the family";
   const period = insights?.window;
   const returns = insights?.most_visited ?? [];
+  // M182: an unread list and an unreadable one are different answers.
+  const returnsState = listState({ isLoading, isError, count: returns.length });
   const photographs = (channels ?? []).reduce(
     (n, c) => n + (c.photo_count ?? c.media_count ?? 0),
     0
@@ -233,7 +236,12 @@ export function InsightsPage() {
                 </span>
               </li>
             ))}
-            {returns.length === 0 && (
+            {returnsState === "error" && (
+              <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                This could not be loaded, so we cannot say what she has opened.
+              </li>
+            )}
+            {returnsState === "empty" && (
               <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
                 Nothing has been opened yet {phrase}.
               </li>
