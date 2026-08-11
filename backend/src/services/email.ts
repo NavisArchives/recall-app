@@ -54,7 +54,56 @@ const transporter =
       })
     : null;
 
+/**
+ * Addresses that can never receive mail, and must never be attempted.
+ *
+ * RFC 2606 and RFC 6761 reserve these names precisely so documentation and
+ * test fixtures can use them without touching anyone real. They have no MX
+ * record and never will, so every message sent to one is a guaranteed bounce
+ * — and the bounce lands in the sending account's inbox.
+ *
+ * This is a class, not a list of known fixtures. A guard enumerating
+ * "family@example.invalid, scratch-ux@example.invalid, …" would share the
+ * blind spot of whoever wrote it and miss the next fixture invented; a rule
+ * about unroutable domains cannot.
+ */
+const UNROUTABLE = /(?:^|\.)(?:invalid|test|example|localhost)$|(?:^|@)example\.(?:com|net|org)$/i;
+
+function isUnroutable(address: string): boolean {
+  const at = address.lastIndexOf("@");
+  if (at < 0) return true;
+  const domain = address.slice(at + 1).toLowerCase();
+  return UNROUTABLE.test(domain) || /^example\.(com|net|org)$/.test(domain);
+}
+
 async function send(to: string, subject: string, text: string): Promise<EmailResult> {
+  /*
+   * A fixture address never reaches SMTP, in any environment. This is checked
+   * FIRST, deliberately: it is the durable rule, and the environment guard
+   * below would otherwise mask it — a test could not prove the address rule
+   * exists if "we are in tests" answered first. Seed scripts and a dev server
+   * run with NODE_ENV unset and hold the same fixture families, so the
+   * environment is the weaker signal.
+   *
+   * Refused before the transport is touched: no connection, no bounce.
+   */
+  if (isUnroutable(to)) {
+    const reason = "Refused: reserved domain that can never receive mail (RFC 2606).";
+    console.warn(`[email] refused -> ${redact(to)}: ${subject}`);
+    return { success: false, reason };
+  }
+
+  /*
+   * Tests never send to anything. `npm test` exercises the invitation and
+   * screen-replacement routes dozens of times per run, and with real
+   * credentials in `.env` each was a real Gmail message — thousands of them,
+   * every one bouncing into the owner's own inbox. The rate limiter already
+   * skips in tests for the same reason; this is that idiom one layer out.
+   */
+  if (process.env.NODE_ENV === "test") {
+    return { success: false, reason: "skipped in tests" };
+  }
+
   if (!transporter) {
     const reason = "Email is not configured (EMAIL_USER / EMAIL_PASS).";
     console.warn(`[email] skipped -> ${redact(to)}: ${reason}`);
