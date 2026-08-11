@@ -20,7 +20,7 @@ import {
   LOCKOUT_MINUTES,
   MAX_FAILED_ATTEMPTS,
 } from "../services/pins.js";
-import { PROFILE_PICTURES_BUCKET, signUrl } from "../services/media.js";
+import { env } from "../config/env.js";
 import {
   readFamilySession,
   revokeSession,
@@ -128,8 +128,7 @@ authRouter.get("/profiles", requireDevice, async (req, res) => {
   const trusted = req.device?.isTrusted === true;
   const visible = trusted ? (data ?? []) : (data ?? []).filter((p) => p.role !== "user");
 
-  const profiles = await Promise.all(
-    visible.map(async (p) => ({
+  const profiles = visible.map((p) => ({
       id: p.id,
       name: p.name,
       relationship: p.relationship,
@@ -137,9 +136,23 @@ authRouter.get("/profiles", requireDevice, async (req, res) => {
       // Whether a PIN is needed, never the PIN itself.
       requires_pin: !!p.pin_hash,
       locked: isLocked(p.locked_until),
-      photo_url: await signUrl(PROFILE_PICTURES_BUCKET, p.profile_picture_path),
-    }))
-  );
+      /*
+       * The backend media URL, not a signed Supabase one (M165/F60).
+       *
+       * `signUrl` handed the living-room browser a bearer URL into private
+       * storage that reads Supabase for a full hour — it outlived every
+       * revocation (screen sign-out, password reset, sign-out-everywhere)
+       * on the one route that serves the subject's own face, pre-PIN. The
+       * backend URL is the same one the remote chooser returns (family.ts):
+       * it does not expire, the private path stays on the server, and
+       * `/media/person/:id/photo` is reachable by this device session and
+       * archive-scoped (M152), so it hands out nothing the session could
+       * not already fetch — through our guards, revocable.
+       */
+      photo_url: p.profile_picture_path
+        ? `${env.publicUrl}/api/media/person/${p.id}/photo`
+        : null,
+    }));
 
   res.json(profiles);
 });

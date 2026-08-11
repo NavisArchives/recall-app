@@ -142,6 +142,30 @@ mediaRouter.get("/person/:id/photo", requireDeviceOrChooser, async (req, res) =>
   );
 });
 
+/**
+ * The subject's own portrait, from her settings row (M165 twin / F60).
+ *
+ * Her face — on the display and the chooser, loaded on every kiosk page —
+ * used to arrive as a signed Supabase URL that outlived every revocation.
+ * Now it is served through the backend like every other private photo:
+ * archive-scoped, behind the device/chooser guard, revocable. Her portrait
+ * lives on `settings`, not `people`, so it has its own read; a null archive
+ * (M152) resolves nothing, and a missing photo is the same 404 as any other.
+ */
+mediaRouter.get("/subject/photo", requireDeviceOrChooser, async (req, res) => {
+  const archive = archiveOf(req);
+  if (!archive) return res.status(404).json({ error: "Media not found." });
+
+  const { data } = await supabase
+    .from("settings")
+    .select("photo_path")
+    .eq("archive_id", archive)
+    .maybeSingle();
+
+  const path = (data as { photo_path?: string | null } | null)?.photo_path;
+  await serve(res, path ? { bucket: PROFILE_PICTURES_BUCKET, path } : null);
+});
+
 /** Operational detail about this machine — an administrator's business. */
 mediaRouter.get("/cache/stats", requireRole(CAN_MANAGE_PEOPLE), async (_req, res) => {
   res.json(await cacheStats());

@@ -595,10 +595,28 @@ export async function actingProfile(
   }
 
   const profile = readProfile(req);
+  if (!profile) return null;
   // Both sides must name an archive for the comparison to mean anything —
   // a token minted before profiles carried theirs is a claim, not a mismatch
   // (same rule as requireRole's device-versus-profile check).
-  if (profile && scope && profile.archiveId && profile.archiveId !== scope) return null;
+  if (scope && profile.archiveId && profile.archiveId !== scope) return null;
+
+  /*
+   * The read-side twin of the reset/logout cutoff (F64).
+   *
+   * `requireRole` compares a profile token's `iat` to the family cutoff, but
+   * this — the read seams' identity — never did. On every machine but one
+   * that is moot, because `deviceGuard` already 401s a pre-cutoff device
+   * cookie. The exception is the trusted screen, which the exemption keeps
+   * alive online AND offline (M29): there the stale profile survived, and
+   * `people.ts` would pick `PERSON_ADMIN_COLUMNS` off it — a signed-out
+   * admin's email/phone/address, on the display's own machine, against the
+   * one invariant written about that machine. So the cutoff applies here
+   * too; a failed read fails closed (nobody), which costs an admin their
+   * columns during an outage, never a leak.
+   */
+  const cutoff = await familyCutoff(profile.archiveId ?? scope ?? undefined);
+  if (cutoff.readFailed || stalePassword(issuedAt(req, PROFILE_COOKIE), cutoff.at)) return null;
   return profile;
 }
 

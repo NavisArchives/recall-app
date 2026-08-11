@@ -128,6 +128,62 @@ describe("a person is the same person through either door", () => {
   });
 });
 
+describe("a signed-out admin's profile stops widening columns — even on the trusted screen (F64)", () => {
+  /** A recall_profile whose iat is an hour old — before the reset below. */
+  const staleAdmin = `recall_profile=${jwt.sign(
+    {
+      personId: ADMIN_A,
+      name: "Anne",
+      role: "admin",
+      archiveId: ARCHIVE_A,
+      iat: Math.floor((Date.now() - 60 * 60 * 1000) / 1000),
+    },
+    SECRET
+  )}`;
+
+  it("returns display columns for a profile from before the family cutoff", async () => {
+    // The trusted device is exempt at deviceGuard, so this stale admin profile
+    // reaches the read seam — where actingProfile must now refuse it.
+    world({
+      families: [
+        {
+          id: FAMILY_A,
+          archive_id: ARCHIVE_A,
+          session_version: 1,
+          status: "active",
+          password_set_at: new Date().toISOString(),
+        },
+      ],
+    });
+    await request(app).get("/api/people").set("Cookie", [deviceCookie, staleAdmin]);
+    const cols = routePeopleSelect()?.select;
+
+    expect(cols).toBeDefined();
+    expect(cols).not.toContain("email");
+    expect(cols).not.toContain("contact_number");
+  });
+
+  it("still gives admin columns to a profile issued after the cutoff", async () => {
+    // adminProfileCookie's iat is now; the reset was two hours ago.
+    world({
+      families: [
+        {
+          id: FAMILY_A,
+          archive_id: ARCHIVE_A,
+          session_version: 1,
+          status: "active",
+          password_set_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        },
+      ],
+    });
+    await request(app).get("/api/people").set("Cookie", [deviceCookie, adminProfileCookie]);
+    const cols = routePeopleSelect()?.select;
+
+    expect(cols).toBeDefined();
+    expect(cols).toContain("email");
+  });
+});
+
 describe("an identity for another family says nothing about this archive", () => {
   const ARCHIVE_B = "bbbbbbbb-0000-0000-0000-00000000000b";
   const FAMILY_B = "bbbbbbbb-0000-0000-0000-0000000000fb";
