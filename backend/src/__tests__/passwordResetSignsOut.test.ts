@@ -103,6 +103,40 @@ describe("the profile/management tier, after a reset", () => {
   });
 });
 
+describe("the management tier answers to the row, not just the reset stamp (M171)", () => {
+  it("refuses a management session whose person has been archived, however fresh the tokens", async () => {
+    /*
+      `requireRole` re-reads the person on every request precisely so the
+      database can revoke — `if (!data || data.archived_at)`. The family-cookie
+      branch's version of this is pinned (familySessions), but the
+      device+profile branch's was not: deleting `|| data.archived_at` here
+      stayed green, so an admin archived off the roster kept managing from a
+      standing device+profile pair until the JWT expired. The tokens are minted
+      AFTER the reset, so only the archived row can turn this away.
+    */
+    recorder.reset({
+      installations: [{ id: INSTALL_A, archive_id: ARCHIVE_A, is_trusted: false, revoked_at: null }],
+      families: [{ id: FAMILY_A, archive_id: ARCHIVE_A, password_set_at: RESET_AT }],
+      family_sessions: [],
+      people: [
+        {
+          id: ADMIN_A,
+          name: "Anne",
+          role: "admin",
+          status: "active",
+          archived_at: new Date().toISOString(),
+          archive_id: ARCHIVE_A,
+        },
+      ],
+      nfc_cards: [],
+    });
+    const res = await request(app)
+      .get("/api/nfc-cards")
+      .set("Cookie", [device(AFTER), profile(AFTER)]);
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("the cutoff is per family — a reset in one never signs out another", () => {
   it("does not refuse a token whose family has no reset stamp", async () => {
     recorder.reset({
