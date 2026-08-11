@@ -313,7 +313,30 @@ export function PageFrame({
     card sat directly under the subtitle.
   */
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5 overflow-hidden pb-[30px] pt-2 md:gap-0">
+    /*
+      The fixed box is the desktop's, not the phone's (owner, 10 Aug).
+
+      This frame was `h-full overflow-hidden` at every width — a box exactly
+      as tall as its container that clips whatever does not fit. That is
+      right on a desktop, where the admin pages are fixed-height and any
+      scrolling happens inside a region. On a phone it is rendered *inside*
+      the mobile shell's own scroller, and the result was a page that capped
+      itself short of the shell, sliced the last card through the middle,
+      and left a band of dead black between that cut and the tab bar — which
+      is what the owner saw. Worse than the band: the frame reported
+      `scrollHeight === clientHeight`, so the clipped content could not be
+      reached by scrolling at all. It was simply gone.
+
+      Below `lg` the frame now takes its natural height and lets the shell
+      scroll it. `lg`, not `md`, because that is where the mobile shell hands
+      over (`useIsMobile` is max-width 1023) — gating at `md` would leave the
+      same bug alive between 768 and 1023.
+
+      `flex-1` is gated with the rest on purpose: `flex-1` sets
+      `flex-basis: 0`, and in an auto-height column that collapses the
+      section to nothing instead of letting it grow.
+    */
+    <div className="flex min-h-0 flex-col gap-5 pb-[30px] pt-2 md:gap-0 lg:h-full lg:overflow-hidden">
       <div
         className="flex flex-none flex-col justify-start gap-4 md:h-[var(--subnav)] md:overflow-hidden"
         style={{ ["--subnav" as string]: `${band}px` }}
@@ -329,9 +352,12 @@ export function PageFrame({
       */}
       <div
         className={
+          // Same rule: the internal scroller and the clip belong to the
+          // desktop's fixed box. On a phone the shell is the scroller, and a
+          // region that scrolls inside a scrolling page is a thumb-trap.
           scroll
-            ? "scroll-thin ring-room flex min-h-0 flex-1 flex-col overflow-y-auto pr-1"
-            : "flex min-h-0 flex-1 flex-col overflow-hidden"
+            ? "scroll-thin ring-room flex min-h-0 flex-col pr-1 lg:flex-1 lg:overflow-y-auto"
+            : "flex min-h-0 flex-col lg:flex-1 lg:overflow-hidden"
         }
       >
         {children}
