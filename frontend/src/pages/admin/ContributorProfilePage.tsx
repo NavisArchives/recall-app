@@ -30,13 +30,13 @@ export function ContributorProfilePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
-  const { setStatus } = useDisplay();
+  const { setStatus, subjectName } = useDisplay();
 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A reset PIN is shown exactly once, in a reserved slot so nothing moves.
   const [newPin, setNewPin] = useState<{ pin: string; emailed: string } | null>(null);
-  const [confirming, setConfirming] = useState<"pin" | "role" | "status" | null>(null);
+  const [confirming, setConfirming] = useState<"pin" | "role" | "status" | "remembered" | null>(null);
 
   useEffect(() => {
     setStatus({ hint: "CONTRIBUTOR" });
@@ -99,6 +99,33 @@ export function ContributorProfilePage() {
       await api.patch(`/people/${id}/status`, {
         status: person?.status === "deactivated" ? "active" : "deactivated",
       });
+    });
+
+  /*
+    The VISIBILITY axis (043, frame 12a's switch panel).
+
+    Its own call to its own route, deliberately. Until now the only way to
+    take a face off her screen was to pause the person, which also took away
+    their sign-in — one control doing two unrelated jobs. Pressing this must
+    never change anybody's access, and the backend refuses to let it: the
+    visibility route writes `show_on_display` and nothing else.
+  */
+  const visible = person?.show_on_display !== false;
+  const toggleVisibility = () =>
+    run("visibility", async () => {
+      await api.patch(`/people/${id}/visibility`, { show_on_display: !visible });
+    });
+
+  /*
+    Marking somebody remembered is the heaviest action on this page, so it
+    goes through the same confirm step as the destructive ones — and it is
+    never offered for yourself, which the backend also refuses (the misclick
+    that locks an admin out of their own family's archive). `isSelf` is
+    already computed below for the other self-guards; this reuses it.
+  */
+  const setRemembered = () =>
+    run("remembered", async () => {
+      await api.patch(`/people/${id}/status`, { status: "remembered" });
     });
 
   if (isLoading || !person) {
@@ -359,6 +386,108 @@ export function ContributorProfilePage() {
                       : "Blocks sign-in; nothing they added is touched"}
                   </span>
                 </button>
+              )}
+
+              {/* ── The visibility axis (043, frame 12a) ─────────────────── */}
+              <div
+                className="mt-4 rounded-[24px] p-[22px_24px]"
+                style={{ background: "rgba(0,0,0,.25)", border: "1px solid rgba(255,255,255,.22)" }}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-6">
+                  <div className="min-w-[280px] flex-1">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={visible}
+                        aria-label={`Show ${person.name} on the display`}
+                        disabled={busy === "visibility"}
+                        onClick={toggleVisibility}
+                        className="flex h-[28px] w-[48px] flex-none items-center rounded-full px-[3px] transition-colors disabled:opacity-50"
+                        style={{
+                          background: visible
+                            ? "oklch(0.68 0.13 55 / 0.22)"
+                            : "rgba(255,255,255,.08)",
+                          border: `1px solid ${visible ? "oklch(0.78 0.1 55)" : "rgba(255,255,255,.2)"}`,
+                          justifyContent: visible ? "flex-end" : "flex-start",
+                        }}
+                      >
+                        <span className="h-5 w-5 rounded-full" style={{ background: "#F2F1EE" }} />
+                      </button>
+                      <span className="text-[15px]" style={{ color: "var(--fg)" }}>
+                        Show on {subjectName?.trim() || "her"}&apos;s screen
+                      </span>
+                      <span
+                        className="font-mono text-[11px] tracking-[0.12em]"
+                        style={{ color: visible ? "#F2F1EE" : "rgba(255,255,255,.45)" }}
+                      >
+                        {busy === "visibility" ? "SAVING" : visible ? "SHOWN" : "HIDDEN"}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.55)" }}>
+                      {visible
+                        ? `She sees their photo and name in her people view.`
+                        : `Their face is not on her screen.`}{" "}
+                      {/* The reassurance is the point of splitting the axes:
+                          hiding a face is not taking anything away. */}
+                      Their memories stay either way.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── Remembered (043, frame 12h — the owner chose amber) ──── */}
+              {person.status !== "remembered" && !isSelf && (
+                <div className="mt-4">
+                  {confirming === "remembered" ? (
+                    <div
+                      className="rounded-[16px] p-4"
+                      style={{
+                        border: "1px solid oklch(0.68 0.13 55 / 0.4)",
+                        background: "oklch(0.68 0.13 55 / 0.07)",
+                      }}
+                    >
+                      <p className="text-[14px]" style={{ color: "var(--accent-soft)" }}>
+                        Mark {person.name} as remembered?
+                      </p>
+                      <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
+                        They will no longer be able to sign in, and Recall stops writing to
+                        them. Everything they added — every photograph, every caption, their
+                        name on the channels they made — stays exactly where it is.
+                      </p>
+                      <div className="mt-3 flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={setRemembered}
+                          disabled={busy === "remembered"}
+                          className="rounded-full px-4 py-2 text-[13px] font-medium leading-none disabled:opacity-40"
+                          style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}
+                        >
+                          {busy === "remembered" ? "Saving…" : "Mark as remembered"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirming(null)}
+                          className="text-[13px] text-fg-faint hover:text-fg"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirming("remembered")}
+                      className="w-full rounded-[16px] p-[15px_17px] text-left"
+                      style={{ border: "1px solid rgba(255,255,255,.12)" }}
+                    >
+                      <span style={{ color: "var(--accent-soft)" }}>Mark as remembered</span>
+                      <span className="block text-sm text-fg-faint">
+                        For someone who has died — keeps everything they added
+                      </span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
