@@ -163,6 +163,26 @@ describe("a signed-out admin's profile stops widening columns — even on the tr
     expect(cols).not.toContain("contact_number");
   });
 
+  it("fails closed to display columns when the cutoff read itself errors (F66)", async () => {
+    /*
+      The fail-closed operand — `cutoff.readFailed ||` — protects a state the
+      happy-path fixtures never build, so deleting it stays green and F64
+      regresses by way of F57's outage shape. This constructs that state: on
+      the trusted screen (device-cutoff-exempt), the families read errors, and
+      a fresh admin profile that would otherwise get admin columns must drop
+      to display ones instead — the guard cannot confirm the token, so it
+      grants nothing. Delete `cutoff.readFailed ||` and this reddens.
+    */
+    world();
+    recorder.failNext = { table: "families", op: "select", error: { message: "connection reset" } };
+    await request(app).get("/api/people").set("Cookie", [deviceCookie, adminProfileCookie]);
+    const cols = routePeopleSelect()?.select;
+
+    expect(cols).toBeDefined();
+    expect(cols).not.toContain("email");
+    expect(cols).not.toContain("contact_number");
+  });
+
   it("still gives admin columns to a profile issued after the cutoff", async () => {
     // adminProfileCookie's iat is now; the reset was two hours ago.
     world({
