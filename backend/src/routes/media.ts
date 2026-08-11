@@ -143,27 +143,46 @@ mediaRouter.get("/person/:id/photo", requireDeviceOrChooser, async (req, res) =>
 });
 
 /**
- * The subject's own portrait, from her settings row (M165 twin / F60).
+ * The subject's own portrait, from her settings row.
  *
- * Her face — on the display and the chooser, loaded on every kiosk page —
- * used to arrive as a signed Supabase URL that outlived every revocation.
- * Now it is served through the backend like every other private photo:
- * archive-scoped, behind the device/chooser guard, revocable. Her portrait
- * lives on `settings`, not `people`, so it has its own read; a null archive
- * (M152) resolves nothing, and a missing photo is the same 404 as any other.
+ * The offline twin of `resolve()`, for the one photo that lives on `settings`
+ * rather than a row with an id (M173). M165 closed the signed-URL leak but
+ * served this through a bare read, so her face — loaded on every kiosk page —
+ * lost the local-cache fallback the rest of her screen has and would blank
+ * during a Supabase outage, on the one screen the fallback exists for. This
+ * caches the path under a namespaced key and reads it back when the database
+ * cannot be reached, keeping the M152 posture: a null archive resolves
+ * nothing, and a reachable-but-empty read is a deletion (serve nothing), not
+ * an outage (serve the last known face).
  */
-mediaRouter.get("/subject/photo", requireDeviceOrChooser, async (req, res) => {
-  const archive = archiveOf(req);
-  if (!archive) return res.status(404).json({ error: "Media not found." });
+async function resolveSubjectPhoto(
+  archive: string | null
+): Promise<{ bucket: string; path: string } | null> {
+  if (!archive) return null;
+  // Namespaced so the archive id can never collide with a media id in the
+  // shared offline index; `lookupMedia` still checks the archive matches.
+  const key = `subject:${archive}`;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("settings")
     .select("photo_path")
     .eq("archive_id", archive)
     .maybeSingle();
 
   const path = (data as { photo_path?: string | null } | null)?.photo_path;
-  await serve(res, path ? { bucket: PROFILE_PICTURES_BUCKET, path } : null);
+  if (!error && path) {
+    void rememberMedia(key, PROFILE_PICTURES_BUCKET, path, archive);
+    return { bucket: PROFILE_PICTURES_BUCKET, path };
+  }
+  // Reachable database, no photo: unset or removed — not an outage.
+  if (!error) return null;
+
+  const entry = await lookupMedia(key, archive);
+  return entry ? { bucket: entry.bucket, path: entry.path } : null;
+}
+
+mediaRouter.get("/subject/photo", requireDeviceOrChooser, async (req, res) => {
+  await serve(res, await resolveSubjectPhoto(archiveOf(req)));
 });
 
 /** Operational detail about this machine — an administrator's business. */

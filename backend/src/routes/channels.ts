@@ -9,7 +9,7 @@ import {
   MEDIA_FILE_COLUMNS,
   toPublicPerson,
 } from "../services/dto.js";
-import { CHANNEL_MEDIA_BUCKET, removeFromBucket, signUrls } from "../services/media.js";
+import { CHANNEL_MEDIA_BUCKET, removeFromBucket } from "../services/media.js";
 import { purgeMedia } from "../services/mediaCache.js";
 import { forgetMedia } from "../services/mediaIndex.js";
 import { fail } from "../lib/errors.js";
