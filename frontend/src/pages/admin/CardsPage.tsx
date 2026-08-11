@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoreVertical } from "lucide-react";
 import { api } from "@/lib/api";
+import { listState } from "@/lib/listState";
 import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { Select } from "@/components/admin/Select";
@@ -46,7 +47,7 @@ export function CardsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: cards, isLoading } = useNfcCards();
+  const { data: cards, isLoading, isError } = useNfcCards();
   const { data: channels } = useChannels();
 
   // ── Mission mode: "link a card to channel NN" ────────────────────────
@@ -194,6 +195,7 @@ export function CardsPage() {
   });
 
   const rows = cards ?? [];
+  const cardsState = listState({ isLoading, isError, count: rows.length });
   const linked = rows.filter((c) => c.channel_id).length;
 
   /** The channel picker both Link and Relink open inside a tile (M96: cancel + Escape). */
@@ -406,9 +408,34 @@ export function CardsPage() {
         </form>
       )}
 
-      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
+      {/*
+        The same false-empty as the undo door, and the same fix (M180, F70).
+        "No NFC cards registered yet." on a failed load tells an admin that
+        the cards do not exist — so an admin who has just removed one could
+        read it as having lost them all, or register a card that is already
+        registered. `listState` cannot reach "empty" from a failure.
+      */}
+      {cardsState === "loading" && (
+        <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>
+      )}
 
-      {!isLoading && rows.length === 0 && (
+      {cardsState === "error" && (
+        <div className="mt-10 flex flex-col items-center gap-4">
+          <p className="text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+            The cards could not be loaded, so we cannot say which are registered.
+          </p>
+          <button
+            type="button"
+            onClick={() => void queryClient.invalidateQueries({ queryKey: ["nfc-cards"] })}
+            className="rounded-full px-5 py-2.5 text-[13px]"
+            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {cardsState === "empty" && (
         <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
           No NFC cards registered yet.
         </p>
