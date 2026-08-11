@@ -207,6 +207,10 @@ describe("completing the ceremony on the new screen", () => {
     expect(consume).toBeDefined();
     expect(consume!.filters.some((f) => f.column === "purpose" && f.value === "device")).toBe(true);
     expect(consume!.filters.some((f) => f.method === "is" && f.column === "consumed_at")).toBe(true);
+    // …and only while it is still live. The recorder ignores `.gt`, so an
+    // expired link consumes just the same in these fixtures — the deadline is
+    // asserted as query shape, or a dead link would still move a screen (F68 #7).
+    expect(consume!.filters.some((f) => f.method === "gt" && f.column === "expires_at")).toBe(true);
 
     // The old screen retires before the new one exists: untrusted, so the
     // one-per-family index frees the slot, and revoked, so its cookie 401s.

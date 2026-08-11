@@ -126,6 +126,14 @@ describe("M14 — the receipt belongs to whoever earned it", () => {
     expect(res.status).toBe(200);
     expect(typeof res.body.receipt).toBe("string");
 
+    // The lookup matches the emailed code itself, not the address alone — the
+    // recorder returns the seeded row whatever the query said, so delete
+    // `.eq("code_hash", …)` and any code verifies for a known address; the
+    // match is asserted as query shape (F68 #8).
+    const [lookup] = recorder.forTable("email_verifications");
+    expect(lookup.op).toBe("select");
+    expect(lookup.filters.some((f) => f.method === "eq" && f.column === "code_hash")).toBe(true);
+
     const [, update] = recorder.forTable("email_verifications");
     const payload = update.payload as Record<string, unknown>;
     // Stored as a hash, bound to the signup purpose, with its own expiry.
