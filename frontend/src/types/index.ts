@@ -18,6 +18,12 @@ export interface Author {
   status?: "pending" | "active" | "deactivated" | "remembered";
   /** The VISIBILITY axis (043): does her screen show this face. */
   show_on_display?: boolean;
+  /*
+    When a PIN lockout expires, or null. NOT a status (frame 12m): a locked
+    person is still `active` and their pill stays green — this is a live fact
+    with a clock on it, sitting beside the status rather than replacing it.
+  */
+  locked_until?: string | null;
   /**
    * When they accepted an invitation, or null for a face an admin put on the
    * shelf who has never signed in. The invite flow tells the two apart by it.
