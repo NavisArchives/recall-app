@@ -40,6 +40,27 @@ const log = (...a) => console.log(...a);
    Names and relationships only. Nobody here has contact details: the seed
    has no business inventing an email address that might reach a real
    person. */
+/*
+   Addresses use Gmail plus-addressing on the owner's own inbox, so every one
+   is REAL and deliverable while still being distinct per person — an
+   invitation to Nora arrives, and arrives visibly different from Pieter's.
+
+   The seed does not invent addresses at a domain it does not own. Fixtures
+   elsewhere used `example.invalid`, and that is how the owner's inbox took
+   thousands of bounces: `.invalid` can never resolve, so every message came
+   straight back. `services/email.ts` refuses reserved domains outright now,
+   but a seed that writes an unroutable address is still writing a lie into
+   the archive.
+*/
+const INBOX = "huizengaandy";
+const mail = (name) =>
+  `${INBOX}+${name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/\s+/)[0]
+    .replace(/[^a-z0-9]/g, "")}@gmail.com`;
+
 const CONTRIBUTORS = [
   ["Siku Huizenga", "Wife", "co_author"],
   ["Nora Huizenga", "Daughter", "co_author"],
@@ -264,6 +285,7 @@ if (toAdd.length) {
       name,
       relationship,
       role,
+      email: mail(name),
       status: "active",
       pin_hash: pinHash,
       pin_set_at: now,
