@@ -273,11 +273,28 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
 peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { status } = req.body;
 
-  if (status !== "active" && status !== "deactivated") {
+  /*
+    The access axis (043). `remembered` joins the two it had — a contributor
+    who has died — and it withdraws sign-in exactly as `deactivated` does
+    (`middleware/auth.ts`). `pending` is not settable here: it is what an
+    invitation leaves behind, and an admin cannot un-join somebody.
+  */
+  if (status !== "active" && status !== "deactivated" && status !== "remembered") {
     return res.status(400).json({ error: "Invalid status." });
   }
   if (req.params.id === req.profile!.personId) {
-    return res.status(400).json({ error: "You cannot deactivate yourself." });
+    /*
+      One guard, two truths. It already refused self-deactivation; it now
+      also refuses marking yourself remembered, which is not a hypothetical
+      to be tidy about — it is the misclick that locks an admin out of their
+      own family's archive with no way back in.
+    */
+    return res.status(400).json({
+      error:
+        status === "remembered"
+          ? "You cannot mark yourself as remembered."
+          : "You cannot deactivate yourself.",
+    });
   }
 
   const archive = requireArchive(req, res);
@@ -293,6 +310,42 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
     .maybeSingle();
 
   if (error) return fail(res, 500, "The status could not be changed.", error);
+  if (!data) return res.status(404).json({ error: "Person not found." });
+
+  res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
+});
+
+/**
+ * The visibility axis (043) — does her screen show this face.
+ *
+ * A separate route from `/status` on purpose. They were one control for most
+ * of this product's life, which meant an admin who wanted a face off the
+ * display had to take away that person's sign-in to manage it. Two verbs, two
+ * endpoints; a UI that wants to change both makes two calls and says so.
+ *
+ * No self-guard here, unlike status: hiding your own face from her screen
+ * costs you nothing you cannot undo in one press, and there are real reasons
+ * to do it — a helper who is not family, a carer who would rather not appear.
+ */
+peopleRouter.patch("/:id/visibility", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const { show_on_display } = req.body;
+  if (typeof show_on_display !== "boolean") {
+    return res.status(400).json({ error: "Visibility must be true or false." });
+  }
+
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await supabase
+    .from("people")
+    .update({ show_on_display, updated_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .select(PERSON_ADMIN_COLUMNS)
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The visibility could not be changed.", error);
   if (!data) return res.status(404).json({ error: "Person not found." });
 
   res.json(await toPublicPerson(data as unknown as Record<string, unknown>));

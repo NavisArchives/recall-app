@@ -21,7 +21,12 @@ export const PERSON_COLUMNS =
  * `email` and `contact_number` stay out, deliberately and permanently:
  * contact details reach an authenticated admin only, and never the display.
  */
-export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status, joined_at`;
+/*
+  `show_on_display` rides with the member columns, not the admin ones (043):
+  whether a face appears on her screen is not a contact detail, and the
+  display itself must be able to read it.
+*/
+export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status, joined_at, show_on_display`;
 
 export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address, last_seen_at`;
 

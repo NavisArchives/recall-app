@@ -22,8 +22,24 @@ export function Social() {
     queryFn: () => api.get<Author[]>("/people"),
   });
 
-  // Skip the subject herself: this screen is about the people around her.
-  const others = (people ?? []).filter((p) => p.role !== "user");
+  /*
+    Skip the subject herself — this screen is about the people around her —
+    and honour the visibility axis (043).
+
+    Until now the only way to take a face off this screen was to deactivate
+    the person, which also took away their sign-in: one control doing two
+    unrelated jobs. `show_on_display` is the second axis, and this is the
+    line that makes it real rather than a switch that sets a column nobody
+    reads.
+
+    `!== false` rather than `=== true`: the column defaults to true and an
+    older payload may not carry it at all, and the failure a family would
+    never forgive is a face vanishing from her screen because a field was
+    undefined. Absent means visible.
+  */
+  const others = (people ?? []).filter(
+    (p) => p.role !== "user" && p.show_on_display !== false
+  );
   const current = others[focused];
 
   // The focused face warms the backdrop, so browsing the row feels like

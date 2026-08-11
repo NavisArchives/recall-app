@@ -10,7 +10,14 @@ export interface Author {
   email?: string | null;
   contact_number?: string | null;
   role?: "user" | "admin" | "co_author";
-  status?: "pending" | "active" | "deactivated";
+  /*
+    The ACCESS axis (043). "remembered" is a contributor who has died — it
+    withdraws sign-in like "deactivated" but means something entirely
+    different to a family, and is never shown in the same words.
+  */
+  status?: "pending" | "active" | "deactivated" | "remembered";
+  /** The VISIBILITY axis (043): does her screen show this face. */
+  show_on_display?: boolean;
   /**
    * When they accepted an invitation, or null for a face an admin put on the
    * shelf who has never signed in. The invite flow tells the two apart by it.
