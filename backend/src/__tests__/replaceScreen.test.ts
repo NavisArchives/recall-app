@@ -35,6 +35,16 @@ function familyRow(over: Record<string, unknown> = {}) {
   return {
     id: FAMILY_A,
     archive_id: ARCHIVE_A,
+    /*
+     * The address is on the row, because that is where the ceremony reads it.
+     *
+     * The link is sent to the family's *stored* address rather than to
+     * whatever the caller typed — otherwise a request that derives the family
+     * from a session (the chooser, which sends no address at all) would have
+     * nowhere to deliver to. This fixture omitted `email`, so it modelled a
+     * family that cannot exist: it is the login identity.
+     */
+    email: "family@example.invalid",
     display_name: "The Tree Family",
     status: "active",
     ...over,
@@ -117,6 +127,59 @@ describe("requesting a replacement link", () => {
     expect(payload.family_id).toBe(FAMILY_A);
     // A hash landed, never the token itself.
     expect(String(payload.token_hash)).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  /*
+   * The chooser's own way in (F-review).
+   *
+   * The chooser asks for this link from inside the house and has no family
+   * address to send — it posts an empty body. The route read no address and
+   * returned its anti-enumeration answer, so the screen announced that an
+   * email was on its way while no token had been minted: a success message
+   * covering an action that never happened. Nothing covered this path, which
+   * is exactly how it shipped broken, so the shape is pinned here.
+   */
+  it("mints a link from the session when the body carries no address", async () => {
+    // `world()` does not model sessions, and `readFamilySession` also matches
+    // the family's `session_version` against the row's — so both go in, or
+    // the session resolves to nobody and this proves nothing.
+    world({ families: [familyRow({ session_version: 1 })] });
+    recorder.responses.family_sessions = [
+      {
+        id: "sess-1",
+        family_id: FAMILY_A,
+        archive_id: ARCHIVE_A,
+        person_id: null,
+        role: null,
+        session_version: 1,
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+        revoked_at: null,
+      },
+    ];
+
+    const res = await request(app)
+      .post("/api/family/replace-screen")
+      .set("Cookie", ["recall_family=an-opaque-token"])
+      .send({});
+
+    expect(res.status).toBe(200);
+    const inserts = recorder
+      .forTable("family_recovery_tokens")
+      .filter((q) => q.op === "insert");
+    // The whole point: a real token, from an empty body.
+    expect(inserts).toHaveLength(1);
+    expect((inserts[0].payload as Record<string, unknown>).purpose).toBe("device");
+  });
+
+  it("mints nothing for an empty body with no session at all", async () => {
+    // The other half of the same rule: deriving the family from a session is
+    // not the same as accepting a request that names nobody.
+    const res = await request(app).post("/api/family/replace-screen").send({});
+
+    expect(res.status).toBe(200);
+    expect(
+      recorder.forTable("family_recovery_tokens").filter((q) => q.op === "insert")
+    ).toHaveLength(0);
   });
 
   it("never mints a link for the platform owner's screenless row", async () => {

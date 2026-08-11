@@ -4389,3 +4389,94 @@ deleting `!known.trusted &&` (or making the trusted device pay the read) must tu
 suite red. Your mutation-baseline rule is recorded on the board's doctrine notes
 alongside the commit-pinning and test-total-movement rules — same family: the instrument
 must prove it ran before its result means anything.
+
+---
+
+## 2026-08-11 · The F60–F65 cluster verified (`33f0958`) — five fixes hold, one clause unpinned (F66)
+
+**Pinned:** `HEAD=33f0958`. `auth.ts`, `routes/auth.ts`, `routes/settings.ts` all
+byte-clean after mutation testing. **Tree movement disclosed:** during the walk
+another session's edits appeared in `routes/family.ts`,
+`frontend/src/pages/FamilyProfilesPage.tsx` and `LandingPage.tsx`. F62/F63 were
+therefore verified from the **committed blob** (`git show HEAD:…`), not the
+working tree; the auth/settings mutations ran while those files were clean.
+
+### Mutation results
+
+| # | mutation | result |
+|---|---|---|
+| F60-a | literal signed Supabase URL back on `/auth/profiles` | **caught** |
+| F60-b | signed URL back on `/settings` (the twin) | **caught** |
+| F64-a | remove the read-side cutoff from `actingProfile` | **caught** |
+| F64-b | keep the cutoff, drop `cutoff.readFailed \|\|` | **NOT caught — 19/19 green** ← F66 |
+| F65 | make the trusted screen pay the cutoff read | **caught** |
+
+**Two void runs, disclosed rather than counted.** My first `/auth/profiles`
+mutation referenced `signUrl`, which M165 had already removed from that file's
+imports — so it failed to compile and vitest printed *"no tests"*. That is not a
+pass; I re-ran it with a literal URL, which applied and was caught. Earlier, a
+`perl` pattern silently failed to match and I nearly read the resulting green as
+evidence. **Both are the same lesson as the zsh word-splitting miss:** a mutation
+run must prove the mutation *applied* and prove the suite *ran*. Every mutation
+block here now greps for the mutation and prints its baseline count.
+
+### F62 / F63 — fixed, and their reasoning improved on mine
+
+I proposed 500-ing on a failed `revokeAllSessions`. N3's shape is better:
+`session_version` now bumps **inside the same stamp UPDATE** that writes
+`sessions_valid_from`, so `readFamilySession`'s version comparison kills every
+opaque cookie whether or not the row-level revoke lands. That makes the revoke a
+belt to a suspender rather than load-bearing, so logging its failure is
+sufficient — a strictly stronger result than erroring out. The ordering is
+reversed as asked (stamp first, retryable), and they caught a hazard of their own
+in the process: a discarded read error would fall through to `?? 1` and write
+version 2 blindly, which could resurrect a stale opaque row already carrying
+version 2. That read now fails closed.
+
+### F60 — wider than I filed it
+
+I found the signed-URL leak on `/auth/profiles`. The audit's successor found the
+one that matters more: **`GET /settings`**, which `DisplayContext` calls on every
+single load of Christine's screen, was handing out **the subject's own** signed
+photo URL. Same bearer-token-outliving-revocation defect, on the hottest path in
+the product and on the one face the invariant is written about. `signUrl` now has
+**no caller in any route** — verified by grep, not by report; the only remaining
+reference is a dead import at `channels.ts:12` (0 call sites, confirmed), already
+routed as a LOW residual.
+
+---
+
+### F66 · coverage · `actingProfile`'s fail-closed-on-read-error is unpinned
+
+```js
+const cutoff = await familyCutoff(profile.archiveId ?? scope ?? undefined);
+if (cutoff.readFailed || stalePassword(issuedAt(req, PROFILE_COOKIE), cutoff.at)) return null;
+```
+
+Delete `cutoff.readFailed ||` and **all 19 tests stay green.**
+
+The comment above it states the intent exactly — *"a failed read fails closed
+(nobody), which costs an admin their columns during an outage, never a leak"* —
+so the behaviour is deliberate and correct. It simply has no test. Someone
+simplifying that condition to `stalePassword(...)` alone sees green, and from
+then on **a `families` read failure during an outage hands a departed admin the
+contact columns again** — F64 restored by way of F57's original shape.
+
+*Remedy:* the `cutoffOutage` suite already has the fixture — a `families` read
+error plus a pre-cutoff admin profile on the trusted device should return the
+display columns, not `PERSON_ADMIN_COLUMNS`.
+
+### The class this belongs to — three instances now, worth a standing check
+
+F65, the select-shape gap, and now F66 are the same defect in the *tests*, not the
+code: **a defensive clause that cannot fail a test.** Each time, the behaviour was
+right, the intent was documented in a comment, and the guard was invisible to the
+suite — so the clause reads as removable and a future tidy-up silently restores a
+security hole.
+
+They share a tell: **the clause protects a state the happy-path fixtures never
+construct** (an unreachable-today value, a column list, an error branch). Proposed
+standing check for this corridor, cheap because it needs no new fixtures — *for
+every `||` or `&&` guard added for a security reason, delete each operand in turn
+and confirm a test reddens for each.* All three of these would have been caught at
+authoring time by that one habit.

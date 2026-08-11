@@ -84,10 +84,24 @@ export function RecoverPasswordPage() {
           <h1 className="mt-10 text-[22px] font-medium leading-[1.3]">
             The new password is set
           </h1>
+          {/*
+            Accurate about the one thing the reader is actually frightened of.
+
+            This used to say everyone was signed out "everywhere", which is not
+            what the reset does and not what it should do: the guards exempt
+            the family's trusted screen on purpose (`middleware/auth.ts`,
+            `!device.isTrusted`), because the display in the living room must
+            never be interrupted by an act performed on somebody's phone. The
+            copy was frightening *and* wrong, in the direction that would make
+            a family hesitate to recover their own archive.
+          */}
           <p role="status" className="mt-3 text-[13px] leading-[1.6] text-fg-muted">
-            Everyone has been signed out, everywhere — including any device the
-            family no longer has. Sign in again with the new password. The
-            memories are untouched.
+            Every phone and laptop signs in again with the new password,
+            including yours — and including a device the family no longer has.
+          </p>
+          <p className="mt-3 text-[13px] leading-[1.6] text-fg-muted">
+            The screen in the living room is not interrupted: it keeps playing,
+            and the memories are untouched.
           </p>
           <button
             type="button"
@@ -128,7 +142,8 @@ export function RecoverPasswordPage() {
         ) : (
           <>
             <p className="mt-3 text-center text-[13px] leading-[1.6] text-fg-muted">
-              This signs everyone out, everywhere. The memories are untouched.
+              Every phone and laptop signs in again afterwards. The screen in
+              the living room keeps playing, and the memories are untouched.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-5">

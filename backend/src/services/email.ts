@@ -26,6 +26,18 @@ const SEND_TIMEOUT_MS = 10_000;
  * enough to correlate ("did the mail to a***@gmail.com go out?") and no more.
  */
 function redact(address: string): string {
+  /*
+   * Total, on purpose.
+   *
+   * This is logging, and logging must never be the thing that fails a
+   * request. It assumed a string, so a caller that reached it with `undefined`
+   * threw inside an awaited send — and an exception thrown there does not
+   * become a 500, it becomes an unhandled rejection and a request that never
+   * answers at all. A screen-replacement route hung exactly that way. A
+   * redactor that cannot describe its input should say so and let the send
+   * fail honestly below.
+   */
+  if (typeof address !== "string" || !address) return "***";
   const at = address.indexOf("@");
   if (at <= 0) return "***";
   return `${address[0]}***@${address.slice(at + 1)}`;

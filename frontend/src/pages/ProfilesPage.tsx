@@ -116,15 +116,28 @@ export function ProfilesPage() {
     for no password and changes nothing about the chooser.
   */
   const [ceremonySent, setCeremonySent] = useState(false);
+  const [ceremonyError, setCeremonyError] = useState<string | null>(null);
   async function requestCeremonyLink() {
+    setCeremonyError(null);
     try {
       await api.post("/family/replace-screen", {});
       setCeremonySent(true);
-    } catch {
-      /* The route answers the same either way; a failure to reach the server
-         is the only thing that lands here, and the foot has nothing useful to
-         add about it. */
-      setCeremonySent(true);
+    } catch (err) {
+      /*
+        A refusal here is real and must be shown (F-review).
+
+        This used to report success on every path, on the reasoning that the
+        route answers the same either way. That is true of *whether the
+        address exists* and of nothing else: `api.ts` throws on a 429, and a
+        rate-limited request landed in a catch that announced the email was on
+        its way. The screen said a link had been sent while no token had been
+        minted — the same shape as the empty body this call used to send, one
+        level up. A control that claims to have worked is worse than one that
+        admits it did not.
+      */
+      setCeremonyError(
+        err instanceof Error ? err.message : "The link could not be sent. Try again in a moment."
+      );
     }
   }
 
@@ -351,8 +364,12 @@ export function ProfilesPage() {
       footNote={
         ceremonySent ? (
           <span role="status">
-            If that address belongs to a family, the link is on its way. Open it on
-            this screen — the old screen is retired the moment this one takes over.
+            The link is on its way to the family email. Open it on this screen —
+            the old screen is retired the moment this one takes over.
+          </span>
+        ) : ceremonyError ? (
+          <span role="alert" className="text-destructive">
+            {ceremonyError}
           </span>
         ) : (
           <>
