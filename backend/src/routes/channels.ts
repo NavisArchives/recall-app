@@ -179,7 +179,16 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
       };
     });
   } catch (err) {
-    return fail(res, 503, "Canal indisponible hors ligne.", err);
+    /*
+      The last French string in the product (M175/M28).
+
+      It survived the M28 sweep because it is reached only when the archive is
+      unreachable *and* the offline cache cannot answer — a path nobody walks
+      on a good day, and so a path no English pass ever rendered. Her screen
+      is the one that meets it, which makes it the worst place for a language
+      she is not being shown anywhere else.
+    */
+    return fail(res, 503, "This channel is unavailable offline.", err);
   }
 
   if (!result.data) return res.status(404).json({ error: "Channel not found." });

@@ -39,7 +39,7 @@ export function ChannelNotFound({ number }: { number?: string }) {
       <h1 className="t-title">
         {number
           ? `There is nothing on channel ${number.padStart(2, "0")} yet.`
-          : "Il n'y a encore rien ici."}
+          : "There is nothing here yet."}
       </h1>
 
       {available.length > 0 && (
