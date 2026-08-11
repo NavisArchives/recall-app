@@ -51,12 +51,27 @@ export function ContributorProfilePage() {
     enabled: !!id,
   });
 
+  /*
+    The last-admin guard (12n) needs to know how many admins are left. The
+    backend refuses the change regardless — that is where the guarantee lives
+    — but a control that fires and then apologises is worse than one that
+    says up front why it cannot.
+  */
+  const { data: people } = useQuery({
+    queryKey: ["people"],
+    queryFn: () => api.get<Author[]>("/people"),
+  });
+
   const { data: channels } = useQuery({
     queryKey: ["channels"],
     queryFn: () => api.get<Channel[]>("/channels"),
   });
 
   const isSelf = person?.id === profile?.id;
+  // Paused and remembered admins cannot sign in, so they are not cover.
+  const ableAdmins = (people ?? []).filter((p) => p.role === "admin" && p.status === "active");
+  const isLastAdmin =
+    person?.role === "admin" && person.status === "active" && ableAdmins.length <= 1;
   const theirChannels = (channels ?? []).filter(
     (c) => c.author_id === person?.id || c.created_by === person?.id
   );
@@ -91,11 +106,17 @@ export function ContributorProfilePage() {
       setNewPin({ pin: result.pin, emailSent: result.emailed.success });
     });
 
+  /*
+    12j. A `user` has never signed in, and the way in is a PIN and the
+    co-author level — not the top of the building. Sending them straight to
+    `admin` was what this did, which is a strange thing to happen to a
+    grandchild whose profile exists so her face is on the screen.
+  */
+  const nextRole = (role?: string) => (role === "co_author" ? "admin" : "co_author");
+
   const toggleRole = () =>
     run("role", async () => {
-      await api.patch(`/people/${id}/role`, {
-        role: person?.role === "admin" ? "co_author" : "admin",
-      });
+      await api.patch(`/people/${id}/role`, { role: nextRole(person?.role) });
     });
 
   const toggleStatus = () =>
@@ -229,9 +250,18 @@ export function ContributorProfilePage() {
               </span>
             )}
           </span>
-          <p className="text-sm text-fg-faint">
-            {channelCount} channel{channelCount === 1 ? "" : "s"} in the archive
-          </p>
+          {/*
+            12i. A person who has not added anything yet gets nothing here,
+            not "0 channels in the archive" — printing the zero makes an
+            ordinary new contributor look like a failure to load. What they
+            have not done belongs in the Contribution block below, where it
+            can be said in a sentence.
+          */}
+          {channelCount > 0 && (
+            <p className="text-sm text-fg-faint">
+              {channelCount} channel{channelCount === 1 ? "" : "s"} in the archive
+            </p>
+          )}
         </div>
 
         {/* Details and the admin's levers */}
@@ -255,14 +285,74 @@ export function ContributorProfilePage() {
             />
           </div>
 
-          {person.description && (
-            <div className="mt-6">
-              <p className="label-caps">About</p>
-              <p className="mt-1 max-w-prose text-fg-muted">{person.description}</p>
-            </div>
-          )}
+          {/*
+            12i. Both blocks are always drawn, empty or not. A missing block
+            reads as a page that failed to finish; a block that says "No
+            description yet" reads as a person who has not written one, which
+            is the true and much less alarming thing.
+          */}
+          <div className="mt-6">
+            <p className="label-caps">About</p>
+            <p
+              className="mt-1 max-w-prose"
+              style={{ color: person.description ? "var(--fg-muted)" : "var(--fg-faint)" }}
+            >
+              {person.description || "No description yet."}
+            </p>
+          </div>
+
+          <div className="mt-6">
+            <p className="label-caps">Contribution</p>
+            {channelCount > 0 ? (
+              <p className="mt-1 text-fg-muted">
+                {channelCount} channel{channelCount === 1 ? "" : "s"} —{" "}
+                {theirChannels
+                  .slice(0, 3)
+                  .map((c) => c.title)
+                  .join(", ")}
+                {channelCount > 3 ? `, and ${channelCount - 3} more` : ""}
+              </p>
+            ) : (
+              <>
+                <p className="mt-1" style={{ color: "var(--fg-faint)" }}>
+                  Nothing added yet.
+                </p>
+                <p className="mt-1 text-[13px]" style={{ color: "var(--fg-faint)" }}>
+                  The first photograph or story they add will appear here, with the date.
+                </p>
+              </>
+            )}
+          </div>
 
           <div className="mt-8 border-t border-line-soft pt-6">
+            {/*
+              12j. A `user` is a face on the display who never signs in — the
+              subject herself, or a grandchild whose name goes on a memory.
+              The block does not go grey and it does not apologise: it says
+              the true thing, then says why the profile exists at all, so an
+              admin looking for the missing PIN row stops looking.
+            */}
+            {person.role === "user" && (
+              <div className="mb-6">
+                <p className="label-caps">Access</p>
+                <p className="mt-1.5 text-[15px]" style={{ color: "var(--fg)" }}>
+                  This profile opens without a PIN.
+                </p>
+                <p className="mt-1.5 max-w-prose text-[13px] leading-[1.6] text-fg-faint">
+                  {person.name.split(" ")[0]} never signs in. The profile exists so{" "}
+                  {subjectName?.trim() || "she"} sees their face on her screen, and so their
+                  name can be attached to a memory.
+                </p>
+              </div>
+            )}
+
+            {/* 12n. Said once, plainly, rather than repeated on every guard. */}
+            {isSelf && (
+              <p className="mb-4 text-[13px]" style={{ color: "var(--accent-soft)" }}>
+                This is you.
+              </p>
+            )}
+
             <p className="label-caps">Membership</p>
 
             {/* The PIN gets a surface of its own now (12c–12f), not a line
@@ -305,7 +395,13 @@ export function ContributorProfilePage() {
                 </button>
               )}
 
-              {confirming === "pin" ? (
+              {/*
+                12j. Reset PIN is absent for a `user`, not drawn disabled.
+                A disabled control is a promise that something exists behind
+                it; this profile has no PIN to reset, and the Access block
+                above has already said so in a sentence.
+              */}
+              {person.role !== "user" && (confirming === "pin" ? (
                 <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
                   <span className="flex-1 text-sm">
                     Replace their PIN? The old code stops working immediately.
@@ -327,22 +423,19 @@ export function ContributorProfilePage() {
                   type="button"
                   className={ACTION}
                   onClick={() => setConfirming("pin")}
-                  disabled={person.role === "user"}
                 >
                   Reset PIN
                   <span className="block text-sm text-fg-faint">
-                    {person.role === "user"
-                      ? "This profile opens without a PIN"
-                      : "A new 6-digit code, shown once and emailed"}
+                    A new 6-digit code, shown once and emailed
                   </span>
                 </button>
-              )}
+              ))}
 
               {confirming === "role" ? (
                 <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
                   <span className="flex-1 text-sm">
                     Make {person.name.split(" ")[0]}{" "}
-                    {person.role === "admin" ? "a co-author" : "an admin"}?
+                    {nextRole(person.role) === "admin" ? "an admin" : "a co-author"}?
                   </span>
                   <button type="button" onClick={() => setConfirming(null)} className="font-mono text-xs text-fg-faint">
                     Cancel
@@ -361,15 +454,29 @@ export function ContributorProfilePage() {
                   type="button"
                   className={ACTION}
                   onClick={() => setConfirming("role")}
-                  disabled={isSelf}
+                  disabled={isSelf || isLastAdmin}
                 >
-                  {person.role === "admin" ? "Make co-author" : "Make admin"}
+                  {person.role === "user"
+                    ? "Change role"
+                    : person.role === "admin"
+                      ? "Make co-author"
+                      : "Make admin"}
+                  {/*
+                    12n. Every guard says why, in place. A tooltip would put
+                    the reason somewhere a keyboard cannot reach it, and the
+                    reason is the only part that helps: "promote someone else
+                    first" is an instruction, "disabled" is a wall.
+                  */}
                   <span className="block text-sm text-fg-faint">
-                    {isSelf
-                      ? "You cannot change your own role"
-                      : person.role === "admin"
-                        ? "They keep adding memories, without managing people"
-                        : "Full access, including people and deletion"}
+                    {isLastAdmin
+                      ? "This is the only admin — make someone else an admin first"
+                      : isSelf
+                        ? "You cannot change your own role"
+                        : person.role === "user"
+                          ? "Give them a PIN and let them sign in"
+                          : person.role === "admin"
+                            ? "They keep adding memories, without managing people"
+                            : "Full access, including people and deletion"}
                   </span>
                 </button>
               )}
@@ -552,7 +659,13 @@ export function ContributorProfilePage() {
                   Memories stay. Neither of these removes anything they added.
                 </p>
                 <div className="mt-4 grid gap-3">
-              {confirming === "status" ? (
+              {/*
+                12j. Absent for a `user`, not disabled. Pausing blocks
+                sign-in, and this profile has no sign-in to block — the row
+                would be a control over nothing, which is worse than no
+                control at all.
+              */}
+              {person.role !== "user" && (confirming === "status" ? (
                 <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
                   <span className="flex-1 text-sm">
                     {person.status === "deactivated"
@@ -583,28 +696,37 @@ export function ContributorProfilePage() {
                   type="button"
                   className={ACTION}
                   onClick={() => setConfirming("status")}
-                  disabled={isSelf}
+                  disabled={isSelf || isLastAdmin}
                   style={
                     person.status === "deactivated" ? undefined : { borderColor: "var(--line)" }
                   }
                 >
+                  {/*
+                    12n is precise about this: the destructive colour comes off
+                    when the control cannot fire. Red on a dead button teaches
+                    people that red means nothing here.
+                  */}
                   <span
                     style={{
                       color:
-                        person.status === "deactivated" ? "var(--fg)" : "var(--destructive-soft)",
+                        isSelf || isLastAdmin || person.status === "deactivated"
+                          ? "var(--fg)"
+                          : "var(--destructive-soft)",
                     }}
                   >
                     {person.status === "deactivated" ? "Reactivate profile" : "Deactivate profile"}
                   </span>
                   <span className="block text-sm text-fg-faint">
-                    {isSelf
-                      ? "You cannot deactivate yourself"
-                      : "Blocks sign-in; nothing they added is touched"}
+                    {isLastAdmin
+                      ? "This is the only admin — make someone else an admin first"
+                      : isSelf
+                        ? "You cannot pause yourself"
+                        : "Blocks sign-in; nothing they added is touched"}
                   </span>
                 </button>
-              )}
+              ))}
               {/* ── Remembered (043, frame 12h — the owner chose amber) ──── */}
-              {person.status !== "remembered" && !isSelf && (
+              {person.status !== "remembered" && (
                 <div className="mt-4">
                   {confirming === "remembered" ? (
                     <div
@@ -645,12 +767,30 @@ export function ContributorProfilePage() {
                     <button
                       type="button"
                       onClick={() => setConfirming("remembered")}
-                      className="w-full rounded-[16px] p-[15px_17px] text-left"
+                      disabled={isSelf || isLastAdmin}
+                      className="w-full rounded-[16px] p-[15px_17px] text-left disabled:opacity-60"
                       style={{ border: "1px solid rgba(255,255,255,.12)" }}
                     >
-                      <span style={{ color: "var(--accent-soft)" }}>Mark as remembered</span>
+                      {/*
+                        Drawn disabled rather than hidden (12n). A row that
+                        vanishes on your own profile teaches nothing; a row
+                        that says "not for your own profile" teaches what the
+                        state is for, and it keeps the list the same length
+                        whoever you are looking at.
+                      */}
+                      <span
+                        style={{
+                          color: isSelf || isLastAdmin ? "var(--fg-faint)" : "var(--accent-soft)",
+                        }}
+                      >
+                        Mark as remembered
+                      </span>
                       <span className="block text-sm text-fg-faint">
-                        For someone who has died — keeps everything they added
+                        {isSelf
+                          ? "Not for your own profile"
+                          : isLastAdmin
+                            ? "This is the only admin — make someone else an admin first"
+                            : "For someone who has died — keeps everything they added"}
                       </span>
                     </button>
                   )}
