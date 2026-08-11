@@ -81,6 +81,27 @@ describe("the family chooser's tiles", () => {
     expect(JSON.stringify(res.body)).not.toContain("profiles/claire.jpg");
   });
 
+  it("reads the roster scoped to the session's own archive, never every family's (F68 #12)", async () => {
+    /*
+      Deleting `.eq("archive_id", session.archiveId)` from the roster read
+      returns every family's people into this remote chooser. The recorder
+      ignores filters and answers with the seeded row whatever the query said,
+      so no response body sees the scope vanish — the read's shape is asserted
+      directly. This is the seam Feedback found bare (F68 #12).
+    */
+    await request(app)
+      .get("/api/family/profiles")
+      .set("Cookie", ["recall_family=any-opaque-token"]);
+
+    const rosterReads = recorder.forTable("people").filter((q) => q.op === "select");
+    expect(rosterReads.length).toBeGreaterThan(0);
+    for (const q of rosterReads) {
+      expect(
+        q.filters.some((f) => f.method === "eq" && f.column === "archive_id" && f.value === ARCHIVE_A)
+      ).toBe(true);
+    }
+  });
+
   it("says null rather than a broken image when there is no photograph", async () => {
     recorder.responses.people = [
       {
