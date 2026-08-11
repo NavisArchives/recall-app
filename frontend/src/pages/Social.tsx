@@ -73,7 +73,7 @@ export function Social() {
   if (others.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-        <p className="t-title">Personne pour le moment.</p>
+        <p className="t-title">Nobody here just yet.</p>
         <p className="t-body text-fg-muted">Your family will appear here.</p>
       </div>
     );
