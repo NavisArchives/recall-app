@@ -718,9 +718,28 @@ export function requireRole(allowed: Role[]) {
       clearSessions(res, { device: false });
       return res.status(401).json({ error: "Your session has expired." });
     }
-    if (data.status === "deactivated") {
+    /*
+      Both ends of the access axis close the door (043).
+
+      `deactivated` is a decision an admin can undo next week. `remembered`
+      is a fact about a person who has died. They mean entirely different
+      things to a family and are shown differently, but they agree on this:
+      neither may hold a session. Adding the new state without adding it here
+      would have created a status that *looks* like it withdraws access and
+      silently does not — the worst kind of new feature.
+
+      The refusal is worded per state, because a family member who sees "this
+      profile is deactivated" over their mother's name would be hurt by the
+      product for no reason.
+    */
+    if (data.status === "deactivated" || data.status === "remembered") {
       clearSessions(res, { device: false });
-      return res.status(403).json({ error: "This profile is deactivated." });
+      return res.status(403).json({
+        error:
+          data.status === "remembered"
+            ? "This profile is kept as a memory and cannot be signed in to."
+            : "This profile is deactivated.",
+      });
     }
     if (!allowed.includes(data.role as Role)) {
       return res.status(403).json({ error: "You do not have permission for this action." });
