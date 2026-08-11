@@ -142,8 +142,12 @@ export function ForgotPasswordPage() {
               <p className="text-[14px] font-medium leading-[1.4]" style={{ color: "var(--accent-soft)" }}>
                 A new password signs everyone out
               </p>
+              {/* The same words as the recover screen's done state (M163) —
+                  one wording for both, changed together or not at all. */}
               <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
-                Everyone signs in again, including you. The memories are untouched.
+                Every phone and laptop is signed out. Christine's screen keeps playing,
+                as always. If the family screen itself was lost, you can replace it in
+                Settings.
               </p>
             </div>
 
