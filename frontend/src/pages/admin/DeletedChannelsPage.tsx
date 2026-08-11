@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
+import { combinedListState, partiallyFailed } from "@/lib/listState";
 import {
   ChannelActionOverlay,
   type OverlayChannel,
@@ -50,12 +51,20 @@ export function DeletedChannelsPage() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: channels, isLoading } = useQuery({
+  const {
+    data: channels,
+    isLoading,
+    isError: channelsFailed,
+  } = useQuery({
     queryKey: ["channels-archived"],
     queryFn: () => api.get<ArchivedChannel[]>("/channels/archived/list"),
   });
 
-  const { data: files, isLoading: filesLoading } = useQuery({
+  const {
+    data: files,
+    isLoading: filesLoading,
+    isError: filesFailed,
+  } = useQuery({
     queryKey: ["media-archived"],
     queryFn: () => api.get<ArchivedFile[]>("/media-files/archived/list"),
   });
@@ -77,8 +86,25 @@ export function DeletedChannelsPage() {
 
   const rows = channels ?? [];
   const fileRows = files ?? [];
-  const loading = isLoading || filesLoading;
-  const empty = !loading && rows.length === 0 && fileRows.length === 0;
+
+  /*
+    "Nothing has been deleted recently." is a claim about the archive, and
+    this page used to make it whenever the lists came back undefined — which
+    is exactly what a failed load looks like (M180, F70). On the one route
+    back from a deletion, read by somebody who has just deleted something by
+    mistake, that sentence means "it is gone for good".
+
+    `listState` will not let empty be reached from a failure: the state is
+    computed from both lists together, because the sentence is a claim about
+    both, and one of them failing withdraws it.
+  */
+  const parts = [
+    { isLoading, isError: channelsFailed, count: rows.length },
+    { isLoading: filesLoading, isError: filesFailed, count: fileRows.length },
+  ];
+  const state = combinedListState(parts);
+  const loading = state === "loading";
+  const empty = state === "empty";
 
   return (
     <div className="flex min-h-full flex-col md:h-full md:min-h-0">
@@ -113,7 +139,36 @@ export function DeletedChannelsPage() {
         </div>
       )}
 
-      {!loading && !empty && (
+      {/* The failure said plainly, with the way to try again — never
+          dressed up as an empty archive. */}
+      {state === "error" && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4">
+          <p className="text-fg-muted">
+            This list could not be loaded, so we cannot say what is here.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void queryClient.invalidateQueries({ queryKey: ["channels-archived"] });
+              void queryClient.invalidateQueries({ queryKey: ["media-archived"] });
+            }}
+            className="rounded-full px-5 py-2.5 text-[13px]"
+            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* One half arrived and the other did not: show what is real, and
+          do not let the missing half read as an empty one. */}
+      {partiallyFailed(parts) && (
+        <p className="mt-6 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          Some of this could not be loaded, so the list below may be incomplete.
+        </p>
+      )}
+
+      {state === "ready" && (
         <div className="scroll-thin mt-[2.5vh] min-h-0 flex-1 md:overflow-y-auto pr-1">
           {rows.length > 0 && (
             <p className="mb-3 font-mono text-[10px] tracking-[0.16em] text-fg-faint">
