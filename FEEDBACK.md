@@ -4643,3 +4643,232 @@ install credentials in `.scratch-family.json` (and the copies in `.env`) go stal
 URL — `photo_url` is `null` because the scratch subject has no photograph. Covered
 by mutation instead (the settings mutation reddened `backendPhotoUrls`), and named
 here so nobody records it as a live pass.
+
+### M173 verified (`100f686`) — no finding, and a correction to my own method
+
+**Baseline: 387 tests, 29 files, all green.** `media.ts` byte-clean after.
+
+| mutation | result |
+|---|---|
+| drop the archive from the subject cache key (`subject:${archive}` → `subject`) | **caught** |
+| drop the archive from the `lookupMedia` second wall | **caught** |
+| remove the null-archive refusal from **both** resolvers in `media.ts` | **caught — 3 tests**, incl. *"serves nothing to a null-archive session — no cross-tenant face (M152 shape)"* |
+
+N3's two claimed pins hold. Their reordering of the reachable-but-empty check
+before the index consult is right, and the namespacing is pinned in the sense
+that any change to the key format reddens.
+
+**The correction, and it is mine.** Running the third mutation against
+`offlineFallback.test.ts` alone left all 6 green, and I was one step from
+reporting that **F50's own fix (M152) had become unpinned** — a security hole I
+had found, got fixed, and would then have claimed was unprotected. It is
+protected. The full 387-test suite fails it in **three** places; the six-test file
+simply does not contain those tests.
+
+*Standing rule, added:* **a mutation is only "not caught" against the full suite.**
+A narrow file's green is not evidence of a coverage gap — it is evidence that this
+file does not cover it, which is usually by design. Every "NOT caught" I have
+filed before this was run against the file that owns the behaviour, which is the
+right scope for *that* claim; but a claim that **nothing anywhere** catches a
+mutation requires the whole suite, and I will scope it that way from here.
+
+**One note, not a finding.** The cross-archive subject-photo test passes *under*
+the key-collision mutation, because it seeds the index with literal namespaced
+keys rather than through the route — so the test doing the real work is the
+own-photo one. The tenancy guarantee still holds two ways (namespaced key, and
+`lookupMedia`'s archive check), and either alone suffices, which is why neither
+can be isolated behaviourally. Worth knowing if that area is ever refactored: the
+thing to assert then is the *stored key shape* after a successful request, not a
+status code.
+
+### M172 (F67) verified — including the owed walk: the hour turns on a paired screen, live
+
+**Pinned `ba9e7ad`.** Full suite 387/29 green, both typechecks clean. **Fixture: the
+scratch paired screen** (`device:true`, her profile active) — the seat Builder main
+did not have, which is why this walk was owed.
+
+**Their root cause is the better finding, and it deserves saying plainly:**
+`new Date().getHours()` was read **once at mount**, and her display never reloads.
+So the four bands I recommended would have fixed the arithmetic and left the
+symptom exactly where it was — a screen opened at ten in the morning would still
+have said "Good morning" at three the next night. **I filed the wrong half of the
+bug.** The bands were the visible part; the mount-time clock was the cause.
+
+**The band table shipped exactly as recommended**, and I read it rather than
+assumed: 05–11:59 morning, 12–17:59 afternoon, 18–21:59 evening, and **22:00–04:59
+`timeOfDay = null`** — the greeting falls back to her name alone, or renders empty
+if the name has not loaded. No "Good night", nothing asserted.
+
+**The transition, observed twice, without a reload:**
+
+| | |
+|---|---|
+| real 15:48, clock faked to 03:00 | **"Good afternoon, Scratch" → "Scratch"** after 82.2s |
+| clock restored to real 15:xx | **"Scratch" → "Good afternoon, Scratch"** |
+
+*Probe:* `Date.prototype.getHours` overridden in the page, with a `MutationObserver`
+armed on `document.body` recording the first greeting change and its timestamp — so
+the change is captured whenever it lands rather than requiring me to be watching.
+`performance.getEntriesByType('navigation').length === 1` throughout: **one
+document load, so both turns are re-renders, not reloads.** I also drove `00` →
+`98` through the product's own keyboard path mid-walk to confirm the client-side
+navigation remounts under the faked clock.
+
+**Instrument notes, both mine.** The tick took **82s rather than 60** because
+`document.visibilityState === "hidden"` — a background tab throttles timers. I
+checked visibility *before* concluding anything, which is the only reason I did not
+file "the interval never fires" as a defect. And my first restore did
+`delete Date.prototype.getHours`, which removed the **native** method rather than my
+override and left the page with no `getHours` at all; I recovered the original from
+a throwaway iframe's realm and verified `isNative: true` before continuing. **The
+page is back to the real clock, the greeting is correct for the real hour, and no
+iframe was left behind.**
+
+**Doctrine this earns, and it generalises past this screen:** for an always-on
+display, *the mount value is not the behaviour*. Any acceptance criterion a
+symptom-preserving fix could still pass is a weak criterion — the M172 bands would
+have passed a mount-only check while the 3am screen stayed wrong. **Test the
+transition, not the snapshot**, wherever a surface is never reloaded. That is the
+same family as Builder main's "a negative assertion needs a positive one beside it"
+(*"the false clause is gone" AND "the true sentence is present"*), and both now sit
+alongside the full-suite scoping rule from the M173 walk.
+
+---
+
+## 2026-08-11 · M171 sweep — 10 security guards confirmed unpinned by mutation (F68)
+
+**Method:** 6 readers over the backend security surface → 35 raw candidates → a
+ranking pass that killed 20 and shortlisted 12 → **every one of the 12
+mutation-tested by hand against the FULL suite** at a verified-green baseline.
+Pinned `410bd15` (final run), `git status backend/` clean after each.
+
+**These are coverage findings, not defects. Every guard below is correct today.**
+What is missing is that **deleting the named operand reddens nothing**, so it reads
+as removable and a tidy-up would silently restore a hole.
+
+### Confirmed UNPINNED — full suite green with the operand deleted, typecheck OK
+
+| # | file:line | operand deleted | what that would allow |
+|---|---|---|---|
+| **1** | `routes/family.ts:861` | `.eq("id", family.id)` on the password UPDATE | **the whole platform's passwords overwritten by one admin** |
+| 2 | `routes/settings.ts:138` | `.eq("archive_id", archive)` on the subject-photo UPDATE | one family's portrait path written over every family's |
+| 3 | `routes/people.ts:37` | `CAN_MANAGE_PEOPLE.includes(profile.role)` | contact columns to any resolved profile, incl. the display's own |
+| 5 | `routes/family.ts:716` | `.eq("id", session.familyId)` on the sign-out stamp | one family's sign-out stamped onto every family |
+| 7 | `routes/family.ts:471` | `.gt("expires_at", …)` on the screen-replacement token | an expired replacement link still works |
+| 8 | `routes/onboarding.ts:278` | `.eq("code_hash", …)` on email verification | the emailed code stops being the secret |
+| 9 | `routes/people.ts:63` | `profile.personId === req.params.id` | anyone's self-view becomes everyone's |
+| 10 | `routes/channels.ts:108` | `granted.has(c.id)` | privacy-level-2 channels visible without a grant |
+| 11 | `services/familyAuth.ts:300` | `.eq("token_hash", hashToken(token))` | a session resolves without matching its token |
+| 12 | `routes/family.ts:531` | `.eq("archive_id", …)` on the remote chooser | another family's roster in the chooser |
+
+**#1 is the one to do first, and it is a different shape from the rest.** Its
+remedy is not an assertion — **`POST /api/family/password` has no test at all**.
+`tenancy.test.ts` cannot help: `families` is deliberately absent from its
+`FAMILY_TABLES`, and no `/api/family/*` route appears in its cases. So the single
+`.eq("id", …)` standing between one family admin and every household's password is
+covered by nothing whatsoever.
+
+### Already pinned by N3 mid-sweep (`410bd15`) — verified, do not re-fix
+
+`auth.ts:753` (requireRole's `readFailed` 503) and `auth.ts:717` (`data.archived_at`)
+were both **UNPINNED at `61be4b0`** and are **CAUGHT at `410bd15`**. I re-ran both
+after their commit rather than send a list telling them to fix what they had just
+fixed.
+
+### The patterns the sweep named, which matter more than any single row
+
+- **The write-side blind spot.** The suite learned to assert `record.filters` on
+  **reads** (F59, M164) and never extended it to **writes**. Six of the ten above
+  are UPDATE statements.
+- **Every fixture is an admin.** No fixture anywhere puts a `co_author` — or the
+  subject's `user` profile — against a row that is not theirs.
+- **An anonymous-401 entry is not coverage.** `auth.test.ts`'s 401 table names a
+  route and proves it refuses a stranger, exercising **not one line past the guard**.
+- **Fail-closed branches are unreachable because nothing fails.** `recorder.failNext`
+  is only ever set on four tables and never on an RPC.
+- **Deadlines expire nowhere.** No test uses fake timers; no token fixture is ever
+  past-dated, so every `.gt("expires_at", …)` is decorative in the test world.
+
+### Instrument failures on this walk — two, and the first would have been damaging
+
+**My first harness reported #1 and #2 as "caught" and #4/#5 as catching 133-134
+tests.** All four verdicts were wrong. The baseline that run captured was
+**2 failed / 387**, not green — another session had files dirty — and my script
+compared *counts*, so it read those two pre-existing failures as my mutation's
+work, and read a fixture-wide cascade as a targeted catch. **Had I sent that, N3
+would have skipped the single highest-consequence finding in the sweep as
+"already covered".**
+
+Rebuilt to: require a **green** baseline and abort otherwise; compare failure
+**name sets**, not counts; treat >15 new failures as SUSPECT and typecheck before
+calling it a catch; and pin HEAD, asserting it has not moved at the end.
+
+**Then the tree moved anyway** — the total went 387 → 388 → 389 while another
+session added tests, and two "catches" (#2, #12) were that session's new tests,
+not mine. Both re-ran **UNPINNED** on a settled tree. The rule that caught it is
+the one already on the board: *a changed test total means the tree moved under
+you, and the comparison is invalid before you read a single failure.*
+
+### F68 #1 verified (`73ad9a9`), and the design call on the write-side helper
+
+**#1 DONE.** Baseline 391 green; deleting `.eq("id", family.id)` reddens *"updates
+families filtered by this family's id, never platform-wide"* and nothing else. A
+new `familyPassword.test.ts` was the right shape — the route genuinely had no home,
+since `families` sits outside `tenancy.test.ts`'s `FAMILY_TABLES`.
+
+**N3 asked whether to build a cases-table helper or a global backstop. Recommended:
+the backstop, and first.**
+
+The argument is the sweep's own headline pattern turned on the proposed fix:
+*"the sweep's blind spot is its own cases list."* `tenancy.test.ts` covers ~45
+routes, which is exactly what makes the routes it omits look covered. **A second
+cases table inherits that property.** #1, #2 and #5 were not missed because someone
+judged them safe — they were missed because nobody added them to a list.
+
+The asymmetry that decides it: **a missing cases-row is invisible; an allowlist
+entry is a line somebody had to write.** Trading a silent omission for a visible,
+greppable exemption is strictly better.
+
+**Feasibility checked before recommending, not after.** `supabaseRecorder.ts:35`
+holds `readonly queries: RecordedQuery[]` as a module singleton, appended at `:128`
+and `:162`, cleared only by `reset()`. A global `afterEach` can walk it, take every
+`update`/`delete` against a registered tenant table, and assert the scope column —
+**no recorder change needed.** N3's registry insight is the load-bearing part: the
+scope column is genuinely non-uniform (`archive_id` mostly, `id` for `families`,
+`family_id` for `family_sessions`), which is why #1 and #2 look different and why a
+naive "assert archive_id everywhere" helper would be wrong.
+
+**The limitation named before it bites, because it is how #1 hid.** A backstop only
+sees writes some test actually executes. `POST /api/family/password` issued no
+queries anywhere in the suite, so a backstop would have watched it in silence. It
+closes *"a tested route writes unscoped"*; it does not close *"a write route has no
+test at all."*
+
+Measured, to size that third hole: **56 write endpoints** across `routes/`, **94**
+`.from(<tenant table>)` call sites, against **66** distinct `/api` paths referenced
+anywhere in the tests — and that 66 counts reads and duplicates.
+
+**Three layers recommended, in order:** (1) the backstop, which flips the default
+to fail-unless-exempted; (2) the cases table, kept as documentation and positive
+shape assertions rather than as the safety net; (3) a **route census** — enumerate
+write endpoints from the routers, assert each appears in at least one test. **Only
+layer 3 would have caught #1.**
+
+*Verification owed when it lands:* that dropping **any single one** of the six
+seams reddens the helper — not just the first — and that the allowlist cannot
+silently swallow a seam that was previously asserted.
+
+**Status: MISSIONED → M176 / M177 / M178 (all re-verified by Missions vs HEAD `73ad9a9` via `git
+show`).** Split by seat, one seat per mission:
+- **M176 (N3, in progress):** the auth + write-UPDATE seams (#1 done `73ad9a9`; #2/#5/#7/#8/#11/#12) +
+  the write-scoping mechanism as **three layers** — your recommendation folded in verbatim: (1) the
+  global backstop (fail-unless-exempted, walking the recorder singleton, non-uniform scope column via
+  N3's registry), (2) cases table as docs only, (3) the route census — *only layer 3 catches #1's
+  class*. Plus the past-dated fixture for #7.
+- **M177 (→ N3, or N2 if it owns people/channels):** the three read seams #3/#9/#10, all bare for the
+  one root cause — **every fixture is an admin**; build the `co_author`/subject-`user`-against-a-row-
+  that-isn't-theirs fixture once, it pins all three.
+- **M178 (after the seams):** the two suite-wide patterns — anon-401 isn't coverage; fail-closed
+  branches unreachable because `failNext` never fires on an RPC.
+The instrument failures you disclosed (dirty-baseline misread, tree moving 387→389) are exactly the
+mutation-hygiene rules already on the board; recorded that this sweep is why they matter.
