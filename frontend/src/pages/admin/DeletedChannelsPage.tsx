@@ -175,7 +175,25 @@ export function DeletedChannelsPage() {
               CHANNELS — {rows.length}
             </p>
           )}
-          <div className="grid grid-cols-3 gap-5 xl:grid-cols-4">
+          {/*
+            The columns stop being three at every width (M184, F72).
+
+            `grid-cols-3` held down to 0px, so a phone drew three ~96px cards
+            and every title truncated to about five characters: "Sunday with
+            Family" as "Sunda…", "Removal round trip" as "Remov…". On this
+            page that is not a cosmetic loss — it is the page where you
+            choose what to restore and what to delete for ever, and you could
+            not tell the cards apart.
+
+            Unlike Insights (M183) this needs no separate phone component:
+            the card is the same card, and only how many fit in a row
+            changes. A whole second implementation would be more code and a
+            new thing to drift.
+
+            Above `md` the counts are exactly as they were — three, and four
+            from `xl`. Only the widths where titles were clipping move.
+          */}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
             {rows.map((channel) => (
               <button
                 key={channel.id}
