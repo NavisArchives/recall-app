@@ -6,7 +6,6 @@ import { CAN_MANAGE_PEOPLE, CAN_WRITE_CONTENT } from "../services/accessCodes.js
 import {
   PROFILE_PICTURES_BUCKET,
   buildStoragePath,
-  signUrl,
   uploadToBucket,
   verifyFile,
 } from "../services/media.js";
@@ -56,7 +55,7 @@ settingsRouter.get("/", requireDevice, async (req, res) => {
   if (!data) return res.json(null);
 
   const { photo_path, ...rest } = data;
-  res.json({ ...rest, photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
+  res.json({ ...rest, photo_url: photo_path ? `${env.publicUrl}/api/media/subject/photo` : null });
 });
 
 settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
@@ -99,7 +98,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   );
 
   const { photo_path, ...rest } = data;
-  res.json({ ...rest, photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
+  res.json({ ...rest, photo_url: photo_path ? `${env.publicUrl}/api/media/subject/photo` : null });
 });
 
 /**
@@ -145,6 +144,6 @@ settingsRouter.post(
       "profile_edited",
       `${actorName(req.profile)} changed ${await subjectPossessive(archive)} photo`
     );
-    res.json({ photo_url: await signUrl(PROFILE_PICTURES_BUCKET, photo_path) });
+    res.json({ photo_url: photo_path ? `${env.publicUrl}/api/media/subject/photo` : null });
   }
 );
