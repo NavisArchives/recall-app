@@ -203,6 +203,21 @@ describe("pairing a screen ends whatever remote session the browser held", () =>
       .filter((q) => q.op === "update")
       .map((q) => q.payload as Record<string, unknown>);
     expect(updates.some((p) => p && "revoked_at" in p && p.revoked_at !== null)).toBe(true);
+
+    /*
+      …and it revokes exactly the one session named by its token hash (F68 #11b).
+      Deleting `.eq("token_hash", hashToken(token))` from revokeSessionByToken
+      leaves `UPDATE family_sessions SET revoked_at = now() WHERE revoked_at IS
+      NULL` — every live session on the platform, signed out by one ordinary
+      pair-a-screen. token_hash is a session identity, not a tenancy column, so
+      the write-scoping backstop is the wrong guard for it; it gets its own
+      assertion here. The recorder ignores filters, so this is a shape check.
+    */
+    const revoke = recorder
+      .forTable("family_sessions")
+      .find((q) => q.op === "update" && !!(q.payload as Record<string, unknown> | undefined)?.revoked_at);
+    expect(revoke).toBeDefined();
+    expect(revoke!.filters.some((f) => f.method === "eq" && f.column === "token_hash")).toBe(true);
     // …its cookie is cleared, the stale person goes with it, and the only
     // valued cookie left standing is the machine's own.
     expect(cookies).toContain("recall_family=");
