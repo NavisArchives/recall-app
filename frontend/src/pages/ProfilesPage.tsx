@@ -288,7 +288,7 @@ export function ProfilesPage() {
               role={state === "error" ? "alert" : "status"}
               className="mt-5 h-6 text-base"
               style={{
-                color: state === "error" ? "var(--destructive)" : "var(--fg-muted)",
+                color: state === "error" ? "var(--destructive-soft)" : "var(--fg-muted)",
                 visibility: message ? "visible" : "hidden",
               }}
             >
@@ -368,7 +368,7 @@ export function ProfilesPage() {
             the old screen is retired the moment this one takes over.
           </span>
         ) : ceremonyError ? (
-          <span role="alert" className="text-destructive">
+          <span role="alert" className="text-destructive-soft">
             {ceremonyError}
           </span>
         ) : (

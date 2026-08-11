@@ -211,7 +211,7 @@ export function SignInPage() {
 
             <p
               role="alert"
-              className="min-h-5 text-sm leading-[1.45] text-destructive"
+              className="min-h-5 text-sm leading-[1.45] text-destructive-soft"
               style={{ visibility: error ? "visible" : "hidden" }}
             >
               {error || " "}

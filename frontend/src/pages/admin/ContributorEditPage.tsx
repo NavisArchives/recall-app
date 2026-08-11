@@ -203,7 +203,7 @@ export function ContributorEditPage() {
           {/* Reserved error line — the buttons never move. */}
           <p
             role="alert"
-            className="mt-4 h-6 text-sm text-destructive"
+            className="mt-4 h-6 text-sm text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}

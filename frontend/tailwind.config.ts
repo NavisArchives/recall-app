@@ -16,6 +16,8 @@ export default {
         "fg-faint": "var(--fg-faint)",
         "accent-soft": "var(--accent-soft)",
         "accent-tint": "var(--accent-tint)",
+        "remembered-fill": "var(--remembered-fill)",
+        "remembered-line": "var(--remembered-line)",
         line: "var(--line)",
         "line-soft": "var(--line-soft)",
 
@@ -47,6 +49,7 @@ export default {
         },
         destructive: {
           DEFAULT: "var(--destructive)",
+          soft: "var(--destructive-soft)",
           foreground: "var(--destructive-foreground)",
         },
       },

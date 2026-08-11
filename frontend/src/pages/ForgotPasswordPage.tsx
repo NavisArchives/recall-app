@@ -179,7 +179,7 @@ export function ForgotPasswordPage() {
             {/* Reserved so the card does not jump when a refusal appears. */}
             <p
               role="alert"
-              className="mt-3 min-h-5 text-center text-[13px] leading-[1.45] text-destructive"
+              className="mt-3 min-h-5 text-center text-[13px] leading-[1.45] text-destructive-soft"
               style={{ visibility: error ? "visible" : "hidden" }}
             >
               {error || " "}
@@ -234,7 +234,7 @@ export function ForgotPasswordPage() {
 
               <p
                 role="alert"
-                className="min-h-5 text-sm leading-[1.45] text-destructive"
+                className="min-h-5 text-sm leading-[1.45] text-destructive-soft"
                 style={{ visibility: error ? "visible" : "hidden" }}
               >
                 {error || " "}

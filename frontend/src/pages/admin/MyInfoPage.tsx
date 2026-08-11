@@ -236,7 +236,7 @@ export function MyInfoPage() {
             className="mt-3 h-5 text-sm"
             style={{
               visibility: error || message ? "visible" : "hidden",
-              color: error ? "var(--destructive)" : "oklch(0.8 0.13 150)",
+              color: error ? "var(--destructive-soft)" : "oklch(0.8 0.13 150)",
             }}
             role={error ? "alert" : "status"}
           >

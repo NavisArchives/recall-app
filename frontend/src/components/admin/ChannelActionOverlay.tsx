@@ -129,7 +129,7 @@ export function ChannelActionOverlay({
         </p>
 
         {/* One line of feedback space, reserved so nothing moves. */}
-        <p role="alert" className="h-6 text-destructive" style={{ visibility: error ? "visible" : "hidden" }}>
+        <p role="alert" className="h-6 text-destructive-soft" style={{ visibility: error ? "visible" : "hidden" }}>
           {error || " "}
         </p>
 
@@ -182,7 +182,7 @@ export function ChannelActionOverlay({
                   type="button"
                   onClick={() => setConfirm("purge")}
                   className={PILL}
-                  style={{ borderColor: "var(--destructive)", color: "var(--destructive)" }}
+                  style={{ borderColor: "var(--destructive-soft)", color: "var(--destructive-soft)" }}
                 >
                   <X className="h-5 w-5" aria-hidden /> Delete permanently
                 </button>
@@ -239,7 +239,7 @@ export function ChannelActionOverlay({
                 onClick={purge}
                 disabled={busy}
                 className={PILL}
-                style={{ borderColor: "var(--destructive)", color: "var(--destructive)" }}
+                style={{ borderColor: "var(--destructive-soft)", color: "var(--destructive-soft)" }}
               >
                 {busy ? "Deleting…" : "Delete permanently"}
               </button>

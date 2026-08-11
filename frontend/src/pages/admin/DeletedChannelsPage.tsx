@@ -124,7 +124,7 @@ export function DeletedChannelsPage() {
         </p>
         <p
           role="alert"
-          className="mt-1 h-5 text-sm text-destructive"
+          className="mt-1 h-5 text-sm text-destructive-soft"
           style={{ visibility: error ? "visible" : "hidden" }}
         >
           {error || " "}

@@ -616,13 +616,13 @@ export function AdminUpload() {
                 className={FIELD}
                 style={
                   badMonth(monthDate)
-                    ? { ...FIELD_STYLE, border: "1px solid var(--destructive)" }
+                    ? { ...FIELD_STYLE, border: "1px solid var(--destructive-soft)" }
                     : FIELD_STYLE
                 }
               />
               <p
                 className="mt-[7px] text-[11px] leading-[1.4]"
-                style={{ color: badMonth(monthDate) ? "var(--destructive)" : "rgba(242,241,238,.4)" }}
+                style={{ color: badMonth(monthDate) ? "var(--destructive-soft)" : "rgba(242,241,238,.4)" }}
               >
                 {badMonth(monthDate)
                   ? "Write it as year, then month — like 2026-08."
@@ -677,7 +677,7 @@ export function AdminUpload() {
 
             <p
               role="alert"
-              className="h-5 text-sm text-destructive sm:col-span-2"
+              className="h-5 text-sm text-destructive-soft sm:col-span-2"
               style={{ visibility: error ? "visible" : "hidden" }}
             >
               {error || " "}
@@ -697,7 +697,7 @@ export function AdminUpload() {
                   <button
                     type="button"
                     onClick={() => navigate("/admin/shelf")}
-                    style={{ color: "var(--destructive)" }}
+                    style={{ color: "var(--destructive-soft)" }}
                   >
                     Discard
                   </button>
@@ -856,7 +856,7 @@ export function AdminUpload() {
                 className="flex items-center gap-3.5 rounded-[16px] py-2.5 pl-2.5 pr-4"
                 style={
                   item.error
-                    ? { border: "1px solid var(--destructive)" }
+                    ? { border: "1px solid var(--destructive-soft)" }
                     : editingIndex === index
                       ? { border: "1.5px solid var(--accent)", background: "rgba(200,121,65,.07)" }
                       : { border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.04)" }
@@ -869,7 +869,7 @@ export function AdminUpload() {
                 )}
 
                 {item.error ? (
-                  <p className="flex-1 text-sm text-destructive">{item.error}</p>
+                  <p className="flex-1 text-sm text-destructive-soft">{item.error}</p>
                 ) : (
                   <>
                     <div className="min-w-0 flex-1">
@@ -903,7 +903,7 @@ export function AdminUpload() {
                         <span
                           className="font-mono text-[9px] tracking-[0.14em]"
                           style={{
-                            color: badMonth(item.taken_on) ? "var(--destructive)" : "rgba(242,241,238,.45)",
+                            color: badMonth(item.taken_on) ? "var(--destructive-soft)" : "rgba(242,241,238,.45)",
                           }}
                         >
                           {badMonth(item.taken_on) ? "DATE · LIKE 2026-08" : "DATE"}
@@ -922,7 +922,7 @@ export function AdminUpload() {
                           style={{
                             color: "var(--cream, #F2F1EE)",
                             ...(badMonth(item.taken_on)
-                              ? { borderBottom: "1px solid var(--destructive)" }
+                              ? { borderBottom: "1px solid var(--destructive-soft)" }
                               : {}),
                           }}
                         />
@@ -954,7 +954,7 @@ export function AdminUpload() {
 
           <p
             role="alert"
-            className="h-5 flex-none text-sm text-destructive"
+            className="h-5 flex-none text-sm text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}

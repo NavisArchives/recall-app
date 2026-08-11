@@ -277,7 +277,7 @@ export function CardsPage() {
                     closeMenus();
                   }}
                   className="text-[13px] font-medium disabled:opacity-40"
-                  style={{ color: "var(--destructive)" }}
+                  style={{ color: "var(--destructive-soft)" }}
                 >
                   {confirm.act === "unlink" ? "Unlink" : "Remove"}
                 </button>
@@ -312,7 +312,7 @@ export function CardsPage() {
                 type="button"
                 onClick={() => setConfirm({ id: card.id, act: "remove" })}
                 className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                style={{ color: "var(--destructive)" }}
+                style={{ color: "var(--destructive-soft)" }}
               >
                 Remove
               </button>
@@ -364,7 +364,7 @@ export function CardsPage() {
           {/* One line of feedback, always reserved so the grid never jumps. */}
           <p
             role="alert"
-            className="-my-3 h-5 flex-none text-sm text-destructive"
+            className="-my-3 h-5 flex-none text-sm text-destructive-soft"
             style={{ visibility: error ? "visible" : "hidden" }}
           >
             {error || " "}

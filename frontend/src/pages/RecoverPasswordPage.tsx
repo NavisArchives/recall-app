@@ -133,7 +133,7 @@ export function RecoverPasswordPage() {
 
         {!token ? (
           <>
-            <p className="mt-3 text-center text-sm leading-[1.55] text-destructive">
+            <p className="mt-3 text-center text-sm leading-[1.55] text-destructive-soft">
               This link is missing its key. Open the full link from the family
               email, or ask for a new one — they last 30 minutes.
             </p>
@@ -191,7 +191,7 @@ export function RecoverPasswordPage() {
 
               <p
                 role="alert"
-                className="min-h-5 text-sm leading-[1.45] text-destructive"
+                className="min-h-5 text-sm leading-[1.45] text-destructive-soft"
                 style={{ visibility: error ? "visible" : "hidden" }}
               >
                 {error || " "}

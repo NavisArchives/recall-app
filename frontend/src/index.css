@@ -54,6 +54,25 @@
     --accent-foreground: #17120c;
     --destructive: oklch(0.55 0.19 25);
     --destructive-foreground: #ffffff;
+    /*
+      Destructive TEXT and borders on dark (frame 12r). The 0.55 token above is
+      built to carry white text on top of it, which makes it too dark to *be*
+      text: measured against a panel it reads 3.38:1, under the 4.5 floor for
+      body copy, and almost every destructive string in the workspace is 13-14px.
+      This one measures 5.84:1 on the same panel. Solid destructive buttons keep
+      the 0.55 fill; anything a person has to read uses this.
+    */
+    --destructive-soft: oklch(0.68 0.16 25);
+
+    /*
+      `remembered` — a contributor who has died (043, frames 12g/12h). The owner
+      chose 12h, the outlined amber: the fill is what tells it apart from the
+      filled amber of `invited`, so this state is a border and not a background.
+      The cream fill from 12g is kept beside it because the two options differ by
+      exactly this one value, and swapping them back is a one-line change.
+    */
+    --remembered-fill: rgba(242, 241, 238, 0.14);
+    --remembered-line: oklch(0.78 0.1 55 / 0.55);
     --border: rgba(255, 255, 255, 0.22);
     --input: rgba(255, 255, 255, 0.28);
     --ring: var(--accent);

@@ -82,7 +82,7 @@ export function Overview() {
 
   if (isError) {
     return (
-      <p role="alert" className="flex h-full items-center justify-center text-destructive">
+      <p role="alert" className="flex h-full items-center justify-center text-destructive-soft">
         Your channels could not be loaded.
       </p>
     );
