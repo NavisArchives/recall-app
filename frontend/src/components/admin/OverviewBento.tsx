@@ -29,7 +29,7 @@ const CAPS = "font-mono text-[10px] tracking-[0.16em]";
 export function OverviewBento() {
   const { subjectName } = useDisplay();
   const { data: channels } = useChannels();
-  const { data: screen } = useScreenState();
+  const { data: screen, isError: screenFailed } = useScreenState();
   const { data: missions } = useMissions();
   const { data: cards } = useNfcCards();
   /* The screen's own facts: paired, online, and which build it reports. */
@@ -187,7 +187,10 @@ export function OverviewBento() {
             </>
           ) : (
             <p className="mt-4 text-[15px]" style={{ color: "rgba(242,241,238,.6)" }}>
-              Nothing is on the screen just now.
+              {/* M182: a screen we cannot reach is not a screen showing nothing. */}
+              {screenFailed
+                ? "We cannot reach the screen just now."
+                : "Nothing is on the screen just now."}
             </p>
           )}
 

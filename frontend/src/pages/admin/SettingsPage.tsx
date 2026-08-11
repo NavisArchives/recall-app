@@ -60,7 +60,7 @@ export function SettingsPage() {
     queryFn: () => api.get<SubjectProfile | null>("/settings"),
   });
 
-  const { data: mail } = useQuery({
+  const { data: mail, isError: mailFailed } = useQuery({
     queryKey: ["settings-email"],
     queryFn: () => api.get<{ from: string | null; configured: boolean }>("/settings/email"),
   });
@@ -305,7 +305,12 @@ export function SettingsPage() {
             </>
           ) : (
             <span className="text-fg-muted">
-              No mail service is configured — PINs are shown on screen only.
+              {/* M182: not knowing is not the same as none configured — this
+                  line changes what an admin believes about how PINs reach
+                  people, so it must not be guessed at. */}
+              {mailFailed
+                ? "The mail setting could not be loaded."
+                : "No mail service is configured — PINs are shown on screen only."}
             </span>
           )}
         </p>

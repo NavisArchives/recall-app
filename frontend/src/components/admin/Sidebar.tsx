@@ -12,6 +12,7 @@ import {
   useSuggestions,
 } from "@/hooks/useAdminData";
 import type { SubjectProfile } from "@/types";
+import { listState } from "@/lib/listState";
 
 const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 
@@ -45,7 +46,7 @@ export function Sidebar() {
   const { data: people } = usePeople();
   const { data: cards } = useNfcCards();
   const { data: suggestions } = useSuggestions();
-  const { data: activity } = useActivity(3);
+  const { data: activity, isLoading: activityLoading, isError: activityFailed } = useActivity(3);
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
   const name = subject?.full_name || subject?.display_name || "—";
@@ -128,7 +129,19 @@ export function Sidebar() {
               {row.description}
             </li>
           ))}
-          {(activity ?? []).length === 0 && (
+          {/* M182: "Nothing yet." was also what a failed load looked like. */}
+          {listState({
+            isLoading: activityLoading,
+            isError: activityFailed,
+            count: (activity ?? []).length,
+          }) === "error" && (
+            <li className="text-xs leading-[1.7] text-fg-faint">Could not be loaded.</li>
+          )}
+          {listState({
+            isLoading: activityLoading,
+            isError: activityFailed,
+            count: (activity ?? []).length,
+          }) === "empty" && (
             <li className="text-xs leading-[1.7] text-fg-faint">Nothing yet.</li>
           )}
         </ul>

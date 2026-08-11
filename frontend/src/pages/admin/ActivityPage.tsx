@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useActivity, type ActivityRow } from "@/hooks/useAdminData";
+import { listState } from "@/lib/listState";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
@@ -16,7 +17,7 @@ function dayLabel(iso: string): string {
 }
 
 export function ActivityPage() {
-  const { data, isLoading } = useActivity(200);
+  const { data, isLoading, isError } = useActivity(200);
 
   const groups: { day: string; rows: ActivityRow[] }[] = [];
   for (const row of data ?? []) {
@@ -25,6 +26,8 @@ export function ActivityPage() {
     if (last?.day === day) last.rows.push(row);
     else groups.push({ day, rows: [row] });
   }
+
+  const feedState = listState({ isLoading, isError, count: groups.length });
 
   return (
     <div className="flex min-h-0 flex-col md:h-full">
@@ -40,9 +43,18 @@ export function ActivityPage() {
       <h1 className="mt-2 text-[26px] font-bold tracking-[-0.01em]">Activity</h1>
       <p className="mt-1 text-sm text-fg-muted">Everything that has happened in this archive.</p>
 
-      {isLoading && <p className="mt-8 text-fg-muted">Loading…</p>}
+      {feedState === "loading" && <p className="mt-8 text-fg-muted">Loading…</p>}
 
-      {!isLoading && groups.length === 0 && (
+      {/* Found by M182's backstop, and the same fault as M180: a failed
+          load rendered "Nothing has happened yet." — a statement about the
+          archive's whole history, made without having read any of it. */}
+      {feedState === "error" && (
+        <p className="mt-10 text-center text-fg-muted">
+          The activity could not be loaded, so we cannot say what has happened.
+        </p>
+      )}
+
+      {feedState === "empty" && (
         <p className="mt-10 text-center text-fg-muted">Nothing has happened yet.</p>
       )}
 

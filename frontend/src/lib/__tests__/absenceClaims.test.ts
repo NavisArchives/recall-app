@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * M182 — the class, not the five instances (F70).
+ *
+ * M180 and M181 fixed seven places where a screen answered for a load that
+ * never arrived: "Nothing has been deleted recently.", "No NFC cards
+ * registered yet.", "No profile yet." Each was the same mistake, written
+ * out by hand, because `data ?? []` is what the surrounding code looks
+ * like and an empty array is indistinguishable from a failure.
+ *
+ * Fixing seven files does not stop the eighth. `listState` only protects a
+ * page that opts in, and nothing points a new page at it — so this test
+ * points. It is deliberately **fail-by-default**: a file that tells the
+ * family something is absent, while reading data it never checked the
+ * fate of, fails here until it either handles the failure or is written
+ * into ALLOWED below with a reason.
+ *
+ * This is the shape F68/M176 settled on for the backend, one layer up: a
+ * backstop plus a greppable allowlist, rather than a hand-maintained list
+ * of known cases that shares the blind spot of the thing it is listing.
+ *
+ * It found two on its first run — `Sidebar` and `ActivityPage` — which the
+ * F70 sweep had missed. That is the argument for it.
+ */
+
+const ROOT = new URL("../../", import.meta.url).pathname;
+
+/** Reading server data. Includes the hooks that wrap `useQuery` for us. */
+const READS_DATA =
+  /useQuery\(|use(Channels|Missions|People|NfcCards|Activity|Suggestions|Insights|ScreenState|Ask|[A-Za-z]*Stream)\(/;
+
+/**
+ * Telling the family that something is not there. Deliberately narrow: the
+ * harm is an *assertion of absence*, not any use of the word "no".
+ */
+const CLAIMS_ABSENCE = />\s*(No|Nothing|None)\s[^<{]{3,80}/;
+
+/** Either the shared decision, or the page doing the same work by hand. */
+const HANDLES_FAILURE = /listState|isError/;
+
+/**
+ * Files allowed to claim absence without consulting the failure — each with
+ * the reason it is safe. Adding a line here is a decision someone can find;
+ * that is the point of it being a list of names rather than a rule.
+ *
+ * Empty today. It exists so the first genuine exception is written down
+ * instead of the rule being loosened.
+ */
+const ALLOWED: Record<string, string> = {
+  "pages/admin/ShelfPage.tsx":
+    "'No channel matches that.' is about the typed filter, not the archive — " +
+    "`rows` is a useMemo over channels that already arrived. A failed load " +
+    "never reaches it.",
+  "pages/AdminUpload.tsx":
+    "'Nothing yet — a channel can also start empty.' counts the files the " +
+    "person has picked in this browser. Local state, no request behind it.",
+  "pages/admin/AskPage.tsx":
+    "'Nothing in the titles, descriptions or captions says this yet' renders " +
+    "inside `{answer && …}` — it is the archive's answer to a search that " +
+    "succeeded and found nothing, and is unreachable when the search failed.",
+};
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (entry !== "__tests__" && entry !== "node_modules") walk(full, out);
+    } else if (entry.endsWith(".tsx")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+describe("no screen claims something is absent when it merely failed to load", () => {
+  it("finds every file that reads data and asserts absence without checking failure", () => {
+    const offenders: string[] = [];
+
+    for (const file of [...walk(join(ROOT, "pages")), ...walk(join(ROOT, "components"))]) {
+      const src = readFileSync(file, "utf8");
+      if (!READS_DATA.test(src)) continue;
+      if (!CLAIMS_ABSENCE.test(src)) continue;
+      if (HANDLES_FAILURE.test(src)) continue;
+
+      const rel = file.slice(ROOT.length);
+      if (rel in ALLOWED) continue;
+      offenders.push(rel);
+    }
+
+    /*
+      If this fails, the named file tells the family that something does not
+      exist without knowing whether it asked successfully. Give it
+      `listState` (or handle `isError` directly, as ContributorsPage does) —
+      or, if the claim is genuinely safe, add it to ALLOWED with the reason.
+      Do not widen the patterns to make this pass.
+    */
+    expect(offenders).toEqual([]);
+  });
+
+  /*
+   * The backstop's own backstop. A rule that silently stops matching is
+   * worse than no rule, and these patterns are the kind that rot quietly —
+   * a refactor renames a hook, the regex matches nothing, and the suite
+   * stays green while the guard is dead. So: prove it still bites.
+   */
+  it("still catches a page written the old way", () => {
+    const offending = `
+      import { useActivity } from "@/hooks/useAdminData";
+      export function NewPage() {
+        const { data } = useActivity(10);
+        const rows = data ?? [];
+        return <div>{rows.length === 0 && <p>Nothing here yet.</p>}</div>;
+      }
+    `;
+    expect(READS_DATA.test(offending)).toBe(true);
+    expect(CLAIMS_ABSENCE.test(offending)).toBe(true);
+    expect(HANDLES_FAILURE.test(offending)).toBe(false);
+  });
+
+  it("lets a page through once it consults the failure", () => {
+    const fixed = `
+      import { listState } from "@/lib/listState";
+      const state = listState({ isLoading, isError, count: rows.length });
+      return <div>{state === "empty" && <p>Nothing here yet.</p>}</div>;
+    `;
+    expect(HANDLES_FAILURE.test(fixed)).toBe(true);
+  });
+});
