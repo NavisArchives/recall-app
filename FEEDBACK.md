@@ -5129,3 +5129,192 @@ split by severity as you recommended — "severity follows the claim, not the pa
   false claim). Template for all: `ContributorsPage:164/:256/:266`.
 Your self-correction ("an un-run check that sounds like a finding") is exactly the doctrine on the
 board — good that you re-ran it before it shipped as three.
+
+---
+
+## 2026-08-11 · `2aa5a40` (email) and `dd8d8f3` (insights fade) verified
+
+**Pinned `2aa5a40`.** Full-suite baseline **398 green**; `email.ts` byte-clean after.
+
+### The email guard — three properties, all three pinned
+
+The owner's inbox took roughly eight thousand bounces because `send` built a real
+Gmail transport whenever `EMAIL_USER`/`EMAIL_PASS` were present, and nothing
+stopped it in tests. The fix adds two guards. I mutation-tested **three** things,
+because the third is the one a reader would assume rather than check:
+
+| mutation | result |
+|---|---|
+| remove the unroutable-address refusal | **caught** — *"names the reason, so a refusal is never mistaken for an outage"* |
+| remove the `NODE_ENV === "test"` skip | **caught** — *"a real address is not refused by the address rule"* |
+| **swap the two, so the test-env guard runs first** | **caught** — same reason-test |
+
+**That third result is the interesting one and it is a design lesson worth keeping.**
+The code's comment says the address rule is checked first *deliberately*, because
+"a test could not prove the address rule exists if 'we are in tests' answered
+first." Ordering is exactly the kind of intent that normally goes unpinned — but
+here it reddens, and the reason it reddens is that **the test asserts the refusal's
+`reason` string, not merely that a refusal happened.** Asserting *that* it refused
+would have survived the reorder; asserting *why* does not. **Assert which guard
+fired, not that some guard fired** — the cheapest way to pin an ordering.
+
+The rule is also written as a **class, not a list**: `UNROUTABLE` matches
+`.invalid`/`.test`/`.example`/`.localhost` and `example.com|net|org` rather than
+enumerating known fixtures — the code comment makes the point itself, that a list
+"would share the blind spot of whoever wrote it". That is the same lesson as the
+French grep, applied preventively.
+
+*One consequence worth the owner knowing, not a defect:* the seed now writes **real
+deliverable** addresses using plus-addressing on the owner's own inbox
+(`huizengaandy+nora@gmail.com`). That is deliberate — invitations arrive and are
+visibly distinct per person — but it means a **dev server** (where `NODE_ENV` is
+unset, so only the address rule applies) sending to a seeded person delivers a real
+message to the owner's inbox. Intended, and worth remembering before anyone
+bulk-triggers invitations against the seeded family.
+
+### The insights fade — verified in the state it was built for
+
+**Fixture:** scratch archive, admin profile, `/admin/insights`.
+
+At 1280×800 the "What Scratch returns to" list **does not overflow**
+(`scrollHeight === clientHeight === 183`), so the mask falls on nothing — correct,
+but it does not exercise the fix. **So I forced the state it exists for**, at
+1280×600: `scrollable: true` (144 > 83), `overflowY: auto`, mask applied, and one
+row straddling the card's bottom edge — which is precisely the row the gradient
+dissolves instead of guillotining. Screenshot at 1280×640 shows channel 01 fading
+out under the card edge rather than being cut mid-row.
+
+At **375×812**: mask applied, list scrolls inside its card, and
+`document.documentElement.scrollWidth === 375` — no horizontal page overflow.
+
+*Mechanism, as claimed:* `mask-image` rather than an overlaid gradient, so it works
+over the cream cards on that page too — an overlay would have had to match each
+card's own background.
+
+### F70 CLOSED — M180 (`a5b0633`) + M181 (`6660bbc`) verified by mutation
+
+**Frontend suite 23/2 green** before each; `listState.ts` byte-clean after.
+
+All **five** pages I named adopted the shared helper — `DeletedChannelsPage`,
+`CardsPage`, `ChristineProfilePage`, `MissionsPage`, `EditChannel`. The six that
+did **not** adopt it are exactly the six I had checked and found to render a bare
+empty list rather than a claim, so the split matches the finding.
+
+| mutation on `listState.ts` | result |
+|---|---|
+| drop the `isError` branch | **caught** — *"calls a cold-cache failure an error, never an empty archive"* |
+| move `isError` **before** the rows check | **caught ×2** — *"keeps showing rows that survived a failed refetch"* |
+| `combinedListState`: `some(isError)` → `every(isError)` | **caught** — *"refuses to say 'nothing was deleted' when only one half failed"* |
+
+**Two things N2 got right that I had not asked for.**
+
+The helper's **signature is the fix**: `listState({isLoading, isError, count})`
+requires `isError`, so — as its docstring puts it — *"there is no way to reach
+`empty` without having passed `isError` in."* A page adopting it **cannot forget
+the error branch**. That is the same fail-by-default property as the tenant-write
+backstop, achieved with a type rather than a test.
+
+And `combinedListState` handles the subtlety I had only flagged in passing: the
+deleted-channels page runs **two** queries, and *"nothing has been deleted"* is a
+claim about **both** — so one failing half is enough to make the sentence
+unsupportable even when the other returns cleanly. Error wins over empty across
+the set.
+
+**The reorder mutation is the one worth noting.** Rows-before-error is deliberate,
+and pinning it captures the exact behaviour I *observed live* when I failed to
+reproduce F70: React Query kept serving the three cached channels through a failed
+refetch, and blanking a working page over a background timeout would have been a
+worse bug than the one being fixed. **The thing that defeated my live
+reproduction is now the thing a test protects.**
+
+### Provenance answered for the board
+
+Neither `2aa5a40` (email) nor `dd8d8f3` (insights fade) came from my ledger. Both
+are **owner → Main directly**, and the commit bodies say so: *"The owner's inbox
+took roughly eight thousand bounces today"* and *"Owner, with a screenshot: the
+last channel on 'What Christine returns to' was…"*. So nothing fell between the
+pipeline and the board — there is simply a third inbound path (owner straight to a
+builder) that produces work the board never sees until it lands. Worth naming, since
+the board is otherwise a complete picture and this is the one gap in it.
+
+---
+
+## 2026-08-11 · F71 — Insights is unreadable on a phone, and my own mobile check passed it twenty minutes earlier
+
+**Owner reported it with a screenshot, after I had verified this page at 375×812
+in the same loop tick and called it fine.** Reproduced on the scratch fixture at
+375×812; screenshot matches the owner's.
+
+### F71 · layout · the desktop bento renders at every width
+
+`InsightsPage.tsx:117`:
+
+```
+<div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-5 short:gap-4">
+```
+
+**No responsive variant, no mobile branch.** Measured live at 375 wide:
+`gridTemplateColumns: "99.6641px 99.6641px 99.6641px"` — three fixed columns of
+~100px. Every card's prose wraps into vertical slivers, the donut's "3h 21"
+overlaps the words "the archive" behind it, and "Described" collides with its own
+"70%".
+
+**Eight text nodes are narrower than their own longest word**, e.g.
+"Descriptions" needs 73px in a 50px box; "Additions" needs 72px in 50px.
+
+**Insights is the only one of these pages with no mobile handling at all** —
+`useIsMobile` appears twice in `ShelfPage`, twice in `OverviewPage`, three times in
+`MissionsPage`, and **zero times in `InsightsPage`**; `mobile/` has no Insights
+view either. The page was never given a phone layout, and the mobile shell wraps
+the desktop grid unchanged.
+
+This is also the page the owner had already flagged this session as *"struggling
+with the new format"*.
+
+### Why my check passed it — the part that matters more than the bug
+
+Twenty minutes earlier I probed this exact page at 375×812 and reported: mask
+applied, list scrolls inside its card, **`document.documentElement.scrollWidth === 375`
+— no horizontal page overflow.** All three were true. **None of them could detect
+this.**
+
+**A fixed-column grid degrades by compressing, not by overflowing.** The columns
+divide whatever width exists, so the page never overflows — it just becomes
+illegible. Every overflow-based probe is **structurally blind** to it, and
+`pageOverflow: false` is confirmed on the broken page right now.
+
+I also had a screenshot tool in hand and used it **only at desktop**, because I was
+verifying a desktop-motivated fix (the fade) and carried that framing to the mobile
+width instead of looking at the phone as a phone.
+
+### The probe that does catch it, so this cannot recur silently
+
+Compare every text node's box width against its **own longest word** rendered in
+its own font:
+
+```js
+meas.style.font = getComputedStyle(el).font;          // hidden nowrap span
+longest = max over words of meas.getBoundingClientRect().width;
+if (longest > el.getBoundingClientRect().width) → squeezed
+```
+
+It flagged **8 nodes instantly** on this page and needs no baseline, no fixture and
+no judgement. **Adding it to every mobile sweep from here.** Overflow answers "does
+it fit the viewport"; this answers "can it be read", and only the second question
+was ever the point.
+
+*Standing rule, added:* **a mobile sweep ends with a screenshot, looked at.** Every
+numeric probe I ran was green on a screen no one could use.
+
+**Status: MISSIONED → M183 (URGENT), routed to N2. Verified `9851673`.** Confirmed
+`InsightsPage.tsx:117` is the non-responsive `grid-cols-3 grid-rows-2`, no `useIsMobile`,
+no `mobile/MobileInsights.tsx` — the only sibling missing one. M183 follows the three
+established branches (`OverviewPage:19`/`MissionsPage:128`/`ShelfPage:31`) + a
+`MobileInsights` that stacks cards one-per-row full-width (owner's direction), with the
+donut/"returns to" list given their own full-width sizing. **Both your rules are on the
+board's doctrine notes:** (1) "no overflow" ≠ "legible" — a fixed grid compresses, so
+overflow probes are structurally blind; the own-longest-word detector is the reusable
+catch; (2) a mobile/visual sweep ends with a screenshot, looked at — M183's acceptance
+**requires a 375px screenshot attached**, precisely because this was green on every probe.
+You owned it as your failure; recorded that way, and it's the sharpest instance of the
+week's "the measurement chosen couldn't express the failure" theme.
