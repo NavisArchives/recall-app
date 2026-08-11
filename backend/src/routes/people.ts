@@ -240,6 +240,41 @@ peopleRouter.patch(
   }
 );
 
+/**
+ * Would this leave the family with nobody who can administer it?
+ *
+ * The self-guards below stop the obvious version — you cannot change your own
+ * role, pause yourself, or mark yourself remembered. They do not cover the
+ * delete route, which archives whatever row it is handed without asking whose
+ * it is, so the only admin can archive themselves. That mistake cannot be
+ * undone from inside the product: every route that could appoint a new admin
+ * requires an admin to call it, so the family is left with an archive they can
+ * still see and can no longer manage.
+ *
+ * Written as a backstop rather than a list of cases. It counts the admins who
+ * could actually sign in — an admin who is paused or remembered is not one —
+ * and refuses when the target is the last of them. If the count cannot be
+ * read at all it refuses too: not knowing is not permission.
+ */
+async function wouldLeaveNoAdmin(archive: string, personId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("people")
+    .select("id, role, status")
+    .eq("archive_id", archive)
+    .eq("role", "admin")
+    .is("archived_at", null);
+
+  if (error || !data) return true;
+
+  const able = (data as { id: string; role: string; status: string }[]).filter(
+    (p) => p.role === "admin" && p.status === "active"
+  );
+  return able.length <= 1 && able.some((p) => p.id === personId);
+}
+
+const NO_ADMIN_LEFT =
+  "This is the only admin. Make someone else an admin first.";
+
 /** Changes someone's level. Their existing codes keep working at the new level. */
 peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { role } = req.body;
@@ -253,6 +288,10 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
 
   const archive = requireArchive(req, res);
   if (!archive) return;
+
+  if (role !== "admin" && (await wouldLeaveNoAdmin(archive, req.params.id))) {
+    return res.status(400).json({ error: NO_ADMIN_LEFT });
+  }
 
   const { data, error } = await supabase
     .from("people")
@@ -299,6 +338,10 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 
   const archive = requireArchive(req, res);
   if (!archive) return;
+
+  if (status !== "active" && (await wouldLeaveNoAdmin(archive, req.params.id))) {
+    return res.status(400).json({ error: NO_ADMIN_LEFT });
+  }
 
   const { data, error } = await supabase
     .from("people")
@@ -447,6 +490,16 @@ peopleRouter.post("/test-email", requireRole(CAN_MANAGE_PEOPLE), async (req, res
 peopleRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
+
+  /*
+    The only route here that took no view at all on who it was archiving. The
+    other two refuse to let you demote or pause yourself; this one would
+    archive the last admin — including the caller — and leave the family with
+    an archive nobody can manage.
+  */
+  if (await wouldLeaveNoAdmin(archive, req.params.id)) {
+    return res.status(400).json({ error: NO_ADMIN_LEFT });
+  }
 
   const { error } = await supabase
     .from("people")
