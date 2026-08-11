@@ -4466,6 +4466,13 @@ contact columns again** — F64 restored by way of F57's original shape.
 error plus a pre-cutoff admin profile on the trusted device should return the
 display columns, not `PERSON_ADMIN_COLUMNS`.
 
+**Status: MISSIONED → M171** (test-coverage; auth corridor / N3). Your "class not
+incidents" proposal is adopted: M171 pins F66 directly **and** carries the standing
+sweep — delete each security `||`/`&&` operand in the auth corridor and confirm a test
+reddens for each, recording what was swept. The doctrine is on the board (the
+unfalsifiable-guard rule + your mutation-hygiene extension: prove the mutation applied
+*and* the suite ran).
+
 ### The class this belongs to — three instances now, worth a standing check
 
 F65, the select-shape gap, and now F66 are the same defect in the *tests*, not the
@@ -4480,3 +4487,159 @@ standing check for this corridor, cheap because it needs no new fixtures — *fo
 every `||` or `&&` guard added for a security reason, delete each operand in turn
 and confirm a test reddens for each.* All three of these would have been caught at
 authoring time by that one habit.
+
+---
+
+## 2026-08-11 · Frontend sweep at `d3e58d1` — M166 closes F61; one new finding on her own screen (F67)
+
+**Fixture:** scratch family. **Session state matters here and I checked it before
+concluding anything** — see the two near-misses below.
+
+### M166 (F61) — DONE, and it closed both halves
+
+`5943221`. The phone path's `SIGN THIS DEVICE OUT — THE FAMILY PASSWORD SIGNS IT
+BACK IN` is gone, replaced by **`LOG OUT OF THIS FAMILY`** — the desktop's
+sentence, in the phone's voice. They also reinstated the **M146 screen pill** on
+the phone header, which I had noted as missing, and passed
+`current_channel_number: undefined` **deliberately**, so a remote page shows the
+screen's *name* and never what is playing on it. That is the M146 privacy gate
+applied correctly without being asked to.
+
+### Two findings I did NOT file, because the session was not what it looked like
+
+At 375px `/profiles` showed the **subject's hand-back card** and a pill reading
+**"The family screen · quiet right now"** — a play-state. Both would have been
+privacy violations of the M133 law *on the remote chooser*. They were not:
+`/api/auth/session` returned `family:false`, so `Chooser` had fallen to
+**`ProfilesPage`** — the device chooser, where both are correct. My family session
+had lapsed since the last walk.
+
+*The lesson, since this is the second time session state has nearly produced a
+false finding:* on this product **the same URL renders two different components**
+depending on the session, and a privacy rule that is right for one is a breach in
+the other. **Read `/api/auth/session` before reading the screen** — not after,
+and not only when something looks wrong.
+
+Also not filed: `clipped: 32` on that screen at 375px. At 1280×800 — the display's
+real habitat — it is **zero overflow, no scroll, `scrollWidth == 1280`**. The
+kiosk chooser has a documented 1024px floor and never consults the mobile
+breakpoint, so measuring it at 375 was measuring an unsupported configuration.
+
+---
+
+### F67 · display copy · her screen says "Good morning" for eighteen hours a day
+
+`frontend/src/pages/Home.tsx:22`:
+
+```js
+const timeOfDay = hour >= 18 ? "Good evening" : "Good morning";
+```
+
+Two bands, so **00:00–17:59 is "Good morning"**.
+
+**Observed live**, scratch display at 1280×800: the screen read **"Good morning,
+Scratch"** while rendering **"15:17"** and "Tuesday 11 August" a few lines above
+it. The screen contradicts itself in a single glance.
+
+Two separate wrongnesses, and the second is the one that matters:
+
+1. **There is no afternoon.** Six hours a day, noon to six, the screen says
+   "Good morning".
+2. **The small hours say "Good morning".** At 03:00 her screen greets her, by
+   name, with *"Good morning, Christine."*
+
+*Why (2) is more than a cosmetic slip on this product specifically.* This display
+is always on, it carries the clock and the date, and it is the thing in the room
+that tells her where she is in the day. The project's own rules say she "cannot be
+expected to learn or remember anything" and that every screen must make sense to
+someone who has not seen it before. Waking disoriented at night is ordinary in
+dementia. A screen that says "Good morning" at 3am is not neutral — it is an
+authoritative, personally-addressed cue that the day has begun, and it is the
+sentence with her name on it, which is the part a person reads first. The correct
+clock is sitting right beside it, which makes the screen internally inconsistent
+rather than merely imprecise.
+
+*Recommended fix — four bands, and the last one is the point:*
+
+| | |
+|---|---|
+| 05:00–11:59 | Good morning |
+| 12:00–17:59 | **Good afternoon** ← missing entirely today |
+| 18:00–21:59 | Good evening |
+| 22:00–04:59 | **assert no time of day at all** |
+
+For the small hours I would **not** substitute "Good night" — that instructs her
+to go to bed, and the display's rules say it addresses her as a person, not as
+someone being managed. The safest form is one that claims nothing: her name alone,
+or "Hello, Christine". *The hours when asserting a time of day is riskiest are
+exactly the hours to stop asserting one.*
+
+Final wording is the owner's call — this is display copy she reads, so it should
+not be settled by a builder. The bands themselves are the fix regardless of words.
+
+**Status: MISSIONED → M172** (display copy; owner decides words + language). The four
+bands are the spec; the night band asserts no time of day (not "Good night"). One
+addition I flagged the owner on: the greeting is currently **English** ("Good morning",
+"Welcome to Recall") against the display-is-French rule — owner to say whether to
+localize it here or treat as separate. Held for the owner's wording/language before build.
+
+### Still unverified from this sweep
+
+**M148** (`d3e58d1`, "one door, and it is sign-in" — the owner's own direction that
+the public page must not take a code) needs a browser with **no session at all**;
+this one holds a device cookie, so `/` renders the display Home instead of the
+landing page. Deferred rather than guessed at.
+
+### M148 — VERIFIED (the public page takes no code), and F58/M163 closed
+
+**Pinned `7b15cfe`.** M148 needed a browser with **no session**, which is why it sat
+unverified for two sweeps. I shed the device session (`/auth/sign-out` → 200,
+`device:false`), walked `/` clean at **375×812 and 1280×800**, then restored the
+fixture.
+
+| probe | 375 | 1280 |
+|---|---|---|
+| the word "code" anywhere on the page | **absent** | **absent** |
+| any real family named (Christine/Scratch/Fournier/Huizenga) | **none** | **none** |
+| a contributor/member count | **none** | **none** |
+| horizontal overflow | 0 | 0 |
+
+The doors are **"Sign in"** and **"Request an invitation"** — no "I have a code"
+and no "I have an invitation" as separate entrances, which was the owner's
+instruction verbatim. The invited person is routed correctly instead: *"Invited by
+a family member? Open the link in your email — it takes you straight to your seat,
+and you choose a PIN there."* So the code still exists, it just no longer lives on
+the public page — which is exactly the distinction the owner drew ("we need people
+to log in, and then they will put the code").
+
+The earlier objection to 9a is also fully answered here: no archive name, no
+avatar row, no contributor count. Nothing on the page asserts a fact about a real
+household to a stranger.
+
+**F58/M163 closed on `main`, both surfaces**, verified with `git show` rather than
+a working tree this time:
+
+> **A new password signs everyone out**
+> Every phone and laptop is signed out. Christine's screen keeps playing, as
+> always. If the family screen itself was lost, you can replace it in Settings.
+
+The third sentence is the one the finding existed for — the old copy implied a lost
+screen was already handled, so nobody performed M117's ceremony. The pre-submit
+line matches ("the screen in the living room keeps playing"), so the promise is
+consistent before and after the press, and a comment above the block records why
+the stronger-sounding version must not be restored.
+
+**Fixture disclosed and restored:** `login 200` → `pair-screen 200`, session back to
+`device:true` with her profile active, display renders. *Note for the next walker:*
+`/family/pair-screen` re-verifies email+password from its own body and does **not**
+accept a family session alone — a session-only call returns 401 with the generic
+refusal, which reads as "wrong password" when it means "wrong shape". Each
+sign-out/re-pair cycle also mints a **new installation row**, which is why the
+install credentials in `.scratch-family.json` (and the copies in `.env`) go stale.
+
+**F67 re-confirmed on the fresh render:** "Good morning, Scratch" at **15:28**.
+
+*Unverifiable on this fixture:* the F60 `/settings` fix returning a backend photo
+URL — `photo_url` is `null` because the scratch subject has no photograph. Covered
+by mutation instead (the settings mutation reddened `backendPhotoUrls`), and named
+here so nobody records it as a live pass.
