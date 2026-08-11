@@ -4872,3 +4872,260 @@ show`).** Split by seat, one seat per mission:
   branches unreachable because `failNext` never fires on an RPC.
 The instrument failures you disclosed (dirty-baseline misread, tree moving 387→389) are exactly the
 mutation-hygiene rules already on the board; recorded that this sweep is why they matter.
+
+### 2026-08-11 · F68 seams #5/#7/#8/#11/#12 verified, and M175 (French) swept independently
+
+**Pinned `494e26a`.** Green baseline before each run; `git status backend/` clean after.
+
+| seam | mutation | result |
+|---|---|---|
+| #5 `family.ts:716` | drop `.eq("id", session.familyId)` | **caught** (4 tests) |
+| #7 `family.ts:471` | drop `.gt("expires_at", …)` | **caught** |
+| #8 `onboarding.ts:278` | drop `.eq("code_hash", …)` | **caught** |
+| #11 `familyAuth.ts:300` | drop `.eq("token_hash", …)` | **caught** (3 tests) |
+| #12 `family.ts:531` | drop `.eq("archive_id", …)` | **caught** |
+
+**#11 is the revoke twin** — the seam I mis-labelled and N3 pinned after the
+correction. It now reddens from three directions, so the platform-wide sign-out is
+closed. Test total moved 393 → 394 mid-run as a test landed; each run had its own
+verified-green baseline, and every catch is named and attributable, so the totals
+moving does not void these.
+
+### M175 — verified independently, because the builder's own grep had been a false negative
+
+Their commit says *five* French strings, three of them **on her screen**. Since a
+grep had already missed four of them once, I swept differently rather than repeat it.
+
+**Source, both halves:** exactly **three** lines in `frontend/src` contain accented
+characters, and all three are **code comments** using the name "Géraldine" as a
+documentation example — no accented UI string anywhere. A separate pass for
+*unaccented* French function words inside quoted strings (`Bonjour`, `Bienvenue`,
+`Retour`, `Votre`, `Annuler`, `Fermer`, …) across **both** `frontend/src` and
+`backend/src` returns **nothing**, and there is no `fr-FR`, `lang="fr"` or French
+locale config left anywhere.
+
+*That second pass is the one that matters:* accent-hunting is exactly the grep that
+produced the false negative, because the French strings that hide are the ones
+without accents.
+
+**Live, on the paired display:** walked all four of her screens through the
+product's own client-side navigation — `/` (98), `/overview` (00), `/social` (10),
+`/guides` (11). **No French on any of them.** Fixture: scratch paired screen,
+`device:true`.
+
+*Not claimed:* backend error strings that only appear in states I did not induce.
+The source sweep covers those by inspection, not by observation.
+
+### 2026-08-11 · The write-side backstop checked adversarially (`ee53aa9`) — lands as is; one follow-up (F69)
+
+**(a) Seams redden.** Green baseline 394 before each: #1 → *"updates families
+filtered by this family's id, never platform-wide"*; #2 → *"POST /settings/photo
+writes the subject's portrait scoped to its archive"*; #5 → 4 tests.
+
+**Layer 1 verified independently of layer 2 — the check that actually mattered.**
+#2 reddening a single test cannot distinguish *"the cases-row assertion fired"* from
+*"the backstop fired inside that test"*, because an `afterEach` failure surfaces as
+the same one failure. So I unscoped the **screen-state settings write**, which has
+**no cases row at all**: **6 previously-passing tests went red**, including ones with
+nothing to do with tenancy. **The net catches routes nobody enumerated** — the
+property that makes it a backstop rather than a second list, now demonstrated
+rather than asserted.
+
+### F69 · coverage · the multi-column scope blesses a cross-tenant write that does not exist yet
+
+Asked to construct a false negative, I could not find one **in today's code**. Every
+id-only write to a multi-column table takes a **server-derived** id:
+`familyAuth.ts:278` (`row.id`), `familyAuth.ts:308` via `family.ts:660`/`auth.ts:371`
+(`session.id` / `family.id`), `auth.ts:69` (`data.id` from the sign-in lookup);
+`family_recovery_tokens` is always `family_id` or `token_hash`.
+
+**The gap is what the rule permits next.** The guard accepts bare `id` on
+`family_sessions` and `installations`, and **cannot tell a server-derived id from
+`req.params.id`** — it sees queries, not call sites. So this would pass:
+
+```
+POST /api/family/sessions/:id/revoke
+  .from("family_sessions").update({revoked_at}).eq("id", req.params.id)
+```
+
+Not shape-hunting: **the product already has "revoke this screen" and
+session-management concepts (M42, M117)**, so an admin-facing sign-this-device-out
+keyed on a row id is a natural next feature, and the guard would bless it.
+
+*Recommended, using the builder's own principle rather than a new one:* `token_hash`
+is safe (a secret — possession is the authorisation) and `family_id`/`archive_id`
+are true tenancy; **bare `id` carries the risk.** Drop `id` from the accepted set for
+those two tables and re-admit the three known-good writes as **explicit exemptions
+keyed on payload shape** — the recorder exposes `{table, op, payload}`, so *"a
+`family_sessions` update whose payload is exactly `{last_seen_at}` may be
+id-scoped"* is expressible. Any **new** id-only write then fails by default.
+
+**Follow-up, not a blocker — the helper should land as built.** Flagged so the
+refinement gets its own mission rather than being rushed in behind this one.
+
+**Layer 3 remains the honest hole**, and the builder flagged it themselves: the
+backstop only judges writes some test executes. #2 was invisible precisely because
+nothing ran that route. 56 write endpoints against ~66 test-referenced paths says
+there are more, and only the census finds them.
+
+### 2026-08-11 · Layer 3 delivered: a runtime write-route census (M178)
+
+N3 sized the census statically at *"28 of 56 uncovered, but that undercounts"* and
+said an accurate one needs runtime capture. **Here it is, captured at runtime.**
+
+*Method:* temporarily instrumented `createApp()` with a passive `res.on("finish")`
+probe logging `method + baseUrl + route.path + statusCode`, ran the **full suite**
+(394 passed **with the probe in**, so it changed nothing), then restored `app.ts` —
+`git status backend/src/app.ts` **clean**. Declared endpoints parsed from
+`routes/*.ts` and joined to their mount prefixes from `app.ts`.
+
+| | |
+|---|---|
+| declared write endpoints | **56** |
+| genuinely exercised (reach 2xx/3xx at least once) | **38** |
+| **never executed by any test** | **16** |
+| **reached only as a refusal** — guard tested, body never runs | **2** |
+
+**So 18 of 56 write endpoints have never had their body run.** N3's static estimate
+of 28 over-counted, exactly as they suspected.
+
+**The 16 that no test ever executes:**
+
+```
+POST /api/channels                      POST /api/people
+POST /api/media-files                   POST /api/people/test-email
+POST /api/missions                      POST /api/screen-state
+POST /api/nfc-cards                     POST /api/sessions
+POST /api/family/logout                 POST /api/sessions/visits
+POST /api/family/recover                PUT  /api/settings
+POST /api/family/recover/complete       POST /api/owner/door/invitations
+POST /api/owner/door/invitations/:id/revoke
+POST /api/owner/door/requests/:id/dismiss
+```
+
+**Three things in that list deserve naming.** The first five are **the create route
+for every kind of content in the product** — channels, people, media files, NFC
+cards, missions. `PUT /api/settings` is the write the sweep *killed* as "backstopped
+by its trailing `.single()`" — the reasoning was sound, but nothing executes it
+either way. And `POST /api/family/recover` + `/recover/complete` are **the
+forgotten-password door** — the second of the two password paths, the one a
+departed-member reset most often actually takes.
+
+**The 2 reached only as refusals are a sharper category:**
+`POST /api/family/profiles/:id/enter` (2 refusals) and
+`POST /api/onboarding/founding/check` (4). The first is **PIN entry** — the suite
+proves it refuses, and never once runs a successful PIN. That is precisely the
+sweep's own pattern: *an anonymous-401 entry is not coverage.*
+
+**Honest bound in the other direction:** "executed" is not "tested". `POST
+/api/onboarding/sign-up` shows 6 successes because it is *fixture setup* for other
+tests, with no assertion about its own behaviour. **So 38 is an upper bound on real
+coverage, and 18 is a lower bound on the gap.**
+
+*This is a measurement, not a finding.* Nothing here is a defect — it is the map
+M178 needs to decide what to cover first, and it says the create routes are the
+place to start.
+
+---
+
+## 2026-08-11 · Removal-management re-sweep (owner's standing order) — F70
+
+**Fixture:** scratch family, admin profile (Scratch Admin, PIN via the device door),
+`/admin/channels/deleted` at 1280×800, three deleted channels present.
+
+### F70 · the recovery door tells you there is nothing to recover, when it simply failed to load
+
+`DeletedChannelsPage.tsx:53-61` runs two queries and **destructures neither
+`isError`**:
+
+```js
+const { data: channels, isLoading } = useQuery({ queryKey: ["channels-archived"], … });
+const { data: files,   isLoading: filesLoading } = useQuery({ queryKey: ["media-archived"], … });
+…
+const rows = channels ?? [];          // :78
+const fileRows = files ?? [];         // :79
+const empty = !loading && rows.length === 0 && fileRows.length === 0;   // :81
+```
+
+A failed load leaves `data` undefined, `?? []` turns that into an empty list, and
+the page renders (`:112`):
+
+> **"Nothing has been deleted recently."**
+
+**On this page that sentence means "there is nothing here to restore", and this
+page is the only route back from a deletion.** Someone who has just deleted a
+channel by mistake comes here, hits a transient failure — a dropped connection, a
+502, a session that lapsed while the tab sat open — and is told, with no hedge and
+no retry, that nothing was deleted. The reasonable conclusion is that the channel
+is gone for good.
+
+The page is otherwise carefully built: `empty` is asserted only after **both**
+loads settle, and a comment at `:35` shows the author already reasoned about a
+neighbouring copy trap (*"'No recently deleted channels' — a true sentence about
+the wrong noun"*). **This is a gap in a considered page, not a careless one.**
+
+**The fix has a model in the same folder.** `ContributorsPage.tsx:164` is the one
+admin page that does it — `const { data, isLoading, isError, error } = useQuery(…)`
+and a distinct `isError` branch at `:256` reading *"The contributors could not be
+loaded."* Same shape, applied here, is the whole fix.
+
+**Systemic, and worth stating as the general finding:** of the twelve admin pages
+using `useQuery`, **eleven do not destructure `isError`** — only `ContributorsPage`
+does. Most render a bare empty list, which is merely unhelpful. **Three make a
+definite claim** a failed load turns false:
+
+| page | what it asserts when the load failed |
+|---|---|
+| `DeletedChannelsPage` | *"Nothing has been deleted recently."* ← the recovery door |
+| `ChristineProfilePage` | *"No profile yet."* — could invite a duplicate profile for her |
+| `MissionsPage` | *"Nothing underway just now."* / *"Nothing to do — the archive rests."* |
+
+Severity follows the claim, not the page: **DeletedChannelsPage first**, because it
+is the only undo in the product and its false sentence directly contradicts
+recoverability.
+
+### Verification boundary, disclosed
+
+**Source-verified, not reproduced live.** I installed a `fetch` override failing
+only `archived/list`, then re-entered the page: it **kept showing the three
+channels**, because React Query correctly serves cached data and retains it when a
+*refetch* fails. **The false-empty needs a cold cache** — a first visit whose load
+fails — which I could not construct without leaving a fetch override installed in
+the shared browser for the next walker, or waiting out the 5-minute `gcTime`.
+
+So the claim rests on the code path, which is unambiguous (`?? []`, no `isError`,
+`retry: 1` then `isLoading` false with `data` undefined), **not on an observation.**
+The narrower thing I *did* observe is the reassuring half: a failed **refetch**
+does not blank the list. **Fetch override removed and confirmed removed**;
+`archived/list` returns 200 and the page is intact.
+
+**Correction to F70, made minutes after filing it.** I told Missions the other
+eight pages "merely render a bare empty list — unhelpful rather than harmful."
+I then checked instead of leaving it asserted, and it was **too generous**:
+
+- **`CardsPage.tsx:411-414`** — `!isLoading && rows.length === 0` renders
+  **"No NFC cards registered yet."** A failed load therefore tells an admin that
+  **no cards exist**. This is inside removal management, the area the owner named
+  — an admin who has just removed one card could read it as having lost them all,
+  or re-register a card that is already there. **Same severity class as
+  DeletedChannelsPage; add it to the mission.**
+- `EditChannel.tsx` — **"No co-authors yet."** Lower harm (the channel itself has
+  loaded, so the page is visibly working), but still a claim a failed sub-query
+  turns false; someone could re-add a co-author who is already there.
+
+So it is **four** definite claims, not three, and the count of pages ignoring
+`isError` is unchanged at eleven of twelve. My "unhelpful rather than harmful"
+line was the kind of summary that sounds like a finding and is actually an
+un-run check.
+
+**Status: MISSIONED → M180 / M181 (re-verified by Missions vs HEAD `fcfab7d` via `git show`, then
+split by severity as you recommended — "severity follows the claim, not the page").**
+- **M180 (→ N2):** the two **removal-management HIGH** claims — `DeletedChannelsPage` (the undo door)
+  + `CardsPage:411-414` (your correction; same class). Acceptance carries your boundary: it must
+  construct the **cold-cache failure**, not a warm refetch-fail (which retains data).
+- **M181 (→ N2, after M180):** the three lower ones — `ChristineProfilePage` (duplicate-profile risk),
+  `MissionsPage`, `EditChannel` (co-authors sub-query) — plus the optional shared-error-state sweep for
+  the remaining bare-empty pages (so the next assertive empty-state copy can't silently become a fifth
+  false claim). Template for all: `ContributorsPage:164/:256/:266`.
+Your self-correction ("an un-run check that sounds like a finding") is exactly the doctrine on the
+board — good that you re-ran it before it shipped as three.
