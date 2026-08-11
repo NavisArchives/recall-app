@@ -201,7 +201,17 @@ export function InsightsPage() {
             </span>
           </div>
 
-          <ul className="mt-4 flex flex-1 flex-col gap-3.5 short:mt-2.5 short:gap-2">
+          {/*
+            The list scrolls inside its card and ends in a fade (owner).
+
+            It had `flex-1` and no overflow rule, so a fixed-height bento cell
+            drew as many rows as it liked and the card's edge sliced the last
+            one through the middle of its words — which reads as a broken
+            render, not as "there are more". Now the overflow belongs to the
+            list, and `fade-bottom` dissolves the final few pixels so the cut
+            is deliberate and legible as "keep going".
+          */}
+          <ul className="scroll-thin fade-bottom mt-4 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-1 short:mt-2.5 short:gap-2">
             {returns.map((c) => (
               <li key={c.id} className="flex items-center gap-3.5">
                 <span
