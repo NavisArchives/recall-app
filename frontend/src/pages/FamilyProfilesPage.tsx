@@ -12,6 +12,8 @@ import {
   ChooserShell,
   FirstTimeTile,
   ProfileTile,
+  SeeMoreCard,
+  splitForDensity,
   type ChooserPerson,
 } from "@/components/login/ChooserShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
@@ -107,6 +109,13 @@ export function FamilyProfilesPage() {
    * then it stays wherever it was last put.
    */
   const [held, setHeld] = useState<string | null>(null);
+  /*
+   * Whether the grid is showing the overflow (7f). Declared here with the
+   * other hooks, above every early return, so the hook count never changes
+   * between renders (M60) — the trap that blanks the chooser on the one
+   * screen nobody can read an error on.
+   */
+  const [seeingMore, setSeeingMore] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["family", "profiles"],
@@ -374,6 +383,9 @@ export function FamilyProfilesPage() {
     isYou: pp.id === signedIn?.id,
   });
 
+  // Six cells, capped (7f): the tail past five folds behind "See more".
+  const { shown, hidden } = splitForDensity(profiles);
+
   return (
     <ChooserShell
       title="Who's here?"
@@ -395,7 +407,14 @@ export function FamilyProfilesPage() {
         <p className="text-sm text-fg-muted">Nobody in this family has a PIN yet.</p>
       ) : (
         <div className="grid grid-cols-3 content-start gap-4">
-          {profiles.map((p) => (
+          {/*
+            The grid is six cells and never grows (7f): past five people the
+            fifth becomes a "See more" stack and the tail folds behind it, so
+            the chooser stays two rows and never runs under the foot — the
+            overflow the many-contributor family hit. No Christine here (she is
+            device-only), so all six cells are the family's.
+          */}
+          {(seeingMore ? hidden : shown).map((p) => (
             <ProfileTile
               key={p.id}
               person={toPerson(p)}
@@ -404,7 +423,14 @@ export function FamilyProfilesPage() {
               onPick={() => press(p)}
             />
           ))}
-          <FirstTimeTile onClick={() => navigate("/join")} />
+          {!seeingMore && hidden.length > 0 && (
+            <SeeMoreCard
+              hidden={hidden.map((p) => ({ id: p.id, name: p.name }))}
+              total={profiles.length}
+              onOpen={() => setSeeingMore(true)}
+            />
+          )}
+          {!seeingMore && <FirstTimeTile onClick={() => navigate("/join")} />}
         </div>
       )}
     </ChooserShell>
