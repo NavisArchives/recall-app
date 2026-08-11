@@ -125,13 +125,23 @@ export function LandingPage() {
           >
             Privacy
           </a>
+          {/*
+            One door, and it is sign-in (M148).
+
+            This said "Sign in with a code" and led to public code entry,
+            which taught the wrong model: a code is not a credential, it is
+            how an invited person *claims a seat they were already given*.
+            Signing in is the family email and password; the code is entered
+            in-app afterwards. The emailed `/join?t=…` link is untouched and
+            still lands invitees exactly where it always did.
+          */}
           <button
             type="button"
-            onClick={() => navigate("/join")}
+            onClick={() => navigate("/login")}
             className="rounded-full px-5 py-2.5 text-[13px] leading-none transition-colors hover:border-fg"
             style={{ border: "1px solid rgba(255,255,255,.3)" }}
           >
-            Sign in with a code
+            Sign in
           </button>
         </nav>
       </header>
@@ -185,13 +195,20 @@ export function LandingPage() {
             >
               Request an invitation
             </button>
+            {/*
+              "I have an invitation" also pointed at public code entry, so
+              the landing offered two ways to type a code and no way to sign
+              in. An invited person does not arrive here at all — they arrive
+              by the link in their email — and anyone who *does* land here
+              with an invitation still needs to sign in first. One door.
+            */}
             <button
               type="button"
-              onClick={() => navigate("/join")}
+              onClick={() => navigate("/login")}
               className="rounded-[12px] px-8 py-[17px] text-[15px] leading-none transition-colors hover:border-fg"
               style={{ border: "1px solid rgba(255,255,255,.3)" }}
             >
-              I have an invitation
+              Sign in
             </button>
           </div>
 
@@ -203,16 +220,9 @@ export function LandingPage() {
               promise worth making, is that joining costs you a code and a
               PIN rather than a form.
             */}
-            Recall is invitation only while it is small. Invited by a family member? Open your
-            email, enter your code and choose a PIN — no sign-up form to fill in.{" "}
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              className="underline underline-offset-2 transition-colors hover:text-fg"
-            >
-              Sign in
-            </button>
-            .
+            Recall is invitation only while it is small. Invited by a family member? Open
+            the link in your email — it takes you straight to your seat, and you choose a
+            PIN there.
           </p>
         </div>
 
