@@ -85,23 +85,30 @@ export function RecoverPasswordPage() {
             The new password is set
           </h1>
           {/*
-            Accurate about the one thing the reader is actually frightened of.
+            The owner's words, and the same words the forgot screen uses
+            (M163 / F58). One wording governs both surfaces so the redrawn 9b
+            frame and the shipped code cannot drift apart — if this changes,
+            change it in both files in one commit.
 
-            This used to say everyone was signed out "everywhere", which is not
-            what the reset does and not what it should do: the guards exempt
-            the family's trusted screen on purpose (`middleware/auth.ts`,
-            `!device.isTrusted`), because the display in the living room must
-            never be interrupted by an act performed on somebody's phone. The
-            copy was frightening *and* wrong, in the direction that would make
-            a family hesitate to recover their own archive.
+            Two rounds of wrongness are worth remembering here. It first said
+            everyone was signed out "everywhere", which is not what the reset
+            does: the guards exempt the family's trusted screen on purpose
+            (`middleware/auth.ts`, `!device.isTrusted`), because the display in
+            the living room must never be interrupted by an act performed on
+            somebody's phone. The repair then over-corrected into "including a
+            device the family no longer has" — reassuring, and false for the
+            one device most likely to be gone, since that screen is exactly
+            the one the sign-out exempts. The wording below promises only what
+            the build does, and answers the lost-screen case by pointing at
+            the place that actually handles it.
           */}
-          <p role="status" className="mt-3 text-[13px] leading-[1.6] text-fg-muted">
-            Every phone and laptop signs in again with the new password,
-            including yours — and including a device the family no longer has.
+          <p className="mt-6 text-[14px] font-medium leading-[1.4]" style={{ color: "var(--accent-soft)" }}>
+            A new password signs everyone out
           </p>
-          <p className="mt-3 text-[13px] leading-[1.6] text-fg-muted">
-            The screen in the living room is not interrupted: it keeps playing,
-            and the memories are untouched.
+          <p role="status" className="mt-1.5 text-[13px] leading-[1.6] text-fg-muted">
+            Every phone and laptop is signed out. Christine's screen keeps playing, as
+            always. If the family screen itself was lost, you can replace it in
+            Settings.
           </p>
           <button
             type="button"
