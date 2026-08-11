@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useChannels, useMissions, usePeople, type Mission } from "@/hooks/useAdminData";
+import { listState } from "@/lib/listState";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { Select } from "@/components/admin/Select";
 import { missionDestination } from "@/components/admin/MissionBanner";
@@ -133,7 +134,7 @@ function MissionsDesktop() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { isAdmin, profile } = useAuth();
-  const { data: missions, isLoading } = useMissions();
+  const { data: missions, isLoading, isError } = useMissions();
   const { data: people } = usePeople();
   const { data: channels } = useChannels();
 
@@ -255,6 +256,7 @@ function MissionsDesktop() {
   }
 
   const rows = missions ?? [];
+  const missionsState = listState({ isLoading, isError, count: rows.length });
   // What people are doing first, then what people planned, then what Recall
   // noticed on its own.
   const rank = (m: Mission) =>
@@ -683,9 +685,23 @@ function MissionsDesktop() {
         </div>
       )}
 
-      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
+      {missionsState === "loading" && (
+        <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>
+      )}
 
-      {!isLoading && rows.length === 0 && (
+      {/*
+        A failed load used to reach the line below and announce that the
+        family has nothing to do (M181, F70) — and the three columns beneath
+        it would each say "nothing" as well, so the page agreed with itself
+        four times about a list it never received.
+      */}
+      {missionsState === "error" && (
+        <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+          The missions could not be loaded, so we cannot say what is outstanding.
+        </p>
+      )}
+
+      {missionsState === "empty" && (
         <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
           No missions yet. Create one to guide the family.
         </p>
