@@ -305,6 +305,28 @@
     padding: 3px;
   }
 
+  /* A list that outgrows its card ends in a fade, not a guillotine.
+
+     A fixed-height bento card clips whatever will not fit, and the cut lands
+     wherever it lands — through the middle of a row, so the last channel on
+     the Insights list read as a rendering fault rather than as "there is
+     more". The mask dissolves the final few pixels instead, which says the
+     same thing the hard edge was trying to say and says it on purpose.
+
+     `mask-image` rather than an overlaid gradient: an overlay has to match
+     the card's own background, so it breaks the moment a card sits on a
+     different surface — and there are cream cards on this page. A mask is
+     about the content, not the colour behind it. */
+  .fade-bottom {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /* No JS decides when this applies: the list stretches with `flex-1`, so a
+     short one leaves the bottom band empty and the mask falls on nothing.
+     The fade only becomes visible when content actually reaches the edge —
+     which is exactly when it is wanted. */
+
   /* What her screen is showing right now — green, alive, distinct from
      every amber "you are here". */
   :root {
