@@ -630,14 +630,45 @@ familyRouter.post("/logout-everywhere", async (req, res) => {
     return res.status(403).json({ error: "Only an administrator can do that." });
   }
 
-  await revokeAllSessions(session.familyId);
+  /*
+   * The stamp lands FIRST, and it bumps the version too (F62/F63).
+   *
+   * Order is the fix. Revoking the opaque rows first was irreversible: if the
+   * cutoff write then failed — PGRST204 in the pre-042 window, or an outage —
+   * the JWT tiers survived while the caller's own session was already gone, so
+   * the retry died at the door (401) and the button was a one-shot that
+   * half-worked. Writing the family row first means a failure here changes
+   * nothing and is retryable in place. And `session_version` bumps alongside
+   * `sessions_valid_from` (migration 027 says this button does): the opaque
+   * tier then dies by version mismatch even if the row-level revoke below
+   * times out — the suspenders to that belt.
+   */
+  const { data: family, error: readError } = await supabase
+    .from("families")
+    .select("session_version")
+    .eq("id", session.familyId)
+    .maybeSingle();
+  // Fail closed and retryable: a discarded read error would fall through to
+  // `?? 1` and write version 2 regardless of the real value, which could
+  // resurrect a stale opaque row that happens to carry version 2. Refuse
+  // instead — nothing has been written yet.
+  if (readError || !family) {
+    return fail(res, 500, "Could not sign everyone out. Try again.", readError ?? { message: "no family row" });
+  }
+
   const { error } = await supabase
     .from("families")
-    .update({ sessions_valid_from: new Date().toISOString() })
+    .update({
+      sessions_valid_from: new Date().toISOString(),
+      session_version: family.session_version + 1,
+    })
     .eq("id", session.familyId);
-  // Fail closed: if the cutoff did not land, the JWT tiers would silently
-  // survive, and the button would keep the very promise it just broke.
-  if (error) return fail(res, 500, "Could not sign everyone out.", error);
+  // Fail closed and retryable: nothing irreversible has happened yet.
+  if (error) return fail(res, 500, "Could not sign everyone out. Try again.", error);
+
+  // The belt: revoke the opaque rows. A failure here is logged, not fatal —
+  // the version bump above already invalidated every old opaque cookie.
+  await revokeAllSessions(session.familyId);
 
   clearFamilyCookie(res);
   res.json({ ok: true });

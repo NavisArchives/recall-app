@@ -310,12 +310,20 @@ export async function revokeSession(sessionId: string): Promise<void> {
 }
 
 /** Sign out everywhere: every remote session for this family, at once. */
-export async function revokeAllSessions(familyId: string): Promise<void> {
-  await supabase
+export async function revokeAllSessions(familyId: string): Promise<boolean> {
+  const { error } = await supabase
     .from("family_sessions")
     .update({ revoked_at: new Date().toISOString() })
     .eq("family_id", familyId)
     .is("revoked_at", null);
+  // Its siblings (elevate/demote) log their errors; this one swallowed them,
+  // so a timeout on this multi-row write vanished (F62). It is a belt to the
+  // session_version suspenders now, so a failure is logged, not silent.
+  if (error) {
+    console.error("[family] could not revoke every session:", error.message);
+    return false;
+  }
+  return true;
 }
 
 export function clearFamilyCookie(res: Response): void {

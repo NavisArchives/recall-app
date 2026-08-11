@@ -189,3 +189,60 @@ describe("the route stamps the cutoff", () => {
     expect(recorder.forTable("family_sessions").some((q) => q.op === "update")).toBe(true);
   });
 });
+
+describe("the button is robust — stamp first, version bump, retryable (F62/F63)", () => {
+  function adminWorld() {
+    recorder.reset({
+      family_sessions: [
+        {
+          id: "sess-admin",
+          family_id: FAMILY_A,
+          archive_id: ARCHIVE_A,
+          person_id: ADMIN_A,
+          role: "admin",
+          session_version: 1,
+          expires_at: new Date(Date.now() + HOUR).toISOString(),
+          revoked_at: null,
+        },
+      ],
+      families: [{ id: FAMILY_A, archive_id: ARCHIVE_A, session_version: 1, status: "active" }],
+      people: [{ id: ADMIN_A, name: "Anne", role: "admin", archive_id: ARCHIVE_A, archived_at: null, status: "active" }],
+    });
+  }
+
+  /** The one opaque-tier write that revokes — not readFamilySession's last_seen_at touch. */
+  const isRevoke = (q: { table: string; op: string; payload?: unknown }) =>
+    q.table === "family_sessions" &&
+    q.op === "update" &&
+    !!q.payload &&
+    typeof q.payload === "object" &&
+    "revoked_at" in q.payload;
+
+  it("bumps session_version alongside the cutoff — the opaque-tier backstop (F62)", async () => {
+    adminWorld();
+    await request(app).post("/api/family/logout-everywhere").set("Cookie", "recall_family=t");
+    const stamp = recorder.forTable("families").find((q) => q.op === "update");
+    expect((stamp!.payload as Record<string, unknown>).session_version).toBe(2);
+  });
+
+  it("stamps the family row BEFORE revoking the opaque sessions (F63 — retryable order)", async () => {
+    adminWorld();
+    await request(app).post("/api/family/logout-everywhere").set("Cookie", "recall_family=t");
+    const stampIdx = recorder.queries.findIndex((q) => q.table === "families" && q.op === "update");
+    const revokeIdx = recorder.queries.findIndex(isRevoke);
+    expect(stampIdx).toBeGreaterThanOrEqual(0);
+    expect(revokeIdx).toBeGreaterThan(stampIdx);
+  });
+
+  it("on a stamp error, 500s and does NOT revoke — nothing irreversible, retry works (F63)", async () => {
+    adminWorld();
+    // The pre-042 / outage failure on the family row write.
+    recorder.failNext = { table: "families", op: "update", error: { message: "no column", code: "PGRST204" } };
+    const res = await request(app).post("/api/family/logout-everywhere").set("Cookie", "recall_family=t");
+
+    expect(res.status).toBe(500);
+    // The opaque tier was never touched, so the admin's own session survives
+    // and the button can be pressed again.
+    expect(recorder.queries.some(isRevoke)).toBe(false);
+  });
+});
