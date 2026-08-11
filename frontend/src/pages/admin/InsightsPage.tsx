@@ -7,18 +7,20 @@ import { LockedNotice } from "@/components/admin/LockedNotice";
 import { BentoCard, CreamInset, PageFrame, PageHeader } from "@/components/admin/kit";
 import { placeholderProps } from "@/lib/placeholder";
 import { listState } from "@/lib/listState";
+import { useIsMobile } from "@/mobile/useIsMobile";
+import { MobileInsights } from "@/mobile/MobileInsights";
 
 const CAPS = "font-mono text-[10px] tracking-[0.16em]";
-const RANGES = ["Today", "This week", "This month"] as const;
-type Range = (typeof RANGES)[number];
+export const RANGES = ["Today", "This week", "This month"] as const;
+export type Range = (typeof RANGES)[number];
 
 /** Tab label → the key the route speaks, and the phrase the copy speaks. */
-const RANGE_KEY = { Today: "today", "This week": "week", "This month": "month" } as const;
-const RANGE_PHRASE = { Today: "today", "This week": "this week", "This month": "this month" } as const;
+export const RANGE_KEY = { Today: "today", "This week": "week", "This month": "month" } as const;
+export const RANGE_PHRASE = { Today: "today", "This week": "this week", "This month": "this month" } as const;
 /** What fills the dial: an hour a day, per window. */
-const DIAL_HOURS = { Today: 1, "This week": 7, "This month": 30 } as const;
+export const DIAL_HOURS = { Today: 1, "This week": 7, "This month": 30 } as const;
 
-function hoursMinutes(seconds: number) {
+export function hoursMinutes(seconds: number) {
   const m = Math.round(seconds / 60);
   return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
 }
@@ -32,7 +34,26 @@ function hoursMinutes(seconds: number) {
  * holders rather than invented numbers, and they are the strongest argument
  * in the app for M103's engagement and content streams.
  */
+/**
+ * Insights, at two widths (M183, F71).
+ *
+ * The bento below was rendered at every width, including 375px, where its
+ * three fixed columns become three ~100px slots: text narrower than its own
+ * longest word, the dial's figure overlapping its label, "Described"
+ * colliding with its percentage. A fixed grid does not overflow — it
+ * compresses — so every measurement of the broken page came back clean, and
+ * it was the owner's eyes that found it.
+ *
+ * Insights was the last of the four to have no phone layout; Overview,
+ * Missions and Shelf have branched this way since M75. It follows them
+ * rather than inventing anything.
+ */
 export function InsightsPage() {
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileInsights /> : <InsightsDesktop />;
+}
+
+function InsightsDesktop() {
   const { setStatus } = useDisplay();
   const { subjectName } = useDisplay();
   const { isAdmin } = useAuth();
@@ -324,7 +345,7 @@ export function InsightsPage() {
 
 /** A drawn arc — static, per the charter. The dial is an hour a day of the
  *  live window, so every tab's arc means the same thing at its own scale. */
-function Ring({
+export function Ring({
   seconds,
   dialHours,
   phrase,
@@ -372,7 +393,7 @@ function Ring({
 }
 
 /** Vertical bars with one highlighted. Heights are percentages, drawn static. */
-function Bars({
+export function Bars({
   values,
   labels,
   peak,
