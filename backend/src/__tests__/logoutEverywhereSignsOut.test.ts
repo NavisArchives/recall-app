@@ -185,6 +185,13 @@ describe("the route stamps the cutoff", () => {
       .find((q) => q.op === "update");
     expect(stamp).toBeDefined();
     expect((stamp!.payload as Record<string, unknown>).sessions_valid_from).toBeTruthy();
+    // Scoped to this one family — the recorder ignores filters, so dropping
+    // `.eq("id", session.familyId)` stamps the sign-out onto every family on
+    // the platform with no behavioural tell. The write's shape is asserted
+    // directly (F68 #5).
+    expect(
+      stamp!.filters.some((f) => f.method === "eq" && f.column === "id" && f.value === FAMILY_A)
+    ).toBe(true);
     // Revoking the opaque tier still happens too.
     expect(recorder.forTable("family_sessions").some((q) => q.op === "update")).toBe(true);
   });
