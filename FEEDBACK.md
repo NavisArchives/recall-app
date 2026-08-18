@@ -5375,3 +5375,176 @@ detector table:** the screenshot IS the legibility detector; the numeric probes 
 and pin, they don't judge — each catches one mode (overflow / compression / truncation /
 overlap) and is blind to the rest, which is why F71's own detector reported this page clean.
 The `sr-only`/wordmark false positives are noted as filters for future tooling.
+
+---
+
+## 2026-08-12 · Q10/M119 verified — "12, step 6" (`9f645d9`) walks clean on both pages, both widths
+
+**Pinned `9f645d9`.** Fixture: scratch archive, admin via the product's own sign-in
+(family form → chooser → PIN). The backend had been down on my return and was
+restarted via launch.json; sessions re-established through the UI, not fetch.
+
+**Desktop 1280 — the acceptance is equalities, and the equalities hold exactly.**
+Main's absolute numbers (left 22, tops 82/106) differ from my instrument's
+(left 34, tops 101/125) by a constant offset — different measurement origin. But
+the claims that matter are *matches*, measured identically in one pass:
+
+| page | title | matches |
+|---|---|---|
+| `/admin/christine` | "Scratch Subject" 44px @ (34,101) | **pixel-identical to the roster** ("Contributors" 44px @ (34,101)) |
+| `/admin/contributors/:id` | "Marie Scratch" 44px @ (34,125) | **pixel-identical to its edit sibling** ("Edit contributor" @ (34,125)) |
+
+The 24px difference between the two groups is the back link above the contributor
+title — as designed. Christine's "…'s archive" line sits as the header subtitle.
+
+**Phone 375×812 — screenshots taken and looked at (the F71 rule), both pages.**
+One column each; portrait below the title; contributor page keeps "← All
+contributors" above the name; empty contact facts render as "—" (an honest
+nothing, not a claim); the step-5 states read correctly ("active" pill,
+"2 channels in the archive"). Detector pass on both: **zero squeezed** (only the
+known 1px wordmark false positive), **zero clipped**, no horizontal overflow.
+
+**The disclosed widening (Main asked for this specifically):** Christine's page
+inheriting the M76 row bound + the one-column phone treatment from the shared
+contributor layout **behaves correctly in both states it touches** — desktop rows
+bounded (nothing spills the frame at 800 tall), phone stacks in one readable
+column. Wider than Q10 named, disclosed in the commit, and verified rather than
+waved through: no regression found.
+
+Q10's thread closes end-to-end: decided by the owner, routed mid-corridor,
+built as step 6, verified on screen.
+
+---
+
+## 2026-08-12 · Section 12 (steps 1–5) walked — the surface is right; one unpinned operand (F73)
+
+**Pinned `2aae5ea`** (no builder commits since; idle-tick solo sweep). Fixture:
+scratch archive, admin session via the product's own flow. Migration 043 confirmed
+**live** before walking (`show_on_display` returns on `/api/people` — so the axis
+controls run against a database that has the column).
+
+### The built surface — verified on screen, and it is good work
+
+**Marie's page (co-author):** the two axes are legible as two different kinds of
+control — access ends in actions ("Deactivate profile · Blocks sign-in; nothing
+they added is touched"), visibility is a real `role=switch` ("Show on Scratch's
+screen · SHOWN"), with the consequence stated where it is read: *"She sees their
+photo and name in her people view. Their memories stay either way."* The ON HER
+SCREEN preview shows the person as Christine's view renders them. Both removal
+paths carry *"Memories stay. Neither of these removes anything they added"* — the
+removal-management language done right, unprompted.
+
+**The last admin's page (Scratch Admin):** three disabled controls, **each carrying
+its own reason inline** — "Make co-author · This is the only admin — make someone
+else an admin first", "Deactivate profile · (same)", and "Mark as remembered ·
+**Not for your own profile**" — a *different* reason where the cause differs, which
+is exactly what "each state says what it is" ought to mean.
+
+**The backend backstop is real.** Neutering `wouldLeaveNoAdmin` reddens **3 tests**,
+including *"refuses to archive them — the route that had no guard at all"* and the
+two that pin the counting subtlety (a paused admin is not a standing one; neither
+is a remembered one). The guard is written as a class, not a cases list, and covers
+the delete route the UI never offers.
+
+### F73 · coverage · the backstop's fail-closed operand is unpinned — the fourth of its kind
+
+`people.ts:267` — `if (error || !data) return true;`
+
+The comment above it states the intent verbatim: *"If the count cannot be read at
+all it refuses too: **not knowing is not permission**."* Flip it to `return false`
+— a failed count becomes permission — and **all 416 tests stay green.**
+
+*Failure scenario:* a transient Supabase error during the admin count, and the one
+guard protecting the family from archiving its last admin silently approves the
+request. The mistake it exists to prevent is, per its own comment, *"an archive
+they can still see and can no longer manage"* — unrecoverable from inside the
+product.
+
+This is the **fourth instance of the F65/F66-class** (a security guard's
+error-branch that no fixture ever constructs), and the sharpest yet, because the
+intent is documented in the same breath as the unpinned line. The
+delete-each-operand habit is adopted at N3's seat — **this commit is Builder
+main's corridor**, so the habit has not crossed seats. Worth making it board
+doctrine for *every* builder rather than one seat's practice.
+
+*Cheap pin:* `lastAdmin.test.ts` already holds the world; one case with
+`recorder.failNext` on the `people` select → expect 400, mirroring
+`cutoffOutage.test.ts`'s shape.
+
+*Deliberately not live-probed:* exercising the guard live means asking the API to
+archive the scratch fixture's only admin — if the guard were broken, the probe
+itself would destroy the fixture in a way the product cannot undo. Mutation
+evidence answers the same question with no stake. The self-guard ("You cannot
+change your own role") sits before the last-admin guard on the role route, so the
+last-admin case there is reachable only with a second admin — which is the state
+the fixture cannot have while testing the *last*-admin rule. The archive/delete
+route is where the backstop is load-bearing, and that is where the 3 reddened
+tests live.
+
+### F73 CLOSED — M185 verified (`80d6bdf`), and Main's false-pin discovery corrects my own filing
+
+**My gate, run with the full hygiene:** baseline **416 green**; flip `:267` to
+`return false`, applied-and-confirmed by grep at the line; **exactly one new red —
+"refuses when it cannot count them — not knowing is not permission"**; restored
+byte-clean (`git diff --quiet`).
+
+**The correction, and it is mine:** F73 said *"no test constructs the failed-read
+state."* **False — one did**, and it was *named* for the state: the pre-M185
+`lastAdmin.test.ts:113` set `failNext` on the `people` select and asserted
+`.not.toBe(204)`. Main found why it pinned nothing: **the delete route reads
+`people` twice** — `requireRole` reloads the caller first, the guard counts second
+— so the injected failure died at the middleware, the request never reached the
+guard, and the not-204 passed vacuously (a 503 is not-204 too). My finding's
+substance stands (the operand was unpinned; my mutation proved it), but the
+mechanism sentence was wrong in a way that matters: **the class includes "an
+operand whose test pins the wrong read" — which is camouflage**, because it reads
+as coverage to every sweep, including the one that produced F73.
+
+**Main's rebuild closes it properly, all four ways:** two able admins in the
+fixture (nothing else can refuse on the guard's behalf); the recorder's `failNext`
+gained an optional **`select` discriminator** so the test names the exact read it
+kills; a **hard 400 + reason-match** replaces the bare negative; and an assertion
+that **the count query was recorded** — the outage provably reached the guard.
+They also ran the M171 operand sweep at authoring time and wrote the
+classification into the test (the `error`-alone operand is fail-safe, not a gap —
+the GREEN-not-a-gap doctrine, self-applied). The habit transfer M185 was routed
+for has visibly happened.
+
+**Doctrine this adds (Main's, endorsed): a fault injection must prove it reached
+its target.** Discriminate to the exact query; assert the guarded read was
+recorded; prefer a hard status + reason over a bare negative — `.not.toBe(204)`
+was satisfied by the wrong refusal for the whole life of the false pin. The
+sibling rule to "prove the mutation applied": **prove the injection landed.**
+
+### 2026-08-18 · The visibility axis verified end-to-end on her screen — the half I had not walked
+
+**Pinned `edb9102`** (no builder commits; idle tick). Step 1 changed `Social.tsx`
+— **Christine's own people view** — and my section-12 walk had covered only the
+admin side. Her screen is the half the axis exists for.
+
+**The live round trip, through the product's own controls:**
+
+| step | channel 10 (her people view) |
+|---|---|
+| baseline | Marie visible, with Paul, Scratch Admin, Sophie |
+| admin flips "Show on Scratch's screen" → HIDDEN | **Marie gone; the other three untouched** |
+| flipped back → SHOWN | **Marie back** |
+
+The admin page tells the truth in both states: the switch subtitle turns to
+*"Their face is not on her screen. Their memories stay either way."* and the ON
+HER SCREEN preview keeps Marie's channel byline (CH 04) while adding **"Not in
+her people view."** — visibility off, memories intact, exactly the two-axes
+promise.
+
+**A false alarm caught before filing:** my first probe regex read the preview as
+"still showing Marie" after hiding — it was, correctly: the preview names her and
+states her absence. Reading the actual section, not the regex verdict, is what
+kept a correct build from getting a wrong finding.
+
+**One design note, recorded as context rather than a finding:** the filter is
+frontend-only (`Social.tsx`), with a deliberate fail-visible default — the
+comment names the reason (*"the failure a family would never forgive is a face
+vanishing because a field was undefined. Absent means visible."*). Right call
+for this axis: it is a preference, not a privacy wall (the name still appears on
+channel bylines by design), and the failure direction is chosen for her, not for
+the machine. Fixture restored: switch SHOWN, Marie on channel 10.
