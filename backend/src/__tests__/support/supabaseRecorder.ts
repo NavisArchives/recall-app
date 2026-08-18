@@ -48,6 +48,17 @@ export class SupabaseRecorder {
   failNext: {
     table: string;
     op: RecordedQuery["op"];
+    /*
+      Optional discriminator for routes that read the same table twice
+      (M185). The delete-person route does: requireRole reloads the caller
+      from `people`, then the last-admin guard counts `people` again. A
+      failNext keyed on (table, op) alone dies at the middleware, and a test
+      that meant to break the guard's count silently pins the wrong read —
+      which is exactly how the guard's fail-closed branch went unpinned.
+      Matched exactly against the query's select string, so the test names
+      the read it intends to kill.
+    */
+    select?: string;
     error: { message: string; code?: string };
   } | null = null;
 
@@ -77,7 +88,8 @@ export class SupabaseRecorder {
       if (
         this.failNext &&
         this.failNext.table === record.table &&
-        this.failNext.op === record.op
+        this.failNext.op === record.op &&
+        (this.failNext.select === undefined || this.failNext.select === record.select)
       ) {
         const { error } = this.failNext;
         this.failNext = null;
