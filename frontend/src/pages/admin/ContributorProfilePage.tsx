@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { PageFrame, PageHeader } from "@/components/admin/kit";
 import { useAuth } from "@/context/AuthContext";
 import { PinRevealDialog } from "@/components/admin/PinRevealDialog";
 import { useDisplay } from "@/lib/DisplayContext";
@@ -186,12 +187,23 @@ export function ContributorProfilePage() {
     "min-h-[48px] rounded-md border border-line px-5 py-2.5 text-left transition-colors hover:border-accent disabled:opacity-40";
 
   return (
-    <div className="flex min-h-0 flex-col md:h-full">
-      <div className="flex-none">
-        <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
-          ← All contributors
-        </Link>
-      </div>
+    /*
+      On the shared frame, with the person's name as the page title (Q10,
+      owner). The name used to be a text-3xl caption under the portrait —
+      this page and Christine's were the last two whose <h1> was not on the
+      shared line, and the owner chose joining the frame over keeping the
+      portrait-first layout.
+    */
+    <PageFrame
+      header={
+        <div>
+          <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
+            ← All contributors
+          </Link>
+          <PageHeader title={person.name} />
+        </div>
+      }
+    >
 
       {/*
         The row has to be bounded, or the scroll never engages (M76).
@@ -207,7 +219,7 @@ export function ContributorProfilePage() {
         lets the child's `overflow-y-auto` do its job. `min-h-0` on the child
         alone is not enough when the parent is a grid.
       */}
-      <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-[minmax(260px,1fr)_2fr] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-[minmax(260px,1fr)_2fr] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]">
         {/* Who they are */}
         <div className="flex flex-col items-center gap-4 text-center">
           {person.profile_picture_url ? (
@@ -227,12 +239,9 @@ export function ContributorProfilePage() {
               </span>
             </>
           )}
-          <div>
-            <h1 className="text-3xl font-bold">{person.name}</h1>
-            <p className="mt-1 text-fg-muted">
-              {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
-            </p>
-          </div>
+          <p className="text-fg-muted">
+            {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
+          </p>
           <span className="inline-flex items-center gap-2">
             <StatusPill status={person.status} />
             {/*
@@ -801,6 +810,7 @@ export function ContributorProfilePage() {
             </div>
           </div>
         </div>
+      </div>
 
       {newPin && (
         <PinRevealDialog
@@ -826,7 +836,6 @@ export function ContributorProfilePage() {
           onClose={() => setNewPin(null)}
         />
       )}
-      </div>
-    </div>
+    </PageFrame>
   );
 }

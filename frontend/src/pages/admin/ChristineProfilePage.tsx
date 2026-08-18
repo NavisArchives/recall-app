@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { PageFrame, PageHeader } from "@/components/admin/kit";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
@@ -66,18 +67,22 @@ export function ChristineProfilePage() {
   const name = subject.full_name || subject.display_name;
 
   return (
-    <div className="flex min-h-0 flex-col md:h-full">
-      <div className="mt-[3vh] grid min-h-0 flex-1 grid-cols-[minmax(260px,1fr)_2fr] gap-[4vw]">
+    /*
+      On the shared frame, with her name as the page title (Q10, owner —
+      same decision as the contributor page). The subtitle keeps the one
+      thing the old caption said that the title does not: whose archive
+      this is.
+    */
+    <PageFrame
+      header={<PageHeader title={name} subtitle={`${subject.display_name}’s archive`} />}
+    >
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-[minmax(260px,1fr)_2fr] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]">
         <div className="flex flex-col items-center gap-4 text-center">
           {subject.photo_url ? (
             <img src={subject.photo_url} alt="" className="h-40 w-40 rounded-full object-cover" />
           ) : (
             <InitialsAvatar name={name} size={160} />
           )}
-          <div>
-            <h1 className="text-3xl font-bold">{name}</h1>
-            <p className="mt-1 text-fg-muted">{subject.display_name}’s archive</p>
-          </div>
           <span
             className="rounded-full px-3 py-1 text-xs"
             style={{ background: "var(--accent-tint)", color: "var(--accent-soft)" }}
@@ -119,6 +124,6 @@ export function ChristineProfilePage() {
           )}
         </div>
       </div>
-    </div>
+    </PageFrame>
   );
 }
