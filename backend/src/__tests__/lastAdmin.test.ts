@@ -110,14 +110,50 @@ describe("the last admin cannot be removed", () => {
     }
   });
 
+  /*
+    The pin for the fail-closed operand itself (M185/F73): `error || !data`
+    must answer "cannot remove", and this is the only test that reddens if it
+    answers "can".
+
+    The `select` key is what makes it honest. This route reads `people`
+    twice — requireRole reloads the caller, then the guard counts — and the
+    first version of this test failed the *next* people select, which was the
+    middleware's. The request died before the guard ran, `.not.toBe(204)`
+    passed vacuously, and flipping the operand to fail-open left all 416
+    tests green. Keying the outage to the guard's exact select shape, with a
+    SECOND admin standing so nothing else can refuse for it, means the 400
+    below can only come from the guard's own error branch.
+
+    Operand sweep (M171 doctrine), so nobody re-runs it blind: flipping the
+    branch to `return false` reddens exactly this test — that is the pin.
+    Deleting either operand alone stays green, and both are fail-safe
+    redundancies rather than holes: an errored read always carries
+    `data: null`, so `!data` alone still refuses; and a list select answers
+    `[]`, never null-without-error, so `error` alone loses nothing (a null
+    would throw in the count, not approve). Neither gets a pin.
+  */
   it("refuses when it cannot count them — not knowing is not permission", async () => {
-    family();
-    recorder.failNext = { table: "people", op: "select", error: { message: "connection lost" } };
+    // Two able admins: without the outage this delete would be a clean 204,
+    // so no self-guard or last-admin count is available to mask the answer.
+    family(person(ADMIN_TWO));
+    recorder.failNext = {
+      table: "people",
+      op: "select",
+      select: "id, role, status", // the guard's count — not the middleware reload
+      error: { message: "connection lost" },
+    };
 
     const res = await request(app).delete(`/api/people/${ADMIN}`).set("Cookie", session(ADMIN));
 
-    expect(res.status).not.toBe(204);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/only admin/i);
     expect(writes()).toHaveLength(0);
+    // The outage reached the guard, not the middleware: the reload succeeded
+    // and the count query was recorded before it died.
+    const counts = recorder
+      .forTable("people")
+      .filter((q) => q.op === "select" && q.select === "id, role, status");
+    expect(counts).toHaveLength(1);
   });
 });
 
