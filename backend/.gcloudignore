@@ -1,0 +1,9 @@
+# What Cloud Build never needs: the build happens inside the Dockerfile.
+node_modules/
+dist/
+.cache/
+.env
+.env.*
+coverage/
+src/__tests__/
+scripts/
