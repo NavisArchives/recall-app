@@ -61,6 +61,17 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
 export function createApp() {
   const app = express();
 
+  /*
+    How many proxies stand between the internet and this process — 0 on a
+    laptop, 1 behind Cloud Run's front end. It matters for exactly one thing
+    today: the rate limiter keys on req.ip, and behind a proxy with no trust
+    declared every visitor wears the proxy's address, so 300/min stops being
+    per-person and becomes one shared bucket for the whole product. A number
+    rather than `true`, because `true` trusts whatever X-Forwarded-For any
+    client cares to send — which would let a limiter-dodger mint fresh IPs.
+  */
+  app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 0));
+
   // cross-origin: the frontend is served from another port and embeds our
   // media with plain <img> tags, which helmet's same-origin default forbids.
   // CORS still restricts who may *fetch* the API; this only affects embedding.
