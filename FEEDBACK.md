@@ -5548,3 +5548,71 @@ vanishing because a field was undefined. Absent means visible."*). Right call
 for this axis: it is a preference, not a privacy wall (the name still appears on
 channel bylines by design), and the failure direction is chosen for her, not for
 the machine. Fixture restored: switch SHOWN, Marie on channel 10.
+
+### 2026-08-12 · Board-vs-tree reconciliation of the nine "possibly stale" rows — all nine genuinely open, and one is sharper than its row
+
+Missions' status vocabulary made a grep unreliable in both directions, so each of
+the nine was checked against the tree, not the board:
+
+| mission | evidence | verdict |
+|---|---|---|
+| M151 regenerate schema.sql | `sessions_valid_from`: **0** hits, `show_on_display`: **0** hits in `schema.sql` | **OPEN — and upgraded**: a fresh install from schema.sql now breaks, because `PERSON_MEMBER_COLUMNS` selects `show_on_display` unconditionally — every member-tier people read errors on a database built without 043. No longer a chore; a fresh-install breaker. |
+| M150 name the family screen | `becomeFamilyScreen` hardcodes "The family screen"; no rename control in Settings | OPEN |
+| M144 renewal banner / M141 renewal email | zero "renew" hits outside an auth.ts cookie comment | both OPEN |
+| M134 claim sheet ("ask to be added") | footer still a statement, no request surface | OPEN |
+| M135 /join token-only + deep-link | JoinPage handles `?t=` (old scope) but the re-pointed scope deep-links into **M134's sheet**, which doesn't exist | OPEN (couples with M134/M149) |
+| M130 platform-owner rescue | zero "rescue" hits | OPEN |
+| M124 channel-edit to 20a | `EditChannel.tsx` has no `PageFrame` | OPEN |
+| M158 analyzer | owner-gated by design | OPEN by choice, not stale |
+
+**Verdict: possibility (b) — nothing was silently built.** The M61-class failure
+did not recur on these nine; the board was right and my status summary to the
+owner was the stale one. Corrected to the owner in the same turn.
+
+---
+
+## 2026-08-19 · M186 item ④ — the LIVE deployment walked, and the real-sign-in smoke run end-to-end
+
+**The product is live: `recall.family` + `api.recall.family` (Cloud Run).** Walked
+outside-in with curl, then through a real browser. **Fixture: the scratch family —
+which exists in the production database** (local dev always spoke to the same
+Supabase), so the M186 smoke needed no one's real credentials.
+
+### Outside-in (curl)
+
+| probe | result |
+|---|---|
+| anonymous `GET /api/channels` | **401 "This device is not authorised."** — the refusal invariant, live |
+| security headers | HSTS `max-age=31536000; includeSubDomains`, nosniff, SAMEORIGIN, no-referrer |
+| CORS, evil origin | returns `ACAO: https://recall.family` — **the fixed origin, not a reflection**; an attacker's page fails the browser's check. (Worth writing down so nobody misreads the header's presence as a hole: a *reflecting* CORS would have echoed `evil.example`.) |
+| CORS, real origin + credentials | correct pair |
+
+### The real-sign-in smoke (M186's acceptance, run in both instruments)
+
+**curl:** `POST /family/login` → 200; **`Set-Cookie: recall_family=…; HttpOnly;
+Secure; SameSite=Strict`** — the flags item ④ exists to verify, observed verbatim
+under HTTPS; follow-up `GET /auth/session` with the jar → `family: true`. **The
+cookie came back and was honoured.**
+
+**Real browser (the half curl cannot test, since curl doesn't enforce SameSite):**
+loaded `https://recall.family/login`, signed in through the product's own form,
+was carried to `/profiles`, and a follow-up fetch from the page returned
+`family: true` — **the browser sent the Strict cookie across the subdomain
+boundary.** The one-registrable-domain decision did precisely what M186 predicted;
+had the deployment used platform domains, this exact probe is the one that would
+have failed silently.
+
+**Fixture hygiene:** both sessions revoked through the product's own logout
+(curl jar: `logout 200`, jar deleted; browser: `logout 200`,
+`sessionAfter {family:false}`). No stray session rows left on prod.
+
+**Layout claims deliberately not made:** the pane reported `innerWidth: 0`
+(hidden), so this walk asserts DOM, network and cookie behaviour only — the
+standing doctrine.
+
+**Still open on M186:** Main owes the commit of the Dockerfile/`.gcloudignore`
+the live revision was built from (nudged by Missions); `.env` confirmed excluded
+from both git and the upload. Trust-proxy hop count vs the real chain is asserted
+by config (`TRUST_PROXY_HOPS=1` behind Cloud Run's front end — correct on paper);
+verifying it empirically needs a second vantage point and stays declared, not
+claimed.
