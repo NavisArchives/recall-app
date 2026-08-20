@@ -1,8 +1,36 @@
 # Recall — complete project handoff
 
-Last reviewed: 6 August 2026  
+> ## ⚠ This is a snapshot of 6 August 2026, not a description of the product
+>
+> **It is deliberately frozen and deliberately out of date.** Everything below
+> was true on the day it was written and has not been maintained since; the
+> body is kept byte-for-byte because a historical record that gets quietly
+> edited to match the present stops being a record. Read it for how the
+> project got here. For what exists **now**, read `CLAUDE.md`, `README.md` and
+> `docs/wireframes.md` — and where they disagree with this file, they win.
+>
+> **Two things below will actively mislead you, so they are named here:**
+>
+> 1. **It says Christine's display is French** (in the summary, in the route
+>    list, and in the closing principles). **The product is English throughout
+>    — display and management alike — since M28, and a French string anywhere
+>    is now a bug.** This file states three times a fact that is currently the
+>    definition of a defect.
+> 2. **It routes the guide screen to `/steps`.** **That address does not exist
+>    and never did in the shipped router; the screen is `/guides`, channel 11,
+>    and Christine's screen reads GUIDES** (M212). A wrong address here does
+>    not error — the catch-all sends you quietly to the home screen, which
+>    reads as success and has already cost one automated sweep its trace.
+>
+> Its "known issues" list is stale in the same way, and one entry is worth the
+> warning it gives: it flags `docs/wireframes.md` for the stale claim
+> "management currently French" while this file says the display is French on
+> its own first page. It also reports that no deployment configuration exists;
+> the product has been live at `recall.family` since 19 August 2026.
+
+Written: 6 August 2026 — a snapshot, never revised since. Not reviewed, not maintained.  
 Repository: `/Users/elixir/Movies/RECALL`  
-Branch/HEAD at review: `main` / `06659e2` (`feat(admin): the management area becomes a workspace`)
+Branch/HEAD when written: `main` / `06659e2` (`feat(admin): the management area becomes a workspace`)
 
 ## Read this first
 
