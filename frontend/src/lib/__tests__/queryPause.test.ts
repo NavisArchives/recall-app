@@ -104,6 +104,66 @@ describe("a retry that cannot continue", () => {
   });
 
   /**
+   * The reconciliation: my reading and Feedback's disagreed, and both were
+   * right about what they measured.
+   *
+   * I called `focusManager.setFocused(true)` and the screen resolved.
+   * Feedback dispatched browser events at a hidden tab and nothing resumed.
+   * The difference is the route, not the behaviour, and it decomposes into
+   * three links that can be checked separately:
+   *
+   *  1. Does a real `visibilitychange` reach the focus manager?
+   *     **Yes** — measured in the running app: `focusManager.hasListeners()`
+   *     is true with one subscriber (that is `queryClient.mount()`), and a
+   *     `new Event('visibilitychange', {bubbles: true})` on `document`
+   *     notified it. A **non-bubbling** one did **not** — the manager
+   *     listens on `window`, so a synthetic event dispatched on `document`
+   *     without `bubbles: true` never arrives. That alone accounts for
+   *     Feedback's result.
+   *
+   *  2. Does the notification resume a paused retry? **This test.**
+   *
+   *  3. Does a real foreground make `visibilityState` "visible"? A browser
+   *     guarantee, not a Recall behaviour — and **not observable from any
+   *     pane we own**, since every one of them reports itself hidden. Said
+   *     as an expectation, not a measurement.
+   *
+   * Feedback's other observation — that a genuine offline→online through
+   * `onlineManager` did not resume it either — is correct and expected:
+   * `canContinue` ANDs the focus term unconditionally, so the online route
+   * cannot lift a focus pause. That reading was never in conflict.
+   *
+   * This test drives link 2 through the library's **own event seam**
+   * (`setEventListener`, the hook React Native uses) rather than calling
+   * `setFocused` directly, so what it exercises is the handler a browser
+   * event lands in, not the API a test calls.
+   */
+  it("resumes when the platform's own focus handler fires, not just when a test calls it", async () => {
+    const client = clientWith("online");
+    client.mount();
+
+    // Stand where the browser stands: capture the callback the focus
+    // manager hands its platform setup, and fire that.
+    let platformSaysFocused: ((focused?: boolean) => void) | undefined;
+    focusManager.setEventListener((onFocus) => {
+      platformSaysFocused = onFocus;
+      return () => {};
+    });
+    expect(platformSaysFocused).toBeTypeOf("function");
+
+    focusManager.setFocused(false);
+    void client.prefetchQuery({ queryKey: ["seam"], queryFn: failing });
+    await settle();
+    expect(client.getQueryState(["seam"])?.fetchStatus).toBe("paused");
+
+    platformSaysFocused!(true);
+    await settle();
+
+    expect(client.getQueryState(["seam"])?.status).toBe("error");
+    client.unmount();
+  });
+
+  /**
    * The control. Without it the two tests above prove only that this query
    * never succeeds — they would pass identically if the pause were imaginary
    * and the request simply hung. A focused tab must reach `error` promptly,
