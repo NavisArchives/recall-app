@@ -157,6 +157,50 @@
     --live: oklch(0.55 0.14 150);
   }
 
+  /*
+   * The pre-auth front door is always dark, whatever the device's theme (M220).
+   *
+   * The login shell and the profile chooser paint a hard-coded `#0B0B0C` ground
+   * (SignInPage, ChooserShell's GROUND) — an immersive dark surface that the
+   * theme cannot reach. In a light-set device the SURFACE stayed dark while the
+   * INK flipped to near-black, and the field labels vanished into it. This
+   * re-asserts the dark token set on that subtree so surface AND ink agree — and
+   * it protects Christine's kiosk, whose pairing goes through this same door: a
+   * stored light preference must never put a light front door on her screen.
+   * Owner's call — hard-coded and fool-proof.
+   */
+  .force-dark {
+    --ink: 255, 255, 255;
+    --ink-cream: 242, 241, 238;
+    --bg-deep: #0a0a0a;
+    --fg: #ffffff;
+    --fg-muted: rgba(var(--ink), 0.6);
+    --fg-faint: rgba(var(--ink), 0.45);
+    --ground: #0b0b0c;
+    --cream: #f2f1ee;
+    --on-cream: #141311;
+    --accent-soft: oklch(0.78 0.1 55);
+    --accent-tint: oklch(0.68 0.13 55 / 0.22);
+    --line: rgba(var(--ink), 0.22);
+    --line-soft: rgba(var(--ink), 0.12);
+    --background: #131110;
+    --foreground: #ffffff;
+    --card: rgba(var(--ink), 0.05);
+    --card-foreground: #ffffff;
+    --primary-foreground: #17120c;
+    --secondary: rgba(var(--ink), 0.09);
+    --secondary-foreground: #ffffff;
+    --muted: rgba(var(--ink), 0.09);
+    --muted-foreground: rgba(var(--ink), 0.62);
+    --accent-foreground: #17120c;
+    --destructive-soft: oklch(0.68 0.16 25);
+    --remembered-fill: rgba(var(--ink-cream), 0.14);
+    --remembered-line: oklch(0.78 0.1 55 / 0.55);
+    --border: rgba(var(--ink), 0.22);
+    --input: rgba(var(--ink), 0.28);
+    --live: oklch(0.72 0.15 150);
+  }
+
   * {
     border-color: var(--border);
   }
