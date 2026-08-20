@@ -47,23 +47,40 @@ export function ContributorEditPage() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: person } = useQuery({
+  const {
+    data: person,
+    isPending: personPending,
+    isError: personFailed,
+    refetch: refetchPerson,
+  } = useQuery({
     queryKey: ["person", id],
     queryFn: () => api.get<Author>(`/people/${id}`),
     enabled: !!id,
   });
 
+  /*
+    What the archive actually held when this form opened (M203).
+
+    Kept so `save` can send only what changed. Without a baseline there is
+    no way to tell "the person cleared this field" from "this field was
+    never populated", and the second is what turned a failed read into a
+    deletion.
+  */
+  const baseline = useRef<typeof form | null>(null);
+
   useEffect(() => {
     if (person && !loaded.current) {
       loaded.current = true;
-      setForm({
+      const fields = {
         name: person.name,
         relationship: person.relationship ?? "",
         email: person.email ?? "",
         contact_number: person.contact_number ?? "",
         birthday: person.birthday ?? "",
         description: person.description ?? "",
-      });
+      };
+      baseline.current = fields;
+      setForm(fields);
     }
   }, [person]);
 
@@ -90,13 +107,37 @@ export function ContributorEditPage() {
     setBusy(true);
     setError(null);
     try {
+      /*
+        Only what changed (M203).
+
+        This used to send all six fields on every save. On its own that is
+        harmless — but combined with a form that rendered before the person
+        had loaded, it meant an admin could open a contributor after a failed
+        read, see six empty boxes, type the one thing they knew for certain,
+        press Save, and silently erase the email, phone, relationship,
+        birthday and description that were already in the archive. No error,
+        no undo, and those are the admin-only fields the product guards most
+        carefully.
+
+        The door below is the fix for that. This is the fix for the *class*:
+        with a baseline, a field that was never populated is distinguishable
+        from a field somebody deliberately cleared, so no future path can
+        turn "we did not read it" into "delete it". Both are cheap; only one
+        of them survives the next page written this way.
+      */
+      const before = baseline.current;
       const body = new FormData();
+      const send = (key: keyof typeof form, value: string) => {
+        if (!before || before[key] !== value) body.set(key, value);
+      };
+
+      // The name is the one field the backend requires, so it always goes.
       body.set("name", form.name.trim());
-      body.set("relationship", form.relationship);
-      body.set("email", form.email);
-      body.set("contact_number", form.contact_number);
-      body.set("birthday", form.birthday);
-      body.set("description", form.description);
+      send("relationship", form.relationship);
+      send("email", form.email);
+      send("contact_number", form.contact_number);
+      send("birthday", form.birthday);
+      send("description", form.description);
       if (photo) body.set("profile_picture", photo);
 
       await api.patch(`/people/${id}`, body);
@@ -107,6 +148,54 @@ export function ContributorEditPage() {
       setBusy(false);
       setError(err instanceof Error ? err.message : "The changes could not be saved.");
     }
+  }
+
+  /*
+    No form until the person has been read (M203).
+
+    A blank form is an invitation to fill it in. This page rendered seven
+    empty, enabled inputs and an enabled Save whether or not the contributor
+    had loaded — and Save PATCHes the real id from the URL. Nothing on the
+    screen said anything had gone wrong.
+
+    So the refusal is a door, not a banner over a live form: the same shape
+    as `/admin/create-channel` (M196), and for the same reason — a warning
+    beside a working control is a warning people save through. It names the
+    cause *and* the consequence, because "could not load" alone does not
+    explain why the page will not simply let them get on with it.
+  */
+  if (personPending || personFailed) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-[17px]">
+          {personPending ? "Opening…" : "This person's details could not be loaded"}
+        </p>
+        {personFailed && (
+          <>
+            <p className="max-w-[400px] text-[13px] leading-[1.6] text-fg-muted">
+              Editing now would save an empty form over whatever is already there — their email,
+              phone and relationship among it. Nothing has been changed.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void refetchPerson()}
+                className="pressable rounded-full px-5 py-2.5 text-[13px]"
+                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              >
+                Try again
+              </button>
+              <Link
+                to={`/admin/contributors/${id}`}
+                className="pressable rounded-full border border-line px-5 py-2.5 text-[13px]"
+              >
+                Back to their profile
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    );
   }
 
   const currentPhoto = preview ?? person?.profile_picture_url ?? null;

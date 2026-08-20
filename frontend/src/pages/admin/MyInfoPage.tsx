@@ -47,7 +47,12 @@ export function MyInfoPage() {
   const loaded = useRef(false);
   const originalEmail = useRef("");
 
-  const { data: me } = useQuery({
+  const {
+    data: me,
+    isPending: mePending,
+    isError: meFailed,
+    refetch: refetchMe,
+  } = useQuery({
     queryKey: ["me", profile?.id],
     queryFn: () => api.get<Author>(`/people/${profile!.id}`),
     enabled: !!profile?.id,
@@ -135,6 +140,45 @@ export function MyInfoPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /*
+    No form until your own details have been read (M203, second fork).
+
+    Identical to `ContributorEditPage`: the form rendered from
+    `useQuery`'s data alone, so a failed read left seven empty enabled
+    boxes and an enabled Save, and Save PATCHes the signed-in person's id.
+
+    It is arguably the worse of the two. This page holds the address
+    invitations and PIN resets are sent to — the page says so itself, two
+    inches below: "a typo locks you out of your own way back in". Wiping it
+    silently locks a person out of their own archive, and they did nothing
+    but open a page and press the button it offered.
+  */
+  if (mePending || meFailed) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-[17px]">
+          {mePending ? "Opening…" : "Your details could not be loaded"}
+        </p>
+        {meFailed && (
+          <>
+            <p className="max-w-[400px] text-[13px] leading-[1.6] text-fg-muted">
+              Saving now would write an empty form over what is already there — including the email
+              your PIN resets are sent to. Nothing has been changed.
+            </p>
+            <button
+              type="button"
+              onClick={() => void refetchMe()}
+              className="pressable rounded-full px-5 py-2.5 text-[13px]"
+              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+            >
+              Try again
+            </button>
+          </>
+        )}
+      </div>
+    );
   }
 
   const currentPhoto = preview ?? me?.profile_picture_url ?? null;

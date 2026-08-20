@@ -53,10 +53,18 @@ export function ChannelPreviewPage() {
       header={
         <PageHeader
           title={channel ? channel.title : "Preview"}
+          /*
+            The subtitle said "Loading the channel…" for anything that was
+            not a loaded channel — so a failed load put "Loading…" in the
+            header while the body underneath explained the failure. Two
+            answers on one screen, and the reassuring one on top.
+          */
           subtitle={
             channel
               ? `Channel ${String(channel.number).padStart(2, "0")} · seen as it is, not edited here`
-              : "Loading the channel…"
+              : error
+                ? ""
+                : "Loading the channel…"
           }
           actions={<GhostPill onClick={() => navigate("/admin/shelf")}>Back to the shelf</GhostPill>}
         />

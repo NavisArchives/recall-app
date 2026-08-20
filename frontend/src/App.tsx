@@ -253,9 +253,12 @@ function App() {
     // The platform surface is not a family's screen and wears none of its
     // furniture — no subject's name in a header that is not about her.
     pathname === "/owner" ||
-    // The dev states gallery wears no chrome: it is a harness, and the
-    // kiosk header drawn over it is noise that hides the thing being swept.
-    pathname === "/dev/states" ||
+    // The dev galleries wear no chrome: they are harnesses, and the kiosk
+    // header drawn over them is noise that hides the thing being swept.
+    // `startsWith`, because M199's gallery puts the page under test in the
+    // path — an exact match covered only the older component gallery, and
+    // the header drew straight over the new one.
+    pathname.startsWith("/dev/") ||
     // The landing stands alone; the kiosk keeps its chrome.
     (onFrontDoor && !frontDoorIsDisplay) ||
     onAdmin;

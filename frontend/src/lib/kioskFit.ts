@@ -143,13 +143,48 @@ export function useFitsKiosk(): boolean {
     fitsKiosk({ width: window.innerWidth, height: window.innerHeight })
   );
 
-  useEffect(() => {
-    const measure = () =>
-      setFits(fitsKiosk({ width: window.innerWidth, height: window.innerHeight }));
-    measure(); // in case the window changed between first render and this effect
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
+  useEffect(() => subscribeToFit(window, setFits), []);
 
   return fits;
+}
+
+/**
+ * The subscription, split out so it can be tested without a browser.
+ *
+ * Four instruments failed to fire a `resize` event — the pane changes the
+ * viewport silently, and real Chrome in a background tab reports
+ * `outerWidth: 0` because *a hidden tab is not laid out, so it is never
+ * resized*. Chasing a fifth was the wrong move.
+ *
+ * So the claim is split where our code meets the platform's:
+ *
+ *   ours      — "when a resize arrives, we re-measure and report."
+ *               Tested below against an event-target stub. If this is
+ *               wrong, that is my fault.
+ *   platform  — "a browser fires `resize` when a window is resized."
+ *               A stated assumption. Smaller and far more reasonable to
+ *               assume than an entire untested code path.
+ *
+ * An assumption written down is not a gap. An assumption hidden inside an
+ * unverifiable claim is.
+ */
+export interface ResizeSource {
+  innerWidth: number;
+  innerHeight: number;
+  addEventListener: (type: "resize", listener: () => void) => void;
+  removeEventListener: (type: "resize", listener: () => void) => void;
+}
+
+export function subscribeToFit(
+  source: ResizeSource,
+  report: (fits: boolean) => void
+): () => void {
+  const measure = () =>
+    report(fitsKiosk({ width: source.innerWidth, height: source.innerHeight }));
+
+  // Re-read once on subscribe: the window can change between first render
+  // and this running, and an initial value taken then would be stale.
+  measure();
+  source.addEventListener("resize", measure);
+  return () => source.removeEventListener("resize", measure);
 }
