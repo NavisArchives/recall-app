@@ -230,7 +230,14 @@ ever sent to the display.
 
 ---
 
-## `/guides` — the guide
+## An instruction channel — e.g. `/channel/03`
+
+**There is no separate guides screen, and channel 11 is not reserved (045).**
+An instruction is a channel like any other: it has its own number, she reaches
+it by scanning or typing that number, and `Channel.tsx` renders it as a
+sequence rather than an album. A menu listing every instruction channel used
+to live at `/guides` on channel 11; it duplicated the channels it listed, and
+gave her two ways to reach one thing.
 
 A numbered sequence with a photograph per step. Currently holds a
 "my breakfast" routine — six photographs showing porridge being made.
@@ -372,8 +379,8 @@ Ranked by how much they would improve the product:
    that knows her.
 2. **`/overview`.** Currently an undifferentiated grid. Wants to feel like
    choosing a record from a shelf — horizontal, tactile, physical.
-3. **`/guides`.** Functional but plain. It is instructions for someone who is
-   confused, and should feel calm and unhurried.
+3. **Instruction channels.** Functional but plain. They are instructions for
+   someone who is confused, and should feel calm and unhurried.
 4. **The display's empty and error states.** "Channel not found" is currently
    just centred text. She may well land there by accident, and it should not
    feel like a failure.

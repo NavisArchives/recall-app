@@ -26,7 +26,6 @@ import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
 import { Overview } from "@/pages/Overview";
 import { Social } from "@/pages/Social";
-import { Guides } from "@/pages/Guides";
 
 const ReplaceScreenPage = lazy(() =>
   import("@/pages/ReplaceScreenPage").then((m) => ({ default: m.ReplaceScreenPage }))
@@ -350,7 +349,6 @@ function App() {
           <Route path="/channel/:number" element={<Display><Channel /></Display>} />
           <Route path="/overview" element={<Display><Overview /></Display>} />
           <Route path="/social" element={<Display><Social /></Display>} />
-          <Route path="/guides" element={<Display><Guides /></Display>} />
 
           {/* Management — one shell, tabs inside it */}
           <Route
