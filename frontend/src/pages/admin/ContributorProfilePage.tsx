@@ -11,6 +11,7 @@ import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
 import type { Author, Channel } from "@/types";
+import { listState } from "@/lib/listState";
 
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -63,7 +64,11 @@ export function ContributorProfilePage() {
     queryFn: () => api.get<Author[]>("/people"),
   });
 
-  const { data: channels } = useQuery({
+  const {
+    data: channels,
+    isLoading: channelsLoading,
+    isError: channelsFailed,
+  } = useQuery({
     queryKey: ["channels"],
     queryFn: () => api.get<Channel[]>("/channels"),
   });
@@ -77,6 +82,16 @@ export function ContributorProfilePage() {
     (c) => c.author_id === person?.id || c.created_by === person?.id
   );
   const channelCount = theirChannels.length;
+  /*
+    "Nothing added yet." is a claim about what this person has given the
+    archive, and a failed load used to make it on their behalf (F70's
+    class; caught by M182's backstop rather than by a screenshot).
+  */
+  const contributionsState = listState({
+    isLoading: channelsLoading,
+    isError: channelsFailed,
+    count: channelCount,
+  });
 
   async function run(action: string, fn: () => Promise<void>) {
     setBusy(action);
@@ -324,7 +339,9 @@ export function ContributorProfilePage() {
             ) : (
               <>
                 <p className="mt-1" style={{ color: "var(--fg-faint)" }}>
-                  Nothing added yet.
+                  {contributionsState === "error"
+                    ? "This could not be loaded, so we cannot say what they have added."
+                    : "Nothing added yet."}
                 </p>
                 <p className="mt-1 text-[13px]" style={{ color: "var(--fg-faint)" }}>
                   The first photograph or story they add will appear here, with the date.
