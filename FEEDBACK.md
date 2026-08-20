@@ -6202,3 +6202,41 @@ background-only fault. "Checking…" means it is unconditional.
 `networkMode: 'always'` lets a refusal reach its error state regardless of what the browser
 believes about connectivity. Worth applying to the QueryClient defaults, not just to `/owner` —
 the fault is not the owner page's.
+
+### M195 severity: a paused query is **stranded** — not focus, not connectivity, not "Try again"
+
+The owner's twenty-second test settled the first question: a **visible, focused** tab renders
+**"Nothing here."**, so M191 passes on both halves and the stall is background-only. The question
+that then set the remaining severity was whether a tab that is *already* paused recovers when it
+comes back. My reload finding did not answer it — that was measured in a hidden tab, so it spoke
+to *staying* hidden, not to *returning*.
+
+My Chrome tab was still sitting in exactly the required state — hidden, with two already-paused
+queries — because the owner had used a different tab. So the experiment was already set up.
+
+| recovery signal | result |
+|---|---|
+| `visibilitychange` + window `focus`, with `visibilityState` overridden to `visible` — the exact signal React Query's `focusManager` reads | **paused** |
+| a genuine offline→online transition through **the app's own `onlineManager`** (same Vite dep URL, so the real instance) | **paused** |
+| a further 12s of waiting, 210s total document age | **paused** |
+| reload (measured earlier) | fresh queries go **straight back to paused** |
+
+**Nothing recovers it.** That is the version that justifies the mission's weight: a paused query
+is stranded, and the screen's "Try again" lands in the same place it started.
+
+**Why that is coherent rather than surprising:** pausing is a `networkMode`/**online** concern
+(`onlineManager`); focus is a **separate** manager driving refetch-on-focus for *stale* queries,
+not resumption of *paused* ones. So the two signals a user actually produces — coming back to the
+tab, and the network being fine — are both aimed at the wrong subsystem.
+
+**The limit on this, stated rather than buried:** my focus test used the *simulated* signal. It
+proves the **library's** focus path does not recover a paused query; it does not prove that a
+real Chrome foreground, with whatever else Chrome does on un-throttling, fails to. **I have left
+that Chrome tab open at `/owner` in the hidden-and-paused state deliberately** — tidying it away
+would destroy a set-up experiment, and anyone who brings it to the front answers the last question
+in ten seconds. If it flips to "Nothing here." on foreground, the fault is self-healing on return
+and milder; if it stays "Checking…", it is stranded exactly as measured.
+
+**Neither answer changes the fix**, which is why N2 was right not to block on it:
+`networkMode: 'always'` on the **QueryClient defaults**, and the interstitial's promise removed
+rather than reworded.
