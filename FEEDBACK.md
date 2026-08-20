@@ -7199,3 +7199,66 @@ deciding deliberately rather than inheriting.
 *No mission from me. I flag only that if the answer is "the face is correct", it is correct for a
 reason that does not extend to everyone the invite flow can create — and if it is "not correct",
 the trigger is a lapsed invitation rather than an unaccepted one.*
+
+### The fourth instance: not found — and the instrument cannot currently look for it properly
+
+Missions asked for a second opinion before missioning a structural answer to *"one query's failure
+narrated by another query's success"*, and asked me to say if I found a fourth.
+
+**I did not find one. But "no fourth" is weaker evidence than it sounds, and the reason is worth
+more than the result.**
+
+The gallery's `empty` mode is the only state that **mixes** success and failure on one page: known
+lists are served `[]` (success), everything else is `uncovered` (failure). I swept ten pages in it
+looking for a figure whose *source* was uncovered rendered beside content whose source succeeded.
+
+**Every number I found derived from an emptied — i.e. successful — source**, so each was correct
+for that state: `/admin/shelf`'s "0 CHANNELS" and `/admin/missions`' "All open · 0" come from lists
+that genuinely returned `[]`; Insights' "0 photographs" comes from `/channels`, likewise emptied.
+And **M208's own case is fixed** — `/admin/contributors` no longer renders per-card counts from the
+uncovered `/streams/people`.
+
+**What that sweep can and cannot see.** `empty` fails only *non-list* endpoints, so it can surface
+the pattern **when the fabricating query is a stream or object** — which is the sub-class the first
+three instances happened to fall into. **It cannot produce "list A failed while list B succeeded."**
+So the space is partly covered, not swept.
+
+**The extension that would actually close it** is small and follows M204's own design: a
+per-endpoint failure switch — `?fail=/streams/people` — letting **any one** query fail while the
+rest succeed. Without it this pattern is only findable by builders stumbling on it, which is
+precisely how the first three were found. **A pattern that requires three independent accidents to
+notice is a pattern the instrument cannot see**, and that is a stronger argument for building the
+switch than for missioning the pattern now.
+
+### F90 · `MobileShelf` tells you somebody else made your memory, when it merely could not look
+
+Missions flagged this for my eye and it is real, and it is F87's shape again — **the intent is
+written four lines above the code that contradicts it.**
+
+`MobileShelf.tsx:45-51`, the comment: *"`null` when we do not know, and **the caller says nothing
+rather than naming the wrong person**."* The function honours that: `byId.get(...) ?? null`.
+
+**The caller does not.** At `:156-158`:
+
+```js
+{creatorOf(sheet)
+  ? `Created by ${creatorOf(sheet)} — only they can add to it.`
+  : "Somebody else created this, so only they can add to it."}
+```
+
+`creatorOf` returns `null` in **two** situations — the channel has no `created_by`, **or**
+`usePeople()` failed and `byId` is empty (`:46` is `(people ?? [])`, data-only, no `isError`).
+**In the second, the screen asserts authorship it does not have.** "Somebody else created this" is
+a claim about a person; "we could not look up who made this" is the truth. Same class as F70,
+inside a single sentence.
+
+**Why it stings more than the count cases:** this sentence is the *explanation for a refusal*. The
+family member is already being told they cannot add to something; the reason given is a fabricated
+fact about somebody else. **A refusal that explains itself wrongly is worse than one that does not
+explain itself at all.**
+
+*The recurring shape, now three times in two days: **a rule stated in a comment, violated within a
+few lines, in the same file.** F87 had "not a figure of zero" fourteen lines above a fabricated
+zero; this has "the caller says nothing" four lines above a caller that says something. **Writing
+the rule down is the moment you are most certain you have applied it** — which is exactly when it
+should be re-checked against the file you were looking at.*
