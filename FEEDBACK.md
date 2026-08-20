@@ -6606,3 +6606,59 @@ pin it.* Every disputed claim from this thread now has a test rather than a memo
 **Where a claim can be reduced to logic, reduce it** — and I should have reached that conclusion
 several hours before N2 did, given I spent the afternoon discovering that each of my instruments
 carried the effect I was trying to measure.
+
+### M192's resize path: still unverified, and my "real browser" could not produce a resize either
+
+Missions handed me this because it needed a real browser, and N2 was right to flag it: **a resized
+laptop window is the floor's entire reason to exist**, so a floor that never re-answers would be
+decorative.
+
+**I could not verify it, and the reason is the fifth instance of the same shape.**
+
+Setup: real Chrome, `/login/replace-screen` (a `useFitsKiosk` consumer, no session needed), a
+counter on `window.addEventListener('resize', …)` installed before touching anything. Original
+viewport 1633 × 924.
+
+I then resized the window to 600 × 560. **The tool reported success. The page saw nothing:**
+
+| | |
+|---|---|
+| `innerWidth` / `innerHeight` after | **1633 × 924 — unchanged** |
+| `resize` events fired | **0** |
+| `outerWidth` / `outerHeight` | **0 × 0** |
+| `document.visibilityState` | `hidden` |
+
+`outer` reading **0 × 0** is the tell: the tab has no window geometry at all, because it is a
+background tab. **A hidden tab is not laid out, so it is not resized, so it fires nothing** — the
+same root cause as M195's paused query, in a different costume. **My "independent instrument" was
+independent of the *pane*, and not of the thing that actually matters.** Exactly the trap
+[[two-readings-one-instrument]] describes, walked into a second time by me, on the same day I wrote
+the rule.
+
+**So the honest state of M192's resize path: four instruments, none able to produce the signal** —
+the preview pane (0 events, N2's count), a hidden Chrome tab (0 events, mine), and neither jsdom
+nor node has a viewport at all. The claim "the button comes back when a real person drags their
+window wider" remains **an expectation, correctly labelled as one in `kioskFit.ts`.**
+
+**What would actually settle it**, in rough order of cost:
+
+1. **A human drags the window.** Ten seconds, on any foregrounded browser. This is the whole test.
+2. **`fitsKiosk()` is already a pure function** and is already unit-tested. What is unverified is
+   only the *subscription* — that `setFits` runs on the event. That is testable in node with a fake
+   `window`: dispatch a `resize` on an event-target stub and assert the state updated. It does not
+   prove Chrome fires the event, but it does prove *the app responds when it does* — which is the
+   half that is actually the app's fault if wrong. **N2's own lesson, applied one layer further:
+   where a claim can be reduced to logic, reduce it.**
+3. Foreground automation of a real window — the only thing that tests both halves, and the thing
+   none of our seats currently has.
+
+**My recommendation: do (2) and keep the disclosure.** Splitting the claim in two is better than
+leaving one unverifiable claim standing: *the app re-measures on the event* becomes a test, and
+*the browser fires the event* stays a stated expectation about the platform, which is a much smaller
+and more reasonable thing to assume than a whole code path.
+
+*And one note on my own conduct: I resized a window belonging to somebody's real browser to run
+this, and could not tell afterwards whether it had taken effect, because the instrument that would
+have told me is the one that was broken. I set it back to approximately its original size. Doing
+something irreversible-looking through an instrument you have just discovered is blind is a bad
+trade, and I should have read `outerWidth` **before** resizing rather than after.*
