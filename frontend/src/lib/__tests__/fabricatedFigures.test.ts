@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import {
+  KNOWN_ORPHANS,
+  PINNED_LIVE,
+  absolute,
+  shippedModules,
+  trackedSourceFiles,
+} from "./shipped";
 
 /**
  * M205 — the number-fabricating shape, forced to be classified.
@@ -69,25 +75,31 @@ const DIRECT = /\(([^()]{1,80}\?\?\s*(?:\[\]|0))\)[^;\n]{0,120}?\.\s*(length|red
 /** `const rows = x ?? [];` — counted somewhere else in the same file. */
 const INDIRECT = /const\s+(\w+)\s*=\s*([^;\n]{1,80}\?\?\s*(?:\[\]|0))\s*;/g;
 
-function walk(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      // `dev/` is the harness; `__tests__` is this.
-      if (!["__tests__", "node_modules", "dev"].includes(entry)) walk(full, out);
-    } else if (entry.endsWith(".tsx") || entry.endsWith(".ts")) {
-      out.push(full);
-    }
-  }
-  return out;
+/*
+  What ships, and nothing else (M209).
+
+  This walked every `.ts`/`.tsx` on disk with no idea which of them a family
+  ever loads, so 2 of its 28 keyed sites were in `Sidebar.tsx` — a file
+  nothing has imported since 7 August. That is not 7% waste as a bound; it
+  is 7% because one orphan happened to hold one matching shape, and eight
+  more orphans could match tomorrow.
+
+  `unknown ⇒ reachable ⇒ still keyed`: when the census cannot be read,
+  `shipped` is null and nothing is excluded.
+*/
+const shipped = shippedModules();
+
+function isDeadCode(rel: string): boolean {
+  if (!shipped) return false;
+  return (KNOWN_ORPHANS as readonly string[]).includes(rel) && !shipped.has(rel);
 }
 
 function findSites(): Site[] {
   const sites: Site[] = [];
 
-  for (const file of walk(ROOT)) {
-    const src = readFileSync(file, "utf8");
-    const rel = file.slice(ROOT.length);
+  for (const rel of trackedSourceFiles(ROOT)) {
+    if (isDeadCode(rel)) continue;
+    const src = readFileSync(absolute(ROOT, rel), "utf8");
 
     for (const [, expr, call] of src.matchAll(DIRECT)) {
       sites.push({ file: rel, expression: `(${expr.trim()}).${call}` });
@@ -165,29 +177,16 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
     "`{item.badge ? … : null}` — a zero badge renders nothing at all, so no figure is asserted."
   ),
   /*
-    ⚠ `Sidebar.tsx` is imported by NOBODY — verified by grep across src, and
-    confirmed in the artifact: `NEEDS ATTENTION` appears in the built bundle
-    only from `MobileOverview`, and "Everything looks good ✓" appears in no
-    chunk at all. It was live once (M182's backstop caught it on its first
-    run) and has since been orphaned.
+    `Sidebar.tsx` used to carry two verdicts here. It is imported by nobody
+    and is now excluded from the walk by name (M209, `KNOWN_ORPHANS`), so
+    its verdicts have gone with it — a sentence about code nothing walks is
+    the same unexercised confidence that let `ShelfPage`'s false exemption
+    stand for months.
 
-    Both entries below describe the code as written and are accurate, but
-    **the file renders to nobody**, so the guards in it protect no family.
-    Recorded rather than deleted: removing a component is a decision for
-    whoever owns the layout, and a wrong verdict here would be worse than a
-    stale file.
-
-    The wider lesson is about the backstops, not the file: both of them walk
-    dead code, so a finding can cost real time and change nothing — and,
-    worse, inflate a report. I counted this among my fixes before checking
-    the bundle.
+    That file is the reason M209 exists: orphaned on 7 August, then given
+    three separate corrections in thirteen days — this backstop's own first
+    finding, M191's, and mine — none of which could reach a family.
   */
-  "components/admin/Sidebar.tsx :: (activity ?? []).length": guarded(
-    "Passed straight into `listState({ isPending: activityLoading, isError: activityFailed, count })` — in a file nothing imports."
-  ),
-  "components/admin/Sidebar.tsx :: const groups = suggestions?.groups ?? []": guarded(
-    "`suggestionsUnread` takes priority over `groups.length === 0` — in a file nothing imports, so no family sees either branch."
-  ),
 
   // ── Insights, both forks ───────────────────────────────────────────────
   "pages/admin/InsightsPage.tsx :: (channels ?? []).reduce": guarded(
@@ -255,6 +254,49 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   ),
 };
 
+/**
+ * M209 — the exclusion has to earn itself, before it is used.
+ *
+ * These run first on purpose. A census that saw nothing would report the
+ * whole codebase dead, every exclusion would be "correct" against an empty
+ * set, and the backstop would go green while walking nothing at all — the
+ * exact silence it exists to prevent, dressed as a pass.
+ */
+describe("what ships, established before anything is excluded", () => {
+  const shippedNow = shippedModules();
+
+  it("can see the files we know are live", () => {
+    /*
+      The positive control. If the census cannot find `main.tsx`, it cannot
+      be trusted to say `Sidebar.tsx` is absent — absence only means
+      something once presence has been demonstrated on the same instrument.
+    */
+    expect(shippedNow).not.toBeNull();
+    const missing = PINNED_LIVE.filter((f) => !shippedNow!.has(f));
+    expect(missing).toEqual([]);
+  });
+
+  it("still has every orphan out of the bundle, by name", () => {
+    /*
+      Both directions fail loudly. A file listed here that starts shipping
+      is a stale exclusion; a LIVE file that stops shipping is the dangerous
+      one — it would leave the population silently — and it fails here as an
+      orphan nobody wrote down.
+    */
+    const resurrected = KNOWN_ORPHANS.filter((f) => shippedNow!.has(f));
+    expect(resurrected).toEqual([]);
+  });
+
+  it("reports what it walked and what it skipped", () => {
+    const kept = findSites();
+    const skipped = KNOWN_ORPHANS.length;
+    // Not an assertion about the numbers — a refusal to let the population
+    // silently empty out. A backstop keying nothing passes every test.
+    expect(kept.length).toBeGreaterThan(20);
+    expect(skipped).toBe(9);
+  });
+});
+
 describe("a figure counted from a default is a claim the page cannot support", () => {
   const sites = findSites();
 
@@ -293,6 +335,18 @@ describe("a figure counted from a default is a claim the page cannot support", (
       Do not widen the patterns to make this pass.
     */
     expect(unclassified).toEqual([]);
+  });
+
+  /*
+    M209 left two `Sidebar.tsx` verdicts behind, describing a file no longer
+    in the population. A verdict about code nobody walks is exactly the kind
+    of confident, unexercised sentence that made `ShelfPage`'s false
+    exemption survive — so stale keys are an error, not tidy-up.
+  */
+  it("has no verdict for a site it no longer walks", () => {
+    const walked = new Set(sites.map((s) => `${s.file} :: ${s.expression}`));
+    const stale = Object.keys(CLASSIFIED).filter((key) => !walked.has(key));
+    expect(stale).toEqual([]);
   });
 
   it("has nothing left that knowingly fabricates", () => {
