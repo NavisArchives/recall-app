@@ -388,10 +388,15 @@ export function PageStates() {
     requirement: the state worth reaching is the *mixture*, and a mode that
     fails everything is one we already had.
   */
-  const fail = (params.get("fail") ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const list = (name: string) =>
+    (params.get(name) ?? "")
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+  const fail = list("fail");
+  /** `?empty=/nfc-cards` — force ONE endpoint to succeed with nothing in it. */
+  const serveEmpty = list("empty");
   const role = (ROLES.find((r) => r === params.get("role")) ?? "admin") as StubRole;
 
   /*
@@ -466,9 +471,15 @@ export function PageStates() {
     last one by checking `window.fetch.toString()` for `[native code]` and
     by counting the requests that did not happen.
   */
-  useMemo(() => installStub({ mode, role, fail }), [mode, role, fail.join(",")]);
+  useMemo(
+    () => installStub({ mode, role, fail, serveEmpty }),
+    [mode, role, fail.join(","), serveEmpty.join(",")]
+  );
   // The count belongs to one page in one mode, so it restarts with the frame.
-  useMemo(() => resetLedger(), [page.name, mode, role, fail.join(",")]);
+  useMemo(
+    () => resetLedger(),
+    [page.name, mode, role, fail.join(","), serveEmpty.join(",")]
+  );
 
   const admitted = page.allow.includes(role);
 
@@ -558,7 +569,7 @@ export function PageStates() {
             nothing is the F86 shape again, and it was one comma away.
           */}
           <Frame
-            key={`${page.name}:${mode}:${role}:${fail.join(",")}`}
+            key={`${page.name}:${mode}:${role}:${fail.join(",")}:${serveEmpty.join(",")}`}
             page={page}
             mode={mode}
             role={role}

@@ -88,6 +88,24 @@ interface Active {
    * defect is one query's failure being narrated by another query's success.
    */
   fail?: string[];
+  /**
+   * One endpoint forced to SUCCEED as an empty list, even in `ready` (M213).
+   *
+   * The sibling of `fail`, and it exists because three fixes for this class
+   * are source-verified only. Seeing M208's shelf fix needs channels with
+   * data AND a card read that *succeeds* — and this browser's session gets
+   * 401 on `/nfc-cards` whatever the harness does, so the honest state is
+   * all anyone can reach and the contrast is not.
+   *
+   * "A fix nobody can see is indistinguishable from a fix that doesn't
+   * work." Without the contrast, "no card label at all" could equally mean
+   * the label is broken.
+   *
+   * Same discipline as `empty` mode (M204/M207): it invents `[]` only for a
+   * KNOWN list, and refuses loudly for anything else rather than guessing a
+   * shape — which is the fault that made five pages look broken once.
+   */
+  serveEmpty?: string[];
 }
 
 /** What the stub did with one request — the harness's own output (M204). */
@@ -227,6 +245,23 @@ async function stubbed(input: RequestInfo | URL, init?: RequestInit): Promise<Re
   if (active.fail?.includes(path)) {
     record(path, "forced-fail");
     return json({ error: `Forced to fail by the states harness: ${path}` }, 503);
+  }
+
+  /*
+    Forced success, checked next: it is the other half of the mixture, and
+    like `fail` it must be visible in the banner rather than blending into
+    whatever the mode would have done.
+  */
+  if (active.serveEmpty?.includes(path)) {
+    if (isKnownList(path)) {
+      record(path, "emptied");
+      return json([]);
+    }
+    record(path, "uncovered");
+    throw new Error(
+      `?empty=${path} asks the harness to invent a shape it does not know. ` +
+        `Only endpoints in KNOWN_LISTS can be served as [].`
+    );
   }
 
   if (path.startsWith("/auth/session")) {
