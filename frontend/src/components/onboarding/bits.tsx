@@ -56,7 +56,19 @@ export function PrimaryButton({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-[54px] w-full items-center justify-center rounded-xl text-[15px] font-medium text-white transition-[filter] hover:brightness-110 disabled:opacity-40"
+      /*
+        The dark label, like every other primary button (M193).
+
+        This one was `text-white` on the accent — measured at **3.0:1**,
+        which clears the 3:1 floor for large text and UI by nothing at all
+        and fails the 4.5:1 that body-sized text is held to. The
+        `--accent-foreground` used on every other primary button in the
+        product measures **6.2:1** on the same background. It was the only
+        light-on-accent label left, so this is a correction to one outlier
+        rather than a change of style — and it lands on the door where
+        somebody asks a stranger for access to their family's archive.
+      */
+      className="flex h-[54px] w-full items-center justify-center rounded-xl text-[15px] font-medium text-accent-foreground transition-[filter] hover:brightness-110 disabled:opacity-40"
       style={{ background: "var(--accent)" }}
     >
       {children}
