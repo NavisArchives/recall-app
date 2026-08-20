@@ -395,6 +395,49 @@ peopleRouter.patch("/:id/visibility", requireRole(CAN_MANAGE_PEOPLE), async (req
 });
 
 /**
+ * The private note administrators keep about a person (frame 12, 044).
+ *
+ * Its own route rather than a field on the edit form, for the same reason
+ * visibility got one: the edit form is "their details", written with them
+ * and often by them, and this is written *about* them for the other admins.
+ * Folding it in would put a delicate operational note one careless Save away
+ * from a screen a co-author is looking at.
+ *
+ * Trimmed, and an empty note is stored as null rather than "" — a person
+ * without a note has no note, which is a different thing from one whose note
+ * is blank. The page reads the difference to decide between "Add a note" and
+ * showing what is there.
+ */
+peopleRouter.patch("/:id/note", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const { admin_note } = req.body;
+  if (admin_note !== null && typeof admin_note !== "string") {
+    return res.status(400).json({ error: "The note must be text." });
+  }
+
+  const trimmed = typeof admin_note === "string" ? admin_note.trim() : "";
+  if (trimmed.length > 2000) {
+    return res.status(400).json({ error: "That note is too long." });
+  }
+
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await supabase
+    .from("people")
+    .update({ admin_note: trimmed || null, updated_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .select(PERSON_ADMIN_COLUMNS)
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The note could not be saved.", error);
+  if (!data) return res.status(404).json({ error: "Person not found." });
+
+  res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
+});
+
+/**
  * Lets somebody back in early (frame 12m).
  *
  * A lockout already clears itself — 037 sets `locked_until` and time does the

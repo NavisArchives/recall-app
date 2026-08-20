@@ -34,7 +34,21 @@ export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status, joined_at
   it, and an admin who cannot see it cannot help the person who is stuck
   outside. Exposed to an admin only, like the contact details beside it.
 */
-export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address, last_seen_at, locked_until`;
+/*
+  `admin_note` rides here and nowhere else (frame 12, 044).
+
+  It is the private note administrators keep about a person — "doesn't read
+  email, call her instead". Operational, sometimes delicate, and exactly as
+  private as the phone number beside it. Adding it to PERSON_COLUMNS or the
+  member set would put it on the display and in front of every helper, which
+  is the one thing it must never do.
+
+  `created_by` joins it for frame 12a's DETAILS block, which names who added
+  this person to the archive. It is a `people` id, resolved to a name against
+  the list an admin already has — so the column carries no name and leaks
+  nothing a reader of it could not already look up.
+*/
+export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address, last_seen_at, locked_until, admin_note, created_by`;
 
 /**
  * What a person may know about themselves.

@@ -90,7 +90,10 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean } = {})
           className="block font-mono text-[9px] tracking-[0.14em]"
           style={{ color: "var(--fg-faint)" }}
         >
-          {roleLabel(profile.role).toUpperCase()}
+          {/* The signed-in profile always carries a role — `Role` is required
+              on ActiveProfile — so this is the one call site with nothing to
+              decide. The `?? ""` is here to keep it that way if it changes. */}
+          {(roleLabel(profile.role) ?? "").toUpperCase()}
         </span>
       </span>
 

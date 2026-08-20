@@ -338,7 +338,7 @@ export function ContributorsPage() {
                  otherwise; the meta line carries whichever the pill did not. */
               const pill = person.role === "admin"
                 ? "ADMIN"
-                : (person.relationship || roleLabel(person.role)).toUpperCase();
+                : (person.relationship || roleLabel(person.role) || "").toUpperCase();
               const meta = [
                 person.role === "admin" ? person.relationship : null,
                 joinedLabel(person.joined_at ?? null, person.role !== "admin" || !person.relationship),
