@@ -122,12 +122,29 @@ export const PAGES: PageEntry[] = [
     load: () => import("@/pages/admin/ContributorEditPage").then((m) => named("ContributorEditPage", m)) },
   { path: "/admin/create-author", name: "CreateAuthor", allow: ADMIN_ONLY,
     load: () => import("@/pages/CreateAuthor").then((m) => named("CreateAuthor", m)) },
+
+  /*
+    Not an /admin route, and here on purpose (M221).
+
+    The owner dashboard is one of three screens Andy named as having to be
+    perfect before launch, and it was the only one nobody could look at in a
+    failed state: its routes sit behind the platform-owner guard, so
+    `?fail=` cannot reach them from a family session. It reports whether the
+    platform is alright — the last screen that should be unwitnessable.
+
+    `pageRegistry.test.ts` knows about this one deliberately, by name, so
+    the registry can still fail on a twentieth ADMIN route appearing.
+  */
+  { path: "/owner", name: "OwnerDashboard", allow: ADMIN_ONLY,
+    load: () => import("@/pages/owner/OwnerDashboard").then((m) => named("OwnerDashboard", m)) },
 ];
 
 const BASE = "/dev/pages";
 
 /** The route as the nested `<Routes>` sees it — `/admin` already consumed. */
 function relative(path: string): string {
+  // `/owner` is not under /admin (M221); it keeps its own segment.
+  if (!path.startsWith("/admin")) return path.replace(/^\//, "");
   return path.slice("/admin".length).replace(/^\//, "") || "/";
 }
 
@@ -311,7 +328,7 @@ function ServedBanner({ mode, forcedToFail }: { mode: StubMode; forcedToFail: st
 
   const parts = [
     count("stubbed") && `${count("stubbed")} stubbed`,
-    count("emptied") && `${count("emptied")} served as []`,
+    count("emptied") && `${count("emptied")} served empty`,
     passthrough && `${passthrough} from the real server`,
     count("session") && `${count("session")} session`,
   ].filter(Boolean);
@@ -352,7 +369,7 @@ function ServedBanner({ mode, forcedToFail }: { mode: StubMode; forcedToFail: st
         <p className="mt-1" style={{ color: "#d8a33c" }}>
           The stub had no answer for {uncovered.map((c) => c.path).join(", ")} — it refused rather
           than guessing, so this page is showing a failure the harness caused, not one the product
-          has. Add the path to KNOWN_LISTS if it returns a JSON array.
+          has. Add the path to EMPTY_ANSWERS with the body its route returns.
         </p>
       )}
     </div>
@@ -520,7 +537,7 @@ export function PageStates() {
           fetch. The stub answers <code>/auth/session</code>, which is what the page believes — it
           is not a cookie, and the backend is not fooled by it. On a signed-out browser these two
           degrade to the failure path for every protected endpoint. That is the session, not the
-          page. Empty blanks every list the server sends and invents nothing else, so a page that
+          page. Empty answers with an empty body written out from the route itself — `[]` for a list, and for the three `/owner` endpoints the object they actually return — and invents nothing else, so a page that
           throws there is throwing on a real payload; a list nested inside an object is left alone.
         </p>
 

@@ -35,6 +35,19 @@ function adminRouteBlock(app: string): string {
 /** Wrappers and the shell, not pages under test. */
 const NOT_A_PAGE = new Set(["Admin", "AdminLayout", "Navigate", "Route", "Display"]);
 
+/**
+ * Pages in the gallery that are NOT /admin routes, listed by name (M221).
+ *
+ * `/owner` is behind the platform-owner guard, so `?fail=` cannot reach its
+ * routes from a family session and its failed states were unwitnessable —
+ * on the one screen whose job is to report whether the platform is alright.
+ *
+ * Named individually rather than loosening the rule: the registry must
+ * still fail when a twentieth ADMIN route appears without an entry, which
+ * is the thing it exists for.
+ */
+const BEYOND_ADMIN = ["OwnerDashboard"];
+
 function routedPages(block: string): Map<string, boolean> {
   const found = new Map<string, boolean>();
   /*
@@ -77,7 +90,8 @@ describe("every admin page can be looked at in every state", () => {
   */
   it("found the nineteen routes and the nineteen registry entries", () => {
     expect(routed.size).toBe(19);
-    expect(listed.size).toBe(19);
+    // The 19 admin routes, plus the deliberate non-admin entries below.
+    expect(listed.size).toBe(19 + BEYOND_ADMIN.length);
   });
 
   it("has a gallery entry for every routed admin page", () => {
@@ -86,7 +100,9 @@ describe("every admin page can be looked at in every state", () => {
   });
 
   it("has no gallery entry for a page that is no longer routed", () => {
-    const stale = [...listed.keys()].filter((name) => !routed.has(name));
+    const stale = [...listed.keys()].filter(
+      (name) => !routed.has(name) && !BEYOND_ADMIN.includes(name)
+    );
     expect(stale).toEqual([]);
   });
 

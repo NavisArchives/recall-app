@@ -128,24 +128,56 @@ let ledger: StubCall[] = [];
 let onLedgerChange: (() => void) | null = null;
 
 /**
- * Endpoints that answer with a JSON array.
+ * What "nothing here yet" looks like, per endpoint — **transcribed** from
+ * the route that answers it, never derived from the path.
  *
- * Seeded from the endpoints observed answering `[]`-shaped bodies. It does
- * **not** need to be complete, and that is the point: anything missing is
- * reported as `uncovered` rather than guessed at, so the harness names its
- * own gaps instead of quietly filling them.
+ * This was a list of nine paths all served as `[]`, and eight of them
+ * return a bare array so that was right. **`/owner/families` does not.**
+ * It answers `{ families, database }` (`backend/src/routes/owner.ts:218`),
+ * so the harness would have served an array to a page that reads
+ * `data.families`, and the banner would have called it `emptied` — the
+ * exact fault named twenty lines below as the worst thing this stub can do,
+ * sitting in the list the whole time. It never fired because `/owner` was
+ * not in the gallery until M221 put it there.
+ *
+ * A path cannot tell you a shape. So the shape is written out here, copied
+ * from the route's own `res.json`, with the file and line it came from. A
+ * transcription can be checked against its source in one look; an inference
+ * cannot be checked at all.
+ *
+ * Still deliberately incomplete. Anything missing is reported as
+ * `uncovered` rather than guessed at, so the harness names its own gaps
+ * instead of quietly filling them.
  */
-const KNOWN_LISTS = [
-  "/channels/archived/list",
-  "/media-files/archived/list",
-  "/channels",
-  "/people",
-  "/missions",
-  "/nfc-cards",
-  "/activity",
-  "/suggestions",
-  "/owner/families",
-];
+const EMPTY_ANSWERS: Record<string, unknown> = {
+  "/channels/archived/list": [],
+  "/media-files/archived/list": [],
+  "/channels": [],
+  "/people": [],
+  "/missions": [],
+  "/nfc-cards": [],
+  "/activity": [],
+  "/suggestions": [],
+  // routes/owner.ts:218 — `res.json({ families: rows, database: "up" })`.
+  // A platform with no families yet is launch day, not a fault, so the
+  // database it just read successfully says so.
+  "/owner/families": { families: [], database: "up" },
+  // routes/owner.ts — the doorstep's success body, with both lists empty.
+  "/owner/door": { requests: [], invitations: [], database: "up" },
+  // routes/owner.ts — the health body when the probe is up and every count
+  // is a genuine zero. Zero and null are different answers on this page and
+  // the difference is the whole of M221, so the *empty* state must be the
+  // zeros: nulls here would make the harness unable to tell them apart.
+  "/owner/health": {
+    database: "up",
+    detail: null,
+    families: 0,
+    memories: 0,
+    subscriptions: 0,
+    errors_24h: 0,
+    storage: null,
+  },
+};
 
 /**
  * Exact match only — a sub-path is a different resource (F89/M207).
@@ -182,12 +214,21 @@ const KNOWN_LISTS = [
  * `/channels/archived/list` and `/media-files/archived/list` are genuine
  * lists and carry their own entries, so exact matching keeps them.
  *
+ * It was called `isKnownList` while it answered for `/owner/health`, which
+ * is not a list and never was — the name was the last place the old
+ * "a path implies an array" assumption was still written down.
+ *
  * Anything not listed now lands in `uncovered`, where the harness already
  * knows how to be loud — which is the correct answer for an object endpoint
  * in a mode that has no meaning for objects.
  */
-export function isKnownList(path: string): boolean {
-  return KNOWN_LISTS.includes(path);
+export function hasEmptyAnswer(path: string): boolean {
+  return Object.prototype.hasOwnProperty.call(EMPTY_ANSWERS, path);
+}
+
+/** The written-out empty body, so the suite can check it against the route. */
+export function emptyAnswerFor(path: string): unknown {
+  return EMPTY_ANSWERS[path];
 }
 
 function json(body: unknown, status = 200): Response {
@@ -253,14 +294,14 @@ async function stubbed(input: RequestInfo | URL, init?: RequestInit): Promise<Re
     whatever the mode would have done.
   */
   if (active.serveEmpty?.includes(path)) {
-    if (isKnownList(path)) {
+    if (hasEmptyAnswer(path)) {
       record(path, "emptied");
-      return json([]);
+      return json(EMPTY_ANSWERS[path]);
     }
     record(path, "uncovered");
     throw new Error(
       `?empty=${path} asks the harness to invent a shape it does not know. ` +
-        `Only endpoints in KNOWN_LISTS can be served as [].`
+        `Only endpoints in EMPTY_ANSWERS have a written-out empty body.`
     );
   }
 
@@ -280,15 +321,16 @@ async function stubbed(input: RequestInfo | URL, init?: RequestInit): Promise<Re
       return realFetch!(input, init);
 
     case "empty":
-      if (isKnownList(path)) {
+      if (hasEmptyAnswer(path)) {
         record(path, "emptied");
-        return json([]);
+        return json(EMPTY_ANSWERS[path]);
       }
       record(path, "uncovered");
       throw new Error(
         `The states harness has no empty answer for ${path}. It did NOT ask the server — ` +
           `a guessed shape is how five pages were wrongly blamed once already. ` +
-          `Add it to KNOWN_LISTS in dev/stateStub.ts if it returns a JSON array.`
+          `Add it to EMPTY_ANSWERS in dev/stateStub.ts, copying the empty body ` +
+          `from the route's own res.json.`
       );
 
     /*

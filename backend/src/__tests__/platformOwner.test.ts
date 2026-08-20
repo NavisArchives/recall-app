@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import { recorder } from "./support/supabaseRecorder.js";
+import { OWNER_FAMILY_COLUMNS, OWNER_INSTALLATION_COLUMNS } from "../services/dto";
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => recorder.client,
@@ -199,16 +200,172 @@ describe("what the platform owner sees", () => {
     }
   });
 
-  it("says the database is down rather than erroring, so the page still draws", async () => {
+  /*
+    M221 — this test used to inject nothing.
+
+    It asserted only that a `database` key exists, and its own comment said
+    failing the probe alone "is not possible with one switch". The recorder
+    has had `failNext` — keyed on table, op AND select — since F64, and the
+    probe is the only `families` read selecting `"id"`. So the down path was
+    testable all along and simply was not tested; the test's title claimed a
+    guarantee its body never exercised.
+
+    That matters more than an ordinary gap: the owner's dashboard is the one
+    screen that reports whether the platform is alright, and the branch that
+    says "it is not" had no coverage at all.
+  */
+  it("reports the database down when the probe actually fails", async () => {
     asOwner(true);
-    // The guard reads `families` first and succeeds; the health probe then
-    // fails. Simulated by letting the guard through and failing afterwards is
-    // not possible with one switch, so this asserts the shape the route
-    // promises when its own read fails.
+    recorder.failNext = {
+      table: "families",
+      op: "select",
+      select: "id",
+      error: { message: "connection refused" },
+    };
+
     const res = await request(app).get("/api/owner/health").set("Cookie", session(MINE));
 
+    expect(res.status).toBe(200); // the outage IS the answer; it must still draw
+    expect(res.body.database).not.toBe("up");
+    expect(res.body.detail).toBe("connection refused");
+    /*
+      And every figure is null rather than 0. "0 families" on the morning
+      after launch is the exact sentence this page must never say from a
+      failed read.
+    */
+    expect(res.body.families).toBeNull();
+    expect(res.body.memories).toBeNull();
+    expect(res.body.subscriptions).toBeNull();
+    expect(res.body.errors_24h).toBeNull();
+  });
+
+  /*
+    The positive control. Without it the assertions above pass just as well
+    against a route that always answers null — and "no families yet" is a
+    TRUE and expected state on launch day, which the fix must not make
+    unsayable.
+  */
+  it("still reports a real zero as a zero when the database is fine", async () => {
+    asOwner(true);
+    const res = await request(app).get("/api/owner/health").set("Cookie", session(MINE));
+
+    expect(res.body.database).toBe("up");
+    expect(res.body.families).not.toBeNull();
+    expect(typeof res.body.families).toBe("number");
+  });
+
+  /*
+    M221's headline. `/owner/families` caught its own read error and answered
+    **200** with `families: []`, so React Query never set `isError` and the
+    page's `isPending || isError` gate could not fire. The table rendered as
+    "no families exist" — to the owner, on the morning after launch, during a
+    database hiccup.
+
+    Everything built this week assumes a failed read arrives as a failure.
+    Here the transport laundered it into an empty success, and no guard
+    downstream of a 200 can help.
+  */
+  it("fails the request when the families read fails, rather than answering empty", async () => {
+    asOwner(true);
+    recorder.failNext = {
+      table: "families",
+      op: "select",
+      select: OWNER_FAMILY_COLUMNS,
+      error: { message: "connection refused" },
+    };
+
+    const res = await request(app).get("/api/owner/families").set("Cookie", session(MINE));
+
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(res.body.families).toBeUndefined();
+  });
+
+  /*
+    The same fault on the sibling query, found while making this page
+    observable (M221).
+
+    `/owner/door` caught its read error and answered 200 with two empty
+    arrays, so the dashboard printed "Nobody is waiting at the door" about a
+    query that never came back — and the page-side guard written for this
+    mission could not fire, because nothing had failed as far as the browser
+    could tell. Somebody asking to join could go unanswered for a week with
+    the screen confirming daily that nobody had asked.
+  */
+  it("fails the doorstep read rather than answering an empty doorstep", async () => {
+    asOwner(true);
+    recorder.failNext = {
+      table: "invitation_requests",
+      op: "select",
+      error: { message: "connection refused" },
+    };
+
+    const res = await request(app).get("/api/owner/door").set("Cookie", session(MINE));
+
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(res.body.requests).toBeUndefined();
+    expect(res.body.invitations).toBeUndefined();
+  });
+
+  /*
+    Its positive control, and not a formality: "nobody is at the door" is the
+    normal state of this page for most of its life. The fix must leave that
+    sentence sayable, or it has traded a false quiet for a permanent alarm.
+  */
+  it("still answers an empty doorstep as empty when the reads succeed", async () => {
+    asOwner(true);
+    const res = await request(app).get("/api/owner/door").set("Cookie", session(MINE));
+
     expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty("database");
+    expect(Array.isArray(res.body.requests)).toBe(true);
+    expect(Array.isArray(res.body.invitations)).toBe(true);
+  });
+
+  /*
+    `/owner/events` had both halves of the fault: a 200-with-empty-feed on a
+    families error, and `installations` never checked at all — so a failed
+    installations read produced a feed with no paired screens in it, which
+    reads as "no screen was ever paired".
+
+    Nothing renders this route today. It is pinned anyway, because an
+    unconsumed route with this shape is a fault waiting for its first
+    consumer, and that is precisely how the doorstep above got here.
+  */
+  it("fails the events feed when EITHER of its two reads fails", async () => {
+    /*
+      Keyed on the `select` as well as the table, and that is not tidiness.
+      `{ table: "families", op: "select" }` alone is eaten by
+      `requirePlatformOwner`'s own families read, which then answers **404**
+      — a refusal, not an outage, and the route under test never runs. A
+      `toBeGreaterThanOrEqual(400)` here would have gone green on a 404 and
+      pinned nothing at all.
+    */
+    const reads = [
+      { table: "families", select: OWNER_FAMILY_COLUMNS },
+      { table: "installations", select: OWNER_INSTALLATION_COLUMNS },
+    ];
+
+    for (const { table, select } of reads) {
+      asOwner(true);
+      recorder.failNext = { table, op: "select", select, error: { message: "connection refused" } };
+
+      const res = await request(app).get("/api/owner/events").set("Cookie", session(MINE));
+
+      expect(res.status, `when ${table} fails`).toBeGreaterThanOrEqual(500);
+      expect(res.body.events, `when ${table} fails`).toBeUndefined();
+    }
+  });
+
+  /*
+    The control for the pair above: with nothing injected the feed answers,
+    so the two assertions are reading the failure branch rather than a route
+    that never worked.
+  */
+  it("answers the events feed when both reads succeed", async () => {
+    asOwner(true);
+    const res = await request(app).get("/api/owner/events").set("Cookie", session(MINE));
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.events)).toBe(true);
   });
 
   it("answers with GET only — nothing here mutates anything", async () => {
