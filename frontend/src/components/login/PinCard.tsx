@@ -64,7 +64,14 @@ export function PinCard({
           {subtitle}
         </p>
 
-        <div className="mt-7 flex flex-col items-center">{children}</div>
+        {/*
+          `items-stretch`, not `items-center` (M189, second pass): centring
+          here shrink-wrapped this column to its content, which left the
+          fluid PIN row with no width to divide. The row centres its own
+          cells, so nothing moves visually — the column simply stops being
+          the narrowest thing in the chain.
+        */}
+        <div className="mt-7 flex w-full flex-col items-stretch">{children}</div>
 
         {footer && (
           <div className="mt-6 text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>

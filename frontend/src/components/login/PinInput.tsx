@@ -62,8 +62,23 @@ export function PinInput({
   const active = !disabled && shown !== "success" ? value.length : -1;
 
   return (
+    /*
+      `w-full` here is load-bearing, and it is why this component owns its
+      width instead of borrowing it (M189, second pass).
+
+      The cells below are `flex-1`, i.e. `flex-basis: 0` — they ask their
+      parent how much room there is. This wrapper had no class at all, so it
+      shrink-wrapped to its content, and its content was asking *it* the
+      same question. The circle resolved at the only definite thing in the
+      row: the caret. Six 3px hairlines, on the sign-in screen, live.
+
+      The old fixed-width cells never met this because 54px is an answer in
+      itself. Fluid children need a definite ancestor, and this is the
+      nearest one this component controls — so the chain is closed here
+      rather than in whatever page happens to render it.
+    */
     <div
-      className={shown === "error" ? "animate-[shake_0.4s]" : undefined}
+      className={`w-full ${shown === "error" ? "animate-[shake_0.4s]" : ""}`}
       onClick={() => inputRef.current?.focus()}
     >
       <input
