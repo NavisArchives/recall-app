@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "census": "node scripts/module-census.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.2",
