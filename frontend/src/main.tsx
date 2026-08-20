@@ -16,6 +16,19 @@ const queryClient = new QueryClient({
   },
 });
 
+/*
+  The collapse guard, development only (M190).
+
+  A dynamic import behind `import.meta.env.DEV`, so the module is dropped
+  from the production bundle entirely — nothing a family runs ever loads it.
+  It watches for elements that render at a fraction of the width they asked
+  for: the class that put six 3px PIN cells on the live sign-in screen while
+  every width check stayed green.
+*/
+if (import.meta.env.DEV) {
+  void import("./lib/collapseWatch").then((m) => m.watchForCollapses());
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
