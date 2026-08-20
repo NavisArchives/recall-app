@@ -26,7 +26,7 @@ const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 const COUNTER = "font-mono text-[10px] text-white/30";
 const INPUT =
   "mt-2 w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent";
-const BORDER = { borderColor: "rgba(255,255,255,.22)" };
+const BORDER = { borderColor: "rgba(var(--ink),.22)" };
 
 const TITLE_MAX = 80;
 const DESCRIPTION_MAX = 500;
@@ -221,11 +221,33 @@ export function EditChannel() {
     enabled: isAdmin,
   });
 
-  const { data: initialGrants } = useQuery({
+  /*
+    Who can see this channel — and it must never be answered from a failed
+    read (found by M213's narrow census; the M203 class on a fourth page).
+
+    `grantedIds` starts `[]` and `:271` only overwrites it `if
+    (initialGrants)`, so a failed access read left every co-author's
+    checkbox UNCHECKED — the screen saying nobody has been given this
+    private channel. An admin who then changes the title and saves hits
+    `PUT /channels/:id/access { person_ids: [] }` at the bottom of the same
+    handler and **revokes everyone**, silently, from a channel that was
+    shared a moment earlier.
+
+    Same shape as M203's blank form: a control rendered from data that never
+    arrived, written back over the real thing. The difference is that this
+    one is a permission list, so the loss is invisible until somebody cannot
+    open a memory they were shown last week.
+  */
+  const {
+    data: initialGrants,
+    isPending: grantsPending,
+    isError: grantsFailed,
+  } = useQuery({
     queryKey: ["channel-access", id],
     queryFn: () => api.get<string[]>(`/channels/${id}/access`),
     enabled: isAdmin && !!id,
   });
+  const grantsUnread = isAdmin && (grantsPending || grantsFailed);
 
   // The server said this channel belongs to someone else: say so and leave.
   const forbidden = loadError instanceof Error && /not yours/.test(loadError.message);
@@ -549,7 +571,13 @@ export function EditChannel() {
         });
       }
 
-      if (isAdmin && privacy === 2) {
+      /*
+        Never write a list we did not read (M213's census / M203's class).
+        An empty `grantedIds` here would mean "revoke everybody", and on a
+        failed read that is not what anyone chose — it is what nothing
+        arrived.
+      */
+      if (isAdmin && privacy === 2 && !grantsUnread) {
         await api.put(`/channels/${id}/access`, { person_ids: grantedIds });
       }
     } catch (err) {
@@ -875,9 +903,9 @@ export function EditChannel() {
             onClick={requestBack}
             aria-label="Back to the shelf"
             className="hidden h-11 w-11 flex-none items-center justify-center rounded-full md:flex"
-            style={{ border: "1px solid rgba(255,255,255,.13)" }}
+            style={{ border: "1px solid rgba(var(--ink),.13)" }}
           >
-            <ArrowLeft size={16} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.75)" }} />
+            <ArrowLeft size={16} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.75)" }} />
           </button>
 
           <div className="min-w-0">
@@ -892,7 +920,7 @@ export function EditChannel() {
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap">
               <span
                 className="flex-none rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] font-medium leading-none"
-                style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+                style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}
               >
                 {number}
               </span>
@@ -904,7 +932,7 @@ export function EditChannel() {
               </span>
               <span
                 className="flex-none rounded-full px-3.5 py-1.5 text-[12px]"
-                style={{ border: "1px solid rgba(255,255,255,.2)", color: "rgba(242,241,238,.75)" }}
+                style={{ border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink-cream),.75)" }}
               >
                 {channel.content_type}
               </span>
@@ -914,7 +942,7 @@ export function EditChannel() {
                 one sentence that explains the page's limits defeats it. */}
             <div
               className="mt-2 text-[13px] leading-[1.4] md:truncate"
-              style={{ color: "rgba(242,241,238,.55)" }}
+              style={{ color: "rgba(var(--ink-cream),.55)" }}
             >
               {channel.author?.name ? `Added by ${channel.author.name} · ` : ""}
               {channel.date
@@ -954,7 +982,7 @@ export function EditChannel() {
             */
             onClick={() => navigate(`/admin/channels/${id}/preview`)}
             className="pressable flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-[13px] text-[13px] leading-none md:flex-none"
-            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
           >
             View channel
           </button>
@@ -984,7 +1012,7 @@ export function EditChannel() {
                 type="button"
                 onClick={() => setConfirmArchive(true)}
                 className="flex-1 whitespace-nowrap rounded-full px-5 py-[13px] text-[13px] leading-none transition-colors md:flex-none"
-                style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+                style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
               >
                 Archive
               </button>
@@ -1025,8 +1053,8 @@ export function EditChannel() {
         <div
           className={`flex w-full flex-none flex-col gap-[18px] rounded-[26px] p-6 md:w-[470px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
           style={{
-            background: "rgba(255,255,255,.045)",
-            border: "1px solid rgba(255,255,255,.09)",
+            background: "rgba(var(--ink),.045)",
+            border: "1px solid rgba(var(--ink),.09)",
           }}
         >
           <label>
@@ -1120,7 +1148,7 @@ export function EditChannel() {
                       style={
                         privacy === option.value
                           ? { border: "2px solid var(--accent)", color: "#fff", fontWeight: 500 }
-                          : { border: "1px solid rgba(255,255,255,.2)", color: "rgba(255,255,255,.7)" }
+                          : { border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink),.7)" }
                       }
                     >
                       {option.label}
@@ -1129,7 +1157,14 @@ export function EditChannel() {
                 </div>
               )}
 
-              {privacy === 2 && !confirmAll && (
+              {privacy === 2 && !confirmAll && grantsUnread && (
+                <p className="mt-3 text-[13px] leading-[1.6]" style={{ color: "var(--fg-faint)" }}>
+                  Who this is shared with could not be read, so it is not shown and will not be
+                  changed by saving. Everyone who had it keeps it.
+                </p>
+              )}
+
+              {privacy === 2 && !confirmAll && !grantsUnread && (
                 <div className="mt-3 flex flex-col gap-1.5">
                   {co_authors.map((person) => (
                     <label key={person.id} className="flex items-center gap-2.5 text-sm">
@@ -1198,8 +1233,8 @@ export function EditChannel() {
         <div
           className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 rounded-[26px] p-6"
           style={{
-            background: "rgba(255,255,255,.045)",
-            border: "1px solid rgba(255,255,255,.09)",
+            background: "rgba(var(--ink),.045)",
+            border: "1px solid rgba(var(--ink),.09)",
           }}
         >
           {/*
@@ -1235,7 +1270,7 @@ export function EditChannel() {
                   {emptyIds.length === 1 ? "" : "S"}
                 </span>
               )}
-              <span className="hidden truncate text-xs md:inline" style={{ color: "rgba(242,241,238,.4)" }}>
+              <span className="hidden truncate text-xs md:inline" style={{ color: "rgba(var(--ink-cream),.4)" }}>
                 Drag to reorder · removed files go to Recently deleted
               </span>
             </span>
@@ -1269,7 +1304,7 @@ export function EditChannel() {
                     ? undefined
                     : editing
                       ? { border: "2px solid var(--accent)", background: "rgba(200,121,65,.06)" }
-                      : { border: "1px solid rgba(255,255,255,.16)" }
+                      : { border: "1px solid rgba(var(--ink),.16)" }
                 }
               >
                 {/* Only the handle drags. A draggable row swallows the click
@@ -1331,7 +1366,7 @@ export function EditChannel() {
                           className="font-mono text-[9px] tracking-[0.14em]"
                           style={{
                             color:
-                              missionMode || editing ? "var(--accent)" : "rgba(255,255,255,.4)",
+                              missionMode || editing ? "var(--accent)" : "rgba(var(--ink),.4)",
                           }}
                         >
                           {missionMode
@@ -1468,7 +1503,7 @@ export function EditChannel() {
               style={{
                 border: p.error
                   ? "1px solid var(--destructive-soft)"
-                  : "1px dashed rgba(255,255,255,.3)",
+                  : "1px dashed rgba(var(--ink),.3)",
               }}
             >
               <span className="w-4 flex-none" />
@@ -1541,7 +1576,7 @@ export function EditChannel() {
               // the mission is pointing at.
               uploadMission && !describing ? "mission-target mission-lift" : uploadMission ? "mission-lift" : ""
             }`}
-            style={{ border: "1px dashed rgba(255,255,255,.25)" }}
+            style={{ border: "1px dashed rgba(var(--ink),.25)" }}
           >
             {isVideoChannel ? "Add another video" : "Add photos to this channel"}
             <input

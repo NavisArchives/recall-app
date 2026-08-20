@@ -130,10 +130,15 @@ export function ContributorProfilePage() {
     — but a control that fires and then apologises is worse than one that
     says up front why it cannot.
   */
-  const { data: people } = useQuery({
+  const {
+    data: people,
+    isPending: peoplePending,
+    isError: peopleFailed,
+  } = useQuery({
     queryKey: ["people"],
     queryFn: () => api.get<Author[]>("/people"),
   });
+  const peopleUnread = peoplePending || peopleFailed;
 
   const {
     data: channels,
@@ -168,8 +173,20 @@ export function ContributorProfilePage() {
   const isSelf = person?.id === profile?.id;
   // Paused and remembered admins cannot sign in, so they are not cover.
   const ableAdmins = (people ?? []).filter((p) => p.role === "admin" && p.status === "active");
+  /*
+    Only when we have actually counted the admins (M213's census).
+
+    `(people ?? [])` is empty on a failed read, so `ableAdmins.length <= 1`
+    was true for every active admin and the page told them "This is the only
+    admin — make someone else an admin first". It fails safe, in that it
+    refuses rather than permits — but it is still a false statement about
+    the shape of somebody's family, offered as the reason they cannot act.
+  */
   const isLastAdmin =
-    person?.role === "admin" && person.status === "active" && ableAdmins.length <= 1;
+    !peopleUnread &&
+    person?.role === "admin" &&
+    person.status === "active" &&
+    ableAdmins.length <= 1;
   const theirChannels = (channels ?? []).filter(
     (c) => c.author_id === person?.id || c.created_by === person?.id
   );
@@ -411,7 +428,7 @@ export function ContributorProfilePage() {
             {locked && (
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em]"
-                style={{ background: "rgba(255,255,255,.08)", color: "var(--accent-soft)" }}
+                style={{ background: "rgba(var(--ink),.08)", color: "var(--accent-soft)" }}
               >
                 <Lock size={10} strokeWidth={2} aria-hidden />
                 LOCKED · {lockMinutes} MIN
@@ -807,8 +824,8 @@ export function ContributorProfilePage() {
                 <p
                   className="mt-4 rounded-[16px] p-[13px_16px] text-[13px] leading-[1.55]"
                   style={{
-                    background: "rgba(255,255,255,.04)",
-                    color: "rgba(255,255,255,.7)",
+                    background: "rgba(var(--ink),.04)",
+                    color: "rgba(var(--ink),.7)",
                   }}
                 >
                   {locked ? (
@@ -848,7 +865,7 @@ export function ContributorProfilePage() {
               {/* ── The visibility axis (043, frame 12a) ─────────────────── */}
               <div
                 className="mt-4 rounded-[24px] p-[22px_24px]"
-                style={{ background: "rgba(0,0,0,.25)", border: "1px solid rgba(255,255,255,.22)" }}
+                style={{ background: "rgba(0,0,0,.25)", border: "1px solid rgba(var(--ink),.22)" }}
               >
                 <div className="flex flex-wrap items-start justify-between gap-6">
                   {/*
@@ -874,8 +891,8 @@ export function ContributorProfilePage() {
                         style={{
                           background: visible
                             ? "oklch(0.68 0.13 55 / 0.22)"
-                            : "rgba(255,255,255,.08)",
-                          border: `1px solid ${visible ? "oklch(0.78 0.1 55)" : "rgba(255,255,255,.2)"}`,
+                            : "rgba(var(--ink),.08)",
+                          border: `1px solid ${visible ? "oklch(0.78 0.1 55)" : "rgba(var(--ink),.2)"}`,
                           justifyContent: visible ? "flex-end" : "flex-start",
                         }}
                       >
@@ -886,7 +903,7 @@ export function ContributorProfilePage() {
                       </span>
                       <span
                         className="font-mono text-[11px] tracking-[0.12em]"
-                        style={{ color: visible ? "#F2F1EE" : "rgba(255,255,255,.45)" }}
+                        style={{ color: visible ? "#F2F1EE" : "rgba(var(--ink),.45)" }}
                       >
                         {busy === "visibility" ? "SAVING" : visible ? "SHOWN" : "HIDDEN"}
                       </span>
@@ -910,7 +927,7 @@ export function ContributorProfilePage() {
                         </button>
                       </p>
                     )}
-                    <p className="mt-3 text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.55)" }}>
+                    <p className="mt-3 text-[13px] leading-[1.6]" style={{ color: "rgba(var(--ink),.55)" }}>
                       {visible
                         ? `She sees their photo and name in her people view.`
                         : `Their face is not on her screen.`}{" "}
@@ -926,7 +943,7 @@ export function ContributorProfilePage() {
                       a thing they can do.
                     */}
                     {person.status === "deactivated" && !visible && (
-                      <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.55)" }}>
+                      <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: "rgba(var(--ink),.55)" }}>
                         Pausing hid them. You can show them again without giving back their
                         sign-in.
                       </p>
@@ -948,13 +965,13 @@ export function ContributorProfilePage() {
                   <div
                     className="w-full flex-none rounded-[18px] p-[16px_18px] md:w-[210px]"
                     style={{
-                      background: "rgba(255,255,255,.04)",
-                      border: "1px solid rgba(255,255,255,.1)",
+                      background: "rgba(var(--ink),.04)",
+                      border: "1px solid rgba(var(--ink),.1)",
                       opacity: visible ? 1 : 0.45,
                       transition: "opacity .18s",
                     }}
                   >
-                    <p className="label-caps" style={{ color: "rgba(255,255,255,.45)" }}>
+                    <p className="label-caps" style={{ color: "rgba(var(--ink),.45)" }}>
                       On her screen
                     </p>
                     <div className="mt-3 flex items-center gap-3">
@@ -973,7 +990,7 @@ export function ContributorProfilePage() {
                         </p>
                         <p
                           className="truncate font-mono text-[10px] tracking-[0.12em]"
-                          style={{ color: "rgba(255,255,255,.45)" }}
+                          style={{ color: "rgba(var(--ink),.45)" }}
                         >
                           {theirChannels[0]
                             ? `CH ${String(theirChannels[0].number).padStart(2, "0")} · ${theirChannels[0].title.toUpperCase()}`
@@ -983,7 +1000,7 @@ export function ContributorProfilePage() {
                     </div>
                     <p
                       className="mt-3 text-[12px] leading-[1.5]"
-                      style={{ color: "rgba(255,255,255,.45)" }}
+                      style={{ color: "rgba(var(--ink),.45)" }}
                     >
                       {visible
                         ? "Her people view, as it looks now."
@@ -1006,12 +1023,12 @@ export function ContributorProfilePage() {
               */}
               <div
                 className="mt-6 rounded-[20px] p-[18px_18px_20px]"
-                style={{ border: "1px solid rgba(255,255,255,.14)" }}
+                style={{ border: "1px solid rgba(var(--ink),.14)" }}
               >
-                <p className="label-caps" style={{ color: "rgba(255,255,255,.45)" }}>
+                <p className="label-caps" style={{ color: "rgba(var(--ink),.45)" }}>
                   If something changes
                 </p>
-                <p className="mt-1.5 text-[13px]" style={{ color: "rgba(255,255,255,.5)" }}>
+                <p className="mt-1.5 text-[13px]" style={{ color: "rgba(var(--ink),.5)" }}>
                   Memories stay. Neither of these removes anything they added.
                 </p>
                 <div className="mt-4 grid gap-3">
@@ -1189,7 +1206,7 @@ export function ContributorProfilePage() {
                       onClick={() => setConfirming("remembered")}
                       disabled={isSelf || isLastAdmin}
                       className="w-full rounded-[16px] p-[15px_17px] text-left disabled:opacity-60"
-                      style={{ border: "1px solid rgba(255,255,255,.12)" }}
+                      style={{ border: "1px solid rgba(var(--ink),.12)" }}
                     >
                       {/*
                         Drawn disabled rather than hidden (12n). A row that
