@@ -144,7 +144,13 @@ export function ProfilesPage() {
     }
   }
 
-  const { data: profiles, isLoading } = useQuery({
+  /*
+    `isPending`, not `isLoading` (M205, following M191). A query parked
+    between retries reports `isLoading: false` with no data, so the guard
+    below fell through and the chooser drew itself with nobody on it — on
+    the page whose entire job is to list the people in the family.
+  */
+  const { data: profiles, isPending: isLoading } = useQuery({
     queryKey: ["profiles"],
     queryFn: () => api.get<Profile[]>("/auth/profiles"),
   });

@@ -30,8 +30,8 @@ export function OverviewBento() {
   const { subjectName } = useDisplay();
   const { data: channels } = useChannels();
   const { data: screen, isError: screenFailed } = useScreenState();
-  const { data: missions } = useMissions();
-  const { data: cards } = useNfcCards();
+  const { data: missions, isPending: missionsPending, isError: missionsFailed } = useMissions();
+  const { data: cards, isPending: cardsPending, isError: cardsFailed } = useNfcCards();
   /* The screen's own facts: paired, online, and which build it reports. */
   const { data: device } = useDeviceStream();
 
@@ -69,6 +69,14 @@ export function OverviewBento() {
     as wide as its share of the whole, so the shape of the bar *is* the
     shape of the backlog rather than a decoration sized by hand.
   */
+  /*
+    The bar and its percentages are figures too (F87/M205), and the same
+    `?? []` signature as everywhere else in this class. `total` is 0 on a
+    failed load, so "0/0" and a 0% bar read as a family who has finished
+    nothing — rather than as a list nobody could read.
+  */
+  const missionsUnread = missionsPending || missionsFailed;
+  const cardsUnread = cardsPending || cardsFailed;
   const rows = missions ?? [];
   const done = rows.filter((m) => m.status === "completed");
   const doing = rows.filter((m) => m.status === "in_progress");
@@ -243,7 +251,7 @@ export function OverviewBento() {
             Missions
           </span>
           <span className="text-[26px] font-medium" style={{ color: "var(--cream)" }}>
-            {percent}%
+            {missionsUnread ? "—" : `${percent}%`}
           </span>
         </div>
 
@@ -290,7 +298,7 @@ export function OverviewBento() {
               Mission list
             </span>
             <span className="text-[13px]" style={{ color: "rgba(20,19,17,.55)" }}>
-              {done.length}/{total}
+              {missionsUnread ? "—" : `${done.length}/${total}`}
             </span>
           </div>
 
@@ -388,7 +396,9 @@ export function OverviewBento() {
         </Accordion>
         <Accordion label="NFC cards" openSection={section} onOpen={setSection} last>
           <div className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
-            {(cards ?? []).filter((c) => c.channel_id).length} of {(cards ?? []).length} linked
+            {cardsUnread
+              ? "Not known — the cards could not be read."
+              : `${(cards ?? []).filter((c) => c.channel_id).length} of ${(cards ?? []).length} linked`}
           </div>
         </Accordion>
       </div>

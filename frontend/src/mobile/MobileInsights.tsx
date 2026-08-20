@@ -106,7 +106,11 @@ export function MobileInsights() {
   const { isAdmin } = useAuth();
   const [range, setRange] = useState<Range>("This week");
   const { data: insights, isPending, isError } = useInsights(RANGE_KEY[range]);
-  const { data: channels } = useChannels();
+  const {
+    data: channels,
+    isPending: channelsPending,
+    isError: channelsFailed,
+  } = useChannels();
   const { data: content } = useContentStream();
   const phrase = RANGE_PHRASE[range];
 
@@ -119,6 +123,18 @@ export function MobileInsights() {
   const period = insights?.window;
   const returns = insights?.most_visited ?? [];
   const returnsState = listState({ isPending, isError, count: returns.length });
+  /*
+    F87/M205 — the rule was written into this file and the card fourteen
+    lines above it was not converted.
+
+    `:161` already carries "No measurement, no figure — not a figure of
+    zero (M202)". This `?? []` — the same signature as M196's Add flow —
+    survived the commit that wrote that sentence, and went on rendering
+    "0 photographs in the archive" at 34px on a shelf that had failed to
+    load. When a principle crystallises in a file, the nearest violations
+    are the likeliest, because they are what you were looking at.
+  */
+  const channelsUnread = channelsPending || channelsFailed;
   const photographs = (channels ?? []).reduce(
     (n, c) => n + (c.photo_count ?? c.media_count ?? 0),
     0
@@ -298,11 +314,11 @@ export function MobileInsights() {
           Additions
         </span>
         <div className="mt-3 flex items-baseline gap-2.5">
-          <span className="text-[34px] font-light leading-none" style={{ color: "var(--cream)" }}>
-            {photographs}
+          <span className="text-[34px] font-light leading-none" style={{ color: channelsUnread ? "rgba(242,241,238,.35)" : "var(--cream)" }}>
+            {channelsUnread ? "—" : photographs}
           </span>
           <span className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
-            photographs in the archive
+            {channelsUnread ? "photographs — not known" : "photographs in the archive"}
           </span>
         </div>
         <Bars values={[30, 45, 38, 22, 55, 100]} labels={["M", "A", "M", "J", "J", "A"]} peak={5} />

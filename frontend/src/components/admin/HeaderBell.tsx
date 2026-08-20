@@ -17,8 +17,16 @@ import { useSuggestions } from "@/hooks/useAdminData";
  */
 export function HeaderBell() {
   const navigate = useNavigate();
-  const { data: suggestions } = useSuggestions();
+  const { data: suggestions, isPending, isError } = useSuggestions();
 
+  /*
+    The dot is fail-safe by omission — nothing renders when `waiting` is 0,
+    so a failed load draws no false badge. The **label** was not (M205): it
+    told a screen-reader user "Nothing needs attention" on a request that
+    never answered, which is the same invented claim as any of the visible
+    ones, made only to the people who cannot see that the bell is plain.
+  */
+  const unread = isPending || isError;
   const waiting = (suggestions?.groups ?? []).reduce((n, g) => n + g.count, 0);
 
   return (
@@ -26,7 +34,11 @@ export function HeaderBell() {
       type="button"
       onClick={() => navigate("/admin/missions")}
       aria-label={
-        waiting ? `${waiting} things need attention — open Missions` : "Nothing needs attention"
+        unread
+          ? "Open Missions"
+          : waiting
+            ? `${waiting} things need attention — open Missions`
+            : "Nothing needs attention"
       }
       className="relative flex h-10 w-10 flex-none items-center justify-center rounded-full"
       style={{ border: "1px solid rgba(255,255,255,.13)" }}
