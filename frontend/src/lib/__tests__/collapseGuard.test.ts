@@ -70,3 +70,44 @@ describe("without a declared ceiling, growth is the statement of intent", () => 
     expect(isCollapsed({ rendered: 3, maxWidth: null, flexGrow: 0, parentWidth: 300 })).toBe(false);
   });
 });
+
+/**
+ * M194 — the guard was only catching collapses that happened to be small.
+ *
+ * Feedback checked the guard rather than taking it: transcribed the function,
+ * ran it against both commits' real markup, and found the pixel floor sitting
+ * in front of the ratio. So the ratio only ever got to speak about elements
+ * already under 12px, and anything bigger walked past however short it was.
+ *
+ * The sharp version, which is why this matters more than the numbers: **the
+ * M189 cells were caught partly because they were small.** The same circular
+ * width chain at panel or sidebar scale was invisible. Proportion is the
+ * defect; size is not.
+ */
+describe("a collapse is a proportion, not a size", () => {
+  it("catches a panel that rendered at a twentieth of its width", () => {
+    // 30px against a declared 600 — 95% short, and previously silent.
+    expect(isCollapsed({ rendered: 30, maxWidth: 600, flexGrow: 1, parentWidth: 800 })).toBe(true);
+  });
+
+  it("catches a control that rendered at a fourteenth of its width", () => {
+    // 14px against a declared 200 — 93% short, and previously silent because
+    // 14 is over the floor.
+    expect(isCollapsed({ rendered: 14, maxWidth: 200, flexGrow: 1, parentWidth: 400 })).toBe(true);
+  });
+
+  it("still leaves a large element that merely fell short alone", () => {
+    // 400 against 600 is a third short: a layout decision, not a collapse.
+    expect(isCollapsed({ rendered: 400, maxWidth: 600, flexGrow: 1, parentWidth: 800 })).toBe(false);
+  });
+
+  /*
+   * The limit, stated rather than discovered later: 6px against 54px is 11%,
+   * just over the threshold, so it stays quiet. That is the ratio's call and
+   * a deliberate one — the alternative is a guard that fires on squeezes and
+   * gets muted, which costs more than this misses.
+   */
+  it("does not pretend to catch everything the ratio excludes", () => {
+    expect(isCollapsed({ rendered: 6, maxWidth: 54, flexGrow: 1, parentWidth: 60 })).toBe(false);
+  });
+});

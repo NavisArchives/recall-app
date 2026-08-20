@@ -50,18 +50,30 @@ export function isCollapsed(m: Measured): boolean {
   // would bury the real findings in noise.
   if (m.parentWidth <= 0) return false;
   if (m.rendered <= 0) return false;
-  if (m.rendered >= UNUSABLE_PX) return false;
 
-  // A declared ceiling is the clearest statement of intent available: the
-  // element said how wide it wants to be at most, and rendered nowhere near.
+  /*
+    A declared ceiling is the clearest statement of intent available: the
+    element said how wide it wants to be at most, and rendered nowhere near.
+
+    The ratio answers alone here, with no pixel floor in front of it (M194).
+    The floor used to run first, for every element — which meant the ratio
+    only ever got to speak about things already under 12px, and the guard was
+    silent on **a 600px panel rendering at 30px** or a 200px control at 14px,
+    each more than 90% short. The M189 cells were caught partly because they
+    happened to be small; the same circular width chain at panel or sidebar
+    scale walked straight past. Proportion is the defect, not size.
+  */
   if (m.maxWidth !== null && m.maxWidth > 0) {
     return m.rendered < m.maxWidth * COLLAPSE_RATIO;
   }
 
-  // Without a ceiling, `flex-grow` is the other statement of intent: a child
-  // told to take a share of the row rendering at a couple of pixels means the
-  // row had no share to give.
-  return m.flexGrow > 0;
+  /*
+    Without a ceiling there is no proportion to reason about — only `flex-grow`
+    saying the element wanted a share of the row. So here, and only here, the
+    floor is the whole test: a fluid child at a couple of pixels means the row
+    had no share to give. This is where `UNUSABLE_PX` belongs.
+  */
+  return m.flexGrow > 0 && m.rendered < UNUSABLE_PX;
 }
 
 /** What the console needs in order to be actionable rather than alarming. */
