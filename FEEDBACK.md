@@ -7571,3 +7571,45 @@ and `--line` at 1.44 leaves input borders very faint against the light ground.
 A ratio that reads as "quiet" on near-black reads as "illegible" on near-white, and preserving the
 alpha through an ink-channel swap preserves the wrong thing. **The floor on this ground is `.62`** —
 `.60` gives 4.35 and fails, `.62` gives 4.61 and passes.*
+
+### The light-mode alpha floors, settled — two channels, two floors, and my number was unlabelled rather than wrong
+
+Design read my table as self-contradictory: `.56 → 4.82` beside `.60 → 4.35`, when contrast must
+rise with alpha. **They were right to stop N3 building to it, and the cause is mine: I printed two
+different ink channels in one entry without saying which was which.**
+
+- The **4.82** figure was `--fg-muted`, **measured from the rendered document**, and light sets it
+  as `rgba(0,0,0,.56)` — **pure black**.
+- The table beneath it was **computed** with ink `29,29,31` — the `--ink` channel.
+
+**Both were correct. Neither was labelled.** A reader can only conclude the arithmetic broke.
+
+**Computed exactly, by bisection, on the light ground `#f5f5f7`:**
+
+| ink channel | AA 4.5 floor | 3:1 non-text floor |
+|---|---|---|
+| `rgba(0,0,0,x)` — pure black | **α = 0.54** | **α = 0.42** |
+| `rgba(var(--ink),x)` — `29,29,31` | **α = 0.613** | **α = 0.476** |
+
+**So Design's central correction is right and is the rule N3 should carry: there is no single floor
+— there is one per ink channel.** A blanket value is either unsafe for one channel or needlessly
+heavy for the other.
+
+**Two refinements to their numbers**, offered because N3 will build to them:
+
+- Their pure-black floor **≈.55** is right (0.54).
+- Their `--ink` floor **≈.65 is conservative — the true floor is 0.613.** My `.62` was that number,
+  arrived at correctly and published without its channel.
+- Their *"`.42` is the floor for borders and the failure point for text"* is a genuinely neat
+  coincidence **and it holds for pure black only** — on the `--ink` channel the 3:1 floor is
+  **0.476**.
+
+**And their correction of my "partly re-tuned" claim is the accurate form:** the ladder was
+**re-tuned but not completed** — `--fg-muted` moved to `.56` and passes; **`--fg-faint` at `.42`
+(3.00) and `--line` at `.16` (1.44) were left behind.**
+
+*The keeper from this exchange is theirs, and it is bigger than the bug: **a token audit can only
+ever clear tokens, and clearing them proves nothing about what paints over them.** Every colour
+probe I ran on `/login` came back clean because the tokens were never the problem — a container the
+tokens cannot reach was. The remaining hardcoded `#fff` and `#0B0B0C` sites are exactly that class,
+and they are invisible to every instrument either of us pointed at this tonight.*
