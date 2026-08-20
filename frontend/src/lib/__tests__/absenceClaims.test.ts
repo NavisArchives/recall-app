@@ -50,13 +50,31 @@ const HANDLES_FAILURE = /listState|isError/;
  * instead of the rule being loosened.
  */
 const ALLOWED: Record<string, string> = {
-  "pages/admin/ShelfPage.tsx":
-    "'No channel matches that.' is about the typed filter, not the archive — " +
-    "`rows` is a useMemo over channels that already arrived. A failed load " +
-    "never reaches it.",
+  /*
+    `ShelfPage` used to be listed here, with the reason:
+
+      "'No channel matches that.' is about the typed filter, not the archive
+       — `rows` is a useMemo over channels that already arrived. A failed
+       load never reaches it."
+
+    **That was false**, and it sat here unchallenged while the page told
+    families their filter matched nothing on a shelf that had never loaded.
+    `isLoading` is false on a failed load, so the branch was reached.
+
+    An allowlist entry is a claim like any other and nothing checks it — so
+    it is the one place in this file where being wrong is silent. Two rules
+    follow, and they are why the remaining entries are worded the way they
+    are: **an exemption must be narrow enough to name the exact expression
+    that makes it safe**, and **it must be re-read against the code, not
+    against the sentence it excuses.** The page now consults the failure and
+    needs no entry at all.
+  */
   "pages/AdminUpload.tsx":
     "'Nothing yet — a channel can also start empty.' counts the files the " +
-    "person has picked in this browser. Local state, no request behind it.",
+    "person has picked in this browser. Local state, no request behind it. " +
+    "Its channel-number chain, which DID read a failed load as an empty " +
+    "shelf, was M196/M199's finding and is fixed — a reminder that this " +
+    "entry excuses one sentence, not the file.",
   "pages/admin/AskPage.tsx":
     "'Nothing in the titles, descriptions or captions says this yet' renders " +
     "inside `{answer && …}` — it is the archive's answer to a search that " +

@@ -68,7 +68,17 @@ export function MobileMissions() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { isAdmin, profile } = useAuth();
-  const { data: missions, isLoading } = useMissions();
+  /*
+    The phone fork of the missions list (M202's class, found by /dev/pages).
+
+    Its desktop twin already reads `listState`; this one took `isLoading`
+    only, so a failed load rendered "All open · 0 · Mine · 0" and
+    "Recall will suggest things here as the archive grows." — a count and a
+    reassurance, both invented, on a request that never answered. `isLoading`
+    is also false for a query parked between retries (M191), so it said the
+    same thing while still waiting.
+  */
+  const { data: missions, isPending: isLoading, isError: missionsFailed } = useMissions();
   const { data: people } = usePeople();
   const { data: channels } = useChannels();
 
@@ -172,8 +182,9 @@ export function MobileMissions() {
       <div className="flex gap-2 pb-4">
         {(
           [
-            ["all", `All open · ${open.length}`],
-            ["mine", `Mine · ${mine.length}`],
+            // The count waits until there is something to count.
+            ["all", isLoading || missionsFailed ? "All open" : `All open · ${open.length}`],
+            ["mine", isLoading || missionsFailed ? "Mine" : `Mine · ${mine.length}`],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -216,7 +227,13 @@ export function MobileMissions() {
         })}
       </div>
 
-      {!isLoading && shown.length === 0 && (
+      {missionsFailed && !isLoading && (
+        <p className="py-10 text-center text-sm leading-[1.6] text-fg-muted">
+          The missions could not be loaded, so we cannot say what is waiting.
+        </p>
+      )}
+
+      {!isLoading && !missionsFailed && shown.length === 0 && (
         <p className="py-10 text-center text-sm leading-[1.6] text-fg-muted">
           {view === "mine"
             ? "Nothing is assigned to you right now."
