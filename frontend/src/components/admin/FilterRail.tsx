@@ -3,7 +3,7 @@ import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { Author } from "@/types";
 
 const GROUP = "font-mono text-[9px] tracking-[0.14em]";
-const groupStyle = { color: "rgba(242,241,238,.5)" };
+const groupStyle = { color: "rgba(var(--ink-cream),.5)" };
 
 /*
  * Nothing in this rail changes size when it changes state.
@@ -95,7 +95,7 @@ export function FilterRail<T extends string>({
         </div>
         <div
           className="flex items-center gap-1 rounded-full p-1"
-          style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
+          style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.08)" }}
         >
           {filters.map((option) => (
             <button
@@ -106,7 +106,7 @@ export function FilterRail<T extends string>({
               style={
                 filter === option.key
                   ? { background: "var(--cream)", color: "var(--on-cream)", border: STABLE_BORDER }
-                  : { color: "rgba(242,241,238,.75)", border: STABLE_BORDER }
+                  : { color: "rgba(var(--ink-cream),.75)", border: STABLE_BORDER }
               }
             >
               {option.label}
@@ -127,9 +127,9 @@ export function FilterRail<T extends string>({
               aria-label="Filter by decade"
               className="appearance-none rounded-full py-[9px] pl-4 pr-9 text-[13px] leading-none"
               style={{
-                background: "rgba(255,255,255,.05)",
-                border: "1px solid rgba(255,255,255,.12)",
-                color: "rgba(242,241,238,.85)",
+                background: "rgba(var(--ink),.05)",
+                border: "1px solid rgba(var(--ink),.12)",
+                color: "rgba(var(--ink-cream),.85)",
               }}
             >
               <option value="any">Any decade</option>
@@ -143,7 +143,7 @@ export function FilterRail<T extends string>({
               size={13}
               aria-hidden
               className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
-              style={{ color: "rgba(242,241,238,.6)" }}
+              style={{ color: "rgba(var(--ink-cream),.6)" }}
             />
           </div>
         </div>
@@ -154,7 +154,7 @@ export function FilterRail<T extends string>({
           <div className={`${GROUP} pb-2`} style={groupStyle}>
             ADDED BY
           </div>
-          <p className="pb-2 text-[12px]" style={{ color: "rgba(242,241,238,.5)" }}>
+          <p className="pb-2 text-[12px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
             The contributors could not be loaded, so this filter is not available.
           </p>
         </div>
@@ -173,7 +173,7 @@ export function FilterRail<T extends string>({
               style={
                 addedBy === "anyone"
                   ? { background: "var(--cream)", color: "var(--on-cream)", border: STABLE_BORDER }
-                  : { border: "1px solid rgba(255,255,255,.12)", color: "rgba(242,241,238,.75)" }
+                  : { border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink-cream),.75)" }
               }
             >
               Anyone
@@ -225,7 +225,7 @@ export function FilterRail<T extends string>({
         line says which narrowing is on.
       */}
       <div className="ml-auto flex items-center gap-3 pb-2 text-[13px]">
-        <span style={{ color: "rgba(242,241,238,.6)" }}>
+        <span style={{ color: "rgba(var(--ink-cream),.6)" }}>
           {/*
             No count when there is nothing to count (M202).
 

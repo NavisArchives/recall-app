@@ -181,7 +181,7 @@ export function MobileShelf() {
                   navigate(`/admin/edit-channel/${id}`);
                 }}
                 className="flex h-[54px] items-center gap-3.5 rounded-[16px] border px-[18px] text-[15px]"
-                style={{ borderColor: "rgba(255,255,255,.22)" }}
+                style={{ borderColor: "rgba(var(--ink),.22)" }}
               >
                 <Pencil className="h-4 w-4" /> Edit details
               </button>

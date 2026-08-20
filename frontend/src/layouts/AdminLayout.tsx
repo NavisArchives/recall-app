@@ -62,19 +62,19 @@ function AdminLayoutDesktop() {
         className={`grid h-[72px] flex-none grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 ${
           asking ? "opacity-[.35]" : ""
         }`}
-        style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
+        style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
       >
         <Link
           to="/admin"
           className="flex w-fit items-baseline gap-[9px] rounded-full px-5 py-[11px]"
-          style={{ border: "1px solid rgba(255,255,255,.13)" }}
+          style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
           <span className="text-[16px] font-medium leading-none" style={{ color: "var(--cream)" }}>
             Recall
           </span>
           <span
             className="hidden text-[11px] font-light italic leading-none xl:inline"
-            style={{ color: "rgba(242,241,238,.6)" }}
+            style={{ color: "rgba(var(--ink-cream),.6)" }}
           >
             A living archive
           </span>
@@ -91,8 +91,8 @@ function AdminLayoutDesktop() {
               to="/admin/settings"
               className="flex items-center gap-2 rounded-full px-4 py-[10px] text-[13px] leading-none"
               style={({ isActive }) => ({
-                border: "1px solid rgba(255,255,255,.13)",
-                color: isActive ? "var(--cream)" : "rgba(242,241,238,.75)",
+                border: "1px solid rgba(var(--ink),.13)",
+                color: isActive ? "var(--cream)" : "rgba(var(--ink-cream),.75)",
               })}
             >
               <Settings size={14} strokeWidth={1.7} aria-hidden />

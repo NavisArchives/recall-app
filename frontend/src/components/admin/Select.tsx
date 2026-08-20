@@ -82,7 +82,7 @@ export function Select({
         }}
         placeholder="Say it in a word or two…"
         className="mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent"
-        style={{ borderColor: "rgba(255,255,255,.22)" }}
+        style={{ borderColor: "rgba(var(--ink),.22)" }}
       />
     );
   }
@@ -102,15 +102,15 @@ export function Select({
         aria-expanded={open}
         className="pressable flex h-[50px] w-full items-center justify-between rounded-[10px] px-4 text-[15px]"
         style={{
-          border: open ? "2px solid var(--accent)" : "1px solid rgba(255,255,255,.22)",
-          color: value ? "var(--fg)" : "rgba(255,255,255,.35)",
+          border: open ? "2px solid var(--accent)" : "1px solid rgba(var(--ink),.22)",
+          color: value ? "var(--fg)" : "rgba(var(--ink),.35)",
         }}
       >
         <span>{value || placeholder}</span>
         <ChevronDown
           className="h-3.5 w-3.5 transition-transform"
           style={{
-            color: open ? "var(--accent)" : "rgba(255,255,255,.5)",
+            color: open ? "var(--accent)" : "rgba(var(--ink),.5)",
             transform: open ? "rotate(180deg)" : undefined,
           }}
           aria-hidden
@@ -126,7 +126,7 @@ export function Select({
           style={{
             ...(openUp ? { bottom: "calc(100% + 8px)" } : { top: "calc(100% + 8px)" }),
             background: "#161311",
-            border: "1px solid rgba(255,255,255,.18)",
+            border: "1px solid rgba(var(--ink),.18)",
             boxShadow: "0 20px 44px rgba(0,0,0,.65)",
           }}
         >
@@ -146,7 +146,7 @@ export function Select({
                 style={
                   current
                     ? { background: "rgba(200,121,65,.16)", color: "var(--accent)", fontWeight: 500 }
-                    : { color: "rgba(255,255,255,.85)" }
+                    : { color: "rgba(var(--ink),.85)" }
                 }
               >
                 <span>{option}</span>
@@ -157,7 +157,7 @@ export function Select({
 
           {allowOther && (
             <>
-              <div className="mx-2 my-1.5 h-px" style={{ background: "rgba(255,255,255,.1)" }} />
+              <div className="mx-2 my-1.5 h-px" style={{ background: "rgba(var(--ink),.1)" }} />
               <button
                 type="button"
                 onClick={() => {
@@ -166,7 +166,7 @@ export function Select({
                   setOpen(false);
                 }}
                 className="pressable w-full rounded-lg px-3.5 py-[11px] text-left text-sm italic"
-                style={{ color: "rgba(255,255,255,.5)" }}
+                style={{ color: "rgba(var(--ink),.5)" }}
               >
                 Other…
               </button>

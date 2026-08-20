@@ -24,13 +24,13 @@ import type { Channel } from "@/types";
  */
 
 const LABEL = "block font-mono text-[9px] tracking-[0.16em]";
-const LABEL_COLOR = { color: "rgba(242,241,238,.55)" };
+const LABEL_COLOR = { color: "rgba(var(--ink-cream),.55)" };
 const COUNTER = "font-mono text-[9px] text-white/30";
 const FIELD =
   "mt-2 h-12 w-full rounded-[12px] px-4 text-[15px] outline-none focus:border-accent";
 const FIELD_STYLE = {
-  background: "rgba(255,255,255,.05)",
-  border: "1px solid rgba(255,255,255,.14)",
+  background: "rgba(var(--ink),.05)",
+  border: "1px solid rgba(var(--ink),.14)",
   color: "var(--cream, #F2F1EE)",
 };
 
@@ -135,14 +135,14 @@ function Steps({
         </span>
         <span
           className="text-[13px]"
-          style={{ color: current === 1 ? "var(--cream, #F2F1EE)" : "rgba(242,241,238,.6)" }}
+          style={{ color: current === 1 ? "var(--cream, #F2F1EE)" : "rgba(var(--ink-cream),.6)" }}
         >
           The channel
         </span>
       </button>
       <span
         className="h-px w-14"
-        style={{ background: current === 2 ? "rgba(200,121,65,.65)" : "rgba(255,255,255,.2)" }}
+        style={{ background: current === 2 ? "rgba(200,121,65,.65)" : "rgba(var(--ink),.2)" }}
       />
       <div className="flex items-center gap-2.5">
         <span
@@ -150,14 +150,14 @@ function Steps({
           style={
             current === 2
               ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
-              : { border: "1px solid rgba(255,255,255,.3)", color: "rgba(242,241,238,.5)" }
+              : { border: "1px solid rgba(var(--ink),.3)", color: "rgba(var(--ink-cream),.5)" }
           }
         >
           2
         </span>
         <span
           className="text-[13px]"
-          style={{ color: current === 2 ? "var(--cream, #F2F1EE)" : "rgba(242,241,238,.5)" }}
+          style={{ color: current === 2 ? "var(--cream, #F2F1EE)" : "rgba(var(--ink-cream),.5)" }}
         >
           The photographs
         </span>
@@ -174,7 +174,7 @@ function BackCircle({ onClick, label }: { onClick: () => void; label: string }) 
       onClick={onClick}
       aria-label={label}
       className="flex h-11 w-11 flex-none items-center justify-center rounded-full"
-      style={{ border: "1px solid rgba(255,255,255,.14)" }}
+      style={{ border: "1px solid rgba(var(--ink),.14)" }}
     >
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(242,241,238,.8)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <line x1="19" y1="12" x2="5" y2="12" />
@@ -475,7 +475,7 @@ export function AdminUpload() {
             )
           ) : (
             <span className="absolute inset-0 flex items-center justify-center bg-white/[0.03]">
-              <ImageIcon className="h-7 w-7" style={{ color: "rgba(242,241,238,.3)" }} aria-hidden />
+              <ImageIcon className="h-7 w-7" style={{ color: "rgba(var(--ink-cream),.3)" }} aria-hidden />
             </span>
           )}
           <div
@@ -488,7 +488,7 @@ export function AdminUpload() {
           <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between">
             <span
               className="rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] leading-none"
-              style={{ background: "rgba(11,11,12,.55)", color: "rgba(242,241,238,.9)" }}
+              style={{ background: "rgba(11,11,12,.55)", color: "rgba(var(--ink-cream),.9)" }}
             >
               {created.number}
             </span>
@@ -503,7 +503,7 @@ export function AdminUpload() {
             <p className="text-[21px] font-semibold leading-[1.15]" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
               {created.title}
             </p>
-            <p className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.75)" }}>
+            <p className="mt-1.5 text-[12px]" style={{ color: "rgba(var(--ink-cream),.75)" }}>
               {created.typeLabel}
               {created.count > 0 && ` · ${created.count} ${created.isVideo ? "films" : "photographs"}`}
               {created.monthText && ` · ${created.monthText}`}
@@ -576,12 +576,12 @@ export function AdminUpload() {
               </h1>
               <span
                 className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
-                style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+                style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}
               >
                 {number}
               </span>
             </div>
-            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(242,241,238,.6)" }}>
+            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               The number is assigned automatically — it stays with the channel forever.
             </p>
           </div>
@@ -596,7 +596,7 @@ export function AdminUpload() {
             <div className="flex items-center gap-3">
               <span
                 className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
-                style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+                style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}
               >
                 {number}
               </span>
@@ -605,12 +605,12 @@ export function AdminUpload() {
               </h1>
               <span
                 className="rounded-full px-3.5 py-[7px] text-[12px] leading-none"
-                style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.75)" }}
+                style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.75)" }}
               >
                 {typeLabel.toLowerCase()}
               </span>
             </div>
-            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(242,241,238,.6)" }}>
+            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               {[monthLabel(monthDate), `visible to ${privacyWord(isAdmin ? privacy : 3)}`, "not on the shelf yet"]
                 .filter(Boolean)
                 .join(" · ")}
@@ -636,7 +636,7 @@ export function AdminUpload() {
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_430px]">
           <div
             className="scroll-thin box-border grid content-start gap-x-[22px] gap-y-5 overflow-y-auto rounded-[26px] p-6 sm:grid-cols-2"
-            style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+            style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
           >
             <label>
               <span className="flex justify-between">
@@ -663,7 +663,7 @@ export function AdminUpload() {
               </span>
               <div
                 className="mt-2 flex h-12 gap-1 rounded-full p-1"
-                style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.14)" }}
+                style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.14)" }}
               >
                 {TYPES.map(([value, label]) => (
                   <button
@@ -674,7 +674,7 @@ export function AdminUpload() {
                     style={
                       type === value
                         ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
-                        : { color: "rgba(242,241,238,.7)" }
+                        : { color: "rgba(var(--ink-cream),.7)" }
                     }
                   >
                     {label}
@@ -702,7 +702,7 @@ export function AdminUpload() {
               />
               <p
                 className="mt-[7px] text-[11px] leading-[1.4]"
-                style={{ color: badMonth(monthDate) ? "var(--destructive-soft)" : "rgba(242,241,238,.4)" }}
+                style={{ color: badMonth(monthDate) ? "var(--destructive-soft)" : "rgba(var(--ink-cream),.4)" }}
               >
                 {badMonth(monthDate)
                   ? "Write it as year, then month — like 2026-08."
@@ -725,7 +725,7 @@ export function AdminUpload() {
                       style={
                         privacy === option.value
                           ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
-                          : { border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.75)" }
+                          : { border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.75)" }
                       }
                     >
                       {option.label}
@@ -787,7 +787,7 @@ export function AdminUpload() {
                   type="button"
                   onClick={requestCancel}
                   className="text-[13px]"
-                  style={{ color: "rgba(242,241,238,.6)" }}
+                  style={{ color: "rgba(var(--ink-cream),.6)" }}
                 >
                   Cancel
                 </button>
@@ -802,7 +802,7 @@ export function AdminUpload() {
                 nobody has to press a dead control to learn why it is dead.
               */}
               {(!title.trim() || !monthDate) && (
-                <span className="text-[13px]" style={{ color: "rgba(242,241,238,.5)" }}>
+                <span className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
                   {!title.trim() && !monthDate
                     ? "A title and a date first"
                     : !title.trim()
@@ -822,19 +822,19 @@ export function AdminUpload() {
           {/* The live shelf preview: exactly what lands on the shelf. */}
           <div
             className="box-border hidden flex-col rounded-[26px] px-6 py-[22px] lg:flex"
-            style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+            style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
           >
             <span className={CAPS} style={LABEL_COLOR}>
               ON THE SHELF IT BECOMES
             </span>
             <div
               className="relative mt-3.5 min-h-0 flex-1 overflow-hidden rounded-[18px]"
-              style={{ border: "1px solid rgba(255,255,255,.1)" }}
+              style={{ border: "1px solid rgba(var(--ink),.1)" }}
             >
               {items[0] && !isVideo ? (
                 <img src={items[0].preview} alt="" className="absolute inset-0 h-full w-full object-cover" />
               ) : (
-                <span className="absolute inset-0 flex items-center justify-center text-[13px] italic" style={{ color: "rgba(242,241,238,.4)" }}>
+                <span className="absolute inset-0 flex items-center justify-center text-[13px] italic" style={{ color: "rgba(var(--ink-cream),.4)" }}>
                   {isVideo ? "The film becomes the cover" : "First photo becomes the cover"}
                 </span>
               )}
@@ -847,7 +847,7 @@ export function AdminUpload() {
               />
               <span
                 className="absolute left-3.5 top-3.5 rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] leading-none"
-                style={{ background: "rgba(11,11,12,.55)", color: "rgba(242,241,238,.9)" }}
+                style={{ background: "rgba(11,11,12,.55)", color: "rgba(var(--ink-cream),.9)" }}
               >
                 {number}
               </span>
@@ -855,13 +855,13 @@ export function AdminUpload() {
                 <p
                   className="text-[21px] font-semibold leading-[1.15]"
                   style={{
-                    color: title.trim() ? "var(--cream, #F2F1EE)" : "rgba(242,241,238,.4)",
+                    color: title.trim() ? "var(--cream, #F2F1EE)" : "rgba(var(--ink-cream),.4)",
                     letterSpacing: "-.01em",
                   }}
                 >
                   {title.trim() || "Untitled"}
                 </p>
-                <p className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.75)" }}>
+                <p className="mt-1.5 text-[12px]" style={{ color: "rgba(var(--ink-cream),.75)" }}>
                   {[typeLabel, monthLabel(monthDate), privacyWord(isAdmin ? privacy : 3)]
                     .filter(Boolean)
                     .join(" · ")}
@@ -870,7 +870,7 @@ export function AdminUpload() {
             </div>
             <p
               className="mt-4 border-t border-dashed pt-3.5 text-[12px] leading-[1.5]"
-              style={{ borderColor: "rgba(255,255,255,.14)", color: "rgba(242,241,238,.6)" }}
+              style={{ borderColor: "rgba(var(--ink),.14)", color: "rgba(var(--ink-cream),.6)" }}
             >
               {subject ?? "She"} hears the title read aloud when she opens it — write it the way
               she'd say it.
@@ -883,7 +883,7 @@ export function AdminUpload() {
       {step === 2 && (
         <div
           className="box-border flex min-h-0 flex-1 flex-col gap-3 rounded-[26px] px-6 py-[22px]"
-          style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+          style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
         >
           <label
             onDragOver={(e) => {
@@ -898,7 +898,7 @@ export function AdminUpload() {
             }}
             className="pressable flex flex-none cursor-pointer items-center justify-center gap-3 rounded-[16px] p-[18px]"
             style={{
-              border: `1px dashed rgba(255,255,255,${dragOver ? ".6" : ".25"})`,
+              border: `1px dashed rgba(var(--ink),${dragOver ? ".6" : ".25"})`,
               background: dragOver ? "rgba(200,121,65,.08)" : undefined,
             }}
           >
@@ -922,7 +922,7 @@ export function AdminUpload() {
             <span className={CAPS} style={LABEL_COLOR}>
               {mediaWord.toUpperCase()} — {items.length}
             </span>
-            <span className="text-[12px]" style={{ color: "rgba(242,241,238,.45)" }}>
+            <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
               Descriptions are optional — empty ones become a suggested mission
             </span>
           </div>
@@ -939,7 +939,7 @@ export function AdminUpload() {
                     ? { border: "1px solid var(--destructive-soft)" }
                     : editingIndex === index
                       ? { border: "1.5px solid var(--accent)", background: "rgba(200,121,65,.07)" }
-                      : { border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.04)" }
+                      : { border: "1px solid rgba(var(--ink),.1)", background: "rgba(var(--ink),.04)" }
                 }
               >
                 {isVideo ? (
@@ -956,7 +956,7 @@ export function AdminUpload() {
                       <span
                         className="font-mono text-[9px] tracking-[0.14em]"
                         style={{
-                          color: editingIndex === index ? "var(--accent-soft)" : "rgba(242,241,238,.45)",
+                          color: editingIndex === index ? "var(--accent-soft)" : "rgba(var(--ink-cream),.45)",
                         }}
                       >
                         {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
@@ -983,7 +983,7 @@ export function AdminUpload() {
                         <span
                           className="font-mono text-[9px] tracking-[0.14em]"
                           style={{
-                            color: badMonth(item.taken_on) ? "var(--destructive-soft)" : "rgba(242,241,238,.45)",
+                            color: badMonth(item.taken_on) ? "var(--destructive-soft)" : "rgba(var(--ink-cream),.45)",
                           }}
                         >
                           {badMonth(item.taken_on) ? "DATE · LIKE 2026-08" : "DATE"}
@@ -1045,7 +1045,7 @@ export function AdminUpload() {
               type="button"
               onClick={() => setStep(1)}
               className="text-[13px]"
-              style={{ color: "rgba(242,241,238,.6)" }}
+              style={{ color: "rgba(var(--ink-cream),.6)" }}
             >
               ← The channel
             </button>

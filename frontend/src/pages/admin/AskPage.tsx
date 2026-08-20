@@ -143,7 +143,7 @@ function Evidence({ text, matches }: { text: string; matches: MatchRange[] }) {
     out.push(
       <em
         key={i}
-        style={{ color: "rgba(242,241,238,.95)", fontStyle: "normal", fontWeight: 500 }}
+        style={{ color: "rgba(var(--ink-cream),.95)", fontStyle: "normal", fontWeight: 500 }}
       >
         {text.slice(r.start, r.end)}
       </em>
@@ -326,9 +326,9 @@ export function AskPage() {
         aria-label="Close the ask and go back to the Overview"
         title="Close (Esc)"
         className="absolute right-0 top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/[.06]"
-        style={{ border: "1px solid rgba(255,255,255,.16)" }}
+        style={{ border: "1px solid rgba(var(--ink),.16)" }}
       >
-        <X size={17} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.75)" }} aria-hidden />
+        <X size={17} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.75)" }} aria-hidden />
       </button>
 
       {/* ── The bar: centred while idle (8c), lifted while asking (8a/8b) ── */}
@@ -340,7 +340,7 @@ export function AskPage() {
         {stage === "idle" && (
           <div
             className="mb-5 font-mono text-[10px] tracking-[0.2em]"
-            style={{ color: "rgba(242,241,238,.55)" }}
+            style={{ color: "rgba(var(--ink-cream),.55)" }}
           >
             ASK ABOUT {subject.toUpperCase()}'S ARCHIVE
           </div>
@@ -350,15 +350,15 @@ export function AskPage() {
           data-ask-surface
           className="flex h-[58px] w-full max-w-[720px] items-center gap-3 rounded-full pl-6 pr-2"
           style={{
-            background: "rgba(255,255,255,.07)",
+            background: "rgba(var(--ink),.07)",
             border:
               stage === "idle"
-                ? "1.5px solid rgba(255,255,255,.16)"
+                ? "1.5px solid rgba(var(--ink),.16)"
                 : "1.5px solid rgba(200,121,65,.55)",
             boxShadow: stage === "idle" ? undefined : "0 20px 60px rgba(0,0,0,.45)",
           }}
         >
-          <Search size={15} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.6)" }} aria-hidden />
+          <Search size={15} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.6)" }} aria-hidden />
           <input
             ref={inputRef}
             autoFocus
@@ -385,9 +385,9 @@ export function AskPage() {
                 inputRef.current?.focus();
               }}
               className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full"
-              style={{ border: "1px solid rgba(255,255,255,.16)" }}
+              style={{ border: "1px solid rgba(var(--ink),.16)" }}
             >
-              <X size={16} style={{ color: "rgba(242,241,238,.75)" }} aria-hidden />
+              <X size={16} style={{ color: "rgba(var(--ink-cream),.75)" }} aria-hidden />
             </button>
           ) : (
             <button
@@ -414,11 +414,11 @@ export function AskPage() {
           <div className="mt-4 flex items-center gap-2" aria-live="polite">
             <span
               className="h-[7px] w-[7px] rounded-full"
-              style={{ background: listening ? "#E29A68" : "rgba(255,255,255,.2)" }}
+              style={{ background: listening ? "#E29A68" : "rgba(var(--ink),.2)" }}
             />
             <span
               className="font-mono text-[9px] tracking-[0.16em]"
-              style={{ color: listening ? "#E29A68" : "rgba(242,241,238,.45)" }}
+              style={{ color: listening ? "#E29A68" : "rgba(var(--ink-cream),.45)" }}
             >
               {listening ? "MIC ON" : "MIC OFF"}
             </span>
@@ -432,7 +432,7 @@ export function AskPage() {
             className="mt-3 w-full max-w-[720px] rounded-[22px] p-[10px_10px_14px]"
             style={{
               background: "#151517",
-              border: "1px solid rgba(255,255,255,.12)",
+              border: "1px solid rgba(var(--ink),.12)",
               boxShadow: "0 30px 80px rgba(0,0,0,.5)",
             }}
           >
@@ -442,13 +442,13 @@ export function AskPage() {
               className="flex w-full items-center gap-3 rounded-[14px] p-[14px_16px] text-left"
               style={{ background: "rgba(200,121,65,.13)" }}
             >
-              <Search size={15} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.75)" }} aria-hidden />
+              <Search size={15} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.75)" }} aria-hidden />
               <span className="flex-1 text-[14px]" style={{ color: "#F2F1EE" }}>
                 Search the archive for <em>"{query.trim()}"</em>
               </span>
               <span
                 className="flex-none rounded-[7px] px-[9px] py-[5px] font-mono text-[10px] font-medium"
-                style={{ border: "1px solid rgba(255,255,255,.2)", color: "rgba(242,241,238,.75)" }}
+                style={{ border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink-cream),.75)" }}
               >
                 ENTER
               </span>
@@ -458,7 +458,7 @@ export function AskPage() {
               <>
                 <div
                   className="p-[16px_16px_8px] font-mono text-[9px] tracking-[0.16em]"
-                  style={{ color: "rgba(242,241,238,.45)" }}
+                  style={{ color: "rgba(var(--ink-cream),.45)" }}
                 >
                   RECENT
                 </div>
@@ -469,8 +469,8 @@ export function AskPage() {
                     onClick={() => submit(r)}
                     className="flex w-full items-center gap-3 rounded-[12px] p-[11px_16px] text-left hover:bg-white/[.04]"
                   >
-                    <Clock size={13} style={{ color: "rgba(242,241,238,.5)" }} aria-hidden />
-                    <span className="text-[13.5px]" style={{ color: "rgba(242,241,238,.75)" }}>
+                    <Clock size={13} style={{ color: "rgba(var(--ink-cream),.5)" }} aria-hidden />
+                    <span className="text-[13.5px]" style={{ color: "rgba(var(--ink-cream),.75)" }}>
                       {r}
                     </span>
                   </button>
@@ -481,8 +481,8 @@ export function AskPage() {
             <div
               className="mt-[10px] p-[12px_16px_2px] text-[11px] leading-[1.4]"
               style={{
-                color: "rgba(242,241,238,.4)",
-                borderTop: "1px solid rgba(255,255,255,.07)",
+                color: "rgba(var(--ink-cream),.4)",
+                borderTop: "1px solid rgba(var(--ink),.07)",
               }}
             >
               Searches your memories — titles, descriptions and photo captions.
@@ -494,7 +494,7 @@ export function AskPage() {
         {stage === "idle" && (
           <>
             <div data-ask-surface className="mt-10 flex items-center gap-2.5">
-              <span className="text-[12px]" style={{ color: "rgba(242,241,238,.45)" }}>
+              <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
                 Try asking
               </span>
               {["What happened in the garden?", "Who is in the wedding photos?"].map((starter) => (
@@ -507,15 +507,15 @@ export function AskPage() {
                   }}
                   className="rounded-full px-4 py-2 text-[13px]"
                   style={{
-                    border: "1px solid rgba(255,255,255,.16)",
-                    color: "rgba(242,241,238,.85)",
+                    border: "1px solid rgba(var(--ink),.16)",
+                    color: "rgba(var(--ink-cream),.85)",
                   }}
                 >
                   {starter}
                 </button>
               ))}
             </div>
-            <p className="mt-8 max-w-[520px] text-center text-[12px] leading-[1.6]" style={{ color: "rgba(242,241,238,.45)" }}>
+            <p className="mt-8 max-w-[520px] text-center text-[12px] leading-[1.6]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
               Answers come from {subject}'s photos, descriptions and captions — Recall never
               changes what is on the screen.
             </p>
@@ -527,7 +527,7 @@ export function AskPage() {
       {stage === "answer" && (
         <div data-ask-surface className="scroll-thin mt-[52px] min-h-0 flex-1 overflow-y-auto pr-1">
           {isLoading && (
-            <p className="text-center text-[14px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            <p className="text-center text-[14px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               Reading the archive…
             </p>
           )}
@@ -537,7 +537,7 @@ export function AskPage() {
               <div className="mx-auto max-w-[860px] text-center">
                 <div
                   className="font-mono text-[10px] tracking-[0.2em]"
-                  style={{ color: "rgba(242,241,238,.45)" }}
+                  style={{ color: "rgba(var(--ink-cream),.45)" }}
                 >
                   THE ANSWER
                 </div>
@@ -556,7 +556,7 @@ export function AskPage() {
                     <>"{titleCased}" was not found in the archive</>
                   )}
                 </h2>
-                <p className="mt-3 text-[14px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                <p className="mt-3 text-[14px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
                   {groups.length > 0 ? (
                     matchedPhotos > 0 ? (
                       <>
@@ -581,14 +581,14 @@ export function AskPage() {
               {groups.length > 0 && (
                 <>
                   <div className="mt-11 flex items-center gap-4 px-[60px]">
-                    <span className="h-px flex-1" style={{ background: "rgba(255,255,255,.1)" }} />
+                    <span className="h-px flex-1" style={{ background: "rgba(var(--ink),.1)" }} />
                     <span
                       className="font-mono text-[10px] tracking-[0.2em]"
-                      style={{ color: "rgba(242,241,238,.45)" }}
+                      style={{ color: "rgba(var(--ink-cream),.45)" }}
                     >
                       WHERE IT LIVES
                     </span>
-                    <span className="h-px flex-1" style={{ background: "rgba(255,255,255,.1)" }} />
+                    <span className="h-px flex-1" style={{ background: "rgba(var(--ink),.1)" }} />
                   </div>
 
                   <div className="mx-auto mt-8 flex max-w-[1160px] flex-wrap justify-center gap-5 pb-4">
@@ -603,14 +603,14 @@ export function AskPage() {
                           key={g.channel_id}
                           className="flex w-[560px] flex-col gap-4 rounded-[26px] p-[24px_26px_22px]"
                           style={{
-                            background: "rgba(255,255,255,.045)",
-                            border: "1px solid rgba(255,255,255,.09)",
+                            background: "rgba(var(--ink),.045)",
+                            border: "1px solid rgba(var(--ink),.09)",
                           }}
                         >
                           <div className="flex items-center gap-3">
                             <span
                               className="flex-none rounded-[8px] px-2 py-1.5 font-mono text-[12px] leading-none"
-                              style={{ background: "rgba(255,255,255,.07)", color: "rgba(242,241,238,.8)" }}
+                              style={{ background: "rgba(var(--ink),.07)", color: "rgba(var(--ink-cream),.8)" }}
                             >
                               {String(g.channel_number).padStart(2, "0")}
                             </span>
@@ -624,8 +624,8 @@ export function AskPage() {
                               <span
                                 className="flex-none rounded-full px-3 py-1.5 font-mono text-[9px] tracking-[0.08em]"
                                 style={{
-                                  background: "rgba(255,255,255,.08)",
-                                  color: "rgba(242,241,238,.85)",
+                                  background: "rgba(var(--ink),.08)",
+                                  color: "rgba(var(--ink-cream),.85)",
                                 }}
                               >
                                 {full.content_type.toUpperCase()}
@@ -633,7 +633,7 @@ export function AskPage() {
                             )}
                           </div>
 
-                          <p className="text-[13px]" style={{ color: "rgba(242,241,238,.7)" }}>
+                          <p className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.7)" }}>
                             {matched > 0 ? (
                               <>
                                 {titleCased} is mentioned — {matched}{" "}
@@ -654,12 +654,12 @@ export function AskPage() {
                                 <span
                                   key={p.media_id}
                                   className="flex h-[92px] w-[124px] items-center justify-center overflow-hidden rounded-[14px]"
-                                  style={{ background: "#1A1917", border: "1px solid rgba(255,255,255,.08)" }}
+                                  style={{ background: "#1A1917", border: "1px solid rgba(var(--ink),.08)" }}
                                 >
                                   {p.media_url ? (
                                     <img src={p.media_url} alt="" className="h-full w-full object-cover" />
                                   ) : (
-                                    <ImageIcon size={16} style={{ color: "rgba(242,241,238,.3)" }} aria-hidden />
+                                    <ImageIcon size={16} style={{ color: "rgba(var(--ink-cream),.3)" }} aria-hidden />
                                   )}
                                 </span>
                               ))}
@@ -667,9 +667,9 @@ export function AskPage() {
                                 <span
                                   className="flex h-[92px] w-[64px] flex-none items-center justify-center rounded-[14px] text-[14px]"
                                   style={{
-                                    background: "rgba(255,255,255,.05)",
-                                    border: "1px solid rgba(255,255,255,.08)",
-                                    color: "rgba(242,241,238,.7)",
+                                    background: "rgba(var(--ink),.05)",
+                                    border: "1px solid rgba(var(--ink),.08)",
+                                    color: "rgba(var(--ink-cream),.7)",
                                   }}
                                 >
                                   +{overflow}
@@ -679,7 +679,7 @@ export function AskPage() {
                           )}
 
                           <div className="mt-auto flex items-center justify-between gap-3 pt-1">
-                            <span className="text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
+                            <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
                               {full?.content_type ?? "memory"}
                               {total !== null ? <> · {total} photographs</> : null}
                               {/*
@@ -713,8 +713,8 @@ export function AskPage() {
                                 onClick={() => navigate(`/admin/edit-channel/${g.channel_id}`)}
                                 className="rounded-full px-4 py-[10px] text-[12px] leading-none"
                                 style={{
-                                  border: "1px solid rgba(255,255,255,.16)",
-                                  color: "rgba(242,241,238,.85)",
+                                  border: "1px solid rgba(var(--ink),.16)",
+                                  color: "rgba(var(--ink-cream),.85)",
                                 }}
                               >
                                 Open memory

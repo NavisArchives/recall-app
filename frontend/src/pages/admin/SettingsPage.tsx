@@ -9,6 +9,7 @@ import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { SubjectProfile } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 import { useDisplay } from "@/lib/DisplayContext";
+import { getTheme, setTheme, type Theme } from "@/lib/theme";
 
 const FIELD =
   "mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
@@ -48,7 +49,13 @@ export function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [mailResult, setMailResult] = useState<string | null>(null);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(getTheme);
   const loaded = useRef(false);
+
+  function chooseTheme(next: Theme) {
+    setTheme(next);
+    setThemeState(next);
+  }
 
   async function handleInstallationSignOut() {
     await signOut();
@@ -341,7 +348,7 @@ export function SettingsPage() {
         )}
       </section>
 
-      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
+      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(var(--ink),.08)" }}>
         <p className={LABEL}>EMAIL</p>
         <p className="mt-2.5 text-[15px]">
           {mail?.configured ? (
@@ -376,10 +383,48 @@ export function SettingsPage() {
         </div>
       </section>
 
+      {/* Appearance is a per-device preference (frame 13a), so it is not
+          admin-gated: whoever is at this machine may set how it looks, and it
+          reaches no other device. Christine's kiosk keeps its dark display
+          unless light is chosen there. */}
+      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(var(--ink),.08)" }}>
+        <p className={LABEL}>APPEARANCE</p>
+        <p className="mt-2.5 text-[15px] text-fg-muted">
+          Light or dark, remembered on this device. It changes only the screen
+          you are using now.
+        </p>
+        <div
+          className="mt-3 inline-flex items-center gap-1 rounded-full p-1"
+          style={{ border: "1px solid var(--line)" }}
+          role="group"
+          aria-label="Theme"
+        >
+          {(["dark", "light"] as Theme[]).map((t) => {
+            const active = theme === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => chooseTheme(t)}
+                aria-pressed={active}
+                className="rounded-full px-6 py-2 text-[13px] capitalize transition-colors"
+                style={
+                  active
+                    ? { background: "var(--accent)", color: "var(--accent-foreground)" }
+                    : { color: "var(--fg-muted)" }
+                }
+              >
+                {t}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* The one deliberate way to untrust this machine. The switcher never
           signs the installation out on her screen — decommissioning a device
           is a Settings decision, named for exactly what it does. */}
-      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(255,255,255,.08)" }}>
+      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(var(--ink),.08)" }}>
         <p className={LABEL}>THIS SCREEN</p>
         {confirmingSignOut ? (
           <div className="mt-3 flex items-center gap-4 text-sm">

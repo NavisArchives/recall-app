@@ -25,7 +25,7 @@ export type AddTarget =
 const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 const FIELD =
   "mt-2 w-full rounded-[12px] border bg-transparent px-4 text-[16px] outline-none focus:border-accent";
-const EDGE = { borderColor: "rgba(255,255,255,.22)" };
+const EDGE = { borderColor: "rgba(var(--ink),.22)" };
 
 const RESERVED = new Set([0, 10, 11, 98, 99]);
 const TYPES = ["album", "video", "instruction"] as const;
@@ -307,7 +307,7 @@ export function AddFlow({
                     setStep("memories");
                   }}
                   className="flex min-h-[54px] items-center gap-3.5 text-left"
-                  style={{ borderBottom: "1px solid rgba(255,255,255,.08)" }}
+                  style={{ borderBottom: "1px solid rgba(var(--ink),.08)" }}
                 >
                   <span className="h-10 w-10 flex-none overflow-hidden rounded-[10px] bg-white/[.06]">
                     {c.cover_url && (
@@ -369,7 +369,7 @@ export function AddFlow({
             <span className={LABEL}>TYPE</span>
             <div
               className="mt-2 flex h-[52px] gap-1 rounded-[12px] border p-1"
-              style={{ ...EDGE, background: "rgba(255,255,255,.06)" }}
+              style={{ ...EDGE, background: "rgba(var(--ink),.06)" }}
             >
               {TYPES.map((t) => (
                 <button
@@ -380,7 +380,7 @@ export function AddFlow({
                   style={
                     type === t
                       ? { background: "var(--accent)", color: "var(--accent-foreground)", fontWeight: 500 }
-                      : { color: "rgba(255,255,255,.6)" }
+                      : { color: "rgba(var(--ink),.6)" }
                   }
                 >
                   {t}
@@ -412,7 +412,7 @@ export function AddFlow({
               <span className={LABEL}>WHO CAN SEE THIS MEMORY</span>
               <div
                 className="mt-2 flex h-[52px] gap-1 rounded-[12px] border p-1"
-                style={{ ...EDGE, background: "rgba(255,255,255,.06)" }}
+                style={{ ...EDGE, background: "rgba(var(--ink),.06)" }}
               >
                 {([1, 2, 3] as const).map((level) => (
                   <button
@@ -423,7 +423,7 @@ export function AddFlow({
                     style={
                       privacy === level
                         ? { background: "var(--accent)", color: "var(--accent-foreground)", fontWeight: 500 }
-                        : { color: "rgba(255,255,255,.6)" }
+                        : { color: "rgba(var(--ink),.6)" }
                     }
                   >
                     {level === 1 ? "Private" : level === 2 ? "Chosen" : "Everyone"}
@@ -780,7 +780,7 @@ function ArrowButton({
       aria-label={label}
       onClick={onClick}
       className="flex h-11 w-11 items-center justify-center rounded-full border"
-      style={{ borderColor: "rgba(255,255,255,.22)" }}
+      style={{ borderColor: "rgba(var(--ink),.22)" }}
     >
       {children}
     </button>

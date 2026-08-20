@@ -12,11 +12,26 @@
 
 @layer base {
   :root {
+    /*
+     * Ink channels (light-mode, M-lighttheme).
+     *
+     * The workspace hard-codes two "inks" hundreds of times — white
+     * `rgba(var(--ink),x)` and a warm cream `rgba(var(--ink-cream),x)` — for text,
+     * hairlines and faint fills laid over the dark ground. Both are light ink on
+     * a dark field. Expressed as an RGB channel here, every one of those literals
+     * becomes `rgba(var(--ink),x)` / `rgba(var(--ink-cream),x)` and inverts in one
+     * place. In the dark theme the channels resolve to exactly their old values,
+     * so nothing — including Christine's kiosk — renders differently; only the
+     * light theme flips them to warm black.
+     */
+    --ink: 255, 255, 255;
+    --ink-cream: 242, 241, 238;
+
     --bg-deep: #0a0a0a;
 
     --fg: #ffffff;
-    --fg-muted: rgba(255, 255, 255, 0.6);
-    --fg-faint: rgba(255, 255, 255, 0.45);
+    --fg-muted: rgba(var(--ink), 0.6);
+    --fg-faint: rgba(var(--ink), 0.45);
 
     /*
      * The 20a palette (M106). Taken from the design file rather than
@@ -30,8 +45,8 @@
     --accent-soft: oklch(0.78 0.1 55);
     --accent-tint: oklch(0.68 0.13 55 / 0.22);
 
-    --line: rgba(255, 255, 255, 0.22);
-    --line-soft: rgba(255, 255, 255, 0.12);
+    --line: rgba(var(--ink), 0.22);
+    --line-soft: rgba(var(--ink), 0.12);
 
     --header-h: 20vh;
     --radius-card: 24px;
@@ -43,14 +58,14 @@
      */
     --background: #131110;
     --foreground: #ffffff;
-    --card: rgba(255, 255, 255, 0.05);
+    --card: rgba(var(--ink), 0.05);
     --card-foreground: #ffffff;
     --primary: var(--accent);
     --primary-foreground: #17120c;
-    --secondary: rgba(255, 255, 255, 0.09);
+    --secondary: rgba(var(--ink), 0.09);
     --secondary-foreground: #ffffff;
-    --muted: rgba(255, 255, 255, 0.09);
-    --muted-foreground: rgba(255, 255, 255, 0.62);
+    --muted: rgba(var(--ink), 0.09);
+    --muted-foreground: rgba(var(--ink), 0.62);
     --accent-foreground: #17120c;
     --destructive: oklch(0.55 0.19 25);
     --destructive-foreground: #ffffff;
@@ -71,11 +86,64 @@
       The cream fill from 12g is kept beside it because the two options differ by
       exactly this one value, and swapping them back is a one-line change.
     */
-    --remembered-fill: rgba(242, 241, 238, 0.14);
+    --remembered-fill: rgba(var(--ink-cream), 0.14);
     --remembered-line: oklch(0.78 0.1 55 / 0.55);
-    --border: rgba(255, 255, 255, 0.22);
-    --input: rgba(255, 255, 255, 0.28);
+    --border: rgba(var(--ink), 0.22);
+    --input: rgba(var(--ink), 0.28);
     --ring: var(--accent);
+  }
+
+  /*
+   * Light theme (frame 13a — "Overview, light").
+   *
+   * A per-device preference: the Settings toggle writes `data-theme="light"` on
+   * <html> and this block overrides the same tokens the dark theme defines, so
+   * every token-driven surface repaints without touching a component. The two
+   * ink channels flip here too, which carries the hundreds of hard-coded
+   * white/cream literals along with it. The amber accent is deliberately the
+   * same in both themes — only the text ON it flips to white (13a). Christine's
+   * kiosk is a separate device and stays dark unless set light on that machine.
+   */
+  :root[data-theme="light"] {
+    --ink: 26, 25, 23;
+    --ink-cream: 26, 25, 23;
+
+    --bg-deep: #e9e7e2;
+
+    --fg: #1a1917;
+    --fg-muted: rgba(26, 25, 23, 0.66);
+    --fg-faint: rgba(26, 25, 23, 0.52);
+
+    --ground: #f5f3ef;
+    --cream: #ffffff;
+    --on-cream: #141311;
+    /* Accent unchanged; --accent-soft is the deeper amber 13a uses for text. */
+    --accent-soft: #8f5220;
+    --accent-tint: rgba(200, 121, 65, 0.2);
+
+    --line: rgba(26, 25, 23, 0.14);
+    --line-soft: rgba(26, 25, 23, 0.09);
+
+    --background: #f5f3ef;
+    --foreground: #1a1917;
+    /* A genuine white panel on the warm ground (13a) — not ink. */
+    --card: rgba(255, 255, 255, 0.78);
+    --card-foreground: #1a1917;
+    --primary-foreground: #ffffff;
+    --secondary: rgba(26, 25, 23, 0.06);
+    --secondary-foreground: #1a1917;
+    --muted: rgba(26, 25, 23, 0.06);
+    --muted-foreground: rgba(26, 25, 23, 0.62);
+    --accent-foreground: #ffffff;
+    /* Destructive text wants to be darker to read on a light panel. */
+    --destructive-soft: oklch(0.5 0.2 25);
+    --remembered-fill: rgba(26, 25, 23, 0.05);
+    --remembered-line: oklch(0.62 0.13 55 / 0.6);
+    --border: rgba(26, 25, 23, 0.14);
+    --input: rgba(26, 25, 23, 0.22);
+
+    /* "Live now" green, darkened so it reads on the light ground. */
+    --live: oklch(0.55 0.14 150);
   }
 
   * {
@@ -145,7 +213,7 @@
     font-family: "Roboto Mono", ui-monospace, monospace;
     font-size: clamp(11px, 1.78vh, 18px);
     letter-spacing: 0.14em;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(var(--ink), 0.55);
   }
   .t-channel-number {
     font: italic 900 clamp(44px, 9.33vh, 96px) / 1 Roboto, sans-serif;
@@ -157,13 +225,13 @@
   }
   .t-date {
     font-size: clamp(13px, 2vh, 20px);
-    color: rgba(255, 255, 255, 0.62);
+    color: rgba(var(--ink), 0.62);
   }
   .t-hint {
     font-family: "Roboto Mono", ui-monospace, monospace;
     font-size: clamp(12px, 1.89vh, 19px);
     line-height: 1.3;
-    color: rgba(255, 255, 255, 0.58);
+    color: rgba(var(--ink), 0.58);
   }
   .t-position {
     font: 500 clamp(13px, 2.22vh, 22px) / 1 "Roboto Mono", ui-monospace, monospace;
@@ -171,7 +239,7 @@
   }
   .t-eyebrow {
     font: italic 400 clamp(14px, 2.44vh, 24px) / 1 Roboto, sans-serif;
-    color: rgba(255, 255, 255, 0.68);
+    color: rgba(var(--ink), 0.68);
   }
   .t-title {
     font: 700 clamp(34px, 7.11vh, 72px) / 1.02 Roboto, sans-serif;
@@ -179,11 +247,11 @@
   }
   .t-subtitle {
     font: italic 400 clamp(15px, 2.67vh, 26px) / 1 Roboto, sans-serif;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(var(--ink), 0.65);
   }
   .t-body {
     font: 300 clamp(16px, 2.78vh, 27px) / 1.5 Roboto, sans-serif;
-    color: rgba(255, 255, 255, 0.88);
+    color: rgba(var(--ink), 0.88);
     text-wrap: pretty;
   }
   .t-person-name {
@@ -206,7 +274,7 @@
 
   .t-person-role {
     font: 400 clamp(14px, 2.22vh, 22px) / 1.2 Roboto, sans-serif;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(var(--ink), 0.6);
   }
 
   .label-caps {
@@ -258,13 +326,26 @@
   }
 
   /*
+   * Light-theme fixes for the few things a token swap can't reach: a card that
+   * darkens the ground (must lighten instead), and `--live`, which is defined
+   * in this later layer and so out-cascades the base light block. Same layer,
+   * higher specificity — these win in light and are inert in dark.
+   */
+  :root[data-theme="light"] .surface-card {
+    background: rgba(255, 255, 255, 0.72);
+  }
+  :root[data-theme="light"] {
+    --live: oklch(0.55 0.14 150);
+  }
+
+  /*
    * Management screens sit on a flat dark panel, not a photo, so their muted
    * text can afford more contrast than the display's scrim-tuned values.
    * Scoped to the admin wrapper — the display keeps its own balance.
    */
   .admin-contrast {
-    --fg-muted: rgba(255, 255, 255, 0.7);
-    --fg-faint: rgba(255, 255, 255, 0.55);
+    --fg-muted: rgba(var(--ink), 0.7);
+    --fg-faint: rgba(var(--ink), 0.55);
   }
 
   /*
@@ -419,6 +500,6 @@
     pointer-events: none;
   }
   .admin-contrast .t-hint {
-    color: rgba(255, 255, 255, 0.72);
+    color: rgba(var(--ink), 0.72);
   }
 }

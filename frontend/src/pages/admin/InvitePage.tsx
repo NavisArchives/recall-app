@@ -26,7 +26,7 @@ import type { Author } from "@/types";
 const LABEL = "block font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 const INPUT =
   "mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent";
-const BORDER = { borderColor: "rgba(255,255,255,.22)" };
+const BORDER = { borderColor: "rgba(var(--ink),.22)" };
 
 const RELATIONS = [
   "Daughter",

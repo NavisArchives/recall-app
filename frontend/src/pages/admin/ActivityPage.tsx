@@ -67,7 +67,7 @@ export function ActivityPage() {
                 <li
                   key={row.id}
                   className="flex items-baseline justify-between gap-6 py-2.5"
-                  style={{ borderBottom: "1px solid rgba(255,255,255,.08)" }}
+                  style={{ borderBottom: "1px solid rgba(var(--ink),.08)" }}
                 >
                   <span className="text-[15px]">{row.description}</span>
                   <span className="flex-none font-mono text-xs text-fg-faint">

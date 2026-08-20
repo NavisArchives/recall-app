@@ -35,7 +35,7 @@ function Pill({
         ...(pushRight ? { marginLeft: "auto" } : null),
       }}
     >
-      <div className={`${CAPS} px-1 pb-2`} style={{ color: "rgba(242,241,238,.6)" }}>
+      <div className={`${CAPS} px-1 pb-2`} style={{ color: "rgba(var(--ink-cream),.6)" }}>
         {label}
       </div>
       {children}
@@ -130,11 +130,11 @@ export function OverviewMasthead() {
               style={{ color: "var(--cream)" }}
             >
               {subject ? `${subject}'s archive` : "This archive"}
-              <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(242,241,238,.7)" }} />
+              <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(var(--ink-cream),.7)" }} />
             </button>
             {/* Silent while loading rather than wrong for a frame. */}
             {device && (
-              <span style={{ color: "rgba(242,241,238,.6)" }}>
+              <span style={{ color: "rgba(var(--ink-cream),.6)" }}>
                 {lastSeen ? `· synced ${agoLabel(lastSeen)}` : "· not synced yet"}
               </span>
             )}
@@ -160,7 +160,7 @@ export function OverviewMasthead() {
               >
                 {value}
               </span>
-              <div className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+              <div className="mt-1.5 text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
                 {label}
               </div>
             </div>
@@ -182,12 +182,12 @@ export function OverviewMasthead() {
           onClick={() => navigate("/admin/ask")}
           aria-label={subject ? `Ask about ${subject}'s archive` : "Ask about this archive"}
           className="flex h-[52px] w-[390px] flex-none items-center gap-2.5 rounded-full pl-5 pr-1.5 text-left"
-          style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)" }}
+          style={{ background: "rgba(var(--ink),.06)", border: "1px solid rgba(var(--ink),.14)" }}
         >
-          <Search size={15} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.6)" }} aria-hidden />
+          <Search size={15} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.6)" }} aria-hidden />
           <span
             className="w-full text-[13px] font-light italic"
-            style={{ color: "rgba(242,241,238,.55)" }}
+            style={{ color: "rgba(var(--ink-cream),.55)" }}
           >
             {subject ? `Ask about ${subject}'s archive…` : "Ask about this archive…"}
           </span>
@@ -213,7 +213,7 @@ export function OverviewMasthead() {
         <Pill label="NFC LINKED">
           <div
             className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
-            style={{ background: "rgba(255,255,255,.09)", color: "var(--cream)" }}
+            style={{ background: "rgba(var(--ink),.09)", color: "var(--cream)" }}
           >
             {cardsUnread ? unknown : `${linked} of ${allCards.length}`}
           </div>
@@ -228,9 +228,9 @@ export function OverviewMasthead() {
           <div
             className="relative h-[41px] overflow-hidden rounded-full"
             style={{
-              border: "1px solid rgba(255,255,255,.13)",
+              border: "1px solid rgba(var(--ink),.13)",
               backgroundImage:
-                "repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 2px, transparent 2px 8px)",
+                "repeating-linear-gradient(115deg, rgba(var(--ink),.09) 0 2px, transparent 2px 8px)",
             }}
           >
             <span
@@ -266,7 +266,7 @@ function WeekAdditions({ added, unknown }: { added: number; unknown: boolean }) 
   return (
     <div
       className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
-      style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+      style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
     >
       {unknown ? "—" : added > 0 ? `+${added} photos` : "None this week"}
     </div>

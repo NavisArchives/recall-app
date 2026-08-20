@@ -14,7 +14,7 @@ import { useIsMobile } from "@/mobile/useIsMobile";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em]";
 const CHIP = "rounded-full px-3 py-1.5 font-mono text-[10px] leading-none";
-const CHIP_STYLE = { background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.8)" };
+const CHIP_STYLE = { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.8)" };
 const CHIP_STYLE_CREAM = { background: "rgba(0,0,0,.07)", color: "#1A1917" };
 
 const TASK_LABEL: Record<string, (m: Mission) => string> = {
@@ -341,8 +341,8 @@ function MissionsDesktop() {
         }}
         className="box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
         style={{
-          background: "rgba(255,255,255,.045)",
-          border: active ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(255,255,255,.09)",
+          background: "rgba(var(--ink),.045)",
+          border: active ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(var(--ink),.09)",
           boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
         }}
       >
@@ -350,7 +350,7 @@ function MissionsDesktop() {
           {mission.title}
         </p>
         {(mission.detail || (liveCount != null && liveCount > 0)) && (
-          <p className="text-[13px] leading-[1.55]" style={{ color: "rgba(242,241,238,.65)" }}>
+          <p className="text-[13px] leading-[1.55]" style={{ color: "rgba(var(--ink-cream),.65)" }}>
             {liveCount != null && liveCount > 0
               ? `${liveCount} photo${liveCount === 1 ? "" : "s"} have no description yet.`
               : mission.detail}
@@ -363,7 +363,7 @@ function MissionsDesktop() {
           <InitialsAvatar name={mission.assignee?.name ?? "?"} size={28} />
           <span className="text-[13px]" style={{ color: "var(--cream)" }}>
             {mission.assignee?.name ?? "Unassigned"}{" "}
-            <span style={{ color: "rgba(242,241,238,.5)" }}>
+            <span style={{ color: "rgba(var(--ink-cream),.5)" }}>
               {/* The frame folds origin into this line: "· suggested by Recall". */}
               {mission.assignee
                 ? active
@@ -408,7 +408,7 @@ function MissionsDesktop() {
                 type="button"
                 onClick={() => setChanging(mission.id)}
                 className="pressable ml-auto rounded-md px-2 py-1 text-xs"
-                style={{ color: "rgba(242,241,238,.55)" }}
+                style={{ color: "rgba(var(--ink-cream),.55)" }}
               >
                 Change
               </button>
@@ -417,7 +417,7 @@ function MissionsDesktop() {
 
         <div
           className="flex items-center gap-4 pt-3.5"
-          style={{ borderTop: "1px dashed rgba(255,255,255,.14)" }}
+          style={{ borderTop: "1px dashed rgba(var(--ink),.14)" }}
         >
           <button
             type="button"
@@ -426,7 +426,7 @@ function MissionsDesktop() {
             style={
               active
                 ? { background: "var(--cream)", color: "var(--on-cream)" }
-                : { border: "1px solid rgba(255,255,255,.18)", color: "rgba(242,241,238,.9)" }
+                : { border: "1px solid rgba(var(--ink),.18)", color: "rgba(var(--ink-cream),.9)" }
             }
           >
             {active ? "Continue mission" : "Start mission"}
@@ -445,7 +445,7 @@ function MissionsDesktop() {
               type="button"
               onClick={() => update.mutate({ id: mission.id, body: { status: "completed" } })}
               className="pressable rounded-md px-2 py-1 text-[13px]"
-              style={{ color: "rgba(242,241,238,.55)" }}
+              style={{ color: "rgba(var(--ink-cream),.55)" }}
             >
               Mark done
             </button>
@@ -522,16 +522,16 @@ function MissionsDesktop() {
                   <div className="w-[270px]">
                     <div
                       className="px-1 pb-2 font-mono text-[9px] tracking-[0.14em]"
-                      style={{ color: "rgba(242,241,238,.6)" }}
+                      style={{ color: "rgba(var(--ink-cream),.6)" }}
                     >
                       THIS MONTH
                     </div>
                     <div
                       className="relative box-border h-[41px] overflow-hidden rounded-full"
                       style={{
-                        border: "1px solid rgba(255,255,255,.13)",
+                        border: "1px solid rgba(var(--ink),.13)",
                         backgroundImage:
-                          "repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 2px, transparent 2px 8px)",
+                          "repeating-linear-gradient(115deg, rgba(var(--ink),.09) 0 2px, transparent 2px 8px)",
                       }}
                     >
                       <span
@@ -590,7 +590,7 @@ function MissionsDesktop() {
                     style={
                       view === key
                         ? { background: "rgba(200,121,65,.16)", color: "var(--accent)" }
-                        : { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-muted)" }
+                        : { border: "1px solid rgba(var(--ink),.16)", color: "var(--fg-muted)" }
                     }
                   >
                     {label.toUpperCase()} · {count}
@@ -608,10 +608,10 @@ function MissionsDesktop() {
                 <div className={`${CAPS} px-1`} style={{ color: "var(--accent-soft)" }}>
                   IN PROGRESS · {inProgress.length}
                 </div>
-                <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
+                <div className={`${CAPS} px-1`} style={{ color: "rgba(var(--ink-cream),.55)" }}>
                   SUGGESTED · {suggested.length}
                 </div>
-                <div className={`${CAPS} px-1`} style={{ color: "rgba(242,241,238,.55)" }}>
+                <div className={`${CAPS} px-1`} style={{ color: "rgba(var(--ink-cream),.55)" }}>
                   DONE · {doneRows.length}
                 </div>
               </div>
@@ -631,7 +631,7 @@ function MissionsDesktop() {
       {adding && (
         <div
           className="box-border grid flex-none gap-3 rounded-[22px] p-5 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
-          style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+          style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
         >
           <label>
             <span className={`${LABEL} text-fg-muted`}>WHAT NEEDS DOING</span>
@@ -648,7 +648,7 @@ function MissionsDesktop() {
               }}
               placeholder="Record a message from Marc"
               className="mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent"
-              style={{ borderColor: "rgba(255,255,255,.22)" }}
+              style={{ borderColor: "rgba(var(--ink),.22)" }}
             />
           </label>
           <div>
@@ -696,7 +696,7 @@ function MissionsDesktop() {
       )}
 
       {missionsState === "loading" && (
-        <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>
+        <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>
       )}
 
       {/*
@@ -706,13 +706,13 @@ function MissionsDesktop() {
         four times about a list it never received.
       */}
       {missionsState === "error" && (
-        <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+        <p className="mt-10 text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           The missions could not be loaded, so we cannot say what is outstanding.
         </p>
       )}
 
       {missionsState === "empty" && (
-        <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+        <p className="mt-10 text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           No missions yet. Create one to guide the family.
         </p>
       )}

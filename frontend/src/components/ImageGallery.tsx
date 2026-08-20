@@ -220,7 +220,7 @@ export function ImageGallery({ media, onActiveChange, onPositionChange }: ImageG
                   background:
                     i === index
                       ? "var(--accent-soft)"
-                      : "rgba(255,255,255,.32)",
+                      : "rgba(var(--ink),.32)",
                 }}
               />
             ))}

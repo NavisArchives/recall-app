@@ -237,7 +237,7 @@ export function MobileOverview() {
                 style={
                   lead
                     ? { background: "var(--accent)", borderColor: "var(--accent)" }
-                    : { borderColor: "rgba(255,255,255,.16)" }
+                    : { borderColor: "rgba(var(--ink),.16)" }
                 }
               >
                 <p className="text-[14px] font-medium leading-[1.4] text-white">
@@ -246,14 +246,14 @@ export function MobileOverview() {
                 {meta && (
                   <p
                     className="mt-1.5 text-[12px] leading-[1.4]"
-                    style={{ color: lead ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.5)" }}
+                    style={{ color: lead ? "rgba(var(--ink),.8)" : "rgba(var(--ink),.5)" }}
                   >
                     {meta}
                   </p>
                 )}
                 <span
                   className="mt-auto pt-2.5 font-mono text-[9px] tracking-[0.14em]"
-                  style={{ color: lead ? "rgba(255,255,255,.7)" : "rgba(255,255,255,.45)" }}
+                  style={{ color: lead ? "rgba(var(--ink),.7)" : "rgba(var(--ink),.45)" }}
                 >
                   {missionStatusLabel(mission)}
                 </span>
@@ -325,7 +325,7 @@ export function MobileOverview() {
               {count !== null && (
                 <span
                   className="flex-none rounded-full px-2 py-0.5 font-mono text-[11px] text-white/70"
-                  style={{ background: "rgba(255,255,255,.1)" }}
+                  style={{ background: "rgba(var(--ink),.1)" }}
                 >
                   +{count}
                 </span>

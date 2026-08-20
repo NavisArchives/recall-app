@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
 export const LABEL = "block font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 export const INPUT =
   "mt-2 h-[52px] w-full rounded-[10px] border bg-transparent px-[18px] text-base outline-none focus:border-accent";
-export const INPUT_BORDER = { borderColor: "rgba(255,255,255,.22)" };
+export const INPUT_BORDER = { borderColor: "rgba(var(--ink),.22)" };
 
 export function OnboardingChrome({
   step,
@@ -22,7 +22,7 @@ export function OnboardingChrome({
     <div className="flex h-dvh flex-col overflow-hidden" style={{ background: "#0a0a0a" }}>
       <header
         className="flex h-[84px] flex-none items-center justify-between px-14"
-        style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
+        style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
       >
         <div className="flex items-baseline gap-3.5">
           <span className="text-[17px] font-medium">Recall</span>
@@ -153,7 +153,7 @@ export function CodeBoxes({
               fontSize: `clamp(15px, 4.4vw, ${boxWidth / 2}px)`,
               border: current
                 ? "2px solid var(--accent)"
-                : `1px solid rgba(255,255,255,${filled ? ".35" : ".2"})`,
+                : `1px solid rgba(var(--ink),${filled ? ".35" : ".2"})`,
             }}
           >
             {filled ? (

@@ -48,10 +48,10 @@ export function ShelfCard({
         onClick={onOpen}
         className="pressable relative block w-full rounded-xl text-left"
         style={{
-          border: live ? "2px solid var(--live)" : "1px solid rgba(255,255,255,.22)",
+          border: live ? "2px solid var(--live)" : "1px solid rgba(var(--ink),.22)",
           borderRadius: 12,
           background: live ? "#1a1512" : "#161311",
-          boxShadow: "0 18px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14)",
+          boxShadow: "0 18px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(var(--ink),.14)",
           cursor: "pointer",
         }}
       >
@@ -71,7 +71,7 @@ export function ShelfCard({
             <span
               title="Only its author and the admins can change this"
               className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full"
-              style={{ background: "rgba(0,0,0,.6)", color: "rgba(255,255,255,.75)" }}
+              style={{ background: "rgba(0,0,0,.6)", color: "rgba(var(--ink),.75)" }}
             >
               <Lock className="h-3 w-3" aria-hidden />
               <span className="sr-only">You cannot edit this channel</span>
@@ -108,7 +108,7 @@ export function ShelfCard({
             background: live
               ? "linear-gradient(180deg,#2a2017,#0f0b08)"
               : "linear-gradient(180deg,#241c15,#0e0a07)",
-            borderTop: "1px solid rgba(255,255,255,.07)",
+            borderTop: "1px solid rgba(var(--ink),.07)",
           }}
         />
       </button>
@@ -133,7 +133,7 @@ export function NewChannelCard() {
       to="/admin/create-channel"
       className="pressable flex flex-col items-center justify-center gap-2 rounded-xl"
       style={{
-        border: "1px dashed rgba(255,255,255,.3)",
+        border: "1px dashed rgba(var(--ink),.3)",
         aspectRatio: "4 / 5.4",
       }}
     >

@@ -23,7 +23,7 @@ import type { Author } from "@/types";
 const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 const FIELD =
   "mt-1.5 w-full rounded-[10px] border bg-transparent px-4 py-2.5 text-[15px] outline-none focus:border-accent";
-const BORDER = { borderColor: "rgba(255,255,255,.22)" };
+const BORDER = { borderColor: "rgba(var(--ink),.22)" };
 
 export function MyInfoPage() {
   const { profile } = useAuth();

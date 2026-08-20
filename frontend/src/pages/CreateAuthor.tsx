@@ -15,7 +15,7 @@ import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 const LABEL = "block font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 const INPUT =
   "mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent";
-const BORDER = { borderColor: "rgba(255,255,255,.22)" };
+const BORDER = { borderColor: "rgba(var(--ink),.22)" };
 
 const RELATIONS = ["Daughter", "Son", "Sister", "Brother", "Grandchild", "Friend", "Neighbour", "Caregiver", "Nurse"];
 
@@ -174,7 +174,7 @@ export function CreateAuthor() {
             <span className={LABEL}>ROLE</span>
             <div
               className="mt-2 flex h-[50px] gap-1 rounded-[10px] p-1"
-              style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)" }}
+              style={{ background: "rgba(var(--ink),.06)", border: "1px solid rgba(var(--ink),.12)" }}
             >
               {(
                 [
@@ -232,7 +232,7 @@ export function CreateAuthor() {
               }}
               className="pressable mt-2 flex min-h-[84px] cursor-pointer items-center gap-3.5 rounded-[10px] px-4 py-3"
               style={{
-                border: `1px dashed rgba(255,255,255,${dragOver ? ".6" : ".3"})`,
+                border: `1px dashed rgba(var(--ink),${dragOver ? ".6" : ".3"})`,
                 background: dragOver ? "rgba(200,121,65,.08)" : undefined,
               }}
             >

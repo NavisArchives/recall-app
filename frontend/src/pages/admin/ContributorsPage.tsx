@@ -95,7 +95,7 @@ function Stat({
       </span>
       <span
         className="mt-1.5 block text-[11px] leading-[1.25]"
-        style={{ color: "rgba(242,241,238,.6)" }}
+        style={{ color: "rgba(var(--ink-cream),.6)" }}
       >
         {label}
       </span>
@@ -111,7 +111,7 @@ function RolePill({ text, accent }: { text: string; accent: boolean }) {
       style={
         accent
           ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
-          : { background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }
+          : { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }
       }
     >
       {text}
@@ -315,7 +315,7 @@ export function ContributorsPage() {
       }
     >
       {isLoading && (
-        <p className="mt-8" style={{ color: "rgba(242,241,238,.6)" }}>
+        <p className="mt-8" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           Loading…
         </p>
       )}
@@ -325,7 +325,7 @@ export function ContributorsPage() {
           exist. The message is api.ts's or the backend's own sentence. */}
       {isError && (
         <div className="flex flex-1 items-center justify-center">
-          <p style={{ color: "rgba(242,241,238,.6)" }}>
+          <p style={{ color: "rgba(var(--ink-cream),.6)" }}>
             {error instanceof Error ? error.message : "The contributors could not be loaded."}
           </p>
         </div>
@@ -335,7 +335,7 @@ export function ContributorsPage() {
           matters most is when there is nobody yet. */}
       {!isLoading && !isError && contributors.length === 0 && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6">
-          <p style={{ color: "rgba(242,241,238,.6)" }}>No contributors yet.</p>
+          <p style={{ color: "rgba(var(--ink-cream),.6)" }}>No contributors yet.</p>
           {isAdmin && (
             <div className="w-full max-w-[448px]">
               <InviteCard />
@@ -402,8 +402,8 @@ export function ContributorsPage() {
                   }}
                   className="pressable relative flex cursor-pointer flex-col gap-4 rounded-[22px] p-[20px_20px] text-left short:gap-3 short:p-[15px_17px]"
                   style={{
-                    background: "rgba(255,255,255,.045)",
-                    border: "1px solid rgba(255,255,255,.09)",
+                    background: "rgba(var(--ink),.045)",
+                    border: "1px solid rgba(var(--ink),.09)",
                   }}
                 >
                   {/* ── Identity ────────────────────────────────────── */}
@@ -432,7 +432,7 @@ export function ContributorsPage() {
                       </span>
                       <span
                         className="mt-0.5 block truncate text-[11px] leading-[1.3]"
-                        style={{ color: "rgba(242,241,238,.6)" }}
+                        style={{ color: "rgba(var(--ink-cream),.6)" }}
                       >
                         {meta}
                       </span>
@@ -447,7 +447,7 @@ export function ContributorsPage() {
                       <span
                         title="Only an administrator can open this profile"
                         className="flex h-6 w-6 flex-none items-center justify-center rounded-full"
-                        style={{ background: "rgba(0,0,0,.5)", color: "rgba(255,255,255,.7)" }}
+                        style={{ background: "rgba(0,0,0,.5)", color: "rgba(var(--ink),.7)" }}
                       >
                         <Lock className="h-3 w-3" aria-hidden />
                         <span className="sr-only">You cannot open this profile</span>
@@ -467,7 +467,7 @@ export function ContributorsPage() {
                             setMenuFor(menuFor === person.id ? null : person.id);
                           }}
                           className="pressable flex h-6 w-6 items-center justify-center rounded-full"
-                          style={{ color: "rgba(242,241,238,.55)" }}
+                          style={{ color: "rgba(var(--ink-cream),.55)" }}
                         >
                           <MoreVertical size={15} aria-hidden />
                         </button>
@@ -486,7 +486,7 @@ export function ContributorsPage() {
                               className="absolute right-0 top-8 z-20 flex w-[168px] flex-col overflow-hidden rounded-[14px] py-1"
                               style={{
                                 background: "#19181a",
-                                border: "1px solid rgba(255,255,255,.13)",
+                                border: "1px solid rgba(var(--ink),.13)",
                               }}
                             >
                               <Link
@@ -547,7 +547,7 @@ export function ContributorsPage() {
                       ) : activeNow ? (
                         <span
                           className="flex items-center gap-2 text-[12px]"
-                          style={{ color: "rgba(242,241,238,.75)" }}
+                          style={{ color: "rgba(var(--ink-cream),.75)" }}
                         >
                           <span
                             aria-hidden
@@ -560,7 +560,7 @@ export function ContributorsPage() {
                           Active now
                         </span>
                       ) : lastAct ? (
-                        <span className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+                        <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
                           Last active {dayLabel(lastAct.created_at)}
                         </span>
                       ) : null}
@@ -570,11 +570,11 @@ export function ContributorsPage() {
                   {/* ── What they did last ──────────────────────────── */}
                   <div
                     className="mt-auto flex flex-none items-center justify-between gap-2.5 pt-[11px]"
-                    style={{ borderTop: "1px dashed rgba(255,255,255,.14)" }}
+                    style={{ borderTop: "1px dashed rgba(var(--ink),.14)" }}
                   >
                     <span
                       className="min-w-0 truncate text-[11px] leading-[1.4]"
-                      style={{ color: "rgba(242,241,238,.6)" }}
+                      style={{ color: "rgba(var(--ink-cream),.6)" }}
                     >
                       {lastAct ? footerLine(lastAct, person.name) : "Nothing in the log yet."}
                     </span>
@@ -582,7 +582,7 @@ export function ContributorsPage() {
                       to="/admin/activity"
                       onClick={(e) => e.stopPropagation()}
                       className="flex-none text-[11px] font-medium"
-                      style={{ color: "rgba(242,241,238,.85)" }}
+                      style={{ color: "rgba(var(--ink-cream),.85)" }}
                     >
                       View activity →
                     </Link>

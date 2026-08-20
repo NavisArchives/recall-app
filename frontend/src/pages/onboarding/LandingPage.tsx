@@ -22,7 +22,7 @@ import { useNavigate } from "react-router-dom";
  */
 
 const EYEBROW = "font-mono text-[11px] leading-none tracking-[0.18em] text-accent";
-const RULE = "1px solid rgba(255,255,255,.12)";
+const RULE = "1px solid rgba(var(--ink),.12)";
 const SECTION_LABEL = "font-mono text-[11px] leading-none tracking-[0.18em] text-accent";
 
 /**
@@ -114,14 +114,14 @@ export function LandingPage() {
           <a
             href="#how"
             className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
-            style={{ color: "rgba(255,255,255,.65)" }}
+            style={{ color: "rgba(var(--ink),.65)" }}
           >
             How it works
           </a>
           <a
             href="#privacy"
             className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
-            style={{ color: "rgba(255,255,255,.65)" }}
+            style={{ color: "rgba(var(--ink),.65)" }}
           >
             Privacy
           </a>
@@ -139,7 +139,7 @@ export function LandingPage() {
             type="button"
             onClick={() => navigate("/login")}
             className="rounded-full px-5 py-2.5 text-[13px] leading-none transition-colors hover:border-fg"
-            style={{ border: "1px solid rgba(255,255,255,.3)" }}
+            style={{ border: "1px solid rgba(var(--ink),.3)" }}
           >
             Sign in
           </button>
@@ -206,13 +206,13 @@ export function LandingPage() {
               type="button"
               onClick={() => navigate("/login")}
               className="rounded-[12px] px-8 py-[17px] text-[15px] leading-none transition-colors hover:border-fg"
-              style={{ border: "1px solid rgba(255,255,255,.3)" }}
+              style={{ border: "1px solid rgba(var(--ink),.3)" }}
             >
               Sign in
             </button>
           </div>
 
-          <p className="text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.4)" }}>
+          <p className="text-[13px] leading-[1.6]" style={{ color: "rgba(var(--ink),.4)" }}>
             {/*
               It said "no password", which is not true (M69). The family
               credential *is* a password — it opens the chooser, and a PIN
@@ -242,7 +242,7 @@ export function LandingPage() {
            */}
           <div
             className="flex h-[280px] items-center justify-center rounded-[18px] md:h-[460px]"
-            style={{ border: RULE, background: "rgba(255,255,255,.03)" }}
+            style={{ border: RULE, background: "rgba(var(--ink),.03)" }}
           >
             <span className="px-8 text-center text-[13px] text-fg-faint">
               The Recall display screen in a living room
@@ -250,7 +250,7 @@ export function LandingPage() {
           </div>
           <figcaption
             className="text-center font-mono text-[12px] leading-[1.5]"
-            style={{ color: "rgba(255,255,255,.35)" }}
+            style={{ color: "rgba(var(--ink),.35)" }}
           >
             CHANNEL 01 · THE ORCHARD IN JUNE — ON THE SCREEN AT THE MARTINS'
           </figcaption>
@@ -280,7 +280,7 @@ export function LandingPage() {
         </p>
 
         <div className="mt-12 grid gap-px overflow-hidden rounded-[18px] md:mt-16 md:grid-cols-3"
-          style={{ background: "rgba(255,255,255,.12)", border: RULE }}
+          style={{ background: "rgba(var(--ink),.12)", border: RULE }}
         >
           {STEPS.map((step) => {
             const Icon = step.icon;
@@ -292,7 +292,7 @@ export function LandingPage() {
               >
                 <span
                   className="flex h-11 w-11 items-center justify-center rounded-full"
-                  style={{ border: RULE, background: "rgba(255,255,255,.03)" }}
+                  style={{ border: RULE, background: "rgba(var(--ink),.03)" }}
                 >
                   <Icon
                     className="h-[18px] w-[18px]"
@@ -305,7 +305,7 @@ export function LandingPage() {
                 <div className="flex items-baseline gap-2.5">
                   <span
                     className="font-mono text-[11px] leading-none tracking-[0.16em]"
-                    style={{ color: "rgba(255,255,255,.35)" }}
+                    style={{ color: "rgba(var(--ink),.35)" }}
                   >
                     {step.n}
                   </span>
@@ -319,7 +319,7 @@ export function LandingPage() {
                 </p>
                 <p
                   className="mt-auto pt-1 text-[13px] leading-[1.6]"
-                  style={{ color: "rgba(255,255,255,.4)", textWrap: "pretty" }}
+                  style={{ color: "rgba(var(--ink),.4)", textWrap: "pretty" }}
                 >
                   {step.aside}
                 </p>

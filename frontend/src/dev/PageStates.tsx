@@ -365,7 +365,7 @@ function Chips<T extends string>({
           style={
             option === value
               ? { borderColor: "var(--accent)", color: "var(--accent)" }
-              : { borderColor: "rgba(255,255,255,.16)", color: "rgba(242,241,238,.7)" }
+              : { borderColor: "rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.7)" }
           }
         >
           {option}
@@ -489,17 +489,17 @@ export function PageStates() {
         <h1 className="text-[18px] font-bold">Admin pages, by state</h1>
         <p className="mt-1 max-w-[620px] text-[12px] leading-[1.6] text-fg-faint">
           The real page, its real queries, only the server's answers replaced.{" "}
-          <span style={{ color: "rgba(242,241,238,.75)" }}>error</span> and{" "}
-          <span style={{ color: "rgba(242,241,238,.75)" }}>paused</span> need nothing at all — no
+          <span style={{ color: "rgba(var(--ink-cream),.75)" }}>error</span> and{" "}
+          <span style={{ color: "rgba(var(--ink-cream),.75)" }}>paused</span> need nothing at all — no
           backend, no credential, any width. Those are the two this exists for.{" "}
-          <span style={{ color: "rgba(242,241,238,.75)" }}>paused</span> is the real M195 state:
+          <span style={{ color: "rgba(var(--ink-cream),.75)" }}>paused</span> is the real M195 state:
           focus forced false with one retry outstanding, and on every page that reads{" "}
           <code>listState</code> it should be indistinguishable from loading — anything else is a
           finding.
           <br />
           <br />
-          <span style={{ color: "rgba(242,241,238,.75)" }}>ready</span> and{" "}
-          <span style={{ color: "rgba(242,241,238,.75)" }}>empty</span> pass through to the dev
+          <span style={{ color: "rgba(var(--ink-cream),.75)" }}>ready</span> and{" "}
+          <span style={{ color: "rgba(var(--ink-cream),.75)" }}>empty</span> pass through to the dev
           backend on :4000, so they show only what <em>this browser's own session</em> is allowed to
           fetch. The stub answers <code>/auth/session</code>, which is what the page believes — it
           is not a cookie, and the backend is not fooled by it. On a signed-out browser these two
@@ -555,7 +555,7 @@ export function PageStates() {
       <div className="p-5">
         <div
           className="min-h-[60vh] rounded-xl p-4"
-          style={{ border: "1px dashed rgba(255,255,255,.14)" }}
+          style={{ border: "1px dashed rgba(var(--ink),.14)" }}
         >
           <ServedBanner mode={mode} forcedToFail={fail} />
           {/*

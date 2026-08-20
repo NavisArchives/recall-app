@@ -41,7 +41,7 @@ export function TopNav() {
   return (
     <nav
       className="flex items-center gap-0.5 rounded-full p-1"
-      style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
+      style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.08)" }}
     >
       {items.map((item) => (
         <NavLink
@@ -59,7 +59,7 @@ export function TopNav() {
                   fontWeight: 500,
                   padding: "9px 17px",
                 }
-              : { color: "rgba(242,241,238,.75)", padding: "9px 15px" }
+              : { color: "rgba(var(--ink-cream),.75)", padding: "9px 15px" }
           }
         >
           {({ isActive }) => (

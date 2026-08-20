@@ -227,7 +227,7 @@ export function FamilyProfilesPage() {
             footer={
               <>
                 Forgot your PIN?{" "}
-                <span style={{ color: "rgba(242,241,238,.85)" }}>
+                <span style={{ color: "rgba(var(--ink-cream),.85)" }}>
                   Ask {otherAdmin ? otherAdmin.name.trim().split(/\s+/)[0] : "an administrator"} to
                   reset it
                 </span>
@@ -358,16 +358,16 @@ export function FamilyProfilesPage() {
               type="button"
               onClick={() => navigate("/join")}
               className="mb-2.5 flex w-full items-center gap-3.5 rounded-[16px] p-3 text-left"
-              style={{ border: "1px dashed rgba(255,255,255,.25)" }}
+              style={{ border: "1px dashed rgba(var(--ink),.25)" }}
             >
               <span
                 className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-xl font-light"
-                style={{ border: "1px dashed rgba(255,255,255,.3)", color: "rgba(242,241,238,.6)" }}
+                style={{ border: "1px dashed rgba(var(--ink),.3)", color: "rgba(var(--ink-cream),.6)" }}
               >
                 +
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium" style={{ color: "rgba(242,241,238,.85)" }}>
+                <span className="block text-[15px] font-medium" style={{ color: "rgba(var(--ink-cream),.85)" }}>
                   First time here?
                 </span>
                 <span className="block text-xs text-fg-faint">

@@ -56,7 +56,7 @@ export function MobileProfileChip() {
       onClick={() => navigate("/profiles")}
       aria-label="Switch profile"
       className="-mr-1.5 flex min-h-[44px] items-center gap-2 rounded-full py-1 pl-3 pr-1"
-      style={{ border: "1px solid rgba(255,255,255,.14)" }}
+      style={{ border: "1px solid rgba(var(--ink),.14)" }}
     >
       <span className="max-w-[110px] truncate text-[13px] font-medium">
         {(profile.name || "Signed in").split(/\s+/)[0]}
@@ -66,7 +66,7 @@ export function MobileProfileChip() {
       ) : (
         <span
           className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-white/10 text-[12px] font-medium"
-          style={{ boxShadow: "0 0 0 1px rgba(255,255,255,.1)" }}
+          style={{ boxShadow: "0 0 0 1px rgba(var(--ink),.1)" }}
         >
           {initial}
         </span>

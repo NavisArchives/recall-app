@@ -130,7 +130,7 @@ export function ForgotPasswordPage() {
             */}
             <span
               className="mt-[18px] rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.06em]"
-              style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.7)" }}
+              style={{ background: "rgba(var(--ink),.06)", color: "rgba(var(--ink-cream),.7)" }}
             >
               Works once · expires in 30 minutes
             </span>
@@ -189,7 +189,7 @@ export function ForgotPasswordPage() {
               Nothing arrived?{" "}
               {cooldown > 0 ? (
                 <>
-                  <span style={{ color: "rgba(242,241,238,.5)" }}>Send it again</span> in{" "}
+                  <span style={{ color: "rgba(var(--ink-cream),.5)" }}>Send it again</span> in{" "}
                   {Math.floor(cooldown / 60)}:{String(cooldown % 60).padStart(2, "0")}
                 </>
               ) : (

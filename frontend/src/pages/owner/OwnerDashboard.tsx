@@ -101,7 +101,7 @@ function Status({
         ? "#d8a33c"
         : state === "bad"
           ? "var(--destructive-soft)"
-          : "rgba(255,255,255,.25)";
+          : "rgba(var(--ink),.25)";
   return (
     <div className="flex-1 rounded-[12px] border border-line-soft px-4 py-3">
       <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">{label}</p>
@@ -191,14 +191,14 @@ function Doorstep() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="their@email.com"
             className="h-[44px] w-full rounded-[10px] border bg-transparent px-3.5 text-sm outline-none focus:border-accent"
-            style={{ borderColor: "rgba(255,255,255,.22)" }}
+            style={{ borderColor: "rgba(var(--ink),.22)" }}
           />
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="A note to yourself — who they are, where you met"
             className="h-[44px] w-full rounded-[10px] border bg-transparent px-3.5 text-sm outline-none focus:border-accent"
-            style={{ borderColor: "rgba(255,255,255,.22)" }}
+            style={{ borderColor: "rgba(var(--ink),.22)" }}
           />
           {/*
             The action sits in the card's bottom-right corner.
@@ -662,7 +662,7 @@ function OwnerDoor({ waiting }: { waiting: boolean }) {
             type="button"
             onClick={() => window.location.reload()}
             className="rounded-full px-5 py-2.5 text-[13px]"
-            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
           >
             Reload the page
           </button>

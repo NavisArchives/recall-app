@@ -14,8 +14,8 @@ export function LockedNotice({ what }: { what: string }) {
     <p
       className="flex items-center gap-2.5 rounded-[10px] px-3.5 py-2.5 text-[13px] leading-[1.5]"
       style={{
-        border: "1px solid rgba(255,255,255,.18)",
-        background: "rgba(255,255,255,.03)",
+        border: "1px solid rgba(var(--ink),.18)",
+        background: "rgba(var(--ink),.03)",
         color: "var(--fg-muted)",
       }}
     >

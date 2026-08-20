@@ -10,6 +10,14 @@
       rel="stylesheet"
     />
     <title>Recall</title>
+    <script>
+      // Apply the saved theme before first paint, so a light device never
+      // flashes dark. Mirrors src/lib/theme.ts (key + "light" ⇒ attribute).
+      try {
+        if (localStorage.getItem("recall_theme") === "light")
+          document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

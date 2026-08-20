@@ -273,7 +273,7 @@ export function MobileMissions() {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Describe the photos in Sunday lunches"
               className="mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent"
-              style={{ borderColor: "rgba(255,255,255,.22)" }}
+              style={{ borderColor: "rgba(var(--ink),.22)" }}
             />
           </label>
 

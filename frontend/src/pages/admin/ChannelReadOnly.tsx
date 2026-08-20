@@ -30,7 +30,7 @@ export function ChannelReadOnly({ channel }: { channel: ChannelWithMedia }) {
           <span className="text-2xl font-bold italic leading-none">{number}</span>
           <span
             className="rounded-full px-3 py-1 font-mono text-[11px] leading-none"
-            style={{ background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.75)" }}
+            style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink),.75)" }}
           >
             {channel.content_type}
           </span>
@@ -39,7 +39,7 @@ export function ChannelReadOnly({ channel }: { channel: ChannelWithMedia }) {
         <div className="flex items-center gap-3">
           <span
             className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px]"
-            style={{ border: "1px solid rgba(255,255,255,.2)", color: "var(--fg-muted)" }}
+            style={{ border: "1px solid rgba(var(--ink),.2)", color: "var(--fg-muted)" }}
           >
             <Lock className="h-3.5 w-3.5" aria-hidden />
             {author ? `Only ${author} and the admins can change this` : "Only the admins can change this"}
@@ -111,7 +111,7 @@ export function ChannelReadOnly({ channel }: { channel: ChannelWithMedia }) {
               <div
                 key={item.id}
                 className="flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4"
-                style={{ border: "1px solid rgba(255,255,255,.16)" }}
+                style={{ border: "1px solid rgba(var(--ink),.16)" }}
               >
                 <span className="w-4 flex-none" />
                 {/* A URL can be null when signing failed; show the frame
@@ -131,7 +131,7 @@ export function ChannelReadOnly({ channel }: { channel: ChannelWithMedia }) {
                 ) : (
                   <span
                     className="h-[88px] w-[88px] flex-none rounded-lg"
-                    style={{ background: "rgba(255,255,255,.05)" }}
+                    style={{ background: "rgba(var(--ink),.05)" }}
                   />
                 )}
                 <div className="min-w-0 flex-1">
