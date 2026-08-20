@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 /**
@@ -81,7 +82,7 @@ export function SignInPage() {
       cannot share a phone.
     */
     <div
-      className="flex h-full flex-col overflow-y-auto px-[34px] pb-[30px] pt-[26px]"
+      className="flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
       style={{
         background: "#0B0B0C",
         backgroundImage:
@@ -92,32 +93,56 @@ export function SignInPage() {
       <div className="flex flex-none items-center justify-between">
         <span
           className="flex items-baseline gap-[9px] rounded-full px-5 py-[11px]"
-          style={{ border: "1px solid rgba(255,255,255,.13)" }}
+          style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
           <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
             Recall
           </span>
-          <span className="text-[11px] font-light italic" style={{ color: "rgba(242,241,238,.6)" }}>
+          <span className="text-[11px] font-light italic" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             A living archive
           </span>
         </span>
-        {/* Help stays top right, out of the one action's way. */}
-        <span className="text-[12.5px]" style={{ color: "rgba(242,241,238,.45)" }}>
-          Need help?{" "}
-          <a
-            href="https://recall.family/help"
-            className="underline underline-offset-2"
-            style={{ color: "rgba(242,241,238,.7)" }}
-          >
-            recall.family/help
-          </a>
-        </span>
+        {/*
+          Help stays top right, out of the one action's way — as a mark, not
+          a sentence.
+
+          It used to read "Need help? recall.family/help", which on a phone
+          wrapped onto two lines and crowded the wordmark beside it: the
+          longest text on the screen was the least important thing on it, and
+          it spelled out a URL nobody was going to retype. The icon says the
+          same thing in the corner where help always lives, and carries its
+          words in the accessible name instead.
+        */}
+        <a
+          href="https://recall.family/help"
+          aria-label="Need help?"
+          title="Need help?"
+          className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[color] hover:text-fg"
+          style={{ color: "rgba(var(--ink-cream),.55)" }}
+        >
+          <HelpCircle className="h-[22px] w-[22px]" strokeWidth={1.8} aria-hidden />
+        </a>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-12 py-10 lg:flex-row lg:gap-20">
+      {/*
+        Centred across, never centred down (the phone overlap).
+
+        This was `justify-center` in both directions. On a column flex whose
+        content is taller than the box, centring spills the overflow *equally
+        at both ends* — and a scroll container cannot scroll above its own
+        start, so the top of the overflow is not merely ugly, it is
+        unreachable. At 375x667 the headline sat at y=-6, forty-seven pixels
+        of it underneath the wordmark, with `scrollTop` already 0.
+
+        Below `lg` the page is a scrolling column and belongs at the top; the
+        centring that matters there is horizontal, which `items-center`
+        already does. `lg:justify-center` keeps the desktop's two columns
+        centred across the frame, which is the axis it was written for.
+      */}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-start gap-5 py-4 lg:flex-row lg:justify-center lg:gap-20 lg:py-10">
         <div className="w-full max-w-[430px] flex-none">
           <h1
-            className="text-[38px] font-light leading-[1.05] lg:text-[52px]"
+            className="text-[29px] font-light leading-[1.08] lg:text-[52px] lg:leading-[1.05]"
             style={{ color: "#F2F1EE", letterSpacing: "-.02em" }}
           >
             One archive,
@@ -125,8 +150,8 @@ export function SignInPage() {
             one family key.
           </h1>
           <p
-            className="mt-5 max-w-[360px] text-[14px] leading-[1.6]"
-            style={{ color: "rgba(242,241,238,.6)" }}
+            className="mt-2.5 max-w-[360px] text-[13px] leading-[1.5] lg:mt-5 lg:text-[14px] lg:leading-[1.6]"
+            style={{ color: "rgba(var(--ink-cream),.6)" }}
           >
             Sign in with your family email and password. Everyone picks their own
             profile on the next screen.
@@ -141,10 +166,10 @@ export function SignInPage() {
         </div>
 
         <div
-          className="w-full max-w-[480px] flex-none rounded-[26px] p-[38px_40px_34px]"
+          className="w-full max-w-[480px] flex-none rounded-[26px] p-[22px_20px_20px] lg:p-[38px_40px_34px]"
           style={{
             background: "#151517",
-            border: "1px solid rgba(255,255,255,.12)",
+            border: "1px solid rgba(var(--ink),.12)",
             boxShadow: "0 30px 80px rgba(0,0,0,.5)",
           }}
         >
@@ -152,7 +177,7 @@ export function SignInPage() {
             Sign in
           </h2>
 
-          <form onSubmit={handleSubmit} className="mt-[22px] flex flex-col gap-[22px]">
+          <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4 lg:mt-[22px] lg:gap-[22px]">
             <div className="flex flex-col gap-[9px]">
               <label className="label-caps" htmlFor="email">
                 Family email
@@ -172,19 +197,9 @@ export function SignInPage() {
             </div>
 
             <div className="flex flex-col gap-[9px]">
-              <span className="flex items-baseline justify-between">
-                <label className="label-caps" htmlFor="password">
-                  Family password
-                </label>
-                <button
-                  type="button"
-                  onClick={() => navigate("/forgot-password")}
-                  className="text-[12.5px] underline underline-offset-2"
-                  style={{ color: "rgba(242,241,238,.5)" }}
-                >
-                  Forgotten it?
-                </button>
-              </span>
+              <label className="label-caps" htmlFor="password">
+                Family password
+              </label>
               <span className="relative block">
                 <input
                   id="password"
@@ -194,6 +209,12 @@ export function SignInPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={FIELD}
+                  /*
+                    Room for the reveal control, so a long password runs to
+                    the edge of the text and stops — never underneath the
+                    word that is sitting on top of it.
+                  */
+                  style={{ paddingRight: 74 }}
                 />
                 {/* Typing a shared password on a shared machine is exactly when
                     people mistype it — the frame gives them a way to look. */}
@@ -201,12 +222,42 @@ export function SignInPage() {
                   type="button"
                   onClick={() => setReveal((r) => !r)}
                   aria-label={reveal ? "Hide the password" : "Show the password"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[12.5px]"
-                  style={{ color: "rgba(242,241,238,.5)" }}
+                  /*
+                    A hit area, not just a word (M218).
+
+                    This measured 31x19 — under WCAG's 24x24 floor, on the
+                    control someone reaches for at the moment the password is
+                    already going wrong, one-handed. The padding grows the
+                    target while `right-2` holds the visible text exactly
+                    where it was: the weight is deliberate and should not
+                    compete with Sign in, so the fix is area, not type size.
+                  */
+                  className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center px-3 py-3 text-[12.5px]"
+                  style={{ color: "rgba(var(--ink-cream),.5)" }}
                 >
                   {reveal ? "Hide" : "Show"}
                 </button>
               </span>
+
+              {/*
+                Under the field, not above it.
+
+                It sat in the label row, so the recovery route was offered
+                before the password had been typed — an answer arriving ahead
+                of the question, level with the field's own name. Underneath,
+                it reads in the order the trouble happens: try, then fail,
+                then here is the way out. `self-start` keeps the underline the
+                width of the words, and the padded row gives it a hit area a
+                thumb can find on the screen where it is needed most.
+              */}
+              <button
+                type="button"
+                onClick={() => navigate("/forgot-password")}
+                className="-my-1 self-start py-1 text-[12.5px] underline underline-offset-2"
+                style={{ color: "rgba(var(--ink-cream),.5)" }}
+              >
+                Forgotten it?
+              </button>
             </div>
 
             <p
@@ -225,7 +276,7 @@ export function SignInPage() {
               {busy ? "Signing in…" : "Sign in"}
             </button>
 
-            <p className="text-[12.5px] leading-[1.6]" style={{ color: "rgba(242,241,238,.45)" }}>
+            <p className="text-[12.5px] leading-[1.6]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
               Profiles and PINs come after this — the family key only opens the door.
             </p>
           </form>
