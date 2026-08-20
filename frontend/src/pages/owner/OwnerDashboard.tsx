@@ -623,9 +623,27 @@ function OwnerDoor({ waiting }: { waiting: boolean }) {
       <p className="text-fg-muted">{waiting ? "Checking…" : "Nothing here."}</p>
       {waiting && slow && (
         <>
+          {/*
+            This sentence used to name a cause: "a tab in the background waits
+            before trying again". It was written *during* the investigation
+            into why this screen stalls, which made it the expensive kind of
+            wrong — the same class of mistake as "The screen has not been on"
+            (M197), except invented while looking straight at it.
+
+            Two things were wrong with it. It attributed the stall to a
+            background tab, and this text is only ever read in a tab somebody
+            is looking at. And it promised that waiting would resolve it,
+            which is the one thing waiting does not do: a paused retry resumes
+            on focus, so by the time these words are visible, the wait is
+            already over and something else is slow.
+
+            So it names no cause now. It says what is true — this is longer
+            than it should be — and offers the act that actually changes the
+            state, without claiming to know why.
+          */}
           <p className="max-w-[320px] text-[13px] leading-[1.6] text-fg-faint">
-            This is taking longer than it should. A tab in the background waits
-            before trying again.
+            This is taking longer than it should. Reloading the page is the
+            quickest way to find out whether it clears.
           </p>
           <button
             type="button"
@@ -633,7 +651,7 @@ function OwnerDoor({ waiting }: { waiting: boolean }) {
             className="rounded-full px-5 py-2.5 text-[13px]"
             style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
           >
-            Try again
+            Reload the page
           </button>
         </>
       )}
