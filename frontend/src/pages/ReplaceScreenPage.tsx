@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import {
+  KIOSK_MIN_HEIGHT,
+  KIOSK_MIN_WIDTH,
+  useFitsKiosk,
+  useIsHandheld,
+} from "@/lib/kioskFit";
 
 /**
  * The last step of the trusted-device replacement ceremony (M117), opened
@@ -20,6 +26,31 @@ export function ReplaceScreenPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  /*
+    Where the phone actually gets in (M192).
+
+    The link arrives by email, and email is read on a phone — so this page,
+    not the sign-in form, is the realistic route by which a handset becomes
+    the screen in Christine's living room. It is also the worst place for it
+    to happen, because taking over *retires the old screen*: get it wrong
+    here and the display in the living room goes dark, and the machine that
+    replaced it is in somebody's pocket.
+
+    Two refusals, deliberately kept as two (see `lib/kioskFit.ts`):
+
+      the law    — a phone is never the family screen, even one that would
+                   render correctly, because the owner said never.
+      the floor  — a window too small to draw the display, which is not a
+                   statement about phones at all.
+
+    A person is told which one it is, because the two have different ways
+    out: a small window can be made bigger, and a phone cannot stop being a
+    phone.
+  */
+  const handheld = useIsHandheld();
+  const fits = useFitsKiosk();
+  const refusal = handheld ? "handheld" : fits ? null : "too-small";
 
   async function takeOver() {
     setBusy(true);
@@ -67,7 +98,28 @@ export function ReplaceScreenPage() {
           </p>
         )}
 
-        {token && (
+        {/*
+          The refusal replaces the button rather than disabling it. A greyed
+          control on the page still reads as "this is the thing to do, and
+          you have done something wrong" — and neither is true here.
+        */}
+        {token && refusal === "handheld" && (
+          <p className="mt-6 text-sm leading-[1.6] text-fg-muted">
+            A phone cannot be the family screen. The display is built for a screen that stays in
+            one place, where it can be seen from across a room. Open this link on the tablet,
+            monitor or computer that will live in the room with her — the link keeps working.
+          </p>
+        )}
+
+        {token && refusal === "too-small" && (
+          <p className="mt-6 text-sm leading-[1.6] text-fg-muted">
+            This window is too small to show the display, so the takeover would leave the family
+            with a screen that cuts its own memories off. Make the window bigger — at least{" "}
+            {KIOSK_MIN_WIDTH} by {KIOSK_MIN_HEIGHT} — and this button comes back.
+          </p>
+        )}
+
+        {token && !refusal && (
           <button
             type="button"
             disabled={busy}
@@ -98,9 +150,17 @@ export function ReplaceScreenPage() {
             depends on. Without the key, the page has already changed
             nothing and cannot, so it says that instead.
           */}
-          {token
-            ? " — nothing changes until the button above is pressed."
-            : " — this page cannot change anything without the key."}
+          {/*
+            M193's rule, which this page taught me, applied to its own new
+            state: do not point at a button that is not on the screen. When
+            the takeover is refused there is no button above, so the sentence
+            that promises one would be the same mistake in a new place.
+          */}
+          {!token
+            ? " — this page cannot change anything without the key."
+            : refusal
+              ? " — nothing has been changed, and nothing will be from here."
+              : " — nothing changes until the button above is pressed."}
         </p>
       </div>
     </div>

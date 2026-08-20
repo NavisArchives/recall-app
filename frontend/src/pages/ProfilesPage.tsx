@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth, type Role } from "@/context/AuthContext";
 import { useScreenState } from "@/hooks/useAdminData";
+import { useIsHandheld } from "@/lib/kioskFit";
 import { PinInput } from "@/components/login/PinInput";
 import { PinCard } from "@/components/login/PinCard";
 import {
@@ -85,6 +86,8 @@ export function ProfilesPage() {
   const cameFrom = (location.state as { from?: string } | null)?.from ?? null;
   // The corner states the screen's own status, not the hour (owner-directed).
   const { data: screen } = useScreenState();
+  // Whether to offer the screen-move ceremony at the foot at all (M192).
+  const handheld = useIsHandheld();
   // The header's switcher can arrive asking for one person's PIN directly.
   const preselected = useRef(false);
 
@@ -375,13 +378,30 @@ export function ProfilesPage() {
           <>
             Not on the shelf? Someone in the family adds you — Recall is
             invitation-only.{" "}
-            <button
-              type="button"
-              onClick={() => void requestCeremonyLink()}
-              className="underline underline-offset-2 hover:text-fg"
-            >
-              Moving Recall to this screen?
-            </button>
+            {/*
+              The offer is not made on a phone (M192).
+
+              This is the door to the ceremony that retires the screen in
+              Christine's living room, and a phone can never be its
+              replacement. Offering it anyway would mean walking somebody
+              through requesting a link, waiting for the email, opening it,
+              and only then being refused — a refusal at the end of an
+              errand rather than before it. The same reasoning as M196's
+              door: refuse before the work, not after.
+
+              The refusal is `ReplaceScreenPage`'s, not this one's, because
+              the link can be opened anywhere. Hiding the offer is courtesy;
+              the gate is there.
+            */}
+            {!handheld && (
+              <button
+                type="button"
+                onClick={() => void requestCeremonyLink()}
+                className="underline underline-offset-2 hover:text-fg"
+              >
+                Moving Recall to this screen?
+              </button>
+            )}
           </>
         )
       }
