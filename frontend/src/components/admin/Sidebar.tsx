@@ -46,7 +46,7 @@ export function Sidebar() {
   const { data: people } = usePeople();
   const { data: cards } = useNfcCards();
   const { data: suggestions } = useSuggestions();
-  const { data: activity, isLoading: activityLoading, isError: activityFailed } = useActivity(3);
+  const { data: activity, isPending: activityLoading, isError: activityFailed } = useActivity(3);
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
   const name = subject?.full_name || subject?.display_name || "—";
@@ -131,14 +131,14 @@ export function Sidebar() {
           ))}
           {/* M182: "Nothing yet." was also what a failed load looked like. */}
           {listState({
-            isLoading: activityLoading,
+            isPending: activityLoading,
             isError: activityFailed,
             count: (activity ?? []).length,
           }) === "error" && (
             <li className="text-xs leading-[1.7] text-fg-faint">Could not be loaded.</li>
           )}
           {listState({
-            isLoading: activityLoading,
+            isPending: activityLoading,
             isError: activityFailed,
             count: (activity ?? []).length,
           }) === "empty" && (

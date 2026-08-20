@@ -134,7 +134,7 @@ function MissionsDesktop() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { isAdmin, profile } = useAuth();
-  const { data: missions, isLoading, isError } = useMissions();
+  const { data: missions, isPending, isError } = useMissions();
   const { data: people } = usePeople();
   const { data: channels } = useChannels();
 
@@ -256,7 +256,7 @@ function MissionsDesktop() {
   }
 
   const rows = missions ?? [];
-  const missionsState = listState({ isLoading, isError, count: rows.length });
+  const missionsState = listState({ isPending, isError, count: rows.length });
   // What people are doing first, then what people planned, then what Recall
   // noticed on its own.
   const rank = (m: Mission) =>

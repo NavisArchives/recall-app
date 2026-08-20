@@ -339,7 +339,11 @@ function Doorstep() {
 export function OwnerDashboard() {
   const navigate = useNavigate();
 
-  const { data: health, isLoading: isLoadingHealth } = useQuery({
+  const {
+    data: health,
+    isLoading: isLoadingHealth,
+    isError: healthUnavailable,
+  } = useQuery({
     queryKey: ["owner", "health"],
     queryFn: () => api.get<Health>("/owner/health"),
     // Health is about right now, so it is never served from a cache.
@@ -347,7 +351,7 @@ export function OwnerDashboard() {
     refetchOnMount: "always",
   });
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["owner", "families"],
     queryFn: () => api.get<{ families: FamilyRow[]; database: string }>("/owner/families"),
   });
@@ -368,10 +372,25 @@ export function OwnerDashboard() {
    * — that ambiguity is the point of the 404, and inventing a friendlier
    * explanation here would leak the distinction the backend refuses to make.
    */
-  if (isError) {
+  /*
+    Nothing paints until the answer is in (M191).
+
+    The refusal below was right and fired too late: `isError` is false while
+    the request is in flight, and the client retries once, so a family session
+    that opened this address watched the **whole platform console** render —
+    section headings, counts, and a live Send button — for the length of two
+    failed requests before it collapsed to "Nothing here." No family's data was
+    ever in it, but the shape of the console is itself something a stranger
+    should not be handed, and a button that looks pressable is worse.
+
+    So loading is treated as not-yet-allowed rather than as allowed-with-no-data.
+    The wait is the same either way for the platform owner; the difference is
+    only that nobody sees the room before the door is answered.
+  */
+  if (isPending || isError) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-fg-muted">Nothing here.</p>
+        <p className="text-fg-muted">{isPending && !isError ? "…" : "Nothing here."}</p>
       </div>
     );
   }
@@ -449,22 +468,40 @@ export function OwnerDashboard() {
           state={
             isLoadingHealth
               ? "idle"
-              : health?.database === "up"
-                ? "ok"
-                : health?.database === "error"
-                  ? "warn"
-                  : "bad"
+              : // A probe that never answered is grey, not red: `idle` is
+                // "not answered yet", which is exactly what this is. Red is
+                // reserved for a database that actually said something bad.
+                healthUnavailable
+                ? "idle"
+                : health?.database === "up"
+                  ? "ok"
+                  : health?.database === "error"
+                    ? "warn"
+                    : "bad"
           }
           value={
             isLoadingHealth
               ? "Checking…"
-              : health?.database === "up"
-                ? "Reachable"
-                : health?.database === "error"
-                  ? "Answering with errors"
-                  : health
-                    ? "Unreachable"
-                    : "No answer"
+              : healthUnavailable
+                ? /*
+                    "Could not check" — not "No answer" (M191).
+
+                    A failed probe used to paint the same red "No answer" as a
+                    database that is genuinely down. Those are three different
+                    facts — not allowed, genuinely empty, could not load — and
+                    this line was collapsing them into the most alarming one.
+                    It would have told the owner his database was unreachable
+                    on a day when only the probe had failed. Same rule as the
+                    admin lists: a load that did not arrive is not an answer.
+                  */
+                  "Could not check"
+                : health?.database === "up"
+                  ? "Reachable"
+                  : health?.database === "error"
+                    ? "Answering with errors"
+                    : health
+                      ? "Unreachable"
+                      : "No answer"
           }
           note={health?.detail ?? null}
         />
@@ -541,14 +578,14 @@ export function OwnerDashboard() {
           </tbody>
         </table>
 
-        {/* Empty states say what will appear, not "no data". */}
-        {!isLoading && families.length === 0 && (
+        {/* Empty states say what will appear, not "no data". Past the gate
+            above, this can only be a load that succeeded with nothing in it. */}
+        {families.length === 0 && (
           <p className="px-4 py-10 text-center text-sm text-fg-muted">
             Every family that creates an archive will appear here, with its size and when it was
             last used.
           </p>
         )}
-        {isLoading && <p className="px-4 py-10 text-center text-sm text-fg-muted">Loading…</p>}
         </div>
       </div>
 
