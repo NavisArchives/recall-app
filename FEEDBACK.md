@@ -7110,3 +7110,63 @@ my match. **The rule did not change — what changed is that the check now happe
 leaves, rather than after.***
 
 **That closes the last open item of the cycle.**
+
+### M210 independently confirmed — and observed on the screen, not only in the source
+
+Missions verified this by reading; I verified it the other way, and the live evidence is worse than
+the code read suggests.
+
+**What the display actually receives from `/api/people`**, fetched with a real device session:
+
+```
+id, name, relationship, description, birthday, created_at, profile_picture_url
+```
+
+**`role`: absent. `show_on_display`: absent.** Measured, not inferred — `carriesRole: false`,
+`carriesShowOnDisplay: false`.
+
+**So `Social.tsx:40` reads:**
+
+```js
+(people ?? []).filter((p) => p.role !== "user" && p.show_on_display !== false)
+```
+
+`undefined !== "user"` → **true**. `undefined !== false` → **true**. **Both guards pass everything,
+on every request, always.**
+
+**And here is the part that only a screen shows.** The kiosk's own social channel, `CHANNEL 10`,
+under the heading **"THE PEOPLE IN YOUR LIFE"**, lists five people — and the fourth is
+**"Scratch Subject"**. *The subject is in her own list of the people in her life.* On a real
+archive that is Christine, on her own television, listed among her family as though she were a
+visitor to her own life. **Also present: "Sophie Scratch", whom the profile chooser shows as
+"Invited — not joined yet"** — someone who has not yet accepted is already on her display.
+
+**What I can prove and what I am deducing, separately:** the `role` failure is **observed** — the
+subject is on screen. The `show_on_display` failure is **deductive** — I have no scratch person set
+hidden, so I did not watch a suppressed face appear; but the column is provably absent from the
+payload, so that operand cannot ever be `false`. Same missing column, same fail-open, one observed
+and one certain by construction.
+
+**The comment above the filter is the sharpest part of this, and it deserves quoting:**
+
+> `!== false` rather than `=== true`: the column defaults to true and **an older payload may not
+> carry it at all**, and the failure a family would never forgive is a face vanishing from her
+> screen because a field was undefined. Absent means visible.
+
+**The reasoning is careful, humane, and aimed at an edge case that is 100% of traffic on this
+surface.** The payload does not "sometimes" omit the column — **it never carries it.** So a
+deliberate fail-open written for a rare degraded case is the *only* behaviour this screen has ever
+had.
+
+*The general form, and it is a new one for the ledger: **a fail-open defended by a comment about
+rare payloads is only safe if someone has checked how rare.** The author reasoned about the
+frequency and never measured it — and the measurement is one `fetch` against the route the
+component actually uses. **When a guard's safety rests on an assumption about how often something
+happens, that frequency is the thing to verify, not the guard.***
+
+**One design note for whoever builds it:** the fix is the column set, not the filter. Widening
+`PERSON_COLUMNS` to carry `role` and `show_on_display` makes both operands real — but those two
+fields are exactly the sort that `dto.ts` exists to keep off the display, so the honest fix is a
+**display-specific list** that carries what the display must *filter on* while still withholding
+what it must not *show*. Filtering data and displaying data are different permissions, and this
+route currently conflates them.
