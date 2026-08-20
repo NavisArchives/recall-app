@@ -41,9 +41,9 @@ export function HeaderBell() {
             : "Nothing needs attention"
       }
       className="relative flex h-10 w-10 flex-none items-center justify-center rounded-full"
-      style={{ border: "1px solid rgba(255,255,255,.13)" }}
+      style={{ border: "1px solid rgba(var(--ink),.13)" }}
     >
-      <Bell size={15} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.75)" }} aria-hidden />
+      <Bell size={15} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.75)" }} aria-hidden />
       {waiting > 0 && (
         <span
           aria-hidden

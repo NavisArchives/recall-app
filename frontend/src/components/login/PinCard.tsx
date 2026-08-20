@@ -40,8 +40,8 @@ export function PinCard({
       <div
         className="box-border w-full rounded-[28px] px-4 pb-8 pt-9 text-center sm:px-9"
         style={{
-          background: "rgba(255,255,255,.035)",
-          border: "1px solid rgba(255,255,255,.09)",
+          background: "rgba(var(--ink),.035)",
+          border: "1px solid rgba(var(--ink),.09)",
           boxShadow: "0 30px 80px rgba(0,0,0,.45)",
         }}
       >
@@ -49,7 +49,7 @@ export function PinCard({
             claim card's headpiece. */}
         <div
           className="mx-auto flex w-fit items-center justify-center rounded-full p-1.5"
-          style={{ border: "1px solid rgba(255,255,255,.12)" }}
+          style={{ border: "1px solid rgba(var(--ink),.12)" }}
         >
           {avatar}
         </div>
@@ -60,7 +60,7 @@ export function PinCard({
         >
           {title}
         </p>
-        <p className="mt-2 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <p className="mt-2 text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           {subtitle}
         </p>
 
@@ -74,7 +74,7 @@ export function PinCard({
         <div className="mt-7 flex w-full flex-col items-stretch">{children}</div>
 
         {footer && (
-          <div className="mt-6 text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
+          <div className="mt-6 text-[12px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
             {footer}
           </div>
         )}

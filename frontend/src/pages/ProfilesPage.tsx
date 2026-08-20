@@ -270,7 +270,7 @@ export function ProfilesPage() {
             footer={
               <>
                 Forgot your PIN?{" "}
-                <span style={{ color: "rgba(242,241,238,.85)" }}>Ask an administrator to reset it</span>
+                <span style={{ color: "rgba(var(--ink-cream),.85)" }}>Ask an administrator to reset it</span>
               </>
             }
           >
@@ -423,7 +423,7 @@ export function ProfilesPage() {
               onHold={() => setHeld(subject.id)}
               onPick={() => choose(subject)}
             />
-            <div className="w-px self-stretch" style={{ background: "rgba(255,255,255,.1)" }} />
+            <div className="w-px self-stretch" style={{ background: "rgba(var(--ink),.1)" }} />
           </>
         )}
 

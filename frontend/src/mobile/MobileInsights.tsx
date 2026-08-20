@@ -87,13 +87,13 @@ function PhoneRing({
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
           className="text-[34px] font-light leading-none"
-          style={{ color: unknown ? "rgba(242,241,238,.35)" : "var(--cream)" }}
+          style={{ color: unknown ? "rgba(var(--ink-cream),.35)" : "var(--cream)" }}
         >
           {unknown ? "—" : hoursMinutes(seconds)}
         </span>
         {/* "Screen on", not "watched" — the dial sums how long the display
             was awake, which is not the same as anyone looking at it. */}
-        <span className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <span className="mt-1.5 text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           {unknown ? "not known" : `screen on ${phrase}`}
         </span>
       </div>
@@ -155,7 +155,7 @@ export function MobileInsights() {
           shares rather than a pill that runs off the edge. */}
       <div
         className="flex items-center gap-1 rounded-full p-1"
-        style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
+        style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.08)" }}
       >
         {RANGES.map((r) => (
           <button
@@ -166,7 +166,7 @@ export function MobileInsights() {
             style={
               range === r
                 ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
-                : { color: "rgba(242,241,238,.75)" }
+                : { color: "rgba(var(--ink-cream),.75)" }
             }
           >
             {r}
@@ -177,7 +177,7 @@ export function MobileInsights() {
       {!isAdmin && (
         <LockedNotice what="How the archive is used. Reading it is open to everyone helping." />
       )}
-      {isPending && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
+      {isPending && <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>}
 
       {/* ── Time with the archive — real ──────────────────────────────── */}
       <BentoCard className="flex flex-col p-6">
@@ -193,7 +193,7 @@ export function MobileInsights() {
             unknown={isError || (isPending && !period)}
           />
         </div>
-        <div className="text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+        <div className="text-[13px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
           {period && (period.seconds > 0 || period.visits > 0) ? (
             <>
               <span className="block">
@@ -202,7 +202,7 @@ export function MobileInsights() {
               </span>
               {/* Two sentences because they are two measurements (M115/F31)
                   — screen-awake time and channel-visit time do not nest. */}
-              <span className="mt-1 block" style={{ color: "rgba(242,241,238,.55)" }}>
+              <span className="mt-1 block" style={{ color: "rgba(var(--ink-cream),.55)" }}>
                 Channels open for {hoursMinutes(period.channel_seconds)} — {period.visits}{" "}
                 {period.visits === 1 ? "visit" : "visits"} across {period.channels}{" "}
                 {period.channels === 1 ? "channel" : "channels"}.
@@ -223,7 +223,7 @@ export function MobileInsights() {
           <span className="text-[17px]" style={{ color: "var(--cream)" }}>
             What {subject} returns to
           </span>
-          <span className="flex-none text-[11px]" style={{ color: "rgba(242,241,238,.5)" }}>
+          <span className="flex-none text-[11px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
             {phrase}
           </span>
         </div>
@@ -236,7 +236,7 @@ export function MobileInsights() {
             <li key={c.id} className="flex items-center gap-3.5">
               <span
                 className="flex-none rounded-[8px] px-2 py-1.5 font-mono text-[12px] leading-none"
-                style={{ background: "rgba(255,255,255,.07)", color: "rgba(242,241,238,.8)" }}
+                style={{ background: "rgba(var(--ink),.07)", color: "rgba(var(--ink-cream),.8)" }}
               >
                 {String(c.number).padStart(2, "0")}
               </span>
@@ -244,7 +244,7 @@ export function MobileInsights() {
                 <span className="block truncate text-[15px] leading-tight" style={{ color: "var(--cream)" }}>
                   {c.title}
                 </span>
-                <span className="block text-[12px] leading-tight" style={{ color: "rgba(242,241,238,.55)" }}>
+                <span className="block text-[12px] leading-tight" style={{ color: "rgba(var(--ink-cream),.55)" }}>
                   {hoursMinutes(c.seconds)} over {c.visits} {c.visits === 1 ? "visit" : "visits"}
                 </span>
               </span>
@@ -255,12 +255,12 @@ export function MobileInsights() {
           ))}
           {/* M182: a list we could not read is not a list of nothing. */}
           {returnsState === "error" && (
-            <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            <li className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               This could not be loaded, so we cannot say what she has opened.
             </li>
           )}
           {returnsState === "empty" && (
-            <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            <li className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               Nothing has been opened yet {phrase}.
             </li>
           )}
@@ -281,14 +281,14 @@ export function MobileInsights() {
         </div>
         <div
           className="mt-4 h-1.5 overflow-hidden rounded-full"
-          style={{ background: "rgba(255,255,255,.09)" }}
+          style={{ background: "rgba(var(--ink),.09)" }}
         >
           <div
             className="h-full rounded-full"
             style={{ width: `${content?.described.pct ?? 0}%`, background: "var(--accent)" }}
           />
         </div>
-        <p className="mt-4 text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+        <p className="mt-4 text-[13px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
           Descriptions are what the frame reads aloud when {subject} asks.
         </p>
       </BentoCard>
@@ -298,7 +298,7 @@ export function MobileInsights() {
         <span className="text-[17px]" style={{ color: "var(--cream)" }}>
           Watch rhythm
         </span>
-        <span className="mt-1 text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
+        <span className="mt-1 text-[12px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
           {subject} sits down after lunch, around 14:00
         </span>
         <Bars
@@ -314,10 +314,10 @@ export function MobileInsights() {
           Additions
         </span>
         <div className="mt-3 flex items-baseline gap-2.5">
-          <span className="text-[34px] font-light leading-none" style={{ color: channelsUnread ? "rgba(242,241,238,.35)" : "var(--cream)" }}>
+          <span className="text-[34px] font-light leading-none" style={{ color: channelsUnread ? "rgba(var(--ink-cream),.35)" : "var(--cream)" }}>
             {channelsUnread ? "—" : photographs}
           </span>
-          <span className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          <span className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             {channelsUnread ? "photographs — not known" : "photographs in the archive"}
           </span>
         </div>

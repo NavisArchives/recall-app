@@ -124,13 +124,13 @@ export function PinRevealDialog({
         className="w-full max-w-[600px] rounded-[26px] p-[38px_40px_32px]"
         style={{
           background: "#171614",
-          border: "1px solid rgba(255,255,255,.22)",
+          border: "1px solid rgba(var(--ink),.22)",
           boxShadow: "0 30px 90px rgba(0,0,0,.6)",
         }}
       >
         <p
           className="font-mono text-[12px] tracking-[0.14em]"
-          style={{ color: "rgba(255,255,255,.55)" }}
+          style={{ color: "rgba(var(--ink),.55)" }}
         >
           {readingAloud ? "READ THIS ALOUD" : `NEW PIN · ${name.toUpperCase()}`}
         </p>
@@ -155,7 +155,7 @@ export function PinRevealDialog({
                 "nine hundred and eighty-eight" is a different thing to type. */}
             <p
               className="mt-[22px] text-center text-[17px] leading-[1.6]"
-              style={{ color: "rgba(255,255,255,.85)" }}
+              style={{ color: "rgba(var(--ink),.85)" }}
             >
               {aloud(pin)}
             </p>
@@ -164,7 +164,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => setReadingAloud(false)}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ border: "1px solid rgba(255,255,255,.22)", color: "#F2F1EE" }}
+                style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
               >
                 Back to the panel
               </button>
@@ -182,7 +182,7 @@ export function PinRevealDialog({
           <>
             <p
               className="mt-[22px] text-center text-[13.5px] leading-[1.6]"
-              style={{ color: "rgba(255,255,255,.7)" }}
+              style={{ color: "rgba(var(--ink),.7)" }}
             >
               Shown once. We can&apos;t read it back — only issue a new one.
             </p>
@@ -200,7 +200,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => void copy("message")}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ border: "1px solid rgba(255,255,255,.22)", color: "#F2F1EE" }}
+                style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
               >
                 {copied === "message" ? "Message copied" : "Copy a message to send them"}
               </button>
@@ -208,7 +208,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => setReadingAloud(true)}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ border: "1px solid rgba(255,255,255,.22)", color: "#F2F1EE" }}
+                style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
               >
                 Large text
               </button>
@@ -218,20 +218,20 @@ export function PinRevealDialog({
                 a place and people worry about it. */}
             <p
               className="mt-3 h-4 text-center text-[12px]"
-              style={{ color: "rgba(255,255,255,.5)", visibility: copied ? "visible" : "hidden" }}
+              style={{ color: "rgba(var(--ink),.5)", visibility: copied ? "visible" : "hidden" }}
               role="status"
             >
               {copied ? "Copied to the clipboard. It is not saved anywhere else." : " "}
             </p>
 
-            <div className="my-[22px] h-px" style={{ background: "rgba(255,255,255,.12)" }} />
+            <div className="my-[22px] h-px" style={{ background: "rgba(var(--ink),.12)" }} />
 
             {/* 12c / 12d — what happened to the email, and what to do if it
                 did not go. The failure is the live case for most families:
                 a contributor without an address never gets one. */}
             <div
               className="flex items-center gap-3 rounded-[14px] p-[13px_16px]"
-              style={{ border: "1px solid rgba(255,255,255,.12)" }}
+              style={{ border: "1px solid rgba(var(--ink),.12)" }}
             >
               <span
                 className="h-[7px] w-[7px] flex-none rounded-full"
@@ -239,13 +239,13 @@ export function PinRevealDialog({
                   background: emailSent ? "oklch(0.72 0.16 150)" : "var(--accent)",
                 }}
               />
-              <span className="flex-1 text-[13px]" style={{ color: "rgba(255,255,255,.75)" }}>
+              <span className="flex-1 text-[13px]" style={{ color: "rgba(var(--ink),.75)" }}>
                 {emailSent ? (
                   <>Sent to {email}</>
                 ) : (
                   <>
                     We couldn&apos;t send the email.{" "}
-                    <span style={{ color: "rgba(255,255,255,.55)" }}>
+                    <span style={{ color: "rgba(var(--ink),.55)" }}>
                       The code above still works. Pass it on yourself.
                     </span>
                   </>
@@ -266,13 +266,13 @@ export function PinRevealDialog({
 
             <p
               className="mt-[22px] font-mono text-[11px] tracking-[0.14em]"
-              style={{ color: "rgba(255,255,255,.55)" }}
+              style={{ color: "rgba(var(--ink),.55)" }}
             >
               THE MESSAGE
             </p>
             <p
               className="mt-2.5 rounded-[14px] p-[13px_16px] text-[13px] leading-[1.6]"
-              style={{ background: "rgba(255,255,255,.04)", color: "rgba(255,255,255,.7)" }}
+              style={{ background: "rgba(var(--ink),.04)", color: "rgba(var(--ink),.7)" }}
             >
               {message}
             </p>
@@ -285,7 +285,7 @@ export function PinRevealDialog({
             type="button"
             onClick={onClose}
             className="rounded-full px-5 py-[11px] text-[13px] font-medium leading-none"
-            style={{ border: "1px solid rgba(255,255,255,.22)", color: "#F2F1EE" }}
+            style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
           >
             I&apos;ve saved it
           </button>

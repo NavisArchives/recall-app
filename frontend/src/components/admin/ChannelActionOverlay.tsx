@@ -139,7 +139,7 @@ export function ChannelActionOverlay({
               type="button"
               onClick={() => navigate(`/channel/${number}`)}
               className={PILL}
-              style={{ borderColor: "var(--line)", background: "rgba(255,255,255,.04)" }}
+              style={{ borderColor: "var(--line)", background: "rgba(var(--ink),.04)" }}
             >
               <Play className="h-5 w-5" aria-hidden /> View
             </button>
@@ -149,7 +149,7 @@ export function ChannelActionOverlay({
                 type="button"
                 onClick={() => navigate(`/admin/edit-channel/${channel.id}`)}
                 className={PILL}
-                style={{ borderColor: "var(--line)", background: "rgba(255,255,255,.04)" }}
+                style={{ borderColor: "var(--line)", background: "rgba(var(--ink),.04)" }}
               >
                 <Pencil className="h-5 w-5" aria-hidden /> Edit
               </button>

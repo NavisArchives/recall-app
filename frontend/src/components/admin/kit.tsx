@@ -33,8 +33,8 @@ export function BentoCard({
       {...rest}
       className={`box-border rounded-[26px] ${className}`}
       style={{
-        background: "rgba(255,255,255,.045)",
-        border: "1px solid rgba(255,255,255,.09)",
+        background: "rgba(var(--ink),.045)",
+        border: "1px solid rgba(var(--ink),.09)",
         ...style,
       }}
     >
@@ -94,7 +94,7 @@ export function PageHeader({
           {title}
         </h1>
         {subtitle && (
-          <div className="mt-2 text-[13px] md:mt-3" style={{ color: "rgba(242,241,238,.6)" }}>
+          <div className="mt-2 text-[13px] md:mt-3" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             {subtitle}
           </div>
         )}
@@ -146,7 +146,7 @@ export function GhostPill({
       type="button"
       onClick={onClick}
       className="rounded-full px-5 py-[13px] text-[13px] leading-none"
-      style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+      style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
     >
       {children}
     </button>
@@ -183,11 +183,11 @@ export function SearchField({
       className="flex h-[46px] w-full items-center gap-2.5 rounded-full px-[18px]"
       style={{
         maxWidth: width,
-        background: "rgba(255,255,255,.06)",
-        border: "1px solid rgba(255,255,255,.14)",
+        background: "rgba(var(--ink),.06)",
+        border: "1px solid rgba(var(--ink),.14)",
       }}
     >
-      <Search size={14} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.6)" }} aria-hidden />
+      <Search size={14} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.6)" }} aria-hidden />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -215,8 +215,8 @@ export function StatPill({
 }) {
   const tones = {
     accent: { background: "var(--accent)", color: "#fff" },
-    quiet: { background: "rgba(255,255,255,.09)", color: "var(--cream)" },
-    outline: { border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" },
+    quiet: { background: "rgba(var(--ink),.09)", color: "var(--cream)" },
+    outline: { border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" },
   } as const;
 
   return (
@@ -228,7 +228,7 @@ export function StatPill({
     >
       <div
         className="px-1 pb-2 font-mono text-[9px] tracking-[0.14em]"
-        style={{ color: "rgba(242,241,238,.6)" }}
+        style={{ color: "rgba(var(--ink-cream),.6)" }}
       >
         {label}
       </div>

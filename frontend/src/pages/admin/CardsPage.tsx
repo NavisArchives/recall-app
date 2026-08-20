@@ -244,14 +244,14 @@ export function CardsPage() {
           }
         }}
         className="pressable -m-1 p-1"
-        style={{ color: ink ? "rgba(26,25,23,.45)" : "rgba(242,241,238,.5)" }}
+        style={{ color: ink ? "rgba(26,25,23,.45)" : "rgba(var(--ink-cream),.5)" }}
       >
         <MoreVertical size={15} strokeWidth={2} />
       </button>
       {menuFor === card.id && (
         <span
           className="absolute right-0 top-7 z-10 flex w-56 flex-col rounded-[12px] p-1.5"
-          style={{ background: "#141311", border: "1px solid rgba(255,255,255,.14)" }}
+          style={{ background: "#141311", border: "1px solid rgba(var(--ink),.14)" }}
         >
           {confirm?.id === card.id ? (
             <span className="flex flex-col gap-1 p-2">
@@ -293,7 +293,7 @@ export function CardsPage() {
                     setLinking(card.id);
                   }}
                   className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                  style={{ color: "rgba(242,241,238,.85)" }}
+                  style={{ color: "rgba(var(--ink-cream),.85)" }}
                 >
                   Relink
                 </button>
@@ -303,7 +303,7 @@ export function CardsPage() {
                   type="button"
                   onClick={() => setConfirm({ id: card.id, act: "unlink" })}
                   className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                  style={{ color: "rgba(242,241,238,.85)" }}
+                  style={{ color: "rgba(var(--ink-cream),.85)" }}
                 >
                   Unlink
                 </button>
@@ -392,7 +392,7 @@ export function CardsPage() {
             if (label.trim()) create.mutate();
           }}
           className="box-border flex flex-none flex-wrap items-end gap-3 rounded-[22px] p-5"
-          style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+          style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
         >
           <label className="flex-1">
             <span className={LABEL}>CARD NAME</span>
@@ -429,19 +429,19 @@ export function CardsPage() {
         registered. `listState` cannot reach "empty" from a failure.
       */}
       {cardsState === "loading" && (
-        <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>
+        <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>
       )}
 
       {cardsState === "error" && (
         <div className="mt-10 flex flex-col items-center gap-4">
-          <p className="text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+          <p className="text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             The cards could not be loaded, so we cannot say which are registered.
           </p>
           <button
             type="button"
             onClick={() => void queryClient.invalidateQueries({ queryKey: ["nfc-cards"] })}
             className="rounded-full px-5 py-2.5 text-[13px]"
-            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
           >
             Try again
           </button>
@@ -449,7 +449,7 @@ export function CardsPage() {
       )}
 
       {cardsState === "empty" && (
-        <p className="mt-10 text-center" style={{ color: "rgba(242,241,238,.6)" }}>
+        <p className="mt-10 text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           No NFC cards registered yet.
         </p>
       )}
@@ -477,12 +477,12 @@ export function CardsPage() {
                 key={card.id}
                 data-mission-anchor
                 className="box-border flex flex-col rounded-[22px] px-[22px] py-5"
-                style={{ background: "rgba(255,255,255,.045)", border: "1.5px solid rgba(200,121,65,.65)" }}
+                style={{ background: "rgba(var(--ink),.045)", border: "1.5px solid rgba(200,121,65,.65)" }}
               >
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-[9px]">
                     <WaveIcon color="var(--accent-soft)" />
-                    <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(242,241,238,.55)" }}>
+                    <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(var(--ink-cream),.55)" }}>
                       {ordinal}
                     </span>
                   </span>
@@ -551,26 +551,26 @@ export function CardsPage() {
               className={`relative box-border flex flex-col items-center justify-center gap-3 rounded-[22px] px-[22px] py-5 text-center ${
                 missionMode ? "mission-target mission-lift" : ""
               }`}
-              style={missionMode ? undefined : { border: "1px dashed rgba(255,255,255,.22)" }}
+              style={missionMode ? undefined : { border: "1px dashed rgba(var(--ink),.22)" }}
             >
               {/* A spare card can still be removed — the registry's row is
                   the only thing holding it (F36's missing half). */}
               <span className="absolute right-[18px] top-4">{cardMenu(card, false)}</span>
-              <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(242,241,238,.45)" }}>
+              <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(var(--ink-cream),.45)" }}>
                 {ordinal} — SPARE
                 {card.tag_code ? ` · #${card.tag_code}` : ""}
               </span>
               <span className="max-w-[260px] text-[15px] font-light italic leading-[1.4]" style={{ color: "var(--cream)" }}>
                 "{card.label}"
               </span>
-              <span className="max-w-[260px] text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.6)" }}>
+              <span className="max-w-[260px] text-[13px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
                 Not linked yet. Pick a channel and {who} can open it by touch.
               </span>
               <button
                 type="button"
                 onClick={() => setLinking(card.id)}
                 className="pressable rounded-full px-[18px] py-[11px] text-[12px] font-medium leading-none"
-                style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+                style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
               >
                 Link to a channel
               </button>

@@ -82,14 +82,14 @@ export function ChannelTile({
         // columns of 1440. Fixing the shape here is what stops the grid
         // resizing its cards when a filter changes the number of rows.
         aspectRatio: "212 / 100",
-        border: live ? "1px solid var(--accent)" : "1px solid rgba(255,255,255,.09)",
+        border: live ? "1px solid var(--accent)" : "1px solid rgba(var(--ink),.09)",
       }}
     >
       {channel.cover_url ? (
         <img src={channel.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center bg-white/[0.02]">
-          <ImageIcon className="h-7 w-7" style={{ color: "rgba(242,241,238,.28)" }} aria-hidden />
+          <ImageIcon className="h-7 w-7" style={{ color: "rgba(var(--ink-cream),.28)" }} aria-hidden />
         </span>
       )}
 
@@ -117,7 +117,7 @@ export function ChannelTile({
             style={{
               background: "rgba(11,11,12,.55)",
               backdropFilter: "blur(6px)",
-              color: "rgba(242,241,238,.9)",
+              color: "rgba(var(--ink-cream),.9)",
             }}
           >
             {number}
@@ -141,22 +141,22 @@ export function ChannelTile({
           className="inline-flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full"
           style={{
             border: cardsUnread
-              ? "1.5px solid rgba(242,241,238,.18)"
+              ? "1.5px solid rgba(var(--ink-cream),.18)"
               : linked
-                ? "1.5px solid rgba(242,241,238,.75)"
-                : "1.5px dashed rgba(242,241,238,.5)",
+                ? "1.5px solid rgba(var(--ink-cream),.75)"
+                : "1.5px dashed rgba(var(--ink-cream),.5)",
             opacity: cardsUnread ? 0.5 : 1,
             background: "rgba(11,11,12,.35)",
           }}
         >
-          <CreditCard size={13} strokeWidth={1.7} style={{ color: "rgba(242,241,238,.8)" }} aria-hidden />
+          <CreditCard size={13} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.8)" }} aria-hidden />
         </span>
       </span>
 
       <span className="absolute inset-x-5 bottom-[18px] block">
         <span className="flex items-baseline gap-2.5">
           {live && (
-            <span className="font-mono text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            <span className="font-mono text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               {number}
             </span>
           )}
@@ -169,10 +169,10 @@ export function ChannelTile({
         </span>
         <span
           className="mt-1.5 block text-[12px] leading-[1.4]"
-          style={{ color: "rgba(242,241,238,.75)" }}
+          style={{ color: "rgba(var(--ink-cream),.75)" }}
         >
           {channel.content_type} · {count} {count === 1 ? "photograph" : "photographs"} ·{" "}
-          <span style={{ color: state.warn ? "var(--accent-soft)" : "rgba(242,241,238,.75)" }}>
+          <span style={{ color: state.warn ? "var(--accent-soft)" : "rgba(var(--ink-cream),.75)" }}>
             {state.text}
           </span>
         </span>

@@ -180,7 +180,7 @@ export function JoinPage() {
         {/* Whose archive this is */}
         <div
           className="flex w-full flex-none flex-col items-center gap-[18px] rounded-[18px] px-6 py-8 text-center sm:px-9 sm:py-10 lg:w-[360px]"
-          style={{ border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.03)" }}
+          style={{ border: "1px solid rgba(var(--ink),.14)", background: "rgba(var(--ink),.03)" }}
         >
           <InitialsAvatar name={subjectFirst || "?"} size={110} />
           <div>
@@ -194,7 +194,7 @@ export function JoinPage() {
           {invitation.relationship && (
             <span
               className="rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.12em]"
-              style={{ border: "1px solid rgba(255,255,255,.25)", color: "rgba(255,255,255,.7)" }}
+              style={{ border: "1px solid rgba(var(--ink),.25)", color: "rgba(var(--ink),.7)" }}
             >
               YOU ARE {subjectFirst.toUpperCase()}'S {invitation.relationship.toUpperCase()}
             </span>

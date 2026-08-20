@@ -114,7 +114,7 @@ function InsightsDesktop() {
             */
             <div
               className="flex items-center gap-1 rounded-full p-1"
-              style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)" }}
+              style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.08)" }}
             >
               {RANGES.map((r) => (
                 <button
@@ -125,7 +125,7 @@ function InsightsDesktop() {
                   style={
                     range === r
                       ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
-                      : { color: "rgba(242,241,238,.75)" }
+                      : { color: "rgba(var(--ink-cream),.75)" }
                   }
                 >
                   {r}
@@ -139,7 +139,7 @@ function InsightsDesktop() {
       {!isAdmin && (
         <LockedNotice what="How the archive is used. Reading it is open to everyone helping." />
       )}
-      {isPending && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
+      {isPending && <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>}
 
       {/*
         Two rows that fill the action section exactly (M122).
@@ -189,7 +189,7 @@ function InsightsDesktop() {
             different events in different tables, and they disagreed by half
             an hour. Each fact now carries its own total.
           */}
-          <div className="flex-none text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+          <div className="flex-none text-[13px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
             {period && (period.seconds > 0 || period.visits > 0) ? (
               <>
                 <span className="block">
@@ -204,7 +204,7 @@ function InsightsDesktop() {
                   capped rather than closed, so the two totals do not nest.
                   Neither is wrong; they are simply not the same quantity.
                 */}
-                <span className="block" style={{ color: "rgba(242,241,238,.55)" }}>
+                <span className="block" style={{ color: "rgba(var(--ink-cream),.55)" }}>
                   Channels open for {hoursMinutes(period.channel_seconds)} — {period.visits}{" "}
                   {period.visits === 1 ? "visit" : "visits"} across {period.channels}{" "}
                   {period.channels === 1 ? "channel" : "channels"}.
@@ -231,7 +231,7 @@ function InsightsDesktop() {
             <span className="text-[17px]" style={{ color: "var(--cream)" }}>
               Watch rhythm
             </span>
-            <span className="truncate text-[12px]" style={{ color: "rgba(242,241,238,.55)" }}>
+            <span className="truncate text-[12px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
               {subject} sits down after lunch, around 14:00
             </span>
           </div>
@@ -251,7 +251,7 @@ function InsightsDesktop() {
             {/* The window, said out loud — it was a 30-day list under a tab
                 that said "This week". It follows the live range now, and the
                 label is here so the next range change cannot go silent. */}
-            <span className="text-[11px]" style={{ color: "rgba(242,241,238,.5)" }}>
+            <span className="text-[11px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
               {phrase}
             </span>
           </div>
@@ -271,7 +271,7 @@ function InsightsDesktop() {
               <li key={c.id} className="flex items-center gap-3.5">
                 <span
                   className="flex-none rounded-[8px] px-2 py-1.5 font-mono text-[12px] leading-none"
-                  style={{ background: "rgba(255,255,255,.07)", color: "rgba(242,241,238,.8)" }}
+                  style={{ background: "rgba(var(--ink),.07)", color: "rgba(var(--ink-cream),.8)" }}
                 >
                   {String(c.number).padStart(2, "0")}
                 </span>
@@ -279,7 +279,7 @@ function InsightsDesktop() {
                   <span className="block truncate text-[15px] leading-tight short:text-[13px]" style={{ color: "var(--cream)" }}>
                     {c.title}
                   </span>
-                  <span className="block text-[12px] leading-tight short:text-[11px]" style={{ color: "rgba(242,241,238,.55)" }}>
+                  <span className="block text-[12px] leading-tight short:text-[11px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
                     {hoursMinutes(c.seconds)} over {c.visits} {c.visits === 1 ? "visit" : "visits"}
                   </span>
                 </span>
@@ -289,12 +289,12 @@ function InsightsDesktop() {
               </li>
             ))}
             {returnsState === "error" && (
-              <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+              <li className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
                 This could not be loaded, so we cannot say what she has opened.
               </li>
             )}
             {returnsState === "empty" && (
-              <li className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+              <li className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
                 Nothing has been opened yet {phrase}.
               </li>
             )}
@@ -307,10 +307,10 @@ function InsightsDesktop() {
             Additions
           </span>
           <div className="mt-3 flex items-baseline gap-2.5">
-            <span className="text-[34px] font-light short:text-[26px]" style={{ color: channelsUnread ? "rgba(242,241,238,.35)" : "var(--cream)" }}>
+            <span className="text-[34px] font-light short:text-[26px]" style={{ color: channelsUnread ? "rgba(var(--ink-cream),.35)" : "var(--cream)" }}>
               {channelsUnread ? "—" : photographs}
             </span>
-            <span className="text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            <span className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               {channelsUnread ? "photographs — not known" : "photographs in the archive"}
             </span>
           </div>
@@ -335,14 +335,14 @@ function InsightsDesktop() {
           </div>
           <div
             className="mt-4 h-1.5 overflow-hidden rounded-full"
-            style={{ background: "rgba(255,255,255,.09)" }}
+            style={{ background: "rgba(var(--ink),.09)" }}
           >
             <div
               className="h-full rounded-full"
               style={{ width: `${content?.described.pct ?? 0}%`, background: "var(--accent)" }}
             />
           </div>
-          <p className="mt-4 text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
+          <p className="mt-4 text-[13px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
             Descriptions are what the frame reads aloud when {subject} asks.
           </p>
         </BentoCard>
@@ -426,7 +426,7 @@ export function Ring({
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
           className="text-[32px] font-light"
-          style={{ color: unknown ? "rgba(242,241,238,.35)" : "var(--cream)" }}
+          style={{ color: unknown ? "rgba(var(--ink-cream),.35)" : "var(--cream)" }}
         >
           {unknown ? "—" : hoursMinutes(seconds)}
         </span>
@@ -436,7 +436,7 @@ export function Ring({
           alone looking, is not something the archive measures, and the old
           label claimed it did.
         */}
-        <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <span className="text-[11px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           {unknown ? "not known" : `screen on ${phrase}`}
         </span>
       </div>
@@ -463,13 +463,13 @@ export function Bars({
               className="w-[6px] rounded-full"
               style={{
                 height: `${v}%`,
-                background: i === peak ? "var(--accent-soft)" : "rgba(255,255,255,.22)",
+                background: i === peak ? "var(--accent-soft)" : "rgba(var(--ink),.22)",
               }}
             />
           </div>
           <span
             className="text-[12px]"
-            style={{ color: i === peak ? "var(--accent-soft)" : "rgba(242,241,238,.6)" }}
+            style={{ color: i === peak ? "var(--accent-soft)" : "rgba(var(--ink-cream),.6)" }}
           >
             {labels[i]}
           </span>

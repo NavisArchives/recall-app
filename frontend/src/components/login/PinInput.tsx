@@ -117,13 +117,13 @@ export function PinInput({
             key={i}
             className="inline-flex h-14 min-w-0 flex-1 items-center justify-center rounded-[14px] max-w-[54px] sm:h-16"
             style={{
-              background: "rgba(255,255,255,.05)",
+              background: "rgba(var(--ink),.05)",
               border:
                 shown === "error"
                   ? "1.5px solid var(--destructive-soft)"
                   : i === active
                     ? "1.5px solid rgba(200,121,65,.65)"
-                    : "1px solid rgba(255,255,255,.14)",
+                    : "1px solid rgba(var(--ink),.14)",
             }}
           >
             {i < value.length ? (

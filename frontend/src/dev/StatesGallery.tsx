@@ -42,7 +42,7 @@ function Case({ label, note, children }: { label: string; note?: string; childre
     <section className="mb-10">
       <p className="mb-1 font-mono text-[10px] tracking-[0.16em] text-fg-faint">{label}</p>
       {note && <p className="mb-3 text-[12px] text-fg-muted">{note}</p>}
-      <div style={{ border: "1px dashed rgba(255,255,255,.14)", borderRadius: 12, padding: 12 }}>
+      <div style={{ border: "1px dashed rgba(var(--ink),.14)", borderRadius: 12, padding: 12 }}>
         {children}
       </div>
     </section>
@@ -153,7 +153,7 @@ export function StatesGallery() {
           <span className="text-[17px]" style={{ color: "var(--cream)" }}>
             What Christine returns to
           </span>
-          <p className="mt-4 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          <p className="mt-4 text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             This could not be loaded, so we cannot say what she has opened.
           </p>
         </BentoCard>
@@ -164,7 +164,7 @@ export function StatesGallery() {
           <span className="text-[17px]" style={{ color: "var(--cream)" }}>
             What Christine returns to
           </span>
-          <p className="mt-4 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          <p className="mt-4 text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             Nothing has been opened yet this week.
           </p>
         </BentoCard>

@@ -65,7 +65,7 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean } = {})
         className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full text-[14px] font-medium"
         style={{
           background: "rgba(200,121,65,.2)",
-          border: "1px solid rgba(255,255,255,.13)",
+          border: "1px solid rgba(var(--ink),.13)",
           color: "var(--cream)",
         }}
       >

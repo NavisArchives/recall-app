@@ -38,7 +38,7 @@ export function MissionCard({
       style={{
         border: active
           ? "1px solid var(--accent)"
-          : `1px solid rgba(255,255,255,${done ? ".1" : ".16"})`,
+          : `1px solid rgba(var(--ink),${done ? ".1" : ".16"})`,
         opacity: done ? 0.55 : 1,
         cursor: onClick ? "pointer" : "default",
       }}

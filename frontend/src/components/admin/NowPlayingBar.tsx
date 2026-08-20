@@ -56,16 +56,16 @@ export function NowPlayingBar() {
   return (
     <div
       className="flex w-full flex-none items-center gap-5 rounded-[26px] p-[14px_22px_14px_14px]"
-      style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+      style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
     >
       <span
         className="flex h-16 w-[88px] flex-none items-center justify-center overflow-hidden rounded-[16px]"
-        style={{ border: "1px solid rgba(255,255,255,.1)", background: "#1A1917" }}
+        style={{ border: "1px solid rgba(var(--ink),.1)", background: "#1A1917" }}
       >
         {channel?.cover_url ? (
           <img src={channel.cover_url} alt="" className="h-full w-full object-cover" />
         ) : (
-          <ImageIcon size={18} style={{ color: "rgba(242,241,238,.35)" }} aria-hidden />
+          <ImageIcon size={18} style={{ color: "rgba(var(--ink-cream),.35)" }} aria-hidden />
         )}
       </span>
 
@@ -82,7 +82,7 @@ export function NowPlayingBar() {
         <div className="mt-1.5 flex min-w-0 items-center gap-2.5">
           <span
             className="flex-none rounded-[8px] px-2 py-1.5 font-mono text-[11px] font-medium leading-none"
-            style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+            style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}
           >
             {number}
           </span>
@@ -93,7 +93,7 @@ export function NowPlayingBar() {
             {channel?.title ?? "On screen"}
           </span>
         </div>
-        <div className="mt-1 text-[12px]" style={{ color: "rgba(242,241,238,.7)" }}>
+        <div className="mt-1 text-[12px]" style={{ color: "rgba(var(--ink-cream),.7)" }}>
           {meta}
         </div>
       </div>
@@ -111,7 +111,7 @@ export function NowPlayingBar() {
                       width: 7,
                       height: 7,
                       background:
-                        i < screen.photo_index! ? "rgba(242,241,238,.45)" : "rgba(255,255,255,.16)",
+                        i < screen.photo_index! ? "rgba(var(--ink-cream),.45)" : "rgba(var(--ink),.16)",
                     }
               }
             />

@@ -41,7 +41,7 @@ export function ShelfCardFull({
       type="button"
       onClick={onPress}
       className={`relative overflow-hidden rounded-card text-left ${className}`}
-      style={{ background: "rgba(255,255,255,.06)" }}
+      style={{ background: "rgba(var(--ink),.06)" }}
     >
       {channel.cover_url && (
         <img
@@ -80,7 +80,7 @@ export function ShelfCardFull({
         <span
           title="Only the person who created this can add to it"
           className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full"
-          style={{ background: "rgba(0,0,0,.5)", color: "rgba(255,255,255,.7)" }}
+          style={{ background: "rgba(0,0,0,.5)", color: "rgba(var(--ink),.7)" }}
         >
           <Lock className="h-3 w-3" aria-hidden />
           <span className="sr-only">You cannot add to this channel</span>
@@ -115,7 +115,7 @@ export function NewChannelCard({
       type="button"
       onClick={onPress}
       className={`flex flex-col items-center justify-center rounded-card border border-dashed ${className}`}
-      style={{ borderColor: "rgba(255,255,255,.25)" }}
+      style={{ borderColor: "rgba(var(--ink),.25)" }}
     >
       <span className="text-[26px] font-light text-white/50">+</span>
       <span className="mt-1 text-[11px] text-fg-faint">New channel</span>

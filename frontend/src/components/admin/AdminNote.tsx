@@ -52,9 +52,9 @@ export function AdminNote({
   return (
     <section
       className="mt-6 rounded-[20px] p-[18px_18px_20px]"
-      style={{ border: "1px solid rgba(255,255,255,.14)" }}
+      style={{ border: "1px solid rgba(var(--ink),.14)" }}
     >
-      <p className="label-caps" style={{ color: "rgba(255,255,255,.45)" }}>
+      <p className="label-caps" style={{ color: "rgba(var(--ink),.45)" }}>
         Private — admins only
       </p>
 
@@ -66,11 +66,11 @@ export function AdminNote({
         maxLength={2000}
         placeholder="Add a note for the other admins — how to reach them, what they prefer."
         className="mt-3 w-full resize-y rounded-[12px] border bg-transparent px-3.5 py-2.5 text-[14px] leading-[1.6] outline-none focus:border-accent"
-        style={{ borderColor: "rgba(255,255,255,.22)", color: "var(--fg)" }}
+        style={{ borderColor: "rgba(var(--ink),.22)", color: "var(--fg)" }}
       />
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[12px]" style={{ color: "rgba(255,255,255,.45)" }}>
+        <p className="text-[12px]" style={{ color: "rgba(var(--ink),.45)" }}>
           Only admins see this. It never reaches the display.
         </p>
 

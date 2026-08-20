@@ -17,7 +17,7 @@ export function StatusPill({ status }: { status?: string }) {
   const styles: Record<string, { background: string; color: string; border?: string }> = {
     active: { background: "oklch(0.72 0.16 150 / .25)", color: "oklch(0.85 0.12 150)" },
     pending: { background: "var(--accent-tint)", color: "var(--accent-soft)" },
-    deactivated: { background: "rgba(255,255,255,.08)", color: "var(--fg-faint)" },
+    deactivated: { background: "rgba(var(--ink),.08)", color: "var(--fg-faint)" },
     /*
       Outlined, not filled — the whole of 12h. `invited` above is filled amber,
       and a filled amber `remembered` beside it would be the same pill twice.

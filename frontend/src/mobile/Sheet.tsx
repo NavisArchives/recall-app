@@ -43,7 +43,7 @@ export function Sheet({
         className="absolute inset-x-0 bottom-0 rounded-t-[28px] px-[22px] pt-3.5"
         style={{
           background: "#161311",
-          borderTop: "1px solid rgba(255,255,255,.14)",
+          borderTop: "1px solid rgba(var(--ink),.14)",
           paddingBottom: "calc(20px + env(safe-area-inset-bottom))",
           maxHeight: "88vh",
           overflowY: "auto",
@@ -52,7 +52,7 @@ export function Sheet({
         <div
           aria-hidden
           className="mx-auto mb-[18px] h-1 w-9 rounded-sm"
-          style={{ background: "rgba(255,255,255,.25)" }}
+          style={{ background: "rgba(var(--ink),.25)" }}
         />
         {children}
       </div>

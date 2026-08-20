@@ -27,9 +27,9 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Back"
       className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06]"
-      style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.14)" }}
+      style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.14)" }}
     >
-      <ArrowLeft size={18} strokeWidth={1.9} style={{ color: "rgba(242,241,238,.8)" }} />
+      <ArrowLeft size={18} strokeWidth={1.9} style={{ color: "rgba(var(--ink-cream),.8)" }} />
     </button>
   );
 }
@@ -55,13 +55,13 @@ export function ScreenPill({
   return (
     <div
       className="flex items-center gap-2.5 rounded-full px-4 py-2.5"
-      style={{ border: "1px solid rgba(255,255,255,.13)" }}
+      style={{ border: "1px solid rgba(var(--ink),.13)" }}
     >
       <span
         className="h-[7px] w-[7px] rounded-full"
-        style={{ background: playing ? "#57B26B" : "rgba(242,241,238,.35)" }}
+        style={{ background: playing ? "#57B26B" : "rgba(var(--ink-cream),.35)" }}
       />
-      <span className="text-[12px]" style={{ color: "rgba(242,241,238,.75)" }}>
+      <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.75)" }}>
         {name}
         {!known
           ? ""
@@ -92,12 +92,12 @@ export function ChooserHeader({
       <div className="flex items-center gap-3.5">
         <div
           className="flex items-baseline gap-2.5 rounded-full px-5 py-[11px]"
-          style={{ border: "1px solid rgba(255,255,255,.13)" }}
+          style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
           <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
             Recall
           </span>
-          <span className="text-[11px] font-light italic" style={{ color: "rgba(242,241,238,.6)" }}>
+          <span className="text-[11px] font-light italic" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             A living archive
           </span>
         </div>
@@ -138,7 +138,7 @@ export function ChooserShell({
         >
           {title}
         </p>
-        <p className="mt-3.5 text-center text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <p className="mt-3.5 text-center text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           {subtitle}
         </p>
 
@@ -155,19 +155,19 @@ export function ChooserShell({
       */}
       <div className="flex flex-none items-center justify-center gap-5 pb-1">
         {footNote && (
-          <p className="text-[12px]" style={{ color: "rgba(242,241,238,.4)" }}>
+          <p className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.4)" }}>
             {footNote}
           </p>
         )}
         {footNote && onSignOut && (
-          <span className="h-4 w-px" style={{ background: "rgba(255,255,255,.14)" }} aria-hidden />
+          <span className="h-4 w-px" style={{ background: "rgba(var(--ink),.14)" }} aria-hidden />
         )}
         {onSignOut && (
           <button
             type="button"
             onClick={onSignOut}
             className="flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition-colors hover:bg-white/[0.06]"
-            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
           >
             <LogOut size={15} strokeWidth={1.8} aria-hidden />
             Log out of this family
@@ -278,14 +278,14 @@ export function SubjectCard({
         >
           {name}
         </span>
-        <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <span className="text-[11px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           Her main screen
         </span>
       </span>
       <span className={TILE_CHIP} style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}>
         MAIN SCREEN
       </span>
-      <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "rgba(242,241,238,.45)" }}>
+      <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
         Back to her channels, just as she left them.
       </span>
     </button>
@@ -325,8 +325,8 @@ export function ProfileTile({
       }
       className="flex w-[212px] flex-none flex-col items-center gap-3 rounded-[26px] px-5 py-6 disabled:opacity-40"
       style={{
-        background: "rgba(255,255,255,.045)",
-        border: held ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(255,255,255,.09)",
+        background: "rgba(var(--ink),.045)",
+        border: held ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(var(--ink),.09)",
       }}
     >
       <CardFace name={person.name} photoUrl={person.photoUrl} size={84} adminRing={person.role === "admin"} />
@@ -337,7 +337,7 @@ export function ProfileTile({
         >
           {person.name}
         </span>
-        <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <span className="text-[11px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           {person.relationship ?? (person.role === "admin" ? "Administrator" : "Co-author")}
         </span>
       </span>
@@ -345,10 +345,10 @@ export function ProfileTile({
         className={TILE_CHIP}
         style={
           person.locked || person.pending
-            ? { border: "1px solid rgba(255,255,255,.16)", color: "var(--fg-faint)" }
+            ? { border: "1px solid rgba(var(--ink),.16)", color: "var(--fg-faint)" }
             : person.role === "admin"
               ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
-              : { background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }
+              : { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }
         }
       >
         {chip}
@@ -369,19 +369,19 @@ export function FirstTimeTile({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       className="flex w-[212px] flex-none flex-col items-center justify-center gap-3 rounded-[26px] px-5 py-6"
-      style={{ border: "1px dashed rgba(255,255,255,.22)" }}
+      style={{ border: "1px dashed rgba(var(--ink),.22)" }}
     >
       <span
         className="flex h-[84px] w-[84px] items-center justify-center rounded-full text-[30px] font-light"
-        style={{ border: "1px dashed rgba(255,255,255,.3)", color: "rgba(242,241,238,.6)" }}
+        style={{ border: "1px dashed rgba(var(--ink),.3)", color: "rgba(var(--ink-cream),.6)" }}
       >
         +
       </span>
       <span className="text-center">
-        <span className="block text-[15px] font-medium" style={{ color: "rgba(242,241,238,.85)" }}>
+        <span className="block text-[15px] font-medium" style={{ color: "rgba(var(--ink-cream),.85)" }}>
           First time here?
         </span>
-        <span className="mt-[5px] block text-[11px] leading-[1.4]" style={{ color: "rgba(242,241,238,.55)" }}>
+        <span className="mt-[5px] block text-[11px] leading-[1.4]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
           Find your name +<br />enter your code.
         </span>
       </span>
@@ -458,7 +458,7 @@ export function SeeMoreCard({
       onClick={onOpen}
       aria-label={`See ${hidden.length} more ${hidden.length === 1 ? "contributor" : "contributors"}`}
       className="flex w-[212px] flex-none flex-col items-center gap-3 rounded-[26px] px-5 py-6"
-      style={{ background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)" }}
+      style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
     >
       {/* The stack: 40px circles stepped 22px, each ringed in the ground
           colour so the overlap reads as depth rather than as a smear. */}
@@ -470,7 +470,7 @@ export function SeeMoreCard({
               className="absolute top-0 flex h-[40px] w-[40px] items-center justify-center rounded-full text-[14px]"
               style={{
                 left: i * 22,
-                background: "rgba(255,255,255,.12)",
+                background: "rgba(var(--ink),.12)",
                 border: "2px solid #121113",
                 color: "#F2F1EE",
               }}
@@ -497,10 +497,10 @@ export function SeeMoreCard({
       <span className="text-[15px] font-semibold" style={{ color: "#F2F1EE", letterSpacing: "-.01em" }}>
         See more
       </span>
-      <span className="-mt-1.5 text-[10.5px]" style={{ color: "rgba(242,241,238,.6)" }}>
+      <span className="-mt-1.5 text-[10.5px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
         {hidden.length} more {hidden.length === 1 ? "contributor" : "contributors"}
       </span>
-      <span className={TILE_CHIP} style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}>
+      <span className={TILE_CHIP} style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}>
         ALL {total}
       </span>
     </button>

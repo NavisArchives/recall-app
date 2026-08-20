@@ -17,7 +17,7 @@ import { listState } from "@/lib/listState";
 const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 
 function Divider() {
-  return <div className="my-4 h-px" style={{ background: "rgba(255,255,255,.1)" }} />;
+  return <div className="my-4 h-px" style={{ background: "rgba(var(--ink),.1)" }} />;
 }
 
 function Stat({ label, value, to }: { label: string; value: number; to: string }) {
@@ -77,7 +77,7 @@ export function Sidebar() {
   return (
     <aside
       className="flex w-[300px] flex-none flex-col overflow-y-auto px-8 py-8"
-      style={{ borderRight: "1px solid rgba(255,255,255,.1)" }}
+      style={{ borderRight: "1px solid rgba(var(--ink),.1)" }}
     >
       <button
         type="button"

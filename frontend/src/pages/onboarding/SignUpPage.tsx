@@ -290,7 +290,7 @@ export function SignUpPage() {
 
           <div
             className="flex gap-1 rounded-xl p-1"
-            style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)" }}
+            style={{ background: "rgba(var(--ink),.06)", border: "1px solid rgba(var(--ink),.12)" }}
           >
             {(
               [
@@ -585,7 +585,7 @@ export function SignUpPage() {
                 className="grid h-[56px] items-center gap-3 rounded-xl px-[18px]"
                 style={{
                   gridTemplateColumns: "1fr 1.3fr 150px",
-                  border: `1px ${row.name || row.email ? "solid rgba(255,255,255,.22)" : "dashed rgba(255,255,255,.25)"}`,
+                  border: `1px ${row.name || row.email ? "solid rgba(var(--ink),.22)" : "dashed rgba(var(--ink),.25)"}`,
                 }}
               >
                 <input
@@ -681,7 +681,7 @@ export function SignUpPage() {
               <div
                 key={r.email}
                 className="flex items-center justify-between rounded-xl px-5 py-3.5"
-                style={{ border: "1px solid rgba(255,255,255,.16)" }}
+                style={{ border: "1px solid rgba(var(--ink),.16)" }}
               >
                 <span className="text-sm">{r.email}</span>
                 {r.sent ? (

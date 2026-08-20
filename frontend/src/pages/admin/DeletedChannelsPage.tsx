@@ -153,7 +153,7 @@ export function DeletedChannelsPage() {
               void queryClient.invalidateQueries({ queryKey: ["media-archived"] });
             }}
             className="rounded-full px-5 py-2.5 text-[13px]"
-            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
           >
             Try again
           </button>
@@ -163,7 +163,7 @@ export function DeletedChannelsPage() {
       {/* One half arrived and the other did not: show what is real, and
           do not let the missing half read as an empty one. */}
       {partiallyFailed(parts) && (
-        <p className="mt-6 text-[13px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <p className="mt-6 text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           Some of this could not be loaded, so the list below may be incomplete.
         </p>
       )}

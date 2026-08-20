@@ -159,7 +159,7 @@ export function MobileShell() {
         <nav
           className="relative flex flex-none items-stretch px-2"
           style={{
-            borderTop: "1px solid rgba(255,255,255,.12)",
+            borderTop: "1px solid rgba(var(--ink),.12)",
             background: "#0a0a0a",
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
@@ -224,7 +224,7 @@ export function MobileShell() {
               className="flex h-[54px] items-center text-left text-[15px]"
               style={{
                 borderBottom:
-                  i < more.length - 1 ? "1px solid rgba(255,255,255,.08)" : undefined,
+                  i < more.length - 1 ? "1px solid rgba(var(--ink),.08)" : undefined,
               }}
             >
               {item.label}
@@ -255,7 +255,7 @@ function Tab({
   return (
     <span
       className="flex flex-col items-center gap-1 pb-2 pt-2.5"
-      style={{ color: active ? "var(--accent-soft)" : "rgba(255,255,255,.55)" }}
+      style={{ color: active ? "var(--accent-soft)" : "rgba(var(--ink),.55)" }}
     >
       {icon}
       <span className="text-[10px] leading-none">{label}</span>
