@@ -6940,3 +6940,61 @@ history**, not by shape. That method was sound and is untouched by this correcti
 that broke was the one where I reasoned about what a secret must look like instead of searching for
 the secret I had.**A search for a known string cannot be outsmarted by a format change; a
 shape test can, and was.*
+
+### F88 WITHDRAWN — it was manufactured by the harness, and F89 is the thing that manufactured it
+
+**I reported that three detail pages throw in the empty state and a family would see a blank
+screen. That finding is void.** The pages are fine; the harness handed them a shape the server
+never sends.
+
+**The mechanism, in one line** — `stateStub.ts:117`:
+
+```js
+KNOWN_LISTS.some((p) => path === p || path.startsWith(`${p}/`))
+```
+
+`/people` is a known list, so **`/people/dev-id` matches by prefix and is served `[]`** — but that
+endpoint returns **one person object**. Same for `/channels/detail/{id}` under `/channels`. So
+`person` arrives as an array, `person.name` is `undefined`, and `InitialsAvatar` dies on
+`.split()`. **That says nothing about an empty archive.** It is precisely the trap N2 identified
+and removed by dropping payload synthesis — **reintroduced through the prefix rule**, for
+sub-resource endpoints only.
+
+**And the pages are demonstrably correct in the state that *is* defined for an object endpoint.**
+All three, in `notfound`, no throw:
+
+| | |
+|---|---|
+| `/admin/contributors/:id` | "This person was not found." |
+| `/admin/channels/:id/preview` | "That channel is not in this archive." |
+| `/admin/edit-channel/:id` | "Channel not found" |
+
+### F89 · instrument · the prefix rule serves objects as arrays, and calls it coverage
+
+**This is F86's twin from the other side.** F86 was a **silent fallthrough** — the stub not
+answering and letting the network answer. F89 is a **silent wrong answer** — the stub answering
+confidently with the wrong *shape*, and reporting it as `emptied` on the banner. **"3 served as []"
+reads as correct coverage.** The operator has no way to tell a legitimately-emptied list from an
+object that was flattened into one.
+
+That matters more than the crash it caused: **M204's banner is the thing that makes readings
+trustworthy now, and this is a case where the banner says "covered" and is wrong.** The fix keeps
+the design and tightens the predicate — a list is `path === p`, or `p` plus a query string; a
+**sub-path is a different resource** and belongs in `uncovered`, where the harness already knows
+how to be loud.
+
+*Two things I want recorded about how this went, because they cut against each other.*
+
+*First, the catch: **N2's warning arrived describing my finding before I had filed it as a
+mission** — "a page handed `[]` where the server sends an object dies on `undefined.split`". I had
+already written F88 up and sent it. **The only reason it did not become a mission is that I
+re-checked my own finding against someone else's warning instead of assuming they were describing
+a different case.** A warning that sounds like it is about somebody else's mistake is worth
+reading as though it is about yours.*
+
+*Second, the miss: **I had the discriminator in hand and did not use it.** I knew the crash was
+`undefined.split`, and knew a list served as `[]` cannot produce an undefined `.name` on a page
+that iterates — only an object flattened to an array can. **I reported the render crash without
+asking what shape the endpoint returns**, which is one `grep` for the `queryFn`. Same shape as the
+JWT error an hour earlier: I reasoned from the symptom instead of reading the source that produces
+it.*
