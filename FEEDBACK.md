@@ -7330,3 +7330,71 @@ search for a fourth, but the three fixes that are currently unwitnessed.**
 
 *(Recorded as source-verified, not screen-verified, per the standard: if the screen cannot be
 looked at, that is a disclosed blocker rather than a reduced standard.)*
+
+## 2026-08-21 · Project-manager pass: the whole app walked before the owner sleeps
+
+He asked for this in his own words — *"I don't want to be waking up tomorrow finding out we mistake
+myself… I want you to actually check it."* So: not the board, the app.
+
+### Two migrations are unrun, and I asked the DATABASE rather than the repo
+
+| | |
+|---|---|
+| **044** | **NOT RUN.** `people.admin_note` → `42703: column people.admin_note does not exist`. The code asks for it in `PERSON_ADMIN_COLUMNS`, so **every admin request for people 500s — Contributors is broken right now.** |
+| **045** | **NOT RUN.** The constraint still forbids channel 11 while `RESERVED_CHANNEL_NUMBERS` no longer does. **The code offers a number the database will reject.** |
+
+**That is the third instance tonight of code shipping ahead of its migration** — and the third time
+the symptom is "the feature is broken" rather than "a migration is missing". The boot-check mission
+he approved is aimed at exactly this, and tonight is its argument.
+
+### What I verified by looking, not by reading
+
+| | result |
+|---|---|
+| 12 public / entry routes | **all render**, none blank, none threw |
+| 6 kiosk routes | **all render** |
+| 19 admin pages × 2 states (38 checks) | **38 render, 0 threw** |
+| `/guides` → `/` | **correct** — his channel-11 decision deleted `Guides.tsx` and the route; the catch-all is doing its job |
+
+### What I could NOT verify, stated as a blocker rather than a pass
+
+- **Contributors against live data** — it 500s until 044 runs. The gallery proves it *renders*; it
+  does not prove it *works*.
+- **Any admin page against the live database** — I cannot sign in. The gallery uses stubbed data.
+- **M210 on production** — `api.recall.family` is up (`200` on session, correct `401` on `/people`
+  without a device claim), but confirming the display payload needs a production device session I
+  do not have.
+
+### The database answered a question we had left open, and the answer is not the tidy one
+
+**Four channels have no recorded creator — and three are real archive content, not test data:**
+`05 "Christine"`, `06 "Géraldine"`, `07 "Un message de Suzanne"`. Only `07 "Found in a drawer"` is
+N2's deliberate fixture.
+
+**So the `NOT NULL` fix needs a data migration, and the state it describes is real.** Missions'
+migration-003 theory is the likely origin — `created_by` was added by `003` with
+`on delete set null`, so anything predating it carries null. **What to do with a pre-003 channel
+whose creator is genuinely unrecorded is now a real decision about real families' content**, not a
+hypothetical.
+
+### The dark-mode regression: the colours are innocent, the layout is not
+
+**Every dark token is faithful.** I diffed the dark `:root` block against `7f58523`: 11 values
+changed form (`rgba(255,255,255,α)` → `rgba(var(--ink),α)`) and **`--ink: 255, 255, 255`**, so every
+one resolves to the identical literal. `--ink-cream: 242, 241, 238` likewise. **No alpha moved,
+nothing was removed, nothing falls through.** Missions' prime suspect — a derived-token alpha — is
+**disproven**, which is the negative they said would redirect the search.
+
+**What did change is structure, and I have a before-and-after because I screenshotted `/login` at
+the start of the evening:**
+
+1. **"Need help? recall.family/help"** — a two-line text link — became a **circular icon button**.
+2. **"Forgotten it?" moved off the FAMILY PASSWORD label row to below the field.**
+
+**The second reverses a documented decision.** The 9a/9b brief says in as many words: *"'Forgotten
+it?' sitting on the password label instead of floating under the field is right."* It is now
+floating under the field.
+
+*So the honest framing for whoever takes it: this is not a theme bug. Dark's colours are exactly
+what they were. The light-mode work re-laid-out the sign-in page, and dark inherited the new layout
+— which is why it looks altered while every colour probe comes back clean.*
