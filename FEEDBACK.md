@@ -7032,3 +7032,40 @@ retracts**, and the more confidently the original was written, the faster it tra
 is not to write findings more slowly; it is to make the retraction's first line say what it kills,
 in the subject, before any reasoning — which is why this one led with STOP and the mission number
 rather than with the mechanism.*
+
+### M205 and M192 verified — F87 closed, and N2's device discriminator beats the one I proposed
+
+**M205 (`dd0440b`) closes F87.** In `error` mode, banner-confirmed as genuinely stubbed:
+
+| | fabricated zeros | dashes |
+|---|---|---|
+| `/admin/insights` | **none** | 6 |
+| `/admin` | **none** | 3 |
+
+The "0 photographs in the archive" that survived M202 is gone, and the Overview's four invented
+figures with it. **The number now says the same thing the sentence beside it says**, which was the
+whole of F81/F87.
+
+**M192's `isHandheld` is right on all nine device profiles I put to it** — tested as a pure
+function, which is the only honest way given my own screen cannot be made handheld:
+
+| | narrow side | coarse pointer | handheld |
+|---|---|---|---|
+| iPhone SE / 14 Pro Max | 375 / 430 | yes | **true** |
+| **phone in landscape** | 390 | yes | **true** |
+| iPad mini / iPad portrait / iPad landscape | 744 / 820 | yes | **false** |
+| **touchscreen laptop** | 1080 | yes | **false** |
+| ordinary laptop / TV | 956 / 1080 | no | **false** |
+
+**Two of those rows are the ones that matter, and both go against my own proposal.** Phone in
+landscape is still a phone — the case I raised and that a viewport test cannot see. And a
+**touchscreen laptop is not a phone** — which is exactly what my suggested `pointer: coarse` +
+`hover: none` signal would have got wrong, along with every tablet. **N2's discriminator — the
+narrow side of the *physical* screen — is simply better**, because it asks what the user cannot
+change by holding the device differently.
+
+*Worth stating plainly since I proposed the losing option: I reached for a signal that describes
+how a device is **operated**, when the law is about what a device **is**. `pointer: coarse` is a
+fact about input, and input is shared by phones and tablets alike. The physical short edge is a
+fact about the object. **When a law names a category, look for the property the category cannot
+shed.***
