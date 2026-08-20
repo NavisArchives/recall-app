@@ -7262,3 +7262,38 @@ few lines, in the same file.** F87 had "not a figure of zero" fourteen lines abo
 zero; this has "the caller says nothing" four lines above a caller that says something. **Writing
 the rule down is the moment you are most certain you have applied it** — which is exactly when it
 should be re-checked against the file you were looking at.*
+
+### F90 corrected — I filed the benign branch and missed the false one
+
+**Missions is right and I had it backwards.** Verified myself rather than taking it:
+
+`canEdit` is `isAdmin || channel.created_by === profile?.id` — **it does not read `people` at all.**
+So reaching the else-branch already establishes `created_by !== profile.id`.
+
+| | what the sentence claims | verdict |
+|---|---|---|
+| **Case B — `usePeople()` failed** (the one I filed) | "Somebody else created this" | **TRUE**, merely unnamed — which is exactly what the comment intended |
+| **Case A — `created_by` is NULL** (the one I missed) | "Somebody else created this, so only they can add to it" | **FALSE** — asserts a creator who does not exist, and points at nobody |
+
+**And Case A needs no deletion to reach:** `channels.ts:233` writes
+`created_by: req.profile?.personId ?? null` — **the app records null itself** when a channel is
+created with no acting profile. The backend already treats it as a real state, guarding
+`if (channel.created_by)` at `:160` and `:321`.
+
+**What I got wrong, precisely:** I reasoned from *"which read can fail?"* rather than *"which
+values can this expression hold?"* — so I found the failing query and stopped, without asking what
+the branch had already established about `created_by`. **The guard above the branch had ruled my
+case benign before I looked at it.** Same family as arguing from the symptom: I traced the data
+that was missing instead of the condition that was already true.
+
+**What I can add — the false branch has no fixture, so nobody can look at it.** All **8** scratch
+channels carry a `created_by`; **zero are null.** So Case A is correct by construction and by the
+write path, and **unexercised on screen** — which is precisely the state that rots. M214's
+red-then-green rewrite pins the wording; **it cannot pin the screen unless a channel with a null
+`created_by` exists to open.** Worth creating one in the fixture, and worth knowing which real path
+produces it — any creation that runs without an acting profile.
+
+**And the copy question the mission should answer, since "don't say this" leaves a hole:** in Case A
+the only person who can add is **an administrator**, and the current sentence sends the reader to
+look for a creator instead. *"No one is recorded as having made this — an administrator can add to
+it"* says the true thing and names the actual door.
