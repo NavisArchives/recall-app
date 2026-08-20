@@ -82,16 +82,25 @@ export function PinRevealDialog({
 
   const message = `Hello ${name} — your new PIN for ${subject}'s archive is ${a} ${b}. Sign in at recall.family. Please keep it to yourself.`;
 
-  // The one control everybody needs is the one that takes focus, and Escape
-  // closes: this is a dialog somebody may be reading while holding a phone.
+  /*
+    Focus lands on the dismissal, and **nothing else dismisses** (12c).
+
+    The frame is explicit: "dismissal is `I've saved it`, and a stray click
+    does not close it." Escape used to close, and so did a mousedown on the
+    scrim — both perfectly ordinary dialog behaviour, and both wrong for this
+    one dialog, because what is on screen is the only copy of the code that
+    will ever exist. We keep a hash; nobody can read it back. A misplaced
+    click while reaching for Copy, or an Escape pressed out of habit, ends
+    with an administrator on the phone to somebody who still cannot sign in,
+    and the only way forward is issuing a different code.
+
+    So the way out is the button that says the true thing — I have saved it —
+    and it is the first thing focus reaches, which is also the keyboard route
+    to leaving.
+  */
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   async function copy(what: "code" | "message") {
     try {
@@ -107,12 +116,6 @@ export function PinRevealDialog({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
       style={{ background: "rgba(11,11,12,.55)" }}
-      onMouseDown={(e) => {
-        // The scrim closes; the dialog does not. Nobody should lose a
-        // once-only code by pressing slightly wide of it, so this is
-        // mousedown-on-the-scrim-itself only.
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div
         role="dialog"

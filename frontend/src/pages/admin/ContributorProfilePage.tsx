@@ -11,8 +11,60 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
+import { AccessBlock, ago } from "@/components/admin/AccessBlock";
+import { ContributionBlock } from "@/components/admin/ContributionBlock";
+import { AdminNote } from "@/components/admin/AdminNote";
+import { useActivity, usePeopleStream } from "@/hooks/useAdminData";
 import type { Author, Channel } from "@/types";
-import { listState } from "@/lib/listState";
+
+/**
+ * A failure, where the action was (12o).
+ *
+ * "Every failure says what did not happen, so an admin never has to guess
+ * whether it half-worked." The page used to put one reserved line at the top
+ * of the block saying "The action failed." — which is true, unhelpful, and
+ * some distance from the button that failed. An admin reading it cannot tell
+ * whether the PIN was reissued, whether the email went, or whether they are
+ * now looking at a person whose access is half-changed.
+ *
+ * So each row carries its own: what did not happen, and what is therefore
+ * still true. `Try again` retries the same action; `Dismiss` clears it
+ * without doing anything, because an admin who has read it may simply want
+ * the row back.
+ */
+function FailureRow({
+  what,
+  stillTrue,
+  onDismiss,
+  onRetry,
+}: {
+  what: string;
+  stillTrue: string;
+  onDismiss: () => void;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      className="rounded-md px-5 py-3"
+      style={{ border: "1px solid var(--destructive-soft)" }}
+    >
+      <p className="text-sm" style={{ color: "var(--fg)" }}>
+        {what}
+      </p>
+      <p className="mt-1 text-[13px]" style={{ color: "var(--fg-muted)" }}>
+        {stillTrue}
+      </p>
+      <div className="mt-2.5 flex items-center gap-4">
+        <button type="button" onClick={onDismiss} className="font-mono text-xs text-fg-faint">
+          Dismiss
+        </button>
+        <button type="button" onClick={onRetry} className="text-sm" style={{ color: "var(--accent)" }}>
+          Try again
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -34,11 +86,15 @@ export function ContributorProfilePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const { setStatus, subjectName } = useDisplay();
 
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /*
+    Which action failed, not merely that one did (12o). The row that failed
+    is the row that says so.
+  */
+  const [failed, setFailed] = useState<{ action: string; message: string } | null>(null);
   // A reset PIN is shown exactly once, in a reserved slot so nothing moves.
   const [newPin, setNewPin] = useState<{ pin: string; emailSent: boolean } | null>(null);
   const [confirming, setConfirming] = useState<"pin" | "role" | "status" | "remembered" | null>(null);
@@ -48,9 +104,19 @@ export function ContributorProfilePage() {
     return () => setStatus(null);
   }, [setStatus]);
 
+  /*
+    `isPending`, not `isLoading` (M191, still open on this page).
+
+    Found in the states harness: at `paused` this page said "could not be
+    loaded — nothing has changed about them" while the request was simply
+    parked between retries. Not a false claim about the person, but a false
+    claim about us, and it sends an admin away from a page that was about to
+    work. `isLoading` is `isPending && isFetching`, so a paused query reports
+    false on it with no data to show.
+  */
   const {
     data: person,
-    isLoading,
+    isPending: isLoading,
     error: personError,
   } = useQuery({
     queryKey: ["person", id],
@@ -78,6 +144,27 @@ export function ContributorProfilePage() {
     queryFn: () => api.get<Channel[]>("/channels"),
   });
 
+  /*
+    The two feeds frame 12a's CONTRIBUTION block reads. Both are already
+    cached by other pages, so this costs no extra round trip in practice —
+    and both hand their own load state down, because a figure about what
+    somebody gave the archive is the last place to print a zero we do not
+    have (M202).
+  */
+  const {
+    data: peopleStream,
+    isPending: streamPending,
+    isError: streamFailed,
+  } = usePeopleStream();
+  const {
+    data: activity,
+    isPending: activityPending,
+    isError: activityFailed,
+  } = useActivity(100);
+
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [noteFailed, setNoteFailed] = useState(false);
+
   const isSelf = person?.id === profile?.id;
   // Paused and remembered admins cannot sign in, so they are not cover.
   const ableAdmins = (people ?? []).filter((p) => p.role === "admin" && p.status === "active");
@@ -88,28 +175,33 @@ export function ContributorProfilePage() {
   );
   const channelCount = theirChannels.length;
   /*
-    "Nothing added yet." is a claim about what this person has given the
-    archive, and a failed load used to make it on their behalf (F70's
-    class; caught by M182's backstop rather than by a screenshot).
+    The "Nothing added yet." decision moved into `ContributionBlock` with the
+    rest of the figures (12a) — it now needs BOTH the people stream and the
+    activity log, not just the channel list, so it belongs where those live.
+    `channelsLoading`/`channelsFailed` still gate the identity line above.
   */
-  const contributionsState = listState({
-    isPending: channelsLoading,
-    isError: channelsFailed,
-    count: channelCount,
-  });
 
   async function run(action: string, fn: () => Promise<void>) {
     setBusy(action);
-    setError(null);
+    setFailed(null);
     try {
       await fn();
       await queryClient.invalidateQueries({ queryKey: ["person", id] });
       await queryClient.invalidateQueries({ queryKey: ["people"] });
+      setConfirming(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The action failed.");
+      /*
+        The confirm row is NOT dismissed on failure (12o): the failure takes
+        its place, so the thing that went wrong is reported where it was
+        attempted rather than after the page has snapped back to a state that
+        looks like nothing was tried.
+      */
+      setFailed({
+        action,
+        message: err instanceof Error ? err.message : "The action failed.",
+      });
     } finally {
       setBusy(null);
-      setConfirming(null);
     }
   }
 
@@ -140,10 +232,20 @@ export function ContributorProfilePage() {
       await api.patch(`/people/${id}/role`, { role: nextRole(person?.role) });
     });
 
+  /*
+    Any closed door reopens to `active` (12l's Restore, 12g/12h's Undo).
+
+    This read `deactivated ? active : deactivated`, which is correct for a
+    paused person and wrong for a remembered one: undoing "remembered" sent
+    `deactivated`, quietly converting the most sensitive state on the page
+    into a different one instead of clearing it. Found while wiring 12g's
+    Undo, which is the first control that ever took that branch.
+  */
+  const closed = person?.status === "deactivated" || person?.status === "remembered";
   const toggleStatus = () =>
     run("status", async () => {
       await api.patch(`/people/${id}/status`, {
-        status: person?.status === "deactivated" ? "active" : "deactivated",
+        status: closed ? "active" : "deactivated",
       });
     });
 
@@ -168,6 +270,28 @@ export function ContributorProfilePage() {
   const lockMinutes = locked
     ? Math.max(1, Math.round((lockedUntil!.getTime() - Date.now()) / 60000))
     : 0;
+
+  /*
+    The note is its own route and its own failure (044, frames 12c/12i/12l).
+
+    Deliberately NOT routed through `run`: that helper clears the page-level
+    error and drops the confirm row, which would make saving a note look like
+    an action on the person. A failed note has to say "not saved" beside the
+    box the words are still sitting in, so nobody walks away believing the
+    archive has something it does not.
+  */
+  const saveNote = async (next: string) => {
+    setBusy("note");
+    setNoteFailed(false);
+    try {
+      await api.patch(`/people/${id}/note`, { admin_note: next });
+      await queryClient.invalidateQueries({ queryKey: ["person", id] });
+    } catch {
+      setNoteFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const clearLockout = () =>
     run("lockout", async () => {
@@ -301,9 +425,52 @@ export function ContributorProfilePage() {
             have not done belongs in the Contribution block below, where it
             can be said in a sentence.
           */}
-          {channelCount > 0 && (
-            <p className="text-sm text-fg-faint">
-              {channelCount} channel{channelCount === 1 ? "" : "s"} in the archive
+          {/*
+            The identity line (12a): what they have given, and when they were
+            last here — the two things an admin scans for before reading
+            anything else.
+
+            Each half appears only when its own load answered. A person with
+            nothing yet gets no line at all rather than "0 memories": 12i is
+            explicit that printing the zero makes an ordinary new contributor
+            look like a failure to load, and the Contribution block says it
+            properly in a sentence.
+          */}
+          {(() => {
+            const mine = peopleStream?.circle.find((c) => c.id === person.id);
+            const streamKnown = !streamPending && !streamFailed && !!mine;
+            const parts: string[] = [];
+            if (streamKnown && mine.media_added > 0) {
+              parts.push(`${mine.media_added} memor${mine.media_added === 1 ? "y" : "ies"}`);
+            }
+            if (!channelsLoading && !channelsFailed && channelCount > 0) {
+              parts.push(`${channelCount} channel${channelCount === 1 ? "" : "s"}`);
+            }
+            const last = ago(person.last_seen_at);
+            if (last) parts.push(`last here ${last}`);
+            return parts.length > 0 ? (
+              <p className="text-sm text-fg-faint">{parts.join(" · ")}</p>
+            ) : null;
+          })()}
+
+          {/*
+            One sentence about the state, where the state is (12g/12h, 12l,
+            12n). The pill is a word; this is what the word means for the
+            person reading it.
+          */}
+          {person.status === "remembered" && (
+            <p className="max-w-[260px] text-[13px] leading-[1.6] text-fg-muted">
+              Their sign-in is closed. {subjectName?.trim() || "She"} still sees them.
+            </p>
+          )}
+          {person.status === "deactivated" && (
+            <p className="max-w-[260px] text-[13px] leading-[1.6] text-fg-muted">
+              Paused. They cannot sign in; everything they added stays.
+            </p>
+          )}
+          {isSelf && (
+            <p className="text-[13px]" style={{ color: "var(--accent-soft)" }}>
+              This is you.
             </p>
           )}
         </div>
@@ -321,11 +488,22 @@ export function ContributorProfilePage() {
                   : null
               }
             />
+            <Detail label="Address" value={person.address} />
             <Detail
               label="Added"
               value={new Date(person.created_at).toLocaleDateString("en-GB", {
                 dateStyle: "long",
               })}
+            />
+            {/*
+              ADDED BY, resolved against the people list this page already
+              holds (12a). The column carries an id, not a name — so when the
+              list has not arrived, or the person who added them has since
+              been removed, this is a dash rather than a guess.
+            */}
+            <Detail
+              label="Added by"
+              value={(people ?? []).find((p) => p.id === person.created_by)?.name}
             />
           </div>
 
@@ -345,30 +523,78 @@ export function ContributorProfilePage() {
             </p>
           </div>
 
-          <div className="mt-6">
-            <p className="label-caps">Contribution</p>
-            {channelCount > 0 ? (
-              <p className="mt-1 text-fg-muted">
-                {channelCount} channel{channelCount === 1 ? "" : "s"} —{" "}
-                {theirChannels
-                  .slice(0, 3)
-                  .map((c) => c.title)
-                  .join(", ")}
-                {channelCount > 3 ? `, and ${channelCount - 3} more` : ""}
-              </p>
-            ) : (
-              <>
-                <p className="mt-1" style={{ color: "var(--fg-faint)" }}>
-                  {contributionsState === "error"
-                    ? "This could not be loaded, so we cannot say what they have added."
-                    : "Nothing added yet."}
-                </p>
-                <p className="mt-1 text-[13px]" style={{ color: "var(--fg-faint)" }}>
-                  The first photograph or story they add will appear here, with the date.
-                </p>
-              </>
-            )}
-          </div>
+          <ContributionBlock
+            personId={person.id}
+            stream={peopleStream}
+            streamPending={streamPending}
+            streamFailed={streamFailed}
+            activity={activity}
+            activityPending={activityPending}
+            activityFailed={activityFailed}
+            lastSeenAt={person.last_seen_at}
+          />
+
+          {/*
+            ACCESS — 12b's "half the admin came for", and absent for a `user`
+            (12j) because there is no sign-in to describe. The block below
+            already says that in a sentence rather than drawing three grey
+            rows over nothing.
+          */}
+          {/*
+            ACCESS is admin-only data, so it is drawn only for an admin.
+
+            `/people/:id` narrows its columns by the reader's role, so a
+            co-author receives a person with no `last_seen_at` and no
+            `locked_until`. Rendering this block for them printed "Last
+            signed in: Never" and "PIN: Never set" for somebody who signs in
+            daily — the field was never sent, and `undefined` read as `null`.
+            That is the same fabrication the rest of this cycle removed,
+            introduced by me while building the block that removes it
+            elsewhere.
+
+            Absent rather than disabled, for 12j's reason: a co-author has no
+            PIN controls to grey out, and the actions here are all refused
+            server-side anyway.
+          */}
+          {isAdmin && person.role !== "user" && (
+            <AccessBlock
+              person={person}
+              locked={locked}
+              lockedUntil={lockedUntil}
+              busy={busy}
+              copiedLink={copiedLink}
+              failure={
+                failed?.action === "lockout" ? (
+                  <FailureRow
+                    what="We couldn't clear the lockout. Nothing changed."
+                    stillTrue={`It still clears itself on its own, and their PIN is untouched. ${failed.message}`}
+                    onDismiss={() => setFailed(null)}
+                    onRetry={clearLockout}
+                  />
+                ) : undefined
+              }
+              onResetPin={() => setConfirming("pin")}
+              onClearLockout={clearLockout}
+              onResend={() =>
+                navigate("/admin/contributors/invite", { state: { personId: person.id } })
+              }
+              onCopyLink={async () => {
+                /*
+                  The join address, not a token. Recall mints single-use
+                  invitation links server-side and never holds one here, so
+                  copying "the link" can only honestly mean the door they
+                  arrive at — the code itself travels in the email.
+                */
+                try {
+                  await navigator.clipboard.writeText(`${window.location.origin}/join`);
+                  setCopiedLink(true);
+                  setTimeout(() => setCopiedLink(false), 2400);
+                } catch {
+                  /* A clipboard a browser refuses is not worth an alert. */
+                }
+              }}
+            />
+          )}
 
           <div className="mt-8 border-t border-line-soft pt-6">
             {/*
@@ -399,19 +625,29 @@ export function ContributorProfilePage() {
               </p>
             )}
 
-            <p className="label-caps">Membership</p>
+            {/* 12a calls this block ACTIONS — what an admin can do, as
+                distinct from ACCESS above, which is what is true. */}
+            <p className="label-caps">Actions</p>
 
-            {/* The PIN gets a surface of its own now (12c–12f), not a line
-                of 14px text under a button. Errors keep their reserved row. */}
-            <p
-              role="alert"
-              className="h-6 text-sm text-destructive-soft"
-              style={{ visibility: error ? "visible" : "hidden" }}
-            >
-              {error || " "}
-            </p>
+            {/*
+              No page-level error line any more (12o). A single reserved row
+              at the top of the block said "The action failed." some distance
+              from whichever control failed, and left an admin guessing
+              whether it had half-worked. Each row now carries its own.
+            */}
 
-            <div className="mt-3 grid max-w-xl gap-3">
+            {/*
+              `grid-cols-1`, and it is load-bearing at 390px (12p: "nothing
+              is clipped").
+
+              A grid with no explicit column gets ONE implicit track sized to
+              its content, which can be wider than the container — measured
+              here as a 22px overflow on a 390px screen, with every row
+              running 330px inside a 308px column and the right edge of every
+              button cut off. `grid-cols-1` is `minmax(0, 1fr)`, which bounds
+              the track to the container instead.
+            */}
+            <div className="mt-3 grid max-w-xl grid-cols-1 gap-3">
               <button
                 type="button"
                 className={ACTION}
@@ -447,7 +683,20 @@ export function ContributorProfilePage() {
                 it; this profile has no PIN to reset, and the Access block
                 above has already said so in a sentence.
               */}
-              {person.role !== "user" && (confirming === "pin" ? (
+              {/*
+                Each failure states what did not happen and what is still
+                true (12o). "Nothing changed" is the half an admin needs
+                most: a PIN reset that half-worked would mean somebody is
+                locked out holding a code that no longer opens anything.
+              */}
+              {failed?.action === "pin" ? (
+                <FailureRow
+                  what="We couldn't reset the PIN. Nothing changed."
+                  stillTrue={`Their old code still works. ${failed.message}`}
+                  onDismiss={() => setFailed(null)}
+                  onRetry={resetPin}
+                />
+              ) : person.role !== "user" && person.joined_at && (confirming === "pin" ? (
                 <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
                   <span className="flex-1 text-sm">
                     Replace their PIN? The old code stops working immediately.
@@ -461,7 +710,9 @@ export function ContributorProfilePage() {
                     disabled={busy === "pin"}
                     className="text-accent"
                   >
-                    {busy === "pin" ? "Resetting…" : "Reset PIN"}
+                    {/* The row holds its place and only the confirm is
+                        disabled; Cancel stays live (12o). */}
+                    {busy === "pin" ? "ISSUING…" : "Reset PIN"}
                   </button>
                 </div>
               ) : (
@@ -470,6 +721,12 @@ export function ContributorProfilePage() {
                   className={ACTION}
                   onClick={() => setConfirming("pin")}
                 >
+                  {/*
+                    12k. Absent until they have joined, not disabled: there is
+                    no code to reset before an invitation is completed, and
+                    ACCESS says so on the PIN row with Resend beside it. A
+                    control that cannot fire is worse than no control (12j).
+                  */}
                   Reset PIN
                   <span className="block text-sm text-fg-faint">
                     A new 6-digit code, shown once and emailed
@@ -477,7 +734,18 @@ export function ContributorProfilePage() {
                 </button>
               ))}
 
-              {confirming === "role" ? (
+              {failed?.action === "role" ? (
+                <FailureRow
+                  what="We couldn't change their role. Nothing changed."
+                  stillTrue={
+                    roleLabel(person.role)
+                      ? `They are still ${roleLabel(person.role)!.toLowerCase()}. ${failed.message}`
+                      : `Their role is exactly as it was. ${failed.message}`
+                  }
+                  onDismiss={() => setFailed(null)}
+                  onRetry={toggleRole}
+                />
+              ) : confirming === "role" ? (
                 <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
                   <span className="flex-1 text-sm">
                     Make {person.name.split(" ")[0]}{" "}
@@ -583,7 +851,17 @@ export function ContributorProfilePage() {
                 style={{ background: "rgba(0,0,0,.25)", border: "1px solid rgba(255,255,255,.22)" }}
               >
                 <div className="flex flex-wrap items-start justify-between gap-6">
-                  <div className="min-w-[280px] flex-1">
+                  {/*
+                    `min-w-0` below `sm`, per 12p (nothing clipped at 390px).
+
+                    A flat `min-w-[280px]` is wider than the 260px this panel
+                    actually offers inside its own padding on a 390px screen,
+                    so the column pushed 22px past the panel's edge and took
+                    the display card's title with it. The floor is only there
+                    to stop the switch row wrapping on a desktop, which is a
+                    thing that cannot happen on a phone anyway.
+                  */}
+                  <div className="min-w-0 flex-1 sm:min-w-[280px]">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -613,6 +891,25 @@ export function ContributorProfilePage() {
                         {busy === "visibility" ? "SAVING" : visible ? "SHOWN" : "HIDDEN"}
                       </span>
                     </div>
+                    {/*
+                      The switch's own failure (12o). Its whole promise is
+                      that it changes nothing but the face on her screen —
+                      so a failure has to say the face did not move either,
+                      rather than leaving an admin wondering what did.
+                    */}
+                    {failed?.action === "visibility" && (
+                      <p className="mt-3 text-[13px]" style={{ color: "var(--destructive-soft)" }}>
+                        We couldn&apos;t change this. Her screen is exactly as it was, and their
+                        access was never involved.{" "}
+                        <button
+                          type="button"
+                          onClick={toggleVisibility}
+                          className="underline underline-offset-2"
+                        >
+                          Try again
+                        </button>
+                      </p>
+                    )}
                     <p className="mt-3 text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.55)" }}>
                       {visible
                         ? `She sees their photo and name in her people view.`
@@ -621,6 +918,19 @@ export function ContributorProfilePage() {
                           hiding a face is not taking anything away. */}
                       Their memories stay either way.
                     </p>
+                    {/*
+                      12l. Pausing hides by default (043), and the page says
+                      so beside the switch — because the switch is still
+                      independent, and an admin who wants the face back
+                      without handing back the sign-in needs to know that is
+                      a thing they can do.
+                    */}
+                    {person.status === "deactivated" && !visible && (
+                      <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: "rgba(255,255,255,.55)" }}>
+                        Pausing hid them. You can show them again without giving back their
+                        sign-in.
+                      </p>
+                    )}
                   </div>
 
                   {/*
@@ -711,12 +1021,23 @@ export function ContributorProfilePage() {
                 would be a control over nothing, which is worse than no
                 control at all.
               */}
-              {person.role !== "user" && (confirming === "status" ? (
+              {failed?.action === "status" ? (
+                <FailureRow
+                  what="We couldn't change their access. Nothing changed."
+                  stillTrue={
+                    person.status === "deactivated"
+                      ? `They still cannot sign in, and everything they added is untouched. ${failed.message}`
+                      : `They can still sign in, and everything they added is untouched. ${failed.message}`
+                  }
+                  onDismiss={() => setFailed(null)}
+                  onRetry={toggleStatus}
+                />
+              ) : person.role !== "user" && (confirming === "status" ? (
                 <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
                   <span className="flex-1 text-sm">
-                    {person.status === "deactivated"
+                    {closed
                       ? `Let ${person.name.split(" ")[0]} sign in again?`
-                      : `Block ${person.name.split(" ")[0]} from signing in? Their memories stay.`}
+                      : `Pause ${person.name.split(" ")[0]}’s access? They can’t sign in and ${subjectName?.trim() || "she"} won’t see them. Everything they added stays, and you can undo this at any time.`}
                   </span>
                   <button type="button" onClick={() => setConfirming(null)} className="font-mono text-xs text-fg-faint">
                     Cancel
@@ -726,15 +1047,10 @@ export function ContributorProfilePage() {
                     onClick={toggleStatus}
                     disabled={busy === "status"}
                     style={{
-                      color:
-                        person.status === "deactivated" ? "var(--accent)" : "var(--destructive-soft)",
+                      color: closed ? "var(--accent)" : "var(--destructive-soft)",
                     }}
                   >
-                    {busy === "status"
-                      ? "Saving…"
-                      : person.status === "deactivated"
-                        ? "Reactivate"
-                        : "Deactivate"}
+                    {busy === "status" ? "Saving…" : closed ? "Restore access" : "Pause access"}
                   </button>
                 </div>
               ) : (
@@ -754,27 +1070,85 @@ export function ContributorProfilePage() {
                   */}
                   <span
                     style={{
+                      /*
+                        12l: "the fence row inverts to Restore access in
+                        cream — undoing is not a destructive act, so it does
+                        not wear the destructive colour." And 12n: the colour
+                        comes off entirely when the control cannot fire, so
+                        red never appears on a dead button.
+                      */
                       color:
                         isSelf || isLastAdmin || person.status === "deactivated"
                           ? "var(--fg)"
                           : "var(--destructive-soft)",
                     }}
                   >
-                    {person.status === "deactivated" ? "Reactivate profile" : "Deactivate profile"}
+                    {/*
+                      The frames call these "Pause access" and "Restore
+                      access" (12l, 12n, 12q). "Deactivate profile" describes
+                      a database row; the thing an admin is doing is closing
+                      a door, and the profile is not going anywhere.
+                    */}
+                    {person.status === "deactivated" ? "Restore access" : "Pause access"}
                   </span>
                   <span className="block text-sm text-fg-faint">
                     {isLastAdmin
                       ? "This is the only admin — make someone else an admin first"
                       : isSelf
                         ? "You cannot pause yourself"
-                        : "Blocks sign-in; nothing they added is touched"}
+                        : person.status === "deactivated"
+                          ? "They can sign in again with the PIN they already have. Nothing they added changed while they were paused."
+                          : "They can’t sign in. Everything they added stays. You can undo this at any time."}
                   </span>
                 </button>
               ))}
-              {/* ── Remembered (043, frame 12h — the owner chose amber) ──── */}
+              {/*
+                12g/12h. Once somebody is remembered, the fence stops
+                offering the action and states the fact instead — with a way
+                back, because the frames are explicit that an admin can undo
+                it. A row that has already happened is not a control.
+              */}
+              {person.status === "remembered" && (
+                <div
+                  className="mt-4 rounded-[16px] p-[15px_17px]"
+                  style={{ border: "1px solid var(--remembered-line)" }}
+                >
+                  <p className="text-[14px]" style={{ color: "var(--accent-soft)" }}>
+                    Remembered
+                  </p>
+                  <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
+                    Their sign-in is closed and their memories stay in the archive. They are still
+                    on {subjectName?.trim() || "her"} screen if the switch above is on.
+                  </p>
+                  {/*
+                    Deliberately no "since 9 August, marked by Andy" (12g).
+                    Nothing records when the status changed or who changed
+                    it, and inventing either from `updated_at` would put a
+                    date and a name on the most sensitive row on the page.
+                    The activity log is where that belongs when it exists.
+                  */}
+                  <button
+                    type="button"
+                    onClick={() => setConfirming("status")}
+                    disabled={busy === "status"}
+                    className="mt-3 text-[13px] underline underline-offset-2 disabled:opacity-40"
+                    style={{ color: "var(--fg-muted)" }}
+                  >
+                    {busy === "status" ? "Undoing…" : "Undo"}
+                  </button>
+                </div>
+              )}
+
               {person.status !== "remembered" && (
                 <div className="mt-4">
-                  {confirming === "remembered" ? (
+                  {failed?.action === "remembered" ? (
+                    <FailureRow
+                      what="We couldn't mark them as remembered. Nothing changed."
+                      stillTrue={`Their profile is exactly as it was, and so is everything they added. ${failed.message}`}
+                      onDismiss={() => setFailed(null)}
+                      onRetry={setRemembered}
+                    />
+                  ) : confirming === "remembered" ? (
                     <div
                       className="rounded-[16px] p-4"
                       style={{
@@ -848,6 +1222,22 @@ export function ContributorProfilePage() {
           </div>
         </div>
       </div>
+
+      {/*
+        PRIVATE — ADMINS ONLY (12c, 12i, 12l). Outside the two-column grid,
+        at the foot of the page, because it is about administering the
+        person rather than a fact about them — and because on a phone it is
+        the last thing that should compete for the first screenful.
+      */}
+      {/* Admin-only in the columns and admin-only on the screen (044). */}
+      {isAdmin && (
+      <AdminNote
+        note={person.admin_note}
+        busy={busy === "note"}
+        failed={noteFailed}
+        onSave={saveNote}
+      />
+      )}
 
       {newPin && (
         <PinRevealDialog

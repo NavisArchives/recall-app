@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import {
+  PERSON_ADMIN_COLUMNS,
+  PERSON_COLUMNS,
+  PERSON_MEMBER_COLUMNS,
+} from "../services/dto";
 import jwt from "jsonwebtoken";
 import { recorder, type RecordedQuery } from "./support/supabaseRecorder.js";
 
@@ -125,6 +130,34 @@ describe("a person is the same person through either door", () => {
     expect(display).toBeDefined();
     expect(display).not.toContain("email");
     expect(display).not.toContain("contact_number");
+    /*
+      044 added `admin_note` — the private note administrators keep about a
+      person, "doesn't read email, call her instead". It is contact-shaped
+      detail and belongs to the admin columns only.
+
+      Pinned here rather than trusted to the column constant, because the
+      constant is exactly what a future edit would change: adding it to
+      PERSON_COLUMNS is a one-word mistake that puts an operational note
+      about somebody's illness on the screen in their mother's living room.
+    */
+    expect(display).not.toContain("admin_note");
+  });
+
+  /*
+    A second guarantee, and deliberately by a different mechanism.
+
+    The assertion above observes what one route actually selected. This one
+    reads the column sets themselves, so it holds for every route that will
+    ever use them — including ones nobody has written. My first attempt at
+    this was the same device-cookie request twice under two names: it passed,
+    and it proved one thing while appearing to prove two.
+  */
+  it("the note is absent from the display and member column sets themselves", () => {
+    expect(PERSON_COLUMNS).not.toContain("admin_note");
+    expect(PERSON_MEMBER_COLUMNS).not.toContain("admin_note");
+    // The control: it IS in the admin set, or the two above pass by naming
+    // a column that does not exist anywhere.
+    expect(PERSON_ADMIN_COLUMNS).toContain("admin_note");
   });
 });
 

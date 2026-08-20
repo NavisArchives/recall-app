@@ -29,6 +29,24 @@ export interface Author {
    * shelf who has never signed in. The invite flow tells the two apart by it.
    */
   joined_at?: string | null;
+  /** Admin-only, like the two contact fields above (frame 12a, DETAILS). */
+  address?: string | null;
+  /**
+   * The last time they signed in, or null if never (frames 12a, 12k, 12m).
+   *
+   * Admin-only: it is a record kept *about* somebody, which is why "My Info"
+   * does not show it back to them.
+   */
+  last_seen_at?: string | null;
+  /**
+   * The private note administrators keep about a person (frame 12, 044).
+   *
+   * Never in the member or display column sets — it is as private as the
+   * phone number, and sometimes considerably more delicate.
+   */
+  admin_note?: string | null;
+  /** Who added them to the archive (frame 12a, DETAILS · ADDED BY). */
+  created_by?: string | null;
 }
 
 export type ChannelContentType = "album" | "video" | "documentary" | "instruction";

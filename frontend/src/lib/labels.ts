@@ -1,9 +1,25 @@
 import type { Channel } from "@/types";
 
-export function roleLabel(role?: string): string {
+/**
+ * The role in the family's words — or null when we were not told one.
+ *
+ * This used to return "User" for anything it did not recognise, **including
+ * `undefined`**, and that is the fabrication class this codebase has spent a
+ * week removing. `/people/:id` narrows its columns by the reader's role, so
+ * a non-admin genuinely receives a person with no `role` field — and the
+ * profile page printed "Daughter · User" for somebody who may well be an
+ * administrator. It then branched on that invention: the ACCESS block is
+ * hidden for a `user`, so an unknown role quietly changed what the page
+ * offered.
+ *
+ * Returning null makes the absence visible at every call site, which is
+ * where the decision about how to say "we don't know" belongs.
+ */
+export function roleLabel(role?: string): string | null {
   if (role === "admin") return "Admin";
   if (role === "co_author") return "Co-author";
-  return "User";
+  if (role === "user") return "User";
+  return null;
 }
 
 /** Who can see a channel, in words rather than icons. */
