@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitsKiosk, isHandheld } from "../kioskFit";
+import { fitsKiosk, isHandheld, subscribeToFit, type ResizeSource } from "../kioskFit";
 
 /**
  * M192 — the two rules, pinned separately, because the whole finding is that
@@ -107,5 +107,82 @@ describe("the floor: is there room to draw the display", () => {
     const smallWindow = { device: desktop, view: { width: 600, height: 500 } };
     expect(isHandheld(smallWindow.device)).toBe(false);
     expect(fitsKiosk(smallWindow.view)).toBe(false);
+  });
+});
+
+/**
+ * The subscription — the half that would be our fault if it were wrong.
+ *
+ * Four instruments could not fire a `resize` event: the browser pane changes
+ * the viewport silently, and real Chrome in a background tab reports
+ * `outerWidth: 0`, because a hidden tab is never laid out and so is never
+ * resized. Rather than hunt a fifth, the claim is split at the seam between
+ * our code and the platform's, and only our half is tested here.
+ *
+ * What is left over — "a browser fires `resize` when a window is resized" —
+ * is a stated assumption, and a far smaller thing to assume than a whole
+ * untested code path.
+ */
+describe("the floor follows the window", () => {
+  function fakeWindow(width: number, height: number) {
+    const listeners = new Set<() => void>();
+    const source: ResizeSource = {
+      innerWidth: width,
+      innerHeight: height,
+      addEventListener: (_type, listener) => listeners.add(listener),
+      removeEventListener: (_type, listener) => listeners.delete(listener),
+    };
+    return {
+      source,
+      listenerCount: () => listeners.size,
+      resizeTo(w: number, h: number) {
+        source.innerWidth = w;
+        source.innerHeight = h;
+        listeners.forEach((l) => l());
+      },
+    };
+  }
+
+  it("reports on subscribe, without waiting for an event", () => {
+    // The window can change between first render and the effect running, so
+    // an initial value taken at render time can already be stale.
+    const win = fakeWindow(1280, 800);
+    const seen: boolean[] = [];
+    subscribeToFit(win.source, (fits) => seen.push(fits));
+    expect(seen).toEqual([true]);
+  });
+
+  it("re-measures when a resize arrives, in both directions", () => {
+    const win = fakeWindow(1280, 800);
+    const seen: boolean[] = [];
+    subscribeToFit(win.source, (fits) => seen.push(fits));
+
+    win.resizeTo(600, 500); // the measured-clipping box
+    win.resizeTo(1280, 800); // and back — the button must return
+
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("re-reads the numbers rather than trusting an earlier verdict", () => {
+    // Starting below the floor and growing past it is the case a person
+    // actually performs: they are told to make the window bigger, and do.
+    const win = fakeWindow(500, 400);
+    const seen: boolean[] = [];
+    subscribeToFit(win.source, (fits) => seen.push(fits));
+    expect(seen).toEqual([false]);
+
+    win.resizeTo(640, 640);
+    expect(seen).toEqual([false, true]);
+  });
+
+  it("stops listening when it is unsubscribed", () => {
+    // A listener left behind would keep calling `setFits` on an unmounted
+    // component — and would make the test above pass for the wrong reason
+    // if it accumulated across subscriptions.
+    const win = fakeWindow(1280, 800);
+    const stop = subscribeToFit(win.source, () => {});
+    expect(win.listenerCount()).toBe(1);
+    stop();
+    expect(win.listenerCount()).toBe(0);
   });
 });

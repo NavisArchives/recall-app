@@ -1,8 +1,8 @@
-import { Component, Suspense, lazy, useEffect, useMemo, type ComponentType, type ReactNode } from "react";
+import { Component, Suspense, lazy, useMemo, type ComponentType, type ReactNode } from "react";
 import { Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/context/AuthContext";
-import { installStub, removeStub, type StubMode, type StubRole } from "./stateStub";
+import { installStub, type StubMode, type StubRole } from "./stateStub";
 
 /**
  * M199 — the nineteen profile-gated admin pages, in the states production
@@ -120,6 +120,23 @@ function concrete(path: string): string {
 }
 
 /**
+ * Does this address belong to this page?
+ *
+ * Matching the placeholder string exactly was not enough: paste a **real**
+ * id — which is how you look at a real record in `ready` mode — and nothing
+ * matched, so the gallery fell back to the first page and drew an empty
+ * frame. That cost me the one positive control I needed for M203: proof
+ * that the form still appears when the person *does* load.
+ */
+function matches(path: string, here: string): boolean {
+  const pattern = relative(path)
+    .split("/")
+    .map((part) => (part.startsWith(":") ? "[^/]+" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+    .join("/");
+  return new RegExp(`^${pattern}$`).test(here);
+}
+
+/**
  * A page that throws is a result, not the end of the session.
  *
  * Without this, the first page that could not survive its own empty state
@@ -191,10 +208,6 @@ function Frame({ page, mode, role }: { page: PageEntry; mode: StubMode; role: St
     [mode]
   );
 
-  useEffect(() => {
-    installStub({ mode, role });
-    return removeStub;
-  }, [mode, role]);
 
   return (
     <QueryClientProvider client={client}>
@@ -264,10 +277,15 @@ export function PageStates() {
     link that shows it, and comes back the same after a reload.
   */
   const here = location.pathname.slice(BASE.length).replace(/^\//, "") || "/";
+  /*
+    Longest pattern first, so `contributors/:id/edit` is not swallowed by
+    `contributors/:id` — the router's own static-before-dynamic problem,
+    which this list has to solve for itself because it is not the router.
+  */
   const page =
-    PAGES.find((p) => concrete(p.path) === here) ??
-    PAGES.find((p) => relative(p.path) === here) ??
-    PAGES[0];
+    [...PAGES]
+      .sort((a, b) => relative(b.path).length - relative(a.path).length)
+      .find((p) => matches(p.path, here)) ?? PAGES[0];
 
   const go = (name: string) => {
     const next = PAGES.find((p) => p.name === name);
@@ -278,6 +296,54 @@ export function PageStates() {
     next.set(key, value);
     setParams(next);
   };
+
+  /*
+    The stub is installed here, during render, and torn down only when the
+    gallery itself closes. Two ordering facts forced both halves, and each
+    was a real bug first.
+
+    **During render, not in an effect.** Effects run child-first, so
+    `AuthProvider` — mounted below this — fired its `/auth/session` request
+    *before* the stub existed. It hit the real backend, got a 401, and left
+    `profile` null. `MyInfoPage` then sat at "Opening…" for ever, because
+    its query is `enabled: !!profile?.id` and a disabled query is pending
+    for ever. The role selector was decorative: no page was seeing the role
+    I had chosen for it.
+
+    **Owned here, not in `Frame`.** With install/remove inside the keyed
+    `Frame`, changing page ran the *new* frame's render (installing) before
+    the *old* frame's cleanup (removing) — so switching pages silently
+    uninstalled the stub and the next page talked to the real backend.
+    `PageStates` does not remount between pages, so there is no race.
+
+    Both found by using the harness on M203 and refusing to accept
+    "Opening…" as an answer. A side effect in `useMemo` is not ordinarily
+    defensible; here the requirement *is* the ordering, and `installStub`
+    is idempotent so saying it twice costs nothing.
+
+    **And there is no cleanup, which took three attempts to accept.**
+    Effects run child-first — setup *and* cleanup. Under StrictMode React
+    mounts effects, unmounts them, and mounts them again, so any cleanup
+    here ran before `AuthProvider`'s second setup: the stub came down, the
+    provider re-fetched `/auth/session` against the real backend, got
+    `profile: null`, and that was the state that survived. `MyInfoPage` sat
+    at "Opening…" with **zero requests made**, because its query is
+    `enabled: !!profile?.id`.
+
+    A parent simply cannot guarantee, through effects, that something is
+    installed while its children's effects run. Render is the only phase
+    that precedes all of them. So the install lives in render and nothing
+    takes it down.
+
+    Known wart, stated rather than hidden: navigating out of the gallery
+    *within* the SPA leaves `window.fetch` patched until a reload. Every
+    control here stays inside the gallery, and it is a development page.
+
+    Each of these three was found by measuring rather than reasoning — the
+    last one by checking `window.fetch.toString()` for `[native code]` and
+    by counting the requests that did not happen.
+  */
+  useMemo(() => installStub({ mode, role }), [mode, role]);
 
   const admitted = page.allow.includes(role);
 

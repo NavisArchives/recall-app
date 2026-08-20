@@ -96,7 +96,21 @@ export function MobileOverview() {
   const { data: missions, isPending: missionsPending, isError: missionsFailed } = useMissions();
   const { data: suggestions } = useSuggestions();
   const { data: screen } = useScreenState();
-  const { data: activity } = useActivity(3);
+  /*
+    The card beside the one M197 fixed, still doing it (M203's walk).
+
+    M197 guarded the missions card in this very file and left the activity
+    card underneath it reading `(activity ?? []).length === 0` — so a failed
+    load still said "What the family does shows up here", which is a claim
+    that nobody has touched the archive. Two cards, one screen, one commit
+    apart. The file-level backstop cannot see it: the file already contains
+    `listState`, so it passes.
+  */
+  const {
+    data: activity,
+    isPending: activityPending,
+    isError: activityFailed,
+  } = useActivity(3);
 
   const name = subject?.full_name || subject?.display_name || "—";
   const born = subject?.birth_date
@@ -303,7 +317,20 @@ export function MobileOverview() {
             </div>
           );
         })}
-        {(activity ?? []).length === 0 && (
+        {listState({
+          isPending: activityPending,
+          isError: activityFailed,
+          count: (activity ?? []).length,
+        }) === "error" && (
+          <p className="text-[13px] text-fg-faint">
+            The activity could not be loaded just now.
+          </p>
+        )}
+        {listState({
+          isPending: activityPending,
+          isError: activityFailed,
+          count: (activity ?? []).length,
+        }) === "empty" && (
           <p className="text-[13px] text-fg-faint">
             What the family does shows up here.
           </p>

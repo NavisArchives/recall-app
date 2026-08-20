@@ -55,7 +55,12 @@ export function SettingsPage() {
     navigate("/login", { replace: true });
   }
 
-  const { data: subject } = useQuery({
+  const {
+    data: subject,
+    isPending: subjectPending,
+    isError: subjectFailed,
+    refetch: refetchSubject,
+  } = useQuery({
     queryKey: ["settings"],
     queryFn: () => api.get<SubjectProfile | null>("/settings"),
   });
@@ -130,6 +135,46 @@ export function SettingsPage() {
     } catch (err) {
       setMailResult(err instanceof Error ? err.message : "The email was not sent.");
     }
+  }
+
+  /*
+    No form until her profile has been read (M203, third fork).
+
+    The same defect as `ContributorEditPage` and `MyInfoPage`, and this one
+    writes with `PUT /settings` — a whole-object replace, not a patch. A
+    failed read left five empty enabled fields and an enabled Save, so one
+    press would have replaced the subject's display name, full name, birth
+    date, where she lives and the note for contributors with nothing.
+
+    That is Christine's own profile: the name her display greets her by and
+    the sentence her family reads before they add anything. Of the three
+    forks it is the smallest form and by some distance the worst thing to
+    lose.
+  */
+  if (subjectPending || subjectFailed) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-[17px]">
+          {subjectPending ? "Opening…" : "This profile could not be loaded"}
+        </p>
+        {subjectFailed && (
+          <>
+            <p className="max-w-[400px] text-[13px] leading-[1.6] text-fg-muted">
+              Saving now would replace the profile with an empty one — the name her screen greets
+              her by among it. Nothing has been changed.
+            </p>
+            <button
+              type="button"
+              onClick={() => void refetchSubject()}
+              className="pressable rounded-full px-5 py-2.5 text-[13px]"
+              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+            >
+              Try again
+            </button>
+          </>
+        )}
+      </div>
+    );
   }
 
   const currentPhoto = preview ?? subject?.photo_url ?? null;
