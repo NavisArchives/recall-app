@@ -6998,3 +6998,37 @@ that iterates — only an object flattened to an array can. **I reported the ren
 asking what shape the endpoint returns**, which is one `grep` for the `queryFn`. Same shape as the
 JWT error an hour earlier: I reasoned from the symptom instead of reading the source that produces
 it.*
+
+### F88's afterlife — the withdrawal reached the board late, and the call-site census that settles it
+
+My withdrawal of F88 crossed with Missions cutting it as a mission. So, the census the mission
+asked for, which also settles whether anything of it survives.
+
+**All 19 `InitialsAvatar` call sites:**
+
+- **Six already coerce, themselves:** `form.name || "?"` (`MyInfoPage:198`,
+  `ContributorEditPage:229`), `form.full_name || form.display_name || "?"`
+  (`SettingsPage:222,265`), `mission.assignee?.name ?? "?"` (`MissionsPage:363`),
+  `subjectFirst || "?"` (`JoinPage:185`).
+- **The rest pass a typed, non-optional `name`:** `FilterRail:186`, `Sidebar:90`,
+  `ContributorsPage:391`, `FamilyProfilesPage:76`, `InvitePage:209`, `ChristineProfilePage:84`,
+  `ContributorProfilePage:270/273/658`, plus four literals in the gallery.
+- **`npx tsc --noEmit` reports nothing.**
+
+**So there is no reachable path to the crash.** `/people/{id}` returns an object or a 404, and the
+404 route renders "This person was not found." — verified on screen. Reaching `undefined.split`
+requires injecting a value that **violates the declared type**, which is exactly what the prefix
+rule did.
+
+**What survives is small and should be labelled honestly:** a defensive `name?.trim() || "?"` in
+the leaf is reasonable hygiene — *a presentational leaf should not be able to take a page down* is
+a good rule — but it is **not** three pages throwing, **not** a family seeing a blank screen, and
+**not** the worst failure state of the cycle. **Nothing a family can do produces it.**
+
+*The process lesson is about latency, not correctness. Both the wrong finding and its withdrawal
+were right on the evidence available when each was written — but they crossed, and for a few
+minutes the board held a mission built on a retracted premise. **A retraction races the thing it
+retracts**, and the more confidently the original was written, the faster it travels. The remedy
+is not to write findings more slowly; it is to make the retraction's first line say what it kills,
+in the subject, before any reasoning — which is why this one led with STOP and the mission number
+rather than with the mechanism.*
