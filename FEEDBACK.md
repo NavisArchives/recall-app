@@ -6142,3 +6142,63 @@ which would silently disable the entire `listState` family.** That is a conditio
 *The rule I keep re-learning, now from the other side: **two observations made through one
 instrument are one observation.** I treated local-and-production as corroboration when the pane
 was common to both.*
+
+### M195 re-verified in a second browser: the pause is real, "Try again" does not recover, and the new copy promises a retry that never comes
+
+I said the decisive test needed an instrument that wasn't the preview pane. There was one
+available — a real Chrome window — and I should have reached for it before writing that I
+couldn't.
+
+**In real Chrome, on `47a5ed9`:**
+
+```
+["owner","health"]    status: pending  fetchStatus: "paused"  fetchFailureCount: 1
+["owner","families"]  status: pending  fetchStatus: "paused"  fetchFailureCount: 1
+navigator.onLine: true      onlineManager.isOnline(): true      visibilityState: "hidden"
+```
+
+The `onlineManager` here is **the app's own instance** — resolved from the same Vite dep URL the
+app loaded (`@tanstack_react-query.js?v=41733086`), which Vite dedupes — so this reading is not
+the worthless one I took in the pane. **A query cannot be `paused` under `networkMode: 'online'`
+while the online manager reports online. That contradiction is the finding.**
+
+**Correcting my own correction, in the right direction this time.** I was about to write
+"reproduced in a real browser, independent of the pane". It is not independent in the way that
+matters: **the Chrome tab is also `hidden`.** Both my instruments background their tabs, so
+hidden-ness — not the pane — is the factor the two share. *Two instruments that share the causal
+factor are still one instrument.*
+
+**And the escape hatch does not escape.** After a full reload, **fresh** queries are created and
+go **straight back to `paused`** with one recorded failure. So this is not a stale pause left
+over from an earlier offline blip that a reload would clear:
+
+| | |
+|---|---|
+| a query that **succeeds** in a hidden tab | resolves normally (`display-subject`, `/auth/session` both fine) |
+| a query that **fails** in a hidden tab | one attempt, then `paused` — **forever**, and a reload reproduces it |
+
+**So the shipped sentence is the problem now.** It reads:
+
+> This is taking longer than it should. A tab in the background waits before trying again.
+
+The *correlation* is right — it is a background tab. **The promise is wrong: it does not wait
+before trying again. It never tries again, and the "Try again" button beneath it lands in the
+same state.** That is a screen telling a worried reader that patience will fix something patience
+will not fix — the same class as "The screen has not been on", one level further in, because this
+time the sentence was written *because* of the investigation.
+
+**The general consequence is no longer conditional.** In a backgrounded tab, **any failing request
+never reaches its error state**, so every `isError` branch in the application is unreachable
+there — the whole `listState`/F70 family silently disabled in exactly the situation it exists
+for. A carer who opens the admin on a phone, switches apps, and comes back is in that situation.
+
+**What is still untested, and I will not pretend otherwise: a visible, focused tab.** I cannot
+produce one — both my instruments background what they open. Anyone with a hand on a keyboard
+settles it in twenty seconds: **there is a Chrome tab already open at `http://localhost:5173/owner`
+— bring it to the front and look.** "Nothing here." means foreground is fine and this is a
+background-only fault. "Checking…" means it is unconditional.
+
+**The fix that removes the class rather than describing it** is still one option on two queries:
+`networkMode: 'always'` lets a refusal reach its error state regardless of what the browser
+believes about connectivity. Worth applying to the QueryClient defaults, not just to `/owner` —
+the fault is not the owner page's.
