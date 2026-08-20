@@ -86,8 +86,21 @@ export function ReplaceScreenPage() {
             className="underline underline-offset-2 hover:text-fg"
           >
             Go to sign-in
-          </button>{" "}
-          — nothing changes until the button above is pressed.
+          </button>
+          {/*
+            The reassurance only makes sense when there *is* a button (M193).
+
+            "Nothing changes until the button above is pressed" rendered in
+            the no-key state too, where the button is deliberately absent —
+            pointing at a control that is not on the screen. Someone who
+            opened a truncated link was told to press something they could
+            not see, on a page about replacing the screen their family
+            depends on. Without the key, the page has already changed
+            nothing and cannot, so it says that instead.
+          */}
+          {token
+            ? " — nothing changes until the button above is pressed."
+            : " — this page cannot change anything without the key."}
         </p>
       </div>
     </div>

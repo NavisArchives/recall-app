@@ -131,6 +131,31 @@ export function JoinPage() {
             Didn't get a code?{" "}
             <span className="text-fg-muted">Ask the person who invited you to resend it.</span>
           </p>
+
+          {/*
+            A door for the person whose code has already been used (M193).
+
+            An invitation is spent on first use, so someone who joined last
+            month and taps the old link again lands here, enters the code
+            they were given, and is told it is not valid any more — with
+            nothing to do next. They followed a link *we* sent them, so
+            being left on a dead page is our doing, not their mistake. They
+            already have an account; the ordinary sign-in is where they
+            belong.
+          */}
+          {error && (
+            <p className="text-[13px] leading-[1.5] text-fg-faint">
+              Already set up your profile?{" "}
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="underline underline-offset-2 hover:text-fg"
+              >
+                Sign in with the family password
+              </button>
+              .
+            </p>
+          )}
         </div>
       </OnboardingChrome>
     );
