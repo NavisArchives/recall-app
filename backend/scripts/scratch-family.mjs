@@ -113,6 +113,44 @@ const hashFounder = (token) =>
 const hashReceipt = (receipt) =>
   createHmac("sha256", process.env.CODE_PEPPER).update(`receipt:${receipt}`).digest("hex");
 
+/**
+ * A channel nobody is recorded as having made (M214).
+ *
+ * `created_by` is nullable and the app writes null itself —
+ * `channels.ts:233` is `created_by: req.profile?.personId ?? null`, so any
+ * creation running without an acting profile records exactly this. The
+ * backend already treats it as a real state, guarding `if
+ * (channel.created_by)` at :160 and :321.
+ *
+ * Every other scratch channel carries a creator, which is why this state had
+ * never been seen on a screen: the mobile shelf told a non-admin "Somebody
+ * else created this, so only they can add to it" — naming a person who does
+ * not exist and pointing them at nobody — and no fixture could open the
+ * state for anyone to notice.
+ *
+ * Idempotent, so it can be added to a family that is already standing.
+ */
+async function ensureNoCreatorChannel(archiveId) {
+  const { data: existing } = await supabase
+    .from("channels")
+    .select("id")
+    .eq("archive_id", archiveId)
+    .eq("number", 7)
+    .maybeSingle();
+  if (existing) return;
+
+  await supabase.from("channels").insert({
+    number: 7,
+    title: "Found in a drawer",
+    content_type: "album",
+    archive_id: archiveId,
+    created_by: null,
+    author_id: null,
+    date: "1996-03-02",
+    privacy_level: 3,
+  });
+}
+
 async function remove() {
   const { data: families } = await supabase
     .from("families")
@@ -160,6 +198,16 @@ async function create({ fresh = false } = {}) {
       .maybeSingle();
 
     if (alive?.archive_id) {
+      /*
+        Top up the fixtures a standing family predates (M214).
+
+        `create` returns early when a scratch family already exists, so a
+        fixture added later would only ever appear for whoever wiped and
+        rebuilt — which is nobody, most days. That is how the no-creator
+        channel stayed unseen: the state was reachable in production and
+        unreachable on any developer's screen.
+      */
+      await ensureNoCreatorChannel(alive.archive_id);
       console.log("Scratch family already standing — reusing it.");
       console.log(`  email    ${EMAIL}`);
       console.log(`  password ${saved.password}`);
@@ -309,6 +357,8 @@ async function create({ fresh = false } = {}) {
       privacy_level: 3,
     });
   }
+
+  await ensureNoCreatorChannel(row.archive_id);
 
   await supabase.from("missions").insert([
     { archive_id: row.archive_id, title: "Describe the photos in Sunday lunches", status: "suggested", task_kind: "describe_photos", origin: "recall" },
