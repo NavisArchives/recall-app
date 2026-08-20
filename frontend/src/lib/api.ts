@@ -1,5 +1,24 @@
 const backendUrl = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:4000";
 
+/*
+  What a person reads when the request never reached a server.
+
+  This used to say "Check that it is running (npm run dev in backend)" in
+  every build, which is the right sentence for a developer and the wrong one
+  for Christine's daughter: it names a command she has no terminal for, about
+  a machine she does not own, and it reads as though she broke something.
+
+  The developer's version survives where it belongs — `import.meta.env.DEV` is
+  true only in `npm run dev`, so a laptop keeps the hint and a family gets a
+  sentence about what happened and what to do about it. Both begin with "The
+  server is not responding" so anything matching on that prefix still works;
+  the classification in `absenceKind` keys on a missing status rather than
+  prose, and stays correct either way.
+*/
+export const UNREACHABLE_MESSAGE = import.meta.env.DEV
+  ? "The server is not responding. Check that it is running (npm run dev in backend)."
+  : "The server is not responding. This is at our end, not yours — nothing you did caused it, and nothing has been lost. Please try again in a moment.";
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let res: Response;
 
@@ -17,9 +36,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     // fetch only rejects when the request never reached a server, which in
     // practice means the backend is not running. Saying so beats a generic
     // failure that sends someone hunting through their own form.
-    throw new Error(
-      "The server is not responding. Check that it is running (npm run dev in backend)."
-    );
+    throw new Error(UNREACHABLE_MESSAGE);
   }
 
   if (!res.ok) {
@@ -97,11 +114,7 @@ function upload<T>(
     };
 
     xhr.onerror = () =>
-      reject(
-        new Error(
-          "The server is not responding. Check that it is running (npm run dev in backend)."
-        )
-      );
+      reject(new Error(UNREACHABLE_MESSAGE));
 
     xhr.send(form);
   });
