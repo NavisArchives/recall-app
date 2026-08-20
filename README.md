@@ -69,7 +69,7 @@ Open http://localhost:5173.
 
 - **NFC**: the reader is expected to be a **keyboard-emulating (HID)** device — it types the tag's digits, which the display handles like typed input. No driver, daemon, or backend involvement.
 - **Keyboard input**: two digits anywhere shows a full-screen overlay, then navigates.
-- **Reserved numbers**: `00` → overview, `10` → social, `11` → steps, `98` → home. These cannot be assigned to a content channel (enforced by a database constraint). Admin is deliberately unreachable by scan or keypad — navigate to `/admin` directly.
+- **Reserved numbers**: `00` → overview, `10` → social, `11` → guides, `98` → home. These cannot be assigned to a content channel (enforced by a database constraint). Admin is deliberately unreachable by scan or keypad — navigate to `/admin` directly.
 - **Dark mode**: press Enter twice within 500 ms.
 - **Admin**: `/admin` and its sub-pages, gated by a server-verified session.
 

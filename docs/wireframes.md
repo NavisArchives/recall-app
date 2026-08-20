@@ -230,7 +230,7 @@ ever sent to the display.
 
 ---
 
-## `/steps` — the guide
+## `/guides` — the guide
 
 A numbered sequence with a photograph per step. Currently holds a
 "my breakfast" routine — six photographs showing porridge being made.
@@ -372,7 +372,7 @@ Ranked by how much they would improve the product:
    that knows her.
 2. **`/overview`.** Currently an undifferentiated grid. Wants to feel like
    choosing a record from a shelf — horizontal, tactile, physical.
-3. **`/steps`.** Functional but plain. It is instructions for someone who is
+3. **`/guides`.** Functional but plain. It is instructions for someone who is
    confused, and should feel calm and unhurried.
 4. **The display's empty and error states.** "Channel not found" is currently
    just centred text. She may well land there by accident, and it should not
