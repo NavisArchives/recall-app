@@ -24,7 +24,15 @@ export function MobileShelf() {
   const { isAdmin, profile } = useAuth();
   const { openAdd } = useMobileUI();
   const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
-  const { data: people } = usePeople();
+  /*
+    The failure state has to reach the sheet (M214).
+
+    `(people ?? [])` alone could not tell "the read failed" from "the read
+    succeeded and this person is not in it" — so the two cases below were
+    indistinguishable, and the false one hid behind the benign one.
+  */
+  const { data: people, isPending: peoplePending, isError: peopleFailed } = usePeople();
+  const peopleUnread = peoplePending || peopleFailed;
   const { data: screen } = useScreenState();
   const [sheet, setSheet] = useState<Channel | null>(null);
 
@@ -32,21 +40,36 @@ export function MobileShelf() {
   const rows = channels ?? [];
 
   /*
-    "someone else" is a claim about who made a memory (M208).
+    Three states, because there are three (M214, correcting M208).
 
-    Built from `people ?? []`, this map is empty when the contributor read
-    failed — so every channel's sheet said "Created by someone else — only
-    they can add to it", to the person who may well have created it. The
-    sentence then explains why they cannot edit their own memory.
+    M208 stopped this naming the wrong person, and that was sufficient
+    against misidentification and silent about the case that actually
+    fails. `creatorOf` returned null for two situations that are not
+    equivalent, and the sheet said the same thing for both:
 
-    `null` when we do not know, and the caller says nothing rather than
-    naming the wrong person.
+      A. `created_by` IS NULL — nobody was ever recorded. "Somebody else
+         created this" asserts a creator who does not exist, and "only they
+         can add to it" points at nobody. `channels.ts:233` writes
+         `req.profile?.personId ?? null`, so the app produces this itself
+         whenever a channel is created with no acting profile.
+
+      B. the contributor read failed — `canEdit` has already proved
+         `created_by !== profile.id`, so somebody else genuinely did create
+         it. True, merely unnamed.
+
+    A is the false one and it had no fixture, which is exactly how it
+    survived: correct by construction in every scratch family, and
+    therefore never once on a screen. M214 adds the fixture first.
   */
   const creatorOf = useMemo(() => {
     const byId = new Map((people ?? []).map((p) => [p.id, p.name]));
-    return (channel: Channel): string | null => {
-      if (!channel.created_by) return null;
-      return byId.get(channel.created_by) ?? null;
+    return (
+      channel: Channel
+    ): { kind: "none" } | { kind: "unknown" } | { kind: "named"; name: string } => {
+      if (!channel.created_by) return { kind: "none" };
+      const name = byId.get(channel.created_by);
+      if (name) return { kind: "named", name };
+      return { kind: "unknown" };
     };
   }, [people]);
 
@@ -153,9 +176,25 @@ export function MobileShelf() {
             // Cards they cannot touch still show; the sheet simply says why
             // there is nothing to press.
             <p className="py-2 text-[13px] leading-[1.55] text-fg-muted">
-              {creatorOf(sheet)
-                ? `Created by ${creatorOf(sheet)} — only they can add to it.`
-                : "Somebody else created this, so only they can add to it."}
+              {(() => {
+                const who = creatorOf(sheet);
+                if (who.kind === "named") {
+                  return `Created by ${who.name} — only they can add to it.`;
+                }
+                if (who.kind === "none") {
+                  /*
+                    Stops being false AND names the actual door (M201's
+                    shape). Saying only "nobody is recorded" would leave the
+                    reader hunting for a creator who never existed; the
+                    person who can actually help is an administrator, so the
+                    sentence says so.
+                  */
+                  return "No one is recorded as having made this, so only an administrator can add to it.";
+                }
+                return peopleUnread
+                  ? "We could not check who made this, so we cannot say who can add to it."
+                  : "Somebody else made this, so only they can add to it.";
+              })()}
             </p>
           )}
 

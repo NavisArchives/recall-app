@@ -283,10 +283,25 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
       "card said '0 photographs · 0 channels made' from a request that never " +
       "answered."
   ),
+  /*
+    ⚠ The verdict this replaces was true of one branch and silent about the
+    other, which is the false-exemption shape this instrument exists to
+    prevent — landing on the instrument itself.
+
+    It read: "the sheet says 'Somebody else created this' without naming
+    anybody." Not naming anybody is sufficient against **misidentification**
+    and says nothing about **asserting existence** — and the claim that
+    fails is not *who* made it, it is *that anyone did*.
+  */
   "mobile/MobileShelf.tsx :: new Map((people ?? []": guarded(
-    "`creatorOf` returns null rather than 'someone else', and the sheet says " +
-      "'Somebody else created this' without naming anybody. It was telling a " +
-      "person their own memory belonged to someone else."
+    "Three states, and the verdict has to name all three (M214). " +
+      "`created_by` NULL -> 'No one is recorded as having made this, so only " +
+      "an administrator can add to it' — it neither asserts a creator nor " +
+      "leaves the reader hunting for one. The read failed (`peopleUnread`) -> " +
+      "'We could not check who made this' — distinguishable from the first, " +
+      "which it was not before. Name found -> unchanged. The failure state " +
+      "reaches the component now; `(people ?? [])` alone could not tell a " +
+      "failed read from an empty one."
   ),
 
   // ── Not a load ─────────────────────────────────────────────────────────
