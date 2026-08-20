@@ -6576,3 +6576,33 @@ most persuasive thing I produced all day, and it was invented. It survived becau
 like a mechanism — named subsystems, a clean division of responsibility — while resting on four
 lines I had not read. **Coherence is not evidence.** Missions believed it partly because it was
 coherent, and said so; that is how a wrong story propagates through a careful board.*
+
+### M195's landed work verified — the copy, and a test that pins my own wrong advice
+
+**The copy (`5020e59`) is right, and its reasoning is better than mine was.** It now names **no**
+cause. The old sentence attributed the stall to a background tab — and, as N2 observed more sharply
+than either Missions or I managed, **the only tab that can render those words is one somebody is
+looking at**, so the named cause cannot be operating at the moment it is read. The replacement says
+what is true (this is longer than it should be) and offers the act that changes the state
+("Reloading the page is the quickest way to find out whether it clears"), with the button relabelled
+**"Reload the page"** — honest, since that is what it does.
+
+**The test (`queryPause.test.ts`) settles the dispute permanently, and it is the durable half.**
+Three cases, in **node**, no browser, 380ms — N2's answer to a whole day of arguing about
+instruments: *the instrument problem disappears when you stop needing an instrument.* I ran it
+myself; 3 passed. What it pins:
+
+| case | pins |
+|---|---|
+| stays paused under `networkMode: 'always'`, which only removes the online term | **that my prescription is a no-op** |
+| resumes and reaches its error state when the tab is looked at again | **N2's result over mine** — the self-heal |
+| reaches its error state promptly when visible all along | **the owner's twenty-second test** |
+
+The first of those is the one I want on the record: **N2 pinned my wrong advice as a regression
+test.** If anyone later "fixes" this class with `networkMode: 'always'`, the suite goes red and
+tells them why. *That is the right way to dispose of a confident wrong instruction — not delete it,
+pin it.* Every disputed claim from this thread now has a test rather than a memory of who said what.
+
+**Where a claim can be reduced to logic, reduce it** — and I should have reached that conclusion
+several hours before N2 did, given I spent the afternoon discovering that each of my instruments
+carried the effect I was trying to measure.
