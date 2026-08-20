@@ -124,7 +124,7 @@ export function Home() {
         <div className="surface-card flex items-start gap-4 p-7 text-left">
           <ScanLine className="mt-1 h-8 w-8 flex-shrink-0 text-accent" aria-hidden />
           <div>
-            <p className="text-xl font-medium">Option 1</p>
+            <p className="text-xl font-medium">Scan something</p>
             <p className="mt-1 text-lg leading-relaxed text-fg-muted">
               Put one of your objects on the reader to open its memories.
             </p>
@@ -134,7 +134,7 @@ export function Home() {
         <div className="surface-card flex items-start gap-4 p-7 text-left">
           <Hash className="mt-1 h-8 w-8 flex-shrink-0 text-accent" aria-hidden />
           <div>
-            <p className="text-xl font-medium">Option 2</p>
+            <p className="text-xl font-medium">Enter a number</p>
             <p className="mt-1 text-lg leading-relaxed text-fg-muted">
               Type a channel number to look around.
             </p>
