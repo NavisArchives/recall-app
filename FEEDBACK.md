@@ -6662,3 +6662,76 @@ this, and could not tell afterwards whether it had taken effect, because the ins
 have told me is the one that was broken. I set it back to approximately its original size. Doing
 something irreversible-looking through an instrument you have just discovered is blind is a bad
 trade, and I should have read `outerWidth` **before** resizing rather than after.*
+
+## 2026-08-20 · The nineteen admin pages, finally looked at — six survivors of the F70 class
+
+M199 landed (`d905c5a`) and the blocked half of M190 is unblocked: **all nineteen admin pages, in
+`error` mode, at 375, with no credential and no session.** The instrument paid for itself before I
+touched it — `f969f9f` records the builder finding **M196's chain on the desktop create page**
+using the gallery. What follows is my walk of the same instrument.
+
+**Verified fixed, and several are excellent:** `/admin/activity` ("The activity could not be
+loaded, so we cannot say what has happened"), `/admin/christine`, `/admin/edit-channel/:id`,
+`/admin/cards`, `/admin/channels/deleted`, `/admin/contributors`, `/admin/contributors/:id`,
+`/admin/settings` (which also correctly **disables** "Send test email"), and Insights' two
+sentences. **`/admin/create-channel` is the best of them** — *"Your memories could not be loaded.
+Creating one now could clash with a channel that is already there, so this waits until the shelf
+can be read."* That names the cause **and** the consequence, which is the M196 collision, and it
+is the first screen in this codebase to explain why it is refusing rather than just refusing.
+
+### F80 · data loss · the contributor edit form opens blank and writable on a failed load
+
+**The highest-severity thing I have found today, and it is M196's shape on a *write* surface.**
+
+`ContributorEditPage.tsx` in `error` mode, measured:
+
+| | |
+|---|---|
+| does the page say the load failed? | **no** — `saysFailed: false`, no such string anywhere |
+| the seven inputs | **all empty, all enabled** |
+| "Save changes" | **enabled** |
+
+Mechanism, read rather than inferred: `:50` is `const { data: person } = useQuery({…})` — **data
+only, no `isError`**; `:56–65` populate the form from `person` in an effect, so an undefined
+`person` simply leaves the form at its empty initial state; `:102` is
+`api.patch('/people/${id}', body)` against the **real person's id from the URL**.
+
+**What the backend does with that** (`people.ts` PATCH): it **rejects an empty `name`** with
+`400 "Name cannot be empty."` — a real mitigation, and worth saying. **But every other field writes
+the blank through as `null`:** `relationship || null`, `email || null`, `contact_number || null`,
+`description || null`, `birthday || null`.
+
+**So the realistic sequence is not "nothing happens".** An admin opens a contributor after a failed
+read, sees a blank form, types the one thing they certainly know — **the person's name** — and
+presses Save. The PATCH succeeds and **nulls their relationship, email, phone, birthday and
+description.** No warning before, no signal after. Those are exactly the contact details CLAUDE.md
+holds as admin-only and sensitive. **A blank form is an invitation to fill it in**, which is what
+makes this worse than M196: that one lost work someone had just done, this one erases work that
+was already there.
+
+### The rest, in order of what a family would notice
+
+- **F81 · `/admin/insights` still shows a fabricated zero.** The sentences were fixed; **the dial
+  was not.** On a failed load it renders **"0 min / screen on this week"** at 34px, and
+  **"0 photographs in the archive"**, with "This could not be loaded, so we cannot say" beneath.
+  **A family reads the number, not the caption** — and the number says she has not used it this
+  week. This is the page the owner complained about, and the specific harm he was worried about,
+  surviving in the most prominent element on it. The rule already exists elsewhere in the
+  codebase: *"A number, or a dash — never a zero invented to fill the space."*
+- **F82 · the desktop `OverviewPage` still claims absence.** *"RECENT ACTIVITY … What the family
+  does shows up here"* on a failed activity load. **`MobileOverview` was fixed by M197; its desktop
+  twin was not** — the same split that let M196's chain survive on the desktop create page.
+- **F83 · `/admin/shelf` asserts "0 CHANNELS"** on a failed load, and **`/admin/missions` asserts
+  "All open · 0 / Recall will suggest things here as the archive grows."** Both state a count they
+  do not have.
+- **F84 · `/admin/channels/:id/preview` renders two states at once** — "Loading the channel…" *and*
+  "This channel could not be loaded" together.
+- **F85 · the gallery is not chromeless.** `App.tsx:258` lists `pathname === "/dev/states"` but the
+  new route is `/dev/pages/*`, so **the kiosk header draws over the gallery** — CHANNEL 98, the
+  clock, the digit hints — which is the exact noise the earlier gallery's comment says it avoided
+  chrome in order to prevent. One path added to the list.
+
+**The pattern across F81–F83 is worth naming on its own: the fix landed on the sentence and not on
+the number beside it.** Prose was audited; figures were not. A caption that says "we cannot say"
+under a figure that says "0" is not half-fixed — **it is still wrong, because the figure is what
+gets read.**
