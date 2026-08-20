@@ -1,8 +1,25 @@
-import { Component, Suspense, lazy, useMemo, type ComponentType, type ReactNode } from "react";
+import {
+  Component,
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/context/AuthContext";
-import { installStub, type StubMode, type StubRole } from "./stateStub";
+import {
+  getLedger,
+  installStub,
+  resetLedger,
+  watchLedger,
+  type StubCall,
+  type StubMode,
+  type StubRole,
+} from "./stateStub";
 
 /**
  * M199 — the nineteen profile-gated admin pages, in the states production
@@ -231,6 +248,67 @@ function Frame({ page, mode, role }: { page: PageEntry; mode: StubMode; role: St
   );
 }
 
+/**
+ * What the stub actually did — the harness's own output (M204).
+ *
+ * The mode chip says what was *asked for*. This says what was *served*, and
+ * the two are not the same claim. `empty` asked for one thing and delivered
+ * whatever the server had, for as long as nobody counted — so the count is
+ * now on the screen, permanently, rather than being something a person has
+ * to think to check.
+ *
+ * The line a reader needs most is the last one: a request the stub could not
+ * answer. It is loud, it names the path, and it is impossible to mistake for
+ * a page's own behaviour.
+ */
+function ServedBanner({ mode }: { mode: StubMode }) {
+  const [calls, setCalls] = useState<StubCall[]>(getLedger);
+
+  useEffect(() => {
+    watchLedger(() => setCalls(getLedger()));
+    return () => watchLedger(null);
+  }, []);
+
+  const count = (outcome: StubCall["outcome"]) => calls.filter((c) => c.outcome === outcome).length;
+  const uncovered = calls.filter((c) => c.outcome === "uncovered");
+  const passthrough = count("passthrough");
+
+  const parts = [
+    count("stubbed") && `${count("stubbed")} stubbed`,
+    count("emptied") && `${count("emptied")} served as []`,
+    passthrough && `${passthrough} from the real server`,
+    count("session") && `${count("session")} session`,
+  ].filter(Boolean);
+
+  return (
+    <div className="mb-3 text-[11px] leading-[1.6]">
+      <p className="font-mono tracking-[0.1em] text-fg-faint">
+        SERVED BY {mode.toUpperCase()} — {parts.length ? parts.join(" · ") : "no requests yet"}
+      </p>
+
+      {/*
+        A passthrough outside `ready` would mean the stub was bypassed, which
+        is the M204 defect itself. It cannot happen through this file any
+        more, so if it ever shows here, something else patched `fetch`.
+      */}
+      {mode !== "ready" && passthrough > 0 && (
+        <p className="mt-1 font-medium" style={{ color: "var(--destructive-soft)" }}>
+          {passthrough} request(s) reached the real server in a stubbed mode. This screen is not the
+          state you selected — do not report on it.
+        </p>
+      )}
+
+      {uncovered.length > 0 && (
+        <p className="mt-1" style={{ color: "#d8a33c" }}>
+          The stub had no answer for {uncovered.map((c) => c.path).join(", ")} — it refused rather
+          than guessing, so this page is showing a failure the harness caused, not one the product
+          has. Add the path to KNOWN_LISTS if it returns a JSON array.
+        </p>
+      )}
+    </div>
+  );
+}
+
 const CHIP = "rounded-full px-3 py-1.5 text-[12px] border";
 
 function Chips<T extends string>({
@@ -344,6 +422,8 @@ export function PageStates() {
     by counting the requests that did not happen.
   */
   useMemo(() => installStub({ mode, role }), [mode, role]);
+  // The count belongs to one page in one mode, so it restarts with the frame.
+  useMemo(() => resetLedger(), [page.name, mode, role]);
 
   const admitted = page.allow.includes(role);
 
@@ -421,6 +501,7 @@ export function PageStates() {
           className="min-h-[60vh] rounded-xl p-4"
           style={{ border: "1px dashed rgba(255,255,255,.14)" }}
         >
+          <ServedBanner mode={mode} />
           <Frame key={`${page.name}:${mode}:${role}`} page={page} mode={mode} role={role} />
         </div>
       </div>

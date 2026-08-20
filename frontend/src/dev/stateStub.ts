@@ -22,22 +22,50 @@ import { focusManager } from "@tanstack/react-query";
  * `fetch` call. Standing in front of that covers all nineteen and every page
  * written after them, without naming any of them.
  *
- * ── What each mode actually does ─────────────────────────────────────────
+ * ── M204: nothing falls through in silence ───────────────────────────────
  *
- * `ready` does **not** stub. It passes through to the dev backend, so
- * "ready" is real data with real shapes rather than nineteen pages of
- * fixtures I invented — and invented fixtures are exactly the replica
- * problem the first gallery warned about ("a replica tests the replica").
- * If the backend is not running, `ready` degrades to the error state, and
- * the gallery says so rather than pretending.
+ * The first `empty` mode **did not intercept at all**. It called the real
+ * server and blanked top-level arrays in the reply, which was deliberate and
+ * documented — and still wrong, because *the label said `empty` and the
+ * screen showed whatever the server sent*. Feedback caught it by counting
+ * requests rather than reading screens, and was one step from filing "pages
+ * treat empty as failure" as a product bug: its session 401s, so every page
+ * correctly rendered **failure** under a label saying **empty**.
  *
- * `paused` is produced for real, not simulated: the focus manager is forced
- * false and one retry is allowed, which is precisely the M195 mechanism
- * (`canContinue` requires `focusManager.isFocused()`, unconditionally). It
- * is worth being able to see, because on every page that reads `listState`
- * it should look identical to `loading` — `listState` keys on `isPending`,
- * and paused is pending. A page where it looks like anything else is a
- * finding.
+ * The asymmetry is what makes it serious, and it is the opposite of lucky
+ * for whoever comes next. **No session → obviously wrong screens → someone
+ * notices. A working session → real, populated data labelled `empty`, with
+ * nothing anywhere saying the stub was never consulted.** The person best
+ * equipped to be fooled is the one who set the harness up properly.
+ *
+ * So, the rule this file now keeps — the same one M182's backstop and M197's
+ * holes taught, turned on the tool instead of the product:
+ *
+ *   **In a stubbed mode, every request is answered by the stub or is
+ *   reported as uncovered. Deferring quietly to the network is not an
+ *   option the code has.**
+ *
+ * ── Why `empty` cannot simply "invent nothing" ───────────────────────────
+ *
+ * There was a real design conflict here and it is worth stating, because the
+ * obvious fix is wrong in a way that already cost a day. An earlier `empty`
+ * invented payloads — `[]` for most paths, `{}` for a hand-kept list of
+ * "object endpoints" — and **five pages threw, all five my fault**: a page
+ * handed `[]` where the server sends a subject dies on `undefined.split`,
+ * which says nothing about how it behaves when the archive is empty. Five
+ * false alarms is M197's rejected detector again.
+ *
+ * The resolution is to invent only where the shape is *known*, and to be
+ * **loud** everywhere else rather than guessing in either direction:
+ *
+ *   known list endpoint  →  `[]`, which is exactly what "empty" means
+ *   anything else        →  **uncovered**: the request fails with a
+ *                           distinctive error, is counted, and is named in
+ *                           the harness's own banner
+ *
+ * That makes `KNOWN_LISTS` self-maintaining rather than stale. A hand list
+ * rots when the things it omits are silent; this one omits nothing quietly,
+ * because the harness tells you what it could not answer.
  */
 export type StubMode = "ready" | "empty" | "error" | "notfound" | "paused";
 export type StubRole = "admin" | "co_author" | "user";
@@ -47,14 +75,58 @@ interface Active {
   role: StubRole;
 }
 
+/** What the stub did with one request — the harness's own output (M204). */
+export type Outcome =
+  | "session" // /auth/session, answered in every mode
+  | "stubbed" // the mode answered it
+  | "emptied" // a known list, served as []
+  | "passthrough" // `ready` only, and only ever `ready`
+  | "uncovered"; // the stub had no answer — loud, never silent
+
+export interface StubCall {
+  path: string;
+  outcome: Outcome;
+}
+
 let active: Active | null = null;
 let realFetch: typeof window.fetch | null = null;
+let ledger: StubCall[] = [];
+let onLedgerChange: (() => void) | null = null;
+
+/**
+ * Endpoints that answer with a JSON array.
+ *
+ * Seeded from the endpoints observed answering `[]`-shaped bodies. It does
+ * **not** need to be complete, and that is the point: anything missing is
+ * reported as `uncovered` rather than guessed at, so the harness names its
+ * own gaps instead of quietly filling them.
+ */
+const KNOWN_LISTS = [
+  "/channels/archived/list",
+  "/media-files/archived/list",
+  "/channels",
+  "/people",
+  "/missions",
+  "/nfc-cards",
+  "/activity",
+  "/suggestions",
+  "/owner/families",
+];
+
+function isKnownList(path: string): boolean {
+  return KNOWN_LISTS.some((p) => path === p || path.startsWith(`${p}/`));
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+function record(path: string, outcome: Outcome): void {
+  ledger = [...ledger, { path, outcome }];
+  onLedgerChange?.();
 }
 
 /**
@@ -83,18 +155,38 @@ async function stubbed(input: RequestInfo | URL, init?: RequestInit): Promise<Re
   const marker = url.indexOf("/api/");
 
   // Anything that is not a backend call — a media URL, a source map — goes
-  // straight through untouched.
+  // straight through untouched, and is not the harness's business.
   if (!active || marker === -1) return realFetch!(input, init);
 
   const path = url.slice(marker + "/api".length).split("?")[0];
 
-  if (path.startsWith("/auth/session")) return json(sessionFor(active.role));
+  if (path.startsWith("/auth/session")) {
+    record(path, "session");
+    return json(sessionFor(active.role));
+  }
 
   switch (active.mode) {
+    /*
+      `ready` is the one mode whose definition IS the real server, so its
+      passthrough is honest — and it is recorded as a passthrough so the
+      banner can say so, rather than leaving the reader to remember.
+    */
     case "ready":
+      record(path, "passthrough");
       return realFetch!(input, init);
+
     case "empty":
-      return emptied(input, init);
+      if (isKnownList(path)) {
+        record(path, "emptied");
+        return json([]);
+      }
+      record(path, "uncovered");
+      throw new Error(
+        `The states harness has no empty answer for ${path}. It did NOT ask the server — ` +
+          `a guessed shape is how five pages were wrongly blamed once already. ` +
+          `Add it to KNOWN_LISTS in dev/stateStub.ts if it returns a JSON array.`
+      );
+
     /*
       404 is a different answer from 503, and M201 is the whole reason this
       mode exists.
@@ -106,42 +198,13 @@ async function stubbed(input: RequestInfo | URL, init?: RequestInit): Promise<Re
       without a session, so the harness serves it.
     */
     case "notfound":
+      record(path, "stubbed");
       return json({ error: "Not found" }, 404);
+
     case "error":
     case "paused":
+      record(path, "stubbed");
       return json({ error: "The archive could not be reached." }, 503);
-  }
-}
-
-/**
- * "Every list came back with nothing in it, and everything else is real."
- *
- * The first version of this invented the answers: `[]` for most paths and
- * `{}` for a hand-kept list of endpoints thought to return objects. Five
- * pages threw, and every one of those five was **my** fault, not theirs —
- * a page handed `[]` where the server would have sent a subject reads
- * `undefined.split` and dies, which says nothing at all about how it behaves
- * when the archive is genuinely empty. Five false alarms in one sweep is the
- * same verdict as M197's rejected detector: worse than not looking.
- *
- * So nothing is invented now. The real request goes out, and only a
- * **top-level array** is replaced with an empty one. Every other shape is
- * whatever the server actually sends, so a page that still throws is
- * throwing on a real payload — a finding rather than an artefact.
- *
- * Two consequences, both stated rather than hidden: this needs the dev
- * backend, and a list nested *inside* an object is left as it is. The second
- * is a real gap in the mode's reach, not a claim that no such list exists.
- */
-async function emptied(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const res = await realFetch!(input, init);
-  if (!res.ok) return res;
-
-  const body = await res.clone().text();
-  try {
-    return Array.isArray(JSON.parse(body)) ? json([]) : res;
-  } catch {
-    return res;
   }
 }
 
@@ -166,4 +229,18 @@ export function removeStub(): void {
   // Leaving this forced would silently pause every retry in the app for the
   // rest of the session — the very bug this harness exists to display.
   focusManager.setFocused(undefined);
+}
+
+/** Start a fresh count — called when the frame remounts. */
+export function resetLedger(): void {
+  ledger = [];
+  onLedgerChange?.();
+}
+
+export function getLedger(): StubCall[] {
+  return ledger;
+}
+
+export function watchLedger(listener: (() => void) | null): void {
+  onLedgerChange = listener;
 }
