@@ -240,14 +240,35 @@ export function AdminUpload() {
     else navigate("/admin/shelf");
   }
 
-  const { data: channels } = useQuery({
+  const {
+    data: channels,
+    isPending: channelsPending,
+    isError: channelsFailed,
+    refetch: refetchChannels,
+  } = useQuery({
     queryKey: ["channels"],
     queryFn: () => api.get<Channel[]>("/channels"),
   });
 
-  // The number assigns itself: the lowest free one, shown muted until real.
+  /*
+    The same chain M196 closed on the phone, found here by /dev/pages (M199).
+
+    `(channels ?? [])` treats a shelf that failed to load as a shelf with
+    nothing on it, so the lowest free number comes out as 1 — the number most
+    likely to be taken already. The page then shows "01" with every
+    confidence, the family names the memory, drops twenty photographs, writes
+    captions for them, and the create is refused. The captions are gone.
+
+    M196 fixed `mobile/AddFlow`, which is the same flow on a phone. This is
+    the desktop half, and it went on doing it: proof that fixing one surface
+    of a chain is not fixing the chain.
+
+    `null` is the honest answer when the shelf is unknown; the guard below
+    refuses to open on it.
+  */
   const nextNumber = useMemo(() => {
-    const taken = new Set((channels ?? []).map((c) => c.number));
+    if (!channels) return null;
+    const taken = new Set(channels.map((c) => c.number));
     for (let n = 1; n <= 99; n++) {
       if (!RESERVED.has(n) && !taken.has(n)) return n;
     }
@@ -352,6 +373,16 @@ export function AdminUpload() {
       setCreating(false);
       setUploadPercent(null);
       setError(err instanceof Error ? err.message : "The channel could not be created.");
+      /*
+        Re-read the shelf before they press it again (M196).
+
+        If two people created a channel at the same moment, one of them was
+        refused for a number that is now genuinely taken — and pressing
+        again would post the very same number, because `nextNumber` was
+        computed from the shelf as it was. The work is safe in component
+        state either way; without this, the retry is not.
+      */
+      void refetchChannels();
     }
   }
 
@@ -479,6 +510,55 @@ export function AdminUpload() {
             </p>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  /*
+    The door, before any of the work (M196's other half).
+
+    Everything past this point asks the family to invest something — a
+    title, a date, twenty photographs, a caption for each — and all of it is
+    lost if the number the page chose turns out to be taken. So the refusal
+    is here rather than as a courteous 409 at the end, because a courteous
+    failure at the end still costs them the captions.
+
+    It refuses on *pending* as well as on failure. A shelf that has not
+    answered yet is not an empty shelf either — that is the same
+    non-answer M191 found on `/owner`, and it produces exactly the same
+    wrong number.
+  */
+  if (channelsPending || channelsFailed) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 px-8 text-center">
+        <p className="text-[17px]">
+          {channelsPending ? "Opening…" : "Your memories could not be loaded"}
+        </p>
+        {channelsFailed && (
+          <>
+            <p className="max-w-[380px] text-[13px] leading-[1.6] text-fg-muted">
+              Creating one now could clash with a channel that is already there, so this waits
+              until the shelf can be read. Nothing has been changed.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void refetchChannels()}
+                className="pressable rounded-full px-5 py-2.5 text-[13px]"
+                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                onClick={requestCancel}
+                className="pressable rounded-full border border-line px-5 py-2.5 text-[13px]"
+              >
+                Go back
+              </button>
+            </div>
+          </>
+        )}
       </div>
     );
   }
