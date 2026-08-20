@@ -74,6 +74,20 @@ export function ContributionBlock({
   const mine = stream?.circle.find((c) => c.id === personId);
 
   /*
+    A load that succeeded without this person in it cannot speak for them
+    (M222).
+
+    The stream used to drop anyone paused, so `mine` came back undefined, and
+    every count below read `?? 0` — which is how the page came to tell a
+    family that someone who had been paused contributed nothing. The filter
+    is gone now, but the shape of the mistake is worth refusing structurally:
+    a successful read that does not mention somebody is not a report of zero
+    about them, it is silence about them. Absent and zero are different
+    answers, and only one of them may be printed as "Nothing added yet."
+  */
+  const streamSpeaksForThem = !streamUnknown && !!mine;
+
+  /*
     Their own rows out of the shared log. `author` is already on every row
     (M120 put it there), so this needs no new request — and a row without an
     author is somebody else's, not theirs.
@@ -92,7 +106,7 @@ export function ContributionBlock({
     rows may still have channels to their name.
   */
   const nothingYet =
-    !streamUnknown &&
+    streamSpeaksForThem &&
     activityState === "empty" &&
     (mine?.media_added ?? 0) === 0 &&
     (mine?.channels_created ?? 0) === 0 &&

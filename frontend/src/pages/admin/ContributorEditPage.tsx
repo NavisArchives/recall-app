@@ -40,7 +40,20 @@ export function ContributorEditPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const loaded = useRef(false);
+  /*
+    Which person's values are in the form — not merely whether some person's
+    are (M222).
+
+    `useRef(false)` flipped once and never reset, so a component that
+    survived an `:id` change would keep person A's values in state while Save
+    wrote to person B's id: not a blanked record but a plausible, filled-in
+    one containing somebody else's truth, which is harder to notice and
+    harder to undo. Latent today — `contributors/:id/edit` is a sibling
+    route and every link out of this page goes to the same person's profile,
+    so no A-to-B path exists — but the guard costs one string and the trap
+    is one careless link away.
+  */
+  const loadedFor = useRef<string | null>(null);
 
   useEffect(() => {
     setStatus({ hint: "EDIT CONTRIBUTOR" });
@@ -69,8 +82,8 @@ export function ContributorEditPage() {
   const baseline = useRef<typeof form | null>(null);
 
   useEffect(() => {
-    if (person && !loaded.current) {
-      loaded.current = true;
+    if (person && loadedFor.current !== id) {
+      loadedFor.current = id ?? null;
       const fields = {
         name: person.name,
         relationship: person.relationship ?? "",
@@ -82,7 +95,7 @@ export function ContributorEditPage() {
       baseline.current = fields;
       setForm(fields);
     }
-  }, [person]);
+  }, [person, id]);
 
   useEffect(() => {
     if (!photo) return;
