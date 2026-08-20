@@ -33,10 +33,24 @@ export function MobileShelf() {
   */
   const { data: people, isPending: peoplePending, isError: peopleFailed } = usePeople();
   const peopleUnread = peoplePending || peopleFailed;
-  const { data: screen } = useScreenState();
+  /*
+    The fork of M208's desktop guard, missed on the phone (found by the
+    M213 sweep's own call-site census — fourth fork miss of the cycle).
+
+    It is precise about which case it protects. On a COLD failure `screen`
+    is undefined and `screen?.current_channel_number === n` is already
+    false, so no tile claims LIVE either way. The guard earns its place on
+    a FAILED REFETCH: React Query keeps the previous data, so
+    `current_channel_number` is the *old* channel and the shelf would put a
+    LIVE badge on a memory that is no longer on her screen — the same warm
+    case listState.test.ts documents as the one that hides a bug, because
+    the page looks perfectly fine.
+  */
+  const { data: screen, isPending: screenPending, isError: screenFailed } = useScreenState();
+  const screenUnread = screenPending || screenFailed;
   const [sheet, setSheet] = useState<Channel | null>(null);
 
-  const liveNumber = screen?.current_channel_number ?? null;
+  const liveNumber = screenUnread ? null : (screen?.current_channel_number ?? null);
   const rows = channels ?? [];
 
   /*
