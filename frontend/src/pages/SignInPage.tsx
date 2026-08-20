@@ -82,7 +82,7 @@ export function SignInPage() {
       cannot share a phone.
     */
     <div
-      className="flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
+      className="force-dark flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
       style={{
         background: "#0B0B0C",
         backgroundImage:
