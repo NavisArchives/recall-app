@@ -170,6 +170,9 @@ export function MobileInsights() {
                 {period.channels === 1 ? "channel" : "channels"}.
               </span>
             </>
+          ) : isError ? (
+            // M197: a failed request must not report on her week.
+            <>This could not be loaded, so we cannot say.</>
           ) : (
             <>The screen has not been on {phrase}.</>
           )}

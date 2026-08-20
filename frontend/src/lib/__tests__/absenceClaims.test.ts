@@ -67,7 +67,8 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
-      if (entry !== "__tests__" && entry !== "node_modules") walk(full, out);
+      // `dev/` is the states gallery: a harness, not a screen a family sees.
+      if (!["__tests__", "node_modules", "dev"].includes(entry)) walk(full, out);
     } else if (entry.endsWith(".tsx")) {
       out.push(full);
     }
@@ -79,7 +80,17 @@ describe("no screen claims something is absent when it merely failed to load", (
   it("finds every file that reads data and asserts absence without checking failure", () => {
     const offenders: string[] = [];
 
-    for (const file of [...walk(join(ROOT, "pages")), ...walk(join(ROOT, "components"))]) {
+    /*
+      Every directory that renders, not two of them (M197).
+
+      This walked `pages` and `components` only, so **`src/mobile/` was never
+      seen** — and that is where all 19 admin routes live when the family is
+      on a phone, which is most of the time. M196's chain, the one that could
+      lose a family's photographs, sits squarely in that blind spot. A
+      backstop with an unwalked directory is not a backstop for that
+      directory; it is silence that looks like a pass.
+    */
+    for (const file of walk(ROOT)) {
       const src = readFileSync(file, "utf8");
       if (!READS_DATA.test(src)) continue;
       if (!CLAIMS_ABSENCE.test(src)) continue;

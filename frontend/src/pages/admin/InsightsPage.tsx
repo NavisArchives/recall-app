@@ -188,6 +188,15 @@ function InsightsDesktop() {
                   {period.channels === 1 ? "channel" : "channels"}.
                 </span>
               </>
+            ) : isError ? (
+              /*
+                M197 named this one: the sentence is about *her*, and a
+                failed request used to say it. "The screen has not been on"
+                is a claim about how Christine spent her week — the worst
+                kind to invent, and invisible to the backstop because it
+                never says "No" or "Nothing".
+              */
+              <>This could not be loaded, so we cannot say.</>
             ) : (
               <>The screen has not been on {phrase}.</>
             )}

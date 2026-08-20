@@ -13,6 +13,7 @@ import { ShelfCardFull, NewChannelCard } from "./ShelfCardFull";
 import { ArchiveProgress } from "@/components/admin/ArchiveProgress";
 import type { Mission } from "@/hooks/useAdminData";
 import type { Channel, SubjectProfile } from "@/types";
+import { listState } from "@/lib/listState";
 
 /*
  * Overview — the phone's landing screen (wireframes-mobile.md; frame 16h).
@@ -92,7 +93,7 @@ export function MobileOverview() {
     queryFn: () => api.get<SubjectProfile | null>("/settings"),
   });
   const { data: channels } = useChannels();
-  const { data: missions } = useMissions();
+  const { data: missions, isPending: missionsPending, isError: missionsFailed } = useMissions();
   const { data: suggestions } = useSuggestions();
   const { data: screen } = useScreenState();
   const { data: activity } = useActivity(3);
@@ -230,7 +231,25 @@ export function MobileOverview() {
             );
           })}
         </div>
-        {open.length === 0 && (
+        {/*
+          Found by M197's widened walk — `src/mobile/` had never been
+          scanned, so this said "nothing waiting" whenever the missions
+          request failed, on the screen the family sees most.
+        */}
+        {listState({
+          isPending: missionsPending,
+          isError: missionsFailed,
+          count: open.length,
+        }) === "error" && (
+          <p className="text-[13px] text-fg-faint">
+            The missions could not be loaded just now.
+          </p>
+        )}
+        {listState({
+          isPending: missionsPending,
+          isError: missionsFailed,
+          count: open.length,
+        }) === "empty" && (
           <p className="text-[13px] text-fg-faint">
             Nothing waiting — new missions appear here.
           </p>
