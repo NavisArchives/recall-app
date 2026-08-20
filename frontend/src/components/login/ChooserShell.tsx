@@ -127,7 +127,7 @@ export function ChooserShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex h-screen flex-col overflow-hidden px-8 pb-6 pt-6 md:px-10" style={GROUND}>
+    <div className="flex h-dvh flex-col overflow-hidden px-5 pb-6 pt-6 sm:px-8 md:px-10" style={GROUND}>
       <ChooserHeader onBack={onBack} screen={screen} />
 
       {/* the question and the profiles */}

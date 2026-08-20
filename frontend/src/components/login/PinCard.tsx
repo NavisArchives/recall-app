@@ -38,7 +38,7 @@ export function PinCard({
         }}
       />
       <div
-        className="box-border w-full rounded-[28px] px-9 pb-8 pt-9 text-center"
+        className="box-border w-full rounded-[28px] px-4 pb-8 pt-9 text-center sm:px-9"
         style={{
           background: "rgba(255,255,255,.035)",
           border: "1px solid rgba(255,255,255,.09)",

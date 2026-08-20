@@ -82,11 +82,25 @@ export function PinInput({
           six digits everywhere (identity-model, isValidPinFormat). The
           cursor is a standing bar — the charter defers motion, so it does
           not blink. */}
-      <div className="flex justify-center gap-3" aria-hidden>
+      {/*
+          The row divides the width it has, rather than demanding a width it
+          hasn't (M189 — the owner: "the code is overflowing").
+
+          Six 54px cells and five 12px gaps ask for 384px, inside the card's
+          padding and the shell's: about 520px of viewport on a phone that
+          has 360-430. Being flex items, the cells did not overflow — they
+          *compressed*, into tall thin slots, which is why no width check
+          ever caught it and the owner's eyes did.
+
+          `flex-1` with a `max-w` keeps the desktop's 54px wherever it fits
+          and shares out what is left where it doesn't; the cell only holds
+          a dot or a bar, so a narrower one loses nothing.
+      */}
+      <div className="flex w-full justify-center gap-2 sm:gap-3" aria-hidden>
         {Array.from({ length: 6 }, (_, i) => (
           <span
             key={i}
-            className="inline-flex h-16 w-[54px] items-center justify-center rounded-[14px]"
+            className="inline-flex h-14 min-w-0 flex-1 items-center justify-center rounded-[14px] max-w-[54px] sm:h-16"
             style={{
               background: "rgba(255,255,255,.05)",
               border:
