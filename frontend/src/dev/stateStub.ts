@@ -113,8 +113,47 @@ const KNOWN_LISTS = [
   "/owner/families",
 ];
 
-function isKnownList(path: string): boolean {
-  return KNOWN_LISTS.some((p) => path === p || path.startsWith(`${p}/`));
+/**
+ * Exact match only — a sub-path is a different resource (F89/M207).
+ *
+ * This read `path === p || path.startsWith(`${p}/`)`, and the prefix half
+ * was quietly catastrophic: **`/people/dev-id` matched `/people` and was
+ * served `[]`** — but that endpoint returns **one person object**. The page
+ * received an array where it expected a record, `person.name` came back
+ * `undefined`, and `InitialsAvatar` died on `.split()`. Three pages rendered
+ * a blank screen, and a mission was very nearly cut against
+ * `InitialsAvatar` for a crash the harness had manufactured.
+ *
+ * It is the five-false-alarms trap reintroduced. Payload synthesis was
+ * removed from `empty` precisely so the stub could not invent a shape — and
+ * the prefix rule put the invention back for sub-resources only, where it
+ * was hardest to see.
+ *
+ * ⚠ **And it is worse than F86, which is why it outranks the crash.** F86
+ * was the stub *not answering* — a silent fallthrough. This was the stub
+ * answering **confidently with the wrong shape** and reporting it as
+ * `emptied`, so the banner read "3 served as []" and looked like correct
+ * coverage. An operator cannot tell a legitimately-emptied list from an
+ * object flattened into one. The banner is what makes every reading in this
+ * harness trustworthy; a case where it says *covered* and is wrong attacks
+ * the instrument's whole warrant.
+ *
+ * The sub-resources the old rule swallowed, named rather than left implied:
+ *
+ *   `/people`    →  `/people/{id}`            one Author
+ *   `/channels`  →  `/channels/detail/{id}`   one channel with its media
+ *   `/missions`  →  `/missions/{id}`
+ *   `/nfc-cards` →  `/nfc-cards/{id}`
+ *
+ * `/channels/archived/list` and `/media-files/archived/list` are genuine
+ * lists and carry their own entries, so exact matching keeps them.
+ *
+ * Anything not listed now lands in `uncovered`, where the harness already
+ * knows how to be loud — which is the correct answer for an object endpoint
+ * in a mode that has no meaning for objects.
+ */
+export function isKnownList(path: string): boolean {
+  return KNOWN_LISTS.includes(path);
 }
 
 function json(body: unknown, status = 200): Response {
