@@ -30,7 +30,7 @@ export function ChristineProfilePage() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: subject, isLoading, isError } = useQuery({
+  const { data: subject, isPending, isError } = useQuery({
     queryKey: ["settings"],
     queryFn: () => api.get<SubjectProfile | null>("/settings"),
   });
@@ -48,7 +48,7 @@ export function ChristineProfilePage() {
     `listState` counts the subject as one row, so absence and failure stop
     sharing an answer.
   */
-  const state = listState({ isLoading, isError, count: subject ? 1 : 0 });
+  const state = listState({ isPending, isError, count: subject ? 1 : 0 });
 
   if (state !== "ready" || !subject) {
     return (

@@ -16,7 +16,7 @@ import { combinedListState, listState, partiallyFailed } from "../listState";
  * the list is empty", it is "**empty must not be reachable from a failure**".
  */
 describe("a list that failed to load is not a list that is empty", () => {
-  const cold = { isLoading: false, isError: true, count: 0 };
+  const cold = { isPending: false, isError: true, count: 0 };
 
   it("calls a cold-cache failure an error, never an empty archive", () => {
     // The exact shape of the bug: load finished, load failed, nothing
@@ -26,18 +26,18 @@ describe("a list that failed to load is not a list that is empty", () => {
   });
 
   it("still says empty when the load genuinely succeeded with nothing in it", () => {
-    expect(listState({ isLoading: false, isError: false, count: 0 })).toBe("empty");
+    expect(listState({ isPending: false, isError: false, count: 0 })).toBe("empty");
   });
 
   it("says loading before it says anything about content", () => {
     // A cold load in flight is not an empty archive either.
-    expect(listState({ isLoading: true, isError: false, count: 0 })).toBe("loading");
+    expect(listState({ isPending: true, isError: false, count: 0 })).toBe("loading");
     // And a retry in flight over a previous failure reports the retry.
-    expect(listState({ isLoading: true, isError: true, count: 0 })).toBe("loading");
+    expect(listState({ isPending: true, isError: true, count: 0 })).toBe("loading");
   });
 
   it("reports ready when rows arrived", () => {
-    expect(listState({ isLoading: false, isError: false, count: 3 })).toBe("ready");
+    expect(listState({ isPending: false, isError: false, count: 3 })).toBe("ready");
   });
 
   /*
@@ -47,17 +47,17 @@ describe("a list that failed to load is not a list that is empty", () => {
    * precisely when it has something to show.
    */
   it("keeps showing rows that survived a failed refetch", () => {
-    expect(listState({ isLoading: false, isError: true, count: 3 })).toBe("ready");
+    expect(listState({ isPending: false, isError: true, count: 3 })).toBe("ready");
   });
 });
 
 describe("a page built from several lists", () => {
-  const ok = { isLoading: false, isError: false, count: 0 };
+  const ok = { isPending: false, isError: false, count: 0 };
 
   it("refuses to say 'nothing was deleted' when only one half failed", () => {
     // Archived channels came back empty; archived files never arrived. The
     // sentence is a claim about both, so one failure withdraws it.
-    const state = combinedListState([ok, { isLoading: false, isError: true, count: 0 }]);
+    const state = combinedListState([ok, { isPending: false, isError: true, count: 0 }]);
     expect(state).toBe("error");
   });
 
@@ -66,11 +66,11 @@ describe("a page built from several lists", () => {
   });
 
   it("says ready when either list has something in it", () => {
-    expect(combinedListState([ok, { isLoading: false, isError: false, count: 2 }])).toBe("ready");
+    expect(combinedListState([ok, { isPending: false, isError: false, count: 2 }])).toBe("ready");
   });
 
   it("waits for the slowest list before saying anything", () => {
-    expect(combinedListState([{ isLoading: true, isError: false, count: 0 }, ok])).toBe("loading");
+    expect(combinedListState([{ isPending: true, isError: false, count: 0 }, ok])).toBe("loading");
   });
 
   /*
@@ -80,21 +80,62 @@ describe("a page built from several lists", () => {
    * both things at once: here is what arrived, and some of it did not.
    */
   it("knows when it is showing one half and missing the other", () => {
-    const channels = { isLoading: false, isError: false, count: 2 };
-    const files = { isLoading: false, isError: true, count: 0 };
+    const channels = { isPending: false, isError: false, count: 2 };
+    const files = { isPending: false, isError: true, count: 0 };
 
     expect(combinedListState([channels, files])).toBe("ready");
     expect(partiallyFailed([channels, files])).toBe(true);
   });
 
   it("is not partially failed when everything arrived", () => {
-    expect(partiallyFailed([ok, { isLoading: false, isError: false, count: 2 }])).toBe(false);
+    expect(partiallyFailed([ok, { isPending: false, isError: false, count: 2 }])).toBe(false);
   });
 
   it("is not partially failed when there is nothing to show at all", () => {
     // Both failed: that is the plain error state, not a partial one.
-    const dead = { isLoading: false, isError: true, count: 0 };
+    const dead = { isPending: false, isError: true, count: 0 };
     expect(partiallyFailed([dead, dead])).toBe(false);
     expect(combinedListState([dead, dead])).toBe("error");
+  });
+});
+
+/**
+ * M191 — the state I did not model, found on the live `/owner` page.
+ *
+ * React Query defines `isLoading` as `isPending && isFetching`. A query that
+ * is pending but not *currently* fetching — paused, or waiting between
+ * retries — reports **`isLoading: false`, `isError: false`, and no data, all
+ * at once**. This function took `isLoading`, fell through both guards, and
+ * answered "empty".
+ *
+ * The claim I made for it in M180 was that empty is unreachable from a
+ * *failure*. That was true and beside the point: empty was reachable from a
+ * **non-answer**, which reads exactly as false on screen. "Nothing has been
+ * deleted recently" for a load that never completed is the same lie by a
+ * different route.
+ *
+ * Taking `isPending` closes it, because pending stays true until the query
+ * actually resolves — so `empty` is now only ever said with evidence of
+ * success behind it, rather than as the state left over when no other flag
+ * happened to be set.
+ */
+describe("a load that never answered is not an empty archive", () => {
+  const neverAnswered = { isPending: true, isError: false, count: 0 };
+
+  it("does not call a paused query empty", () => {
+    expect(listState(neverAnswered)).not.toBe("empty");
+    expect(listState(neverAnswered)).toBe("loading");
+  });
+
+  it("does not call a paused query empty across several lists either", () => {
+    const arrivedEmpty = { isPending: false, isError: false, count: 0 };
+    expect(combinedListState([arrivedEmpty, neverAnswered])).toBe("loading");
+    expect(combinedListState([arrivedEmpty, neverAnswered])).not.toBe("empty");
+  });
+
+  it("still says empty when every list genuinely resolved with nothing", () => {
+    // The guard must not have been bought by making empty unreachable.
+    const arrivedEmpty = { isPending: false, isError: false, count: 0 };
+    expect(combinedListState([arrivedEmpty, arrivedEmpty])).toBe("empty");
   });
 });

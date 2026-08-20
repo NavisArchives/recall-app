@@ -66,7 +66,7 @@ export function ContributorProfilePage() {
 
   const {
     data: channels,
-    isLoading: channelsLoading,
+    isPending: channelsLoading,
     isError: channelsFailed,
   } = useQuery({
     queryKey: ["channels"],
@@ -88,7 +88,7 @@ export function ContributorProfilePage() {
     class; caught by M182's backstop rather than by a screenshot).
   */
   const contributionsState = listState({
-    isLoading: channelsLoading,
+    isPending: channelsLoading,
     isError: channelsFailed,
     count: channelCount,
   });

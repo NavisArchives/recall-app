@@ -23,7 +23,23 @@
 export type ListState = "loading" | "error" | "empty" | "ready";
 
 export function listState(q: {
-  isLoading: boolean;
+  /**
+   * `isPending`, **not** `isLoading` — the distinction is the whole safety
+   * of this function (M191).
+   *
+   * React Query defines `isLoading` as `isPending && isFetching`. So a query
+   * that is pending but not *currently* fetching — paused, or waiting between
+   * retries — reports `isLoading: false`, `isError: false` and no data, all
+   * at once. This function used to take `isLoading`, fall through both
+   * guards, and answer **"empty"**: "Nothing has been deleted recently." for
+   * a load that never completed. The claim I made for it — that empty is
+   * unreachable from a failure — was true, and beside the point: empty was
+   * reachable from a *non-answer*, which reads exactly as false on screen.
+   *
+   * `isPending` is true until the query actually resolves, so it covers
+   * loading, paused, and between-retries alike.
+   */
+  isPending: boolean;
   isError: boolean;
   count: number;
 }): ListState {
@@ -42,8 +58,14 @@ export function listState(q: {
     succeeded, and there was genuinely nothing there.
   */
   if (q.count > 0) return "ready";
-  if (q.isLoading) return "loading";
+  if (q.isPending) return "loading";
   if (q.isError) return "error";
+  /*
+    Everything else has been excluded, so this is the one state left: the
+    request finished, it succeeded, and there was nothing in it. `empty` is
+    only ever said with evidence of success behind it — never as the thing
+    left over when no other flag happened to be set.
+  */
   return "empty";
 }
 
@@ -57,10 +79,10 @@ export function listState(q: {
  * and `empty` needs every list to have genuinely arrived and be empty.
  */
 export function combinedListState(
-  parts: { isLoading: boolean; isError: boolean; count: number }[]
+  parts: { isPending: boolean; isError: boolean; count: number }[]
 ): ListState {
   if (parts.some((p) => p.count > 0)) return "ready";
-  if (parts.some((p) => p.isLoading)) return "loading";
+  if (parts.some((p) => p.isPending)) return "loading";
   if (parts.some((p) => p.isError)) return "error";
   return "empty";
 }
@@ -75,7 +97,7 @@ export function combinedListState(
  * page in that state shows what it has *and* says the rest is missing.
  */
 export function partiallyFailed(
-  parts: { isLoading: boolean; isError: boolean; count: number }[]
+  parts: { isPending: boolean; isError: boolean; count: number }[]
 ): boolean {
   return parts.some((p) => p.isError) && parts.some((p) => p.count > 0);
 }

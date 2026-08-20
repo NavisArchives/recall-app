@@ -58,7 +58,7 @@ function InsightsDesktop() {
   const { subjectName } = useDisplay();
   const { isAdmin } = useAuth();
   const [range, setRange] = useState<Range>("This week");
-  const { data: insights, isLoading, isError } = useInsights(RANGE_KEY[range]);
+  const { data: insights, isPending, isError } = useInsights(RANGE_KEY[range]);
   const { data: channels } = useChannels();
   const { data: content } = useContentStream();
   const phrase = RANGE_PHRASE[range];
@@ -72,7 +72,7 @@ function InsightsDesktop() {
   const period = insights?.window;
   const returns = insights?.most_visited ?? [];
   // M182: an unread list and an unreadable one are different answers.
-  const returnsState = listState({ isLoading, isError, count: returns.length });
+  const returnsState = listState({ isPending, isError, count: returns.length });
   const photographs = (channels ?? []).reduce(
     (n, c) => n + (c.photo_count ?? c.media_count ?? 0),
     0
@@ -123,7 +123,7 @@ function InsightsDesktop() {
       {!isAdmin && (
         <LockedNotice what="How the archive is used. Reading it is open to everyone helping." />
       )}
-      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
+      {isPending && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
       {/*
         Two rows that fill the action section exactly (M122).

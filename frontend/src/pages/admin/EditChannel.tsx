@@ -212,7 +212,7 @@ export function EditChannel() {
 
   const {
     data: people,
-    isLoading: peopleLoading,
+    isPending: peopleLoading,
     isError: peopleFailed,
   } = useQuery({
     queryKey: ["people"],
@@ -735,7 +735,7 @@ export function EditChannel() {
     version quietly narrows the choice to nobody.
   */
   const coAuthorsState = listState({
-    isLoading: peopleLoading,
+    isPending: peopleLoading,
     isError: peopleFailed,
     count: co_authors.length,
   });

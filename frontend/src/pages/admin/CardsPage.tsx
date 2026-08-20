@@ -47,7 +47,7 @@ export function CardsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: cards, isLoading, isError } = useNfcCards();
+  const { data: cards, isPending, isError } = useNfcCards();
   const { data: channels } = useChannels();
 
   // ── Mission mode: "link a card to channel NN" ────────────────────────
@@ -195,7 +195,7 @@ export function CardsPage() {
   });
 
   const rows = cards ?? [];
-  const cardsState = listState({ isLoading, isError, count: rows.length });
+  const cardsState = listState({ isPending, isError, count: rows.length });
   const linked = rows.filter((c) => c.channel_id).length;
 
   /** The channel picker both Link and Relink open inside a tile (M96: cancel + Escape). */

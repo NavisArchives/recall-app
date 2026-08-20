@@ -17,7 +17,7 @@ function dayLabel(iso: string): string {
 }
 
 export function ActivityPage() {
-  const { data, isLoading, isError } = useActivity(200);
+  const { data, isPending, isError } = useActivity(200);
 
   const groups: { day: string; rows: ActivityRow[] }[] = [];
   for (const row of data ?? []) {
@@ -27,7 +27,7 @@ export function ActivityPage() {
     else groups.push({ day, rows: [row] });
   }
 
-  const feedState = listState({ isLoading, isError, count: groups.length });
+  const feedState = listState({ isPending, isError, count: groups.length });
 
   return (
     <div className="flex min-h-0 flex-col md:h-full">

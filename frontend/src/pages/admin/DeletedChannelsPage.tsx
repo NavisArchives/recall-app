@@ -53,7 +53,7 @@ export function DeletedChannelsPage() {
 
   const {
     data: channels,
-    isLoading,
+    isPending: channelsPending,
     isError: channelsFailed,
   } = useQuery({
     queryKey: ["channels-archived"],
@@ -62,7 +62,7 @@ export function DeletedChannelsPage() {
 
   const {
     data: files,
-    isLoading: filesLoading,
+    isPending: filesPending,
     isError: filesFailed,
   } = useQuery({
     queryKey: ["media-archived"],
@@ -99,8 +99,8 @@ export function DeletedChannelsPage() {
     both, and one of them failing withdraws it.
   */
   const parts = [
-    { isLoading, isError: channelsFailed, count: rows.length },
-    { isLoading: filesLoading, isError: filesFailed, count: fileRows.length },
+    { isPending: channelsPending, isError: channelsFailed, count: rows.length },
+    { isPending: filesPending, isError: filesFailed, count: fileRows.length },
   ];
   const state = combinedListState(parts);
   const loading = state === "loading";

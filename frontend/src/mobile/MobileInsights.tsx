@@ -89,7 +89,7 @@ export function MobileInsights() {
   const { setStatus, subjectName } = useDisplay();
   const { isAdmin } = useAuth();
   const [range, setRange] = useState<Range>("This week");
-  const { data: insights, isLoading, isError } = useInsights(RANGE_KEY[range]);
+  const { data: insights, isPending, isError } = useInsights(RANGE_KEY[range]);
   const { data: channels } = useChannels();
   const { data: content } = useContentStream();
   const phrase = RANGE_PHRASE[range];
@@ -102,7 +102,7 @@ export function MobileInsights() {
   const subject = subjectName?.trim() || "the family";
   const period = insights?.window;
   const returns = insights?.most_visited ?? [];
-  const returnsState = listState({ isLoading, isError, count: returns.length });
+  const returnsState = listState({ isPending, isError, count: returns.length });
   const photographs = (channels ?? []).reduce(
     (n, c) => n + (c.photo_count ?? c.media_count ?? 0),
     0
@@ -145,7 +145,7 @@ export function MobileInsights() {
       {!isAdmin && (
         <LockedNotice what="How the archive is used. Reading it is open to everyone helping." />
       )}
-      {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
+      {isPending && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
       {/* ── Time with the archive — real ──────────────────────────────── */}
       <BentoCard className="flex flex-col p-6">
