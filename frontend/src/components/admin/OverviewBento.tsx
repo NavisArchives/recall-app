@@ -13,7 +13,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { durationLabel } from "@/lib/labels";
 
 const CARD =
-  "rounded-[26px] border border-[rgba(255,255,255,.09)] bg-[rgba(255,255,255,.045)] box-border";
+  "rounded-[26px] border border-[rgba(var(--ink),.09)] bg-[rgba(var(--ink),.045)] box-border";
 const CAPS = "font-mono text-[10px] tracking-[0.16em]";
 
 /**
@@ -33,7 +33,14 @@ export function OverviewBento() {
   const { data: missions, isPending: missionsPending, isError: missionsFailed } = useMissions();
   const { data: cards, isPending: cardsPending, isError: cardsFailed } = useNfcCards();
   /* The screen's own facts: paired, online, and which build it reports. */
-  const { data: device } = useDeviceStream();
+  /*
+    "Offline" is a claim about the screen in her living room (M213's
+    census). `device?.display.online ? "Online" : "Offline"` answers
+    "Offline" for a read that never arrived — sending somebody to check a
+    display that is working perfectly.
+  */
+  const { data: device, isPending: devicePending, isError: deviceFailed } = useDeviceStream();
+  const deviceUnread = devicePending || deviceFailed;
 
   /*
     Which settings section is unfolded. One at a time (M113) — see the note
@@ -107,8 +114,8 @@ export function OverviewBento() {
       title attribute keeps the name reachable for anyone who wants it.
     */
     { key: "done", label: "Done", title: "Done", count: done.length, style: { background: "var(--accent)", color: "#fff" } },
-    { key: "doing", label: "", title: "In progress", count: doing.length, style: { background: "rgba(255,255,255,.09)", color: "var(--cream)" } },
-    { key: "todo", label: "", title: "To do", count: todo.length, style: { border: "1px solid rgba(255,255,255,.12)", color: "rgba(242,241,238,.75)" } },
+    { key: "doing", label: "", title: "In progress", count: doing.length, style: { background: "rgba(var(--ink),.09)", color: "var(--cream)" } },
+    { key: "todo", label: "", title: "To do", count: todo.length, style: { border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink-cream),.75)" } },
   ].filter((s) => s.count > 0);
 
   return (
@@ -134,13 +141,13 @@ export function OverviewBento() {
       <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px] short:p-[14px_18px]`}>
         <div
           className="relative w-[250px] flex-none overflow-hidden rounded-[18px]"
-          style={{ border: "1px solid rgba(255,255,255,.1)" }}
+          style={{ border: "1px solid rgba(var(--ink),.1)" }}
         >
           {live?.cover_url ? (
             <img src={live.cover_url} alt="" className="h-full w-full object-cover" />
           ) : (
             <span className="flex h-full w-full items-center justify-center bg-white/[0.03]">
-              <ImageIcon className="h-7 w-7" style={{ color: "rgba(242,241,238,.3)" }} aria-hidden />
+              <ImageIcon className="h-7 w-7" style={{ color: "rgba(var(--ink-cream),.3)" }} aria-hidden />
             </span>
           )}
         </div>
@@ -162,7 +169,7 @@ export function OverviewBento() {
               <div className="mt-4 flex items-center gap-3 short:mt-2.5">
                 <span
                   className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
-                  style={{ background: "rgba(255,255,255,.08)", color: "rgba(242,241,238,.85)" }}
+                  style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}
                 >
                   {String(live.number).padStart(2, "0")}
                 </span>
@@ -173,7 +180,7 @@ export function OverviewBento() {
                   {live.title}
                 </span>
               </div>
-              <div className="mt-2.5 text-[13px] leading-[1.5] short:mt-1.5 short:text-[12px]" style={{ color: "rgba(242,241,238,.72)" }}>
+              <div className="mt-2.5 text-[13px] leading-[1.5] short:mt-1.5 short:text-[12px]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
                 {live.content_type} · {live.photo_count ?? live.media_count ?? 0} photographs
               </div>
 
@@ -191,21 +198,21 @@ export function OverviewBento() {
                   screen?.photo_count !== undefined && (
                     <div
                       className="font-mono text-[9px] font-medium tracking-[0.15em]"
-                      style={{ color: "rgba(242,241,238,.55)" }}
+                      style={{ color: "rgba(var(--ink-cream),.55)" }}
                     >
                       NOW SHOWING · PHOTO {screen.photo_index + 1} OF {screen.photo_count}
                     </div>
                   )}
                 <p
                   className="mt-1.5 text-[17px] font-light italic leading-[1.45] short:mt-1 short:text-[14px]"
-                  style={{ color: "rgba(242,241,238,.85)" }}
+                  style={{ color: "rgba(var(--ink-cream),.85)" }}
                 >
                   {live.description || "—"}
                 </p>
               </div>
             </>
           ) : (
-            <p className="mt-4 text-[15px]" style={{ color: "rgba(242,241,238,.6)" }}>
+            <p className="mt-4 text-[15px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
               {/* M182: a screen we cannot reach is not a screen showing nothing. */}
               {screenFailed
                 ? "We cannot reach the screen just now."
@@ -235,9 +242,9 @@ export function OverviewBento() {
             to="/admin/insights"
             aria-label="Open Insights"
             className="flex h-8 w-8 items-center justify-center rounded-full"
-            style={{ border: "1px solid rgba(255,255,255,.13)" }}
+            style={{ border: "1px solid rgba(var(--ink),.13)" }}
           >
-            <ArrowUpRight size={14} style={{ color: "rgba(242,241,238,.75)" }} aria-hidden />
+            <ArrowUpRight size={14} style={{ color: "rgba(var(--ink-cream),.75)" }} aria-hidden />
           </Link>
         </div>
 
@@ -249,7 +256,7 @@ export function OverviewBento() {
           />
         </div>
 
-        <div className="text-[13px]" style={{ color: "rgba(242,241,238,.72)" }}>
+        <div className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
           {sit
             ? `Longest sit: ${Math.max(1, Math.round(sit.seconds / 60))} min` +
               (sit.channel_number !== null
@@ -287,9 +294,9 @@ export function OverviewBento() {
             <div key={s.key} style={{ flex: `${s.count} 1 0%`, minWidth: 0 }}>
               <div
                 className="flex items-baseline gap-1.5 pb-1.5 text-[12px]"
-                style={{ color: "rgba(242,241,238,.6)" }}
+                style={{ color: "rgba(var(--ink-cream),.6)" }}
               >
-                <span style={{ color: "rgba(242,241,238,.28)" }}>|</span>
+                <span style={{ color: "rgba(var(--ink-cream),.28)" }}>|</span>
                 {share(s.count)}%
               </div>
               <div
@@ -304,7 +311,7 @@ export function OverviewBento() {
             </div>
           ))}
           {segments.length === 0 && (
-            <div className="h-9 flex-1" style={{ background: "rgba(255,255,255,.05)" }} />
+            <div className="h-9 flex-1" style={{ background: "rgba(var(--ink),.05)" }} />
           )}
         </div>
 
@@ -396,7 +403,7 @@ export function OverviewBento() {
               </span>
               <span
                 className="block text-[11px]"
-                style={{ color: "rgba(242,241,238,.6)" }}
+                style={{ color: "rgba(var(--ink-cream),.6)" }}
               >
                 {/*
                   Real since 041: the screen reports its build when it opens
@@ -405,14 +412,14 @@ export function OverviewBento() {
                   only its online state, because "software —" would be a
                   worse answer than not raising the subject.
                 */}
-                {device?.display.online ? "Online" : "Offline"}
+                {deviceUnread ? "Not known" : device?.display.online ? "Online" : "Offline"}
                 {device?.software_version ? ` · software ${device.software_version}` : ""}
               </span>
             </span>
           </div>
         </Accordion>
         <Accordion label="NFC cards" openSection={section} onOpen={setSection} last>
-          <div className="text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
+          <div className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             {cardsUnread
               ? "Not known — the cards could not be read."
               : `${(cards ?? []).filter((c) => c.channel_id).length} of ${(cards ?? []).length} linked`}
@@ -459,7 +466,7 @@ function DashedRing({ percent, label, sub }: { percent: number; label: string; s
         <span className="text-[30px] font-light short:text-[22px]" style={{ color: "var(--cream)" }}>
           {label}
         </span>
-        <span className="text-[11px] short:text-[10px]" style={{ color: "rgba(242,241,238,.6)" }}>
+        <span className="text-[11px] short:text-[10px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
           {sub}
         </span>
       </div>
@@ -501,13 +508,13 @@ function Accordion({
         else if (isOpen) onOpen("");
       }}
       className="group flex-none py-3"
-      style={last ? undefined : { borderBottom: "1px dashed rgba(255,255,255,.12)" }}
+      style={last ? undefined : { borderBottom: "1px dashed rgba(var(--ink),.12)" }}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between text-[14px]" style={{ color: "var(--cream)" }}>
         {label}
         {/* Flipped, not spun: the open section's chevron points up (frame 1a),
             with no transition — a state, not a motion. */}
-        <ChevronDown size={14} className="group-open:rotate-180" style={{ color: "rgba(242,241,238,.5)" }} aria-hidden />
+        <ChevronDown size={14} className="group-open:rotate-180" style={{ color: "rgba(var(--ink-cream),.5)" }} aria-hidden />
       </summary>
       <div className="pt-3">{children}</div>
     </details>
@@ -539,7 +546,7 @@ function WeekCard() {
           type="button"
           onClick={() => setOffset((o) => o - 1)}
           className="rounded-full px-3.5 py-1.5 text-[12px]"
-          style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}
+          style={{ background: "rgba(var(--ink),.06)", color: "rgba(var(--ink-cream),.75)" }}
         >
           Last week
         </button>
@@ -551,7 +558,7 @@ function WeekCard() {
           type="button"
           onClick={() => setOffset((o) => o + 1)}
           className="rounded-full px-3.5 py-1.5 text-[12px]"
-          style={{ background: "rgba(255,255,255,.06)", color: "rgba(242,241,238,.75)" }}
+          style={{ background: "rgba(var(--ink),.06)", color: "rgba(var(--ink-cream),.75)" }}
         >
           Next week
         </button>
@@ -578,7 +585,7 @@ function WeekStrip({ monday }: { monday: Date }) {
         const isToday = date.getTime() === today.getTime();
         return (
           <div key={d} className="text-center">
-            <div className="text-[12px]" style={{ color: isToday ? "var(--accent-soft)" : "rgba(242,241,238,.6)" }}>
+            <div className="text-[12px]" style={{ color: isToday ? "var(--accent-soft)" : "rgba(var(--ink-cream),.6)" }}>
               {d}
             </div>
             <div className="text-[13px]" style={{ color: isToday ? "var(--accent-soft)" : "var(--cream)" }}>
@@ -590,11 +597,11 @@ function WeekStrip({ monday }: { monday: Date }) {
 
       {["9:00", "10:00", "11:00"].map((hour) => (
         <div key={hour} className="contents">
-          <div className="pt-3 text-right text-[10px] short:pt-1.5" style={{ color: "rgba(242,241,238,.35)" }}>
+          <div className="pt-3 text-right text-[10px] short:pt-1.5" style={{ color: "rgba(var(--ink-cream),.35)" }}>
             {hour}
           </div>
           {days.map((d) => (
-            <div key={d + hour} style={{ borderLeft: "1px dashed rgba(255,255,255,.07)" }} />
+            <div key={d + hour} style={{ borderLeft: "1px dashed rgba(var(--ink),.07)" }} />
           ))}
         </div>
       ))}
