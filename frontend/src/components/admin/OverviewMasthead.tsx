@@ -59,13 +59,34 @@ export function OverviewMasthead() {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { subjectName } = useDisplay();
-  const { data: channels } = useChannels();
-  const { data: people } = usePeople();
-  const { data: missions } = useMissions();
-  const { data: cards } = useNfcCards();
+  const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
+  const { data: people, isPending: peoplePending, isError: peopleFailed } = usePeople();
+  const { data: missions, isPending: missionsPending, isError: missionsFailed } = useMissions();
+  const { data: cards, isPending: cardsPending, isError: cardsFailed } = useNfcCards();
   const { data: suggestions } = useSuggestions();
-  const { data: content } = useContentStream();
+  const { data: content, isPending: contentPending, isError: contentFailed } = useContentStream();
   const { data: device } = useDeviceStream();
+
+  /*
+    Every figure here waits for its own load (F87/M205).
+
+    Measured on screen in the states harness: with the archive unreachable
+    this masthead read "0 Channels · 0 Photographs · 0 Contributors",
+    "NFC LINKED 0 of 0", "MISSIONS 0 of 0 done" — at 40px, on the first
+    screen an administrator sees. Beside the same page in `ready` it reads
+    8, 10, 5. Four separate claims about how much a family has gathered,
+    every one of them invented from `?? []`.
+
+    Each count is gated on ITS OWN query rather than on a page-wide flag:
+    these are four different requests, and one failing says nothing about
+    the other three. Showing what did arrive is right; the dash is only for
+    the figure that is genuinely not known.
+  */
+  const unknown = "—";
+  const shelfUnread = channelsPending || channelsFailed;
+  const peopleUnread = peoplePending || peopleFailed;
+  const cardsUnread = cardsPending || cardsFailed;
+  const missionsUnread = missionsPending || missionsFailed;
 
   const all = channels ?? [];
   const photographs = all.reduce((n, c) => n + (c.photo_count ?? c.media_count ?? 0), 0);
@@ -122,9 +143,15 @@ export function OverviewMasthead() {
 
         <div className="flex items-end gap-11">
           {[
-            [all.length, all.length === 1 ? "Channel" : "Channels"],
-            [photographs, photographs === 1 ? "Photograph" : "Photographs"],
-            [contributors, contributors === 1 ? "Contributor" : "Contributors"],
+            [shelfUnread ? unknown : all.length, all.length === 1 ? "Channel" : "Channels"],
+            [
+              shelfUnread ? unknown : photographs,
+              photographs === 1 ? "Photograph" : "Photographs",
+            ],
+            [
+              peopleUnread ? unknown : contributors,
+              contributors === 1 ? "Contributor" : "Contributors",
+            ],
           ].map(([value, label]) => (
             <div key={String(label)}>
               <span
@@ -188,7 +215,7 @@ export function OverviewMasthead() {
             className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
             style={{ background: "rgba(255,255,255,.09)", color: "var(--cream)" }}
           >
-            {linked} of {allCards.length}
+            {cardsUnread ? unknown : `${linked} of ${allCards.length}`}
           </div>
         </Pill>
 
@@ -208,19 +235,26 @@ export function OverviewMasthead() {
           >
             <span
               className="absolute inset-y-0 left-0 rounded-full"
-              style={{ width: `${missionPercent}%`, background: "rgba(200,121,65,.28)" }}
+              style={{
+                width: missionsUnread ? "0%" : `${missionPercent}%`,
+                background: "rgba(200,121,65,.28)",
+              }}
             />
             <span
               className="absolute left-5 top-1/2 -translate-y-1/2 text-[13px] font-medium leading-none"
               style={{ color: "var(--cream)" }}
             >
-              {doneMissions} of {totalMissions} done
+              {missionsUnread ? unknown : `${doneMissions} of ${totalMissions} done`}
             </span>
           </div>
         </Pill>
 
         <Pill label="THIS WEEK">
-          <WeekAdditions added={content?.additions.this_week ?? 0} />
+          <WeekAdditions
+            added={content?.additions.this_week ?? 0}
+            // "None this week" is a claim about what the family did (M205).
+            unknown={contentPending || contentFailed}
+          />
         </Pill>
       </div>
     </div>
@@ -228,13 +262,13 @@ export function OverviewMasthead() {
 }
 
 /** Photographs and videos added this week — the content stream's own count. */
-function WeekAdditions({ added }: { added: number }) {
+function WeekAdditions({ added, unknown }: { added: number; unknown: boolean }) {
   return (
     <div
       className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
       style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
     >
-      {added > 0 ? `+${added} photos` : "None this week"}
+      {unknown ? "—" : added > 0 ? `+${added} photos` : "None this week"}
     </div>
   );
 }

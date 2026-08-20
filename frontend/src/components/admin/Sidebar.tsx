@@ -45,7 +45,11 @@ export function Sidebar() {
   const { data: channels } = useChannels();
   const { data: people } = usePeople();
   const { data: cards } = useNfcCards();
-  const { data: suggestions } = useSuggestions();
+  const {
+    data: suggestions,
+    isPending: suggestionsPending,
+    isError: suggestionsFailed,
+  } = useSuggestions();
   const { data: activity, isPending: activityLoading, isError: activityFailed } = useActivity(3);
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
@@ -53,6 +57,14 @@ export function Sidebar() {
   // A summary, deliberately: "4 channels without an NFC card", never the
   // individual items — those live as missions on the board, where each
   // finding is one card. Four lines, no scrolling.
+  /*
+    "Everything looks good ✓" is a reassurance, which makes it the worst
+    thing to invent (M205). It rendered whenever `groups` was empty — and
+    `suggestions?.groups ?? []` is empty when the request failed, so the
+    sidebar cheerfully told an administrator the archive was in good shape
+    on a load it had never completed.
+  */
+  const suggestionsUnread = suggestionsPending || suggestionsFailed;
   const groups = suggestions?.groups ?? [];
 
   const born = subject?.birth_date
@@ -102,7 +114,11 @@ export function Sidebar() {
 
       <div>
         <p className={LABEL}>NEEDS ATTENTION</p>
-        {groups.length === 0 ? (
+        {suggestionsUnread ? (
+          <p className="mt-2 text-xs leading-[1.7] text-fg-muted">
+            This could not be loaded, so we cannot say.
+          </p>
+        ) : groups.length === 0 ? (
           <p className="mt-2 text-xs leading-[1.7] text-fg-muted">Everything looks good ✓</p>
         ) : (
           <ul className="mt-2 space-y-0.5">

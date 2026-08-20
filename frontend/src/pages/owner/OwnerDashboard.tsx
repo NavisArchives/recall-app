@@ -136,7 +136,7 @@ function Doorstep() {
   const [error, setError] = useState<string | null>(null);
   const [minted, setMinted] = useState<{ email: string; link: string; sent: boolean } | null>(null);
 
-  const { data } = useQuery({
+  const { data, isPending: doorPending, isError: doorFailed } = useQuery({
     queryKey: ["owner", "door"],
     queryFn: () => api.get<{ requests: DoorRequest[]; invitations: FoundingInvitation[] }>("/owner/door"),
   });
@@ -301,7 +301,20 @@ function Doorstep() {
           INVITATIONS OUT · {live.length}
         </p>
         <div className="scroll-thin mt-3 max-h-[200px] overflow-y-auto pr-1">
-          {(data?.invitations ?? []).length === 0 && (
+          {/*
+            The door's own list is a separate query from the page's (M205):
+            the M191 gate above covers `families` and `health`, not this. On
+            a failed load it said invitations "appear here until they are
+            used" — an empty-state sentence for a list nobody had read.
+          */}
+          {(doorPending || doorFailed) && (
+            <p className="py-6 text-center text-sm text-fg-muted">
+              {doorPending
+                ? "Checking…"
+                : "This could not be loaded, so we cannot say what is outstanding."}
+            </p>
+          )}
+          {!doorPending && !doorFailed && (data?.invitations ?? []).length === 0 && (
             <p className="py-6 text-center text-sm text-fg-muted">
               Invitations you send appear here until they are used.
             </p>
