@@ -7069,3 +7069,44 @@ how a device is **operated**, when the law is about what a device **is**. `point
 fact about input, and input is shared by phones and tablets alike. The physical short edge is a
 fact about the object. **When a law names a category, look for the property the category cannot
 shed.***
+
+### M207 verified — F89 closed, with the control that mattered
+
+The closing check for F89 was never "does the crash stop" — it was **do the object-driven pages
+move from wrongly-`emptied` to honestly-`uncovered`**, because a page that stays `emptied` is still
+lying, only for a new reason. And the control beside it: **do real lists still get emptied**, or did
+the predicate tighten too far and quietly break the `empty` walk?
+
+**Object-driven — now uncovered, by name, and none throws:**
+
+| | uncovered endpoint |
+|---|---|
+| `/admin/contributors/:id` | **`/people/dev-id`** |
+| `/admin/edit-channel/:id` | **`/channels/detail/dev-id`, `/channels/dev-id/access`** |
+| `/admin/channels/:id/preview` | its `channels/detail` sub-path |
+
+Exactly the paths the prefix rule was flattening. **The three "crashes" are gone because the input
+that manufactured them is gone** — not because anything in the product changed, which is the point.
+
+**List-driven — still emptied, no over-correction:**
+
+| | served as `[]` | uncovered |
+|---|---|---|
+| `/admin/activity` | 1 | none |
+| `/admin/missions` | 3 | none |
+| `/admin/shelf` | 2 | `/screen-state` (never a list, pre-existing) |
+| `/admin/contributors` | 4 | `/streams/people` (a stream, pre-existing) |
+
+And `/admin/contributors/:id` still reports **2 served as []** alongside its uncovered object — a
+page can legitimately have both, and the banner now says so per-endpoint rather than per-page.
+
+*One more on my own instrument, because it is the fourth time today and the interesting part is
+that the cost changed. My first pass matched `/no answer for|refused rather than guess/` anywhere
+in the frame and reported `/admin/shelf` and `/admin/contributors` as **regressed to uncovered** —
+they were not; those two have always had one non-list endpoint each. **A per-page boolean cannot
+express a per-endpoint fact.** The previous three times this pattern cost me a filed finding and a
+retraction; this time it cost one extra probe, because I read the banner text instead of trusting
+my match. **The rule did not change — what changed is that the check now happens before the claim
+leaves, rather than after.***
+
+**That closes the last open item of the cycle.**
