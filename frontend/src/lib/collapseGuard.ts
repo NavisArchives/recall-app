@@ -33,6 +33,13 @@ export interface Measured {
   flexGrow: number;
   /** The width of its offset parent, so a hidden subtree is not a finding. */
   parentWidth: number;
+  /**
+   * The height it rendered at — the only thing that separates *collapsed*
+   * from *absent* when the width is zero (M198). A `display:none` element
+   * measures zero in both directions; one that is laid out and merely
+   * starved of width still has its height.
+   */
+  renderedHeight: number;
 }
 
 /**
@@ -49,7 +56,30 @@ export function isCollapsed(m: Measured): boolean {
   // measures zero everywhere. That is absence, not collapse, and reporting it
   // would bury the real findings in noise.
   if (m.parentWidth <= 0) return false;
-  if (m.rendered <= 0) return false;
+
+  /*
+    Zero is a collapse, not an absence — when the parent has width (M198).
+
+    This used to skip `rendered <= 0` outright, which meant **the completest
+    collapse was the one the guard ignored**: an element 56px tall rendering
+    0px wide, inside a parent that is plainly laid out, said nothing at all.
+    Reachable today — `PinInput`'s caret is absent when the field is disabled
+    or has succeeded, and the cells around it are exactly the shape that
+    starves.
+
+    The `parentWidth <= 0` check above still excludes what zero usually means
+    — a hidden or unmounted subtree, where everything measures zero and
+    reporting it would bury every real finding. What is left is an element
+    that rendered to nothing while its parent had room to give.
+  */
+  if (m.rendered <= 0) {
+    // Zero by zero is a subtree that is not laid out at all — hidden,
+    // unmounted, `display:none`. Reporting those would bury every real
+    // finding, and my first attempt at this fix did exactly that until the
+    // existing assertion caught it.
+    if (m.renderedHeight <= 0) return false;
+    return m.maxWidth !== null ? m.maxWidth > 0 : m.flexGrow > 0;
+  }
 
   /*
     A declared ceiling is the clearest statement of intent available: the
@@ -110,6 +140,7 @@ export function findCollapses(root: ParentNode, view: Window): Collapse[] {
 
     const collapsed = isCollapsed({
       rendered: rect.width,
+      renderedHeight: rect.height,
       maxWidth: maxWidthPx,
       flexGrow: parseFloat(style.flexGrow || "0"),
       parentWidth: parent.getBoundingClientRect().width,
