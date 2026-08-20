@@ -6083,3 +6083,62 @@ data — ready, empty, failed, and each role. Then the composition of all 19 can
 anybody, at any width, with no credential in play, and the "nobody can see these pages" problem
 stops recurring every time a session expires. That is a small builder task and it outlasts this
 sweep. Failing that, the owner can walk them himself in a few minutes, or any builder seat can.
+
+### Correction to M195: the state is `paused`, not `fetching` — and I can no longer claim it is live
+
+**What I reported:** React's fiber showing `status: "pending"`, `fetchStatus: "fetching"`,
+`failureCount: 0`, and a conclusion that the mechanism was unattributable.
+
+**What the canonical query cache actually says**, read from the app's own `QueryClient` via the
+fiber tree rather than from one observer's snapshot:
+
+```
+["owner","health"]    status: pending  fetchStatus: "paused"  fetchFailureCount: 1
+["owner","families"]  status: pending  fetchStatus: "paused"  fetchFailureCount: 1
+```
+
+**`paused`, not `fetching`.** My earlier number was an observer snapshot taken at first render,
+before the pause; I reported it as the settled state. **N2's instinct — pending-but-not-fetching
+— was closer to right than my measurement was**, and I would rather say so before they spend an
+evening looking for a hung promise.
+
+**What that narrows it to.** `fetchStatus: "paused"` is React Query declining to run a retry
+under `networkMode: 'online'`. The sequence fits everything observed: one attempt → 404 → throw →
+retry scheduled → **paused** → `status` never leaves `pending` → **the `isError` branch is
+unreachable**, so `{isPending && !isError ? "…" : "Nothing here."}` can only ever pick "…".
+
+**What I proved along the way, which stands and is useful:** `api.get('/owner/families')` called
+directly **rejects in 4ms** with `"Not found."`. The request layer is exonerated completely — the
+fault is entirely on the React Query side.
+
+**And here is the part I got wrong in the other direction.** I told Missions this was live on
+`recall.family`. **I am withdrawing that.** Production was viewed through *this same browser
+pane*, which has repeatedly reported itself hidden during this session — and a hidden pane is a
+plausible source of the `offline` transition that pauses a retry. **The local and production
+observations share an instrument, so they are not two independent confirmations; they are one
+observation made twice.**
+
+I could not settle it from here, and I should say exactly why rather than keep probing:
+
+- `q.fetch()` forced through the app's own client throws `CancelledError` and stays `paused` —
+  i.e. React Query's internal `canFetch()` is false.
+- But `onlineManager.isOnline()` from the module I imported returns **true**. Those two cannot
+  both be true of one instance, so my imported `onlineManager` is probably **not** the app's, and
+  every reading I took from it is worthless.
+- A forced offline→online transition through that same suspect instance changed nothing, which
+  is consistent with it being the wrong object rather than with the product being broken.
+
+**The decisive test is one I cannot run and someone else can, in about a minute:** open `/owner`
+in an **ordinary browser window** — not this pane — signed in as anything other than the platform
+owner. If it reads **"Nothing here."**, M191 passes and this whole entry is my instrument. If it
+reads **"…"**, it is real and it is live.
+
+**One thing worth deciding either way, because it costs nothing:** these queries take the default
+`networkMode: 'online'`. Setting `networkMode: 'always'` makes a refusal reach its error state
+regardless of what the browser believes about connectivity. **If the pause is ever real, it is not
+a `/owner` bug — every `isError` branch in the app becomes unreachable after a single failure,
+which would silently disable the entire `listState` family.** That is a conditional, not a claim.
+
+*The rule I keep re-learning, now from the other side: **two observations made through one
+instrument are one observation.** I treated local-and-production as corroboration when the pane
+was common to both.*
