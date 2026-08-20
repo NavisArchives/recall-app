@@ -6016,3 +6016,70 @@ attached; it stops being used.
 
 *The general form, and it is the third time this week: when a check comes back clean, the first
 question is not "what does this tell me" but "could this instrument have told me otherwise?"*
+
+### M192 prep — where the kiosk actually breaks, measured on 26 viewports
+
+Missions' brief says the threshold must be *measured*, not borrowed from `useIsMobile`'s 1023px.
+So I measured it, in an iframe pointed at `/` — same-origin, so its own viewport drives the
+`vh`-keyed type, which is the real mechanism — sweeping sizes in one pass.
+
+**There are two failure modes, on different axes, and a single width gate cannot catch both.**
+
+**A — horizontal: the clock paints outside its column.** Width versus the height-derived clock
+font. At phone proportions (2.17, which is both 375×812 and 430×932):
+
+| width @ 2.17 | 460 | 500 | 540 | 580 | 590 | 600 | **610** | 620 |
+|---|---|---|---|---|---|---|---|---|
+| clock overflow | 39px | 33px | 20px | 8px | 5px | 2px | **0** | 0 |
+
+**The measured horizontal threshold is between 600 and 610.**
+
+**B — vertical: the content column outgrows `main`, which is `overflow:hidden`.** Driven by
+*height*, and independent of width — so it hits **resized desktop windows**, which is the case
+Missions flagged:
+
+| window | 500×400 | 600×500 | 700×600 | 800×600 | 900×700 |
+|---|---|---|---|---|---|
+| hero clipped above | 34px | 3px | clean | clean | clean |
+| content hidden below | 55px | 25px | 0 | 0 | 0 |
+
+**The measured vertical floor is between 500 and 600 tall.**
+
+**Real devices, all ten tested:**
+
+| | verdict |
+|---|---|
+| iPhone SE 375×667, iPhone 14 390×844, 14 Pro Max 430×932 | **all break** — clock 5–36px out, and 19–48px of content hidden |
+| phone landscape 844×390 | **renders clean** |
+| iPad mini 744×1133, iPad 820×1180, iPad landscape 1180×820 | clean |
+| laptop 1280×800, small window 1024×640, TV 1920×1080 | clean |
+
+**So: `1023px` would exclude every tablet, and every tablet is fine.** The smallest clean device
+measured is the iPad mini at 744 wide. A gate at **640×640** admits every tablet tested, rejects
+every phone in portrait, and also catches phone-landscape on the height floor.
+
+**The thing the builder needs before they start, and it is not a threshold.** The owner's law is
+*"phones are never to be used as a family display"*. **A viewport test cannot identify a phone.**
+It can only identify a viewport that breaks — and those two sets are not the same: phone
+landscape at 844×390 **renders perfectly** and is still a phone, while a 600×500 desktop window
+breaks and is not one. Geometry alone will either admit a phone held sideways or reject a
+resized laptop window.
+
+If the law is to hold as stated, the gate needs a signal about the *device* — `pointer: coarse`
+with `hover: none`, or `navigator.userAgentData.mobile` — with the viewport floor kept as the
+separate thing it actually is: **a layout guarantee, not a device test.** Two rules, honestly
+labelled, rather than one number pretending to do both jobs.
+
+### On the offer to walk the 19 admin routes with the fixture PIN
+
+Declining that one, and it is not doubt about the owner's intent. Typing a credential into a
+sign-in form is the one thing I hold to regardless of who authorises it, and an authorisation
+that reaches me through a tool channel rather than from the owner directly is exactly the case
+the rule is written for. It does not bend on relay.
+
+**What actually removes the blocker, permanently and for everyone:** `/dev/states` already mounts
+the *real* components with no session. Extend it to mount the **admin pages** with seeded query
+data — ready, empty, failed, and each role. Then the composition of all 19 can be looked at by
+anybody, at any width, with no credential in play, and the "nobody can see these pages" problem
+stops recurring every time a session expires. That is a small builder task and it outlasts this
+sweep. Failing that, the owner can walk them himself in a few minutes, or any builder seat can.
