@@ -37,6 +37,19 @@ const SignUpPage = lazy(() =>
 const JoinPage = lazy(() =>
   import("@/pages/onboarding/JoinPage").then((m) => ({ default: m.JoinPage }))
 );
+
+/*
+  The component-states gallery (M190 half 1) — development only.
+
+  Registered behind `import.meta.env.DEV`, so the route does not exist in a
+  production build and the module is never bundled. It renders the states a
+  live sweep cannot reach without breaking production: a failed load's
+  sentence, an empty branch, a sheet that only opens mid-flow, the PIN screen
+  in error.
+*/
+const StatesGallery = import.meta.env.DEV
+  ? lazy(() => import("@/dev/StatesGallery").then((m) => ({ default: m.StatesGallery })))
+  : null;
 const RequestInvitePage = lazy(() =>
   import("@/pages/onboarding/RequestInvitePage").then((m) => ({ default: m.RequestInvitePage }))
 );
@@ -227,6 +240,9 @@ function App() {
     // The platform surface is not a family's screen and wears none of its
     // furniture — no subject's name in a header that is not about her.
     pathname === "/owner" ||
+    // The dev states gallery wears no chrome: it is a harness, and the
+    // kiosk header drawn over it is noise that hides the thing being swept.
+    pathname === "/dev/states" ||
     // The landing stands alone; the kiosk keeps its chrome.
     (onFrontDoor && !frontDoorIsDisplay) ||
     onAdmin;
@@ -286,6 +302,8 @@ function App() {
           <Route path="/welcome" element={<LandingPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/join" element={<JoinPage />} />
+
+          {StatesGallery && <Route path="/dev/states" element={<StatesGallery />} />}
           {/*
            * One path, two rooms. A family session is a person on a phone
            * somewhere else, so they get the plain list; the family screen has

@@ -166,10 +166,23 @@ export function SearchField({
   width?: number;
 }) {
   return (
+    /*
+      `maxWidth`, not `width` (M190's sweep, found at 320px).
+
+      An inline `width: 280` cannot shrink, so on any container narrower than
+      280 the field simply hung over the edge — 13px off-screen on a 320px
+      phone, on the Shelf and NFC pages. This is the *other* half of the
+      phone-layout family: the PIN row compressed and stayed inside its box,
+      this one refuses to compress and leaves. Neither is visible to a check
+      that only asks whether the page scrolls sideways.
+
+      `width` becomes the ceiling and `w-full` the floor: unchanged wherever
+      280px fits, and as wide as the space allows where it does not.
+    */
     <label
-      className="flex h-[46px] items-center gap-2.5 rounded-full px-[18px]"
+      className="flex h-[46px] w-full items-center gap-2.5 rounded-full px-[18px]"
       style={{
-        width,
+        maxWidth: width,
         background: "rgba(255,255,255,.06)",
         border: "1px solid rgba(255,255,255,.14)",
       }}
