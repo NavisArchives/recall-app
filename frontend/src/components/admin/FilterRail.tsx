@@ -46,6 +46,7 @@ export function FilterRail<T extends string>({
   showing,
   totalCount,
   countsUnknown = false,
+  peopleUnread = false,
   onReset,
   trailing,
 }: {
@@ -62,6 +63,16 @@ export function FilterRail<T extends string>({
   totalCount: number;
   /** The shelf has not been read, so neither figure means anything (M202). */
   countsUnknown?: boolean;
+  /**
+   * The contributor list has not been read (M208).
+   *
+   * Without this the whole "added by" group simply vanishes — `people` comes
+   * back empty from a failed load and the section renders on
+   * `people.length > 0`. A filter that disappears is indistinguishable from
+   * a filter that was never offered, and somebody hunting for a memory by
+   * who added it is left thinking the archive cannot do that.
+   */
+  peopleUnread?: boolean;
   onReset: () => void;
   /** Sits with the result count, so it costs the rail no extra row. */
   trailing?: React.ReactNode;
@@ -138,7 +149,18 @@ export function FilterRail<T extends string>({
         </div>
       )}
 
-      {people.length > 0 && (
+      {peopleUnread && (
+        <div>
+          <div className={`${GROUP} pb-2`} style={groupStyle}>
+            ADDED BY
+          </div>
+          <p className="pb-2 text-[12px]" style={{ color: "rgba(242,241,238,.5)" }}>
+            The contributors could not be loaded, so this filter is not available.
+          </p>
+        </div>
+      )}
+
+      {!peopleUnread && people.length > 0 && (
         <div>
           <div className={`${GROUP} pb-2`} style={groupStyle}>
             ADDED BY

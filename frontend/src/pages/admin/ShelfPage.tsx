@@ -38,9 +38,38 @@ function ShelfDesktop() {
   const { subjectName } = useDisplay();
   const subject = subjectName?.trim() || null;
   const { data: channels, isPending: isLoading, isError: channelsFailed } = useChannels();
-  const { data: cards } = useNfcCards();
-  const { data: screen } = useScreenState();
-  const { data: people } = usePeople();
+  /*
+    Three reads that asserted things about the family's archive without ever
+    consulting their own failure (M208).
+
+    `cards` is the sharp one. `carded` is built from `cards ?? []`, so a
+    failed NFC read made `linked` false for every tile, and every tile said
+    **"no card yet"** in amber with `aria-label="No card linked"`. Unlike a
+    wrong number, that sends somebody to a drawer to find cards that already
+    work — and the page showed no error anywhere.
+
+    `screen` decides which tile is LIVE. Unread, no tile is live, so the
+    shelf quietly claims nothing is on her display at all.
+
+    `people` feeds the "added by" filter, which simply offers fewer faces
+    when it fails — the mildest of the three, and still a silent narrowing
+    of a control somebody is using to look for something.
+  */
+  const {
+    data: cards,
+    isPending: cardsPending,
+    isError: cardsFailed,
+  } = useNfcCards();
+  const {
+    data: screen,
+    isPending: screenPending,
+    isError: screenFailed,
+  } = useScreenState();
+  const { data: people, isPending: peoplePending, isError: peopleFailed } = usePeople();
+
+  const cardsUnread = cardsPending || cardsFailed;
+  const screenUnread = screenPending || screenFailed;
+  const peopleUnread = peoplePending || peopleFailed;
 
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -110,7 +139,15 @@ function ShelfDesktop() {
                   <>
                     {" · "}
                     {all.length} {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
-                    {photographs === 1 ? "photograph" : "photographs"} · {carded.size} card-linked
+                    {photographs === 1 ? "photograph" : "photographs"}
+                    {/*
+                      The card figure is a THIRD read and fails on its own
+                      (M208). Gating it with the channel figures would hide
+                      two numbers we have because of one we do not; printing
+                      it regardless says "0 card-linked" about a fleet nobody
+                      asked after.
+                    */}
+                    {!cardsUnread && <> · {carded.size} card-linked</>}
                   </>
                 )}
               </>
@@ -137,7 +174,8 @@ function ShelfDesktop() {
             decades={decades}
             showing={rows.length}
             totalCount={all.length}
-            countsUnknown={isLoading || channelsFailed}
+            countsUnknown={isLoading || channelsFailed || cardsUnread}
+            peopleUnread={peopleUnread}
             onReset={() => {
               setFilter("all");
               setAddedBy("anyone");
@@ -211,8 +249,10 @@ function ShelfDesktop() {
               key={channel.id}
               channel={channel}
               to={`/admin/edit-channel/${channel.id}`}
-              live={screen?.current_channel_number === channel.number}
+              // Unread means unknown, not "not live" (M208).
+              live={!screenUnread && screen?.current_channel_number === channel.number}
               linked={carded.has(channel.id)}
+              cardsUnread={cardsUnread}
             />
           ))}
 

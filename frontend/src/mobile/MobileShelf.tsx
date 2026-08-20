@@ -31,10 +31,23 @@ export function MobileShelf() {
   const liveNumber = screen?.current_channel_number ?? null;
   const rows = channels ?? [];
 
+  /*
+    "someone else" is a claim about who made a memory (M208).
+
+    Built from `people ?? []`, this map is empty when the contributor read
+    failed — so every channel's sheet said "Created by someone else — only
+    they can add to it", to the person who may well have created it. The
+    sentence then explains why they cannot edit their own memory.
+
+    `null` when we do not know, and the caller says nothing rather than
+    naming the wrong person.
+  */
   const creatorOf = useMemo(() => {
     const byId = new Map((people ?? []).map((p) => [p.id, p.name]));
-    return (channel: Channel) =>
-      (channel.created_by && byId.get(channel.created_by)) || "someone else";
+    return (channel: Channel): string | null => {
+      if (!channel.created_by) return null;
+      return byId.get(channel.created_by) ?? null;
+    };
   }, [people]);
 
   const canEdit = (channel: Channel) =>
@@ -140,7 +153,9 @@ export function MobileShelf() {
             // Cards they cannot touch still show; the sheet simply says why
             // there is nothing to press.
             <p className="py-2 text-[13px] leading-[1.55] text-fg-muted">
-              Created by {creatorOf(sheet)} — only they can add to it.
+              {creatorOf(sheet)
+                ? `Created by ${creatorOf(sheet)} — only they can add to it.`
+                : "Somebody else created this, so only they can add to it."}
             </p>
           )}
 
