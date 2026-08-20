@@ -118,7 +118,16 @@ export function FamilyProfilesPage() {
    */
   const [seeingMore, setSeeingMore] = useState(false);
 
-  const { data, isLoading, isError } = useQuery({
+  /*
+    `isPending`, not `isLoading` (M202, following M191).
+
+    The guard at "no profiles yet" is `!isLoading && profiles.length === 0`,
+    and `isLoading` is false for a query parked between retries — so the
+    chooser could tell a family that nobody is on their shelf while it was
+    still waiting to find out. On the page whose entire job is to list the
+    people, that reads as the archive having lost them.
+  */
+  const { data, isPending: isLoading, isError } = useQuery({
     queryKey: ["family", "profiles"],
     queryFn: () => api.get<{ profiles: FamilyProfile[]; display_name: string | null }>("/family/profiles"),
     retry: false,

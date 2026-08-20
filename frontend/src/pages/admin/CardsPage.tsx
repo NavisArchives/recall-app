@@ -344,8 +344,21 @@ export function CardsPage() {
             title="NFC Cards"
             subtitle={
               <>
-                {who === "she" ? "She" : who} touches a card to the frame and its channel plays ·{" "}
-                {linked} of {rows.length} linked
+                {who === "she" ? "She" : who} touches a card to the frame and its channel plays
+                {/*
+                  The figure is a claim too (M202).
+
+                  "· 0 of 0 linked" rendered on a failed load, right beside
+                  the card that correctly said the list could not be read —
+                  and it appeared in the paused state as well, asserted
+                  before anything had arrived. `rows` is `cards ?? []`, so
+                  the count was measuring the absence of an answer.
+
+                  Nothing about the fleet is said until the fleet is known.
+                */}
+                {cardsState === "ready" || cardsState === "empty" ? (
+                  <> · {linked} of {rows.length} linked</>
+                ) : null}
               </>
             }
             actions={

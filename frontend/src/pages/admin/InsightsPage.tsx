@@ -154,7 +154,13 @@ function InsightsDesktop() {
           </span>
 
           <div className="flex min-h-0 flex-1 items-center justify-center">
-            <Ring seconds={period?.seconds ?? 0} dialHours={DIAL_HOURS[range]} phrase={phrase} />
+            <Ring
+              seconds={period?.seconds ?? 0}
+              dialHours={DIAL_HOURS[range]}
+              phrase={phrase}
+              // No measurement, no figure — not a figure of zero (M202).
+              unknown={isError || (isPending && !period)}
+            />
           </div>
 
           {/*
@@ -358,14 +364,32 @@ export function Ring({
   seconds,
   dialHours,
   phrase,
+  unknown = false,
 }: {
   seconds: number;
   dialHours: number;
   phrase: string;
+  /**
+   * The measurement never arrived (M202).
+   *
+   * `seconds ?? 0` used to make this dial draw an empty ring and the words
+   * "0 min", directly above a sentence saying the figure could not be
+   * loaded. The page corrected itself in prose and asserted the falsehood
+   * in numerals, larger — and the numeral is what a person reads. It is a
+   * claim about how Christine spent her week, which is the worst kind to
+   * invent.
+   *
+   * This is the completion of M197's limit: the class was never lexical.
+   * No backstop keyed on "No" or "Nothing" will ever catch `0 min`, and
+   * that is exactly why the failed state has to be *looked at* (M199).
+   */
+  unknown?: boolean;
 }) {
   const r = 62;
   const c = 2 * Math.PI * r;
-  const percent = Math.max(0, Math.min(100, (seconds / (dialHours * 3600)) * 100));
+  const percent = unknown
+    ? 0
+    : Math.max(0, Math.min(100, (seconds / (dialHours * 3600)) * 100));
 
   return (
     <div className="relative">
@@ -384,8 +408,11 @@ export function Ring({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[32px] font-light" style={{ color: "var(--cream)" }}>
-          {hoursMinutes(seconds)}
+        <span
+          className="text-[32px] font-light"
+          style={{ color: unknown ? "rgba(242,241,238,.35)" : "var(--cream)" }}
+        >
+          {unknown ? "—" : hoursMinutes(seconds)}
         </span>
         {/*
           "Screen on", not "watched". This dial sums device_sessions — how
@@ -394,7 +421,7 @@ export function Ring({
           label claimed it did.
         */}
         <span className="text-[11px]" style={{ color: "rgba(242,241,238,.6)" }}>
-          screen on {phrase}
+          {unknown ? "not known" : `screen on ${phrase}`}
         </span>
       </div>
     </div>
