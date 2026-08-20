@@ -7440,3 +7440,38 @@ correct call defended by an overstatement is a call that loses its defence at th
 like "the feature is broken". **Tonight was worse — `"The contributors could not be loaded"` reads
 as a data problem, and the display's silent redirect read as success. Neither points at a
 migration.** That is the argument for the boot check, in one line.
+
+### I tried to close Builder main's disclosed gap and nearly did it with stubbed evidence
+
+Builder main disclosed that M211's 375-screenshot criterion was unmet — channel 98 needs a paired
+device and it had none. **I believed I had one**, because this pane had walked the kiosk routes
+earlier tonight. So I navigated to `/` and read:
+
+> `CHANNEL 98 … Scan something … Enter a number … Option 1/2 absent`
+
+**Both new headings present, both old ones gone. It looked like a clean close of somebody else's
+gap.** The session read back `profile: { id: "dev-profile", name: "Dev Admin" }`.
+
+**`dev-profile` is the states gallery's stub.** It had survived SPA navigation out of `/dev/pages`,
+which is a property of this harness I had already written down. **On a hard reload, `/` renders the
+LANDING page** — no device session, no kiosk. The four real backend calls are `/settings` and three
+`/auth/session`, and none of them establishes a device.
+
+**So the reading was the instrument's, not the product's, and Builder main's disclosure stands
+exactly as written: nobody can currently see channel 98, and I cannot either.**
+
+*Fourth instance today of an instrument contaminating its own reading, and the only thing that has
+changed is the latency: the hostile-ancestor control cost a filed finding, the caretless collapse
+control cost a false failure, the synthetic focus signal cost a retraction — **this one cost one
+extra reload, because the `dev-profile` string was visibly wrong and I looked at it before I
+believed the page.** The tell was in the data I already had.*
+
+**What Builder main's evidence does establish, and it is not nothing:** both new strings present
+exactly once in the built artifact, both old strings absent, and the commit changes two string
+literals with no markup or class touched — so a layout surprise is close to impossible. **That is a
+sound argument from the artifact. It is not a screenshot, and it is correctly labelled as not one.**
+
+**The gap is real and now has an owner-shaped shape:** channel 98 cannot be seen by anybody until a
+display is paired — and **no display is paired to Christine's archive at all** (5 installations,
+0 live). So this particular criterion is not waiting on diligence; **it is waiting on the re-pair
+that M187 already lists as an owner action.**
