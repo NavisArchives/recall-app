@@ -45,6 +45,7 @@ export function FilterRail<T extends string>({
   decades,
   showing,
   totalCount,
+  countsUnknown = false,
   onReset,
   trailing,
 }: {
@@ -59,6 +60,8 @@ export function FilterRail<T extends string>({
   decades: number[];
   showing: number;
   totalCount: number;
+  /** The shelf has not been read, so neither figure means anything (M202). */
+  countsUnknown?: boolean;
   onReset: () => void;
   /** Sits with the result count, so it costs the rail no extra row. */
   trailing?: React.ReactNode;
@@ -201,7 +204,19 @@ export function FilterRail<T extends string>({
       */}
       <div className="ml-auto flex items-center gap-3 pb-2 text-[13px]">
         <span style={{ color: "rgba(242,241,238,.6)" }}>
-          {narrowed ? (
+          {/*
+            No count when there is nothing to count (M202).
+
+            "Showing all 0 channels" rendered on a failed load, beside a
+            sentence saying the shelf could not be read. This line exists to
+            prove a filter is working; on an unread shelf it proves nothing
+            and asserts a total the page does not have.
+          */}
+          {countsUnknown ? (
+            activeLabel ? (
+              <>Filtered · {activeLabel}</>
+            ) : null
+          ) : narrowed ? (
             <>
               Showing {showing} of {totalCount}
               {activeLabel ? <> · {activeLabel}</> : null}

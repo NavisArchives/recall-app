@@ -23,7 +23,7 @@ export function MobileShelf() {
   const navigate = useNavigate();
   const { isAdmin, profile } = useAuth();
   const { openAdd } = useMobileUI();
-  const { data: channels } = useChannels();
+  const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
   const { data: people } = usePeople();
   const { data: screen } = useScreenState();
   const [sheet, setSheet] = useState<Channel | null>(null);
@@ -43,9 +43,30 @@ export function MobileShelf() {
   return (
     // The shell frames this page (M75); it carries content only.
     <div>
+      {/*
+        The count waits until the shelf has been read (M202's class).
+
+        "MEMORY SHELF — 0 CHANNELS" rendered on a failed load, with nothing
+        else on the screen to contradict it. On the page that *is* the
+        archive, to a family who came to look at what they have gathered,
+        that reads as: it is all gone. `rows` is `channels ?? []`, so the
+        number was counting the absence of an answer.
+
+        This file is why the M182 backstop could not catch it — `ShelfPage`
+        sits in its ALLOWED map, exempted for a different and genuinely safe
+        sentence about the typed filter, and a file-level exemption covers
+        everything else in the file.
+      */}
       <p className={`${LABEL} mb-3.5`}>
-        MEMORY SHELF — {rows.length} CHANNEL{rows.length === 1 ? "" : "S"}
+        MEMORY SHELF
+        {channelsPending || channelsFailed ? "" : ` — ${rows.length} CHANNEL${rows.length === 1 ? "" : "S"}`}
       </p>
+
+      {channelsFailed && (
+        <p className="mb-3.5 text-[13px] text-fg-faint">
+          The shelf could not be loaded, so we cannot say what is on it.
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         {/*

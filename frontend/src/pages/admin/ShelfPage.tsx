@@ -37,7 +37,7 @@ function ShelfDesktop() {
   const { isAdmin } = useAuth();
   const { subjectName } = useDisplay();
   const subject = subjectName?.trim() || null;
-  const { data: channels, isLoading } = useChannels();
+  const { data: channels, isPending: isLoading, isError: channelsFailed } = useChannels();
   const { data: cards } = useNfcCards();
   const { data: screen } = useScreenState();
   const { data: people } = usePeople();
@@ -94,11 +94,25 @@ function ShelfDesktop() {
         <>
           <PageHeader
             title="Memory Shelf"
+            /*
+              The header's three figures wait for the shelf too (M202).
+
+              Fixing the body and leaving these was the same half-fix as
+              Insights: the sentence underneath said the shelf could not be
+              read while the line above it stated "0 channels · 0
+              photographs · 0 card-linked" as fact. The figure is the part a
+              person reads.
+            */
             subtitle={
               <>
-                {subject ? `${subject}'s archive` : "This archive"} · {all.length}{" "}
-                {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
-                {photographs === 1 ? "photograph" : "photographs"} · {carded.size} card-linked
+                {subject ? `${subject}'s archive` : "This archive"}
+                {!isLoading && !channelsFailed && (
+                  <>
+                    {" · "}
+                    {all.length} {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
+                    {photographs === 1 ? "photograph" : "photographs"} · {carded.size} card-linked
+                  </>
+                )}
               </>
             }
             actions={
@@ -123,6 +137,7 @@ function ShelfDesktop() {
             decades={decades}
             showing={rows.length}
             totalCount={all.length}
+            countsUnknown={isLoading || channelsFailed}
             onReset={() => {
               setFilter("all");
               setAddedBy("anyone");
@@ -148,7 +163,29 @@ function ShelfDesktop() {
     >
       {isLoading && <p style={{ color: "rgba(242,241,238,.6)" }}>Loading…</p>}
 
-      {!isLoading && (
+      {/*
+        The failure said out loud, because "No channel matches that." was
+        reachable from it.
+
+        The M182 backstop exempted this file with the reason "`rows` is a
+        useMemo over channels that already arrived. A failed load never
+        reaches it." That reason was **wrong**. `isLoading` is false on a
+        failed load, so the block below rendered, `rows` was empty, and the
+        family was told their filter matched nothing — on a shelf that had
+        not been read at all. An allowlist entry is a claim like any other,
+        and this one had never been checked.
+
+        `listState` is not used here because the two states want different
+        words: "no match" is about the typed filter and stays; this is about
+        the archive. Both now require the load to have succeeded.
+      */}
+      {channelsFailed && !isLoading && (
+        <p style={{ color: "rgba(242,241,238,.6)" }}>
+          The shelf could not be loaded, so we cannot say what is on it.
+        </p>
+      )}
+
+      {!isLoading && !channelsFailed && (
         /*
           Rows are sized by the tiles, not by what is left over.
 

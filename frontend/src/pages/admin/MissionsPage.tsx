@@ -501,9 +501,19 @@ function MissionsDesktop() {
         <>
           <PageHeader
             title="Missions"
+            /*
+              "· 0 done this month" is a claim about what the family got
+              through, and it came from a list that had not loaded (M202).
+              The body of this page already consults `missionsState`; the
+              header did not, which is the same half-fix as Insights and the
+              Memory Shelf. The figure is the part a person reads.
+            */
             subtitle={
               <>
-                Small, finishable tasks that keep the archive alive · {doneThisMonth} done this month
+                Small, finishable tasks that keep the archive alive
+                {missionsState !== "loading" && missionsState !== "error" && (
+                  <> · {doneThisMonth} done this month</>
+                )}
               </>
             }
             actions={
