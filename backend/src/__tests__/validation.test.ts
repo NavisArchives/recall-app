@@ -5,7 +5,7 @@ import { verifyFile } from "../services/media.js";
 
 describe("reserved channel numbers", () => {
   it("reserves the display's own pages", () => {
-    for (const n of [0, 10, 11, 98, 99]) {
+    for (const n of [0, 10, 98, 99]) {
       expect(RESERVED_CHANNEL_NUMBERS.has(n)).toBe(true);
     }
   });
@@ -14,6 +14,18 @@ describe("reserved channel numbers", () => {
     for (const n of [1, 5, 42, 97]) {
       expect(RESERVED_CHANNEL_NUMBERS.has(n)).toBe(false);
     }
+  });
+
+  /*
+    11 is the one that changed (045). It used to be reserved for a screen
+    that listed every instruction channel — but an instruction IS a channel
+    and already has a number of its own, so the menu duplicated the things it
+    listed. Asserted separately from the loop above rather than quietly moved
+    into it, because a family can now assign 11 to real content and this is
+    the line that says so.
+  */
+  it("frees 11 — an instruction is a channel, not a menu", () => {
+    expect(RESERVED_CHANNEL_NUMBERS.has(11)).toBe(false);
   });
 });
 

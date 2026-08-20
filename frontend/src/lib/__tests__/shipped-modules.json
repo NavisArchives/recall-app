@@ -67,7 +67,6 @@
     "pages/CreateAuthor.tsx",
     "pages/FamilyProfilesPage.tsx",
     "pages/ForgotPasswordPage.tsx",
-    "pages/Guides.tsx",
     "pages/Home.tsx",
     "pages/Overview.tsx",
     "pages/ProfilesPage.tsx",

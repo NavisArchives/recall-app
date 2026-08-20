@@ -13,7 +13,8 @@ describe("reserved channel numbers", () => {
   it("routes each reserved number to its own page", () => {
     expect(resolveChannelPath("00")).toBe("/overview");
     expect(resolveChannelPath("10")).toBe("/social");
-    expect(resolveChannelPath("11")).toBe("/guides");
+    // 11 stopped being special (045): an instruction is a channel of its own.
+    expect(resolveChannelPath("11")).toBe("/channel/11");
     expect(resolveChannelPath("98")).toBe("/");
   });
 
