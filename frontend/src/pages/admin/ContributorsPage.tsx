@@ -210,7 +210,18 @@ export function ContributorsPage() {
     isError: streamFailed,
   } = usePeopleStream();
   const streamUnread = streamPending || streamFailed;
-  const { data: missions } = useMissions();
+  /*
+    Found by the M213 sweep, and it is the pattern that sweep exists for:
+    on a card whose stream figures honestly read "—", the mission figure
+    beside them said "0 missions done". One query's failure narrated by
+    another query's success, on the same card, in the same line.
+  */
+  const {
+    data: missions,
+    isPending: missionsPending,
+    isError: missionsFailed,
+  } = useMissions();
+  const missionsUnread = missionsPending || missionsFailed;
   const { data: activity } = useActivity();
 
   const contributors = (people ?? []).filter((p) => p.role !== "user");
@@ -522,7 +533,9 @@ export function ContributorsPage() {
                       label={(facts?.channels_created ?? 0) === 1 ? "channel made" : "channels made"}
                       unknown={streamUnread}
                     />
-                    {m.open > 0 ? (
+                    {missionsUnread ? (
+                      <Stat value={0} label="missions" unknown />
+                    ) : m.open > 0 ? (
                       <Stat value={m.open} label={m.open === 1 ? "mission open" : "missions open"} />
                     ) : (
                       <Stat value={m.done} label={m.done === 1 ? "mission done" : "missions done"} />

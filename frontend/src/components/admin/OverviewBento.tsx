@@ -41,7 +41,18 @@ export function OverviewBento() {
     is the answer to "is her screen alive?".
   */
   const [section, setSection] = useState("Display");
-  const { data: engagement } = useEngagementStream();
+  /*
+    "0 min watched today" and "No time at the screen yet today" are claims
+    about how Christine spent her day, and both were rendered from an
+    unguarded read (M213's sweep, M202's class). The masthead's figures were
+    fixed; this card, one component away, was not.
+  */
+  const {
+    data: engagement,
+    isPending: engagementPending,
+    isError: engagementFailed,
+  } = useEngagementStream();
+  const engagementUnread = engagementPending || engagementFailed;
 
   /*
    * Fed by M103's engagement stream — the register entries retire.
@@ -231,7 +242,11 @@ export function OverviewBento() {
         </div>
 
         <div className="flex flex-1 items-center justify-center">
-          <DashedRing percent={ringPercent} label={durationLabel(watchedSeconds)} sub="watched today" />
+          <DashedRing
+            percent={engagementUnread ? 0 : ringPercent}
+            label={engagementUnread ? "—" : durationLabel(watchedSeconds)}
+            sub={engagementUnread ? "not known" : "watched today"}
+          />
         </div>
 
         <div className="text-[13px]" style={{ color: "rgba(242,241,238,.72)" }}>
@@ -240,7 +255,9 @@ export function OverviewBento() {
               (sit.channel_number !== null
                 ? ` · Channel ${String(sit.channel_number).padStart(2, "0")}`
                 : "")
-            : "No time at the screen yet today"}
+            : engagementUnread
+              ? "Her time at the screen could not be read."
+              : "No time at the screen yet today"}
         </div>
       </div>
 
