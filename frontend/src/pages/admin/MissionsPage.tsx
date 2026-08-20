@@ -135,8 +135,15 @@ function MissionsDesktop() {
   const queryClient = useQueryClient();
   const { isAdmin, profile } = useAuth();
   const { data: missions, isPending, isError } = useMissions();
-  const { data: people } = usePeople();
-  const { data: channels } = useChannels();
+  /*
+    Both feed pickers on the new-mission form (M219). Empty on a failed
+    read, they say the archive has no memories and the family has nobody to
+    assign — to somebody trying to hand a job to their sister.
+  */
+  const { data: people, isPending: peoplePending, isError: peopleFailed } = usePeople();
+  const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
+  const peopleSource = peoplePending ? "loading" : peopleFailed ? "failed" : "ready";
+  const channelSource = channelsPending ? "loading" : channelsFailed ? "failed" : "ready";
 
   const cardRefs = useRef(new Map<string, HTMLDivElement>());
   const [focusId, setFocusId] = useState<string | null>(
@@ -386,6 +393,8 @@ function MissionsDesktop() {
               <div className="ml-auto w-44">
                 <Select
                   value={mission.assignee?.name ?? ""}
+                  source={peopleSource}
+                  what="The contributors"
                   options={["Nobody", ...contributors.map((p) => p.name)]}
                   onChange={(name) => {
                     // "Nobody" hands the mission back to the board.
@@ -668,6 +677,8 @@ function MissionsDesktop() {
             </span>
             <Select
               value={targetChannel}
+              source={channelSource}
+              what="The memories"
               options={(channels ?? []).map(
                 (c) => `${String(c.number).padStart(2, "0")} · ${c.title}`
               )}
@@ -679,6 +690,8 @@ function MissionsDesktop() {
             <span className={`${LABEL} text-fg-muted`}>ASSIGN TO</span>
             <Select
               value={assignee}
+              source={peopleSource}
+              what="The contributors"
               options={contributors.map((p) => p.name)}
               onChange={setAssignee}
               placeholder="Nobody yet"

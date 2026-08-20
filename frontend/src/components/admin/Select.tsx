@@ -12,12 +12,33 @@ export function Select({
   onChange,
   allowOther = false,
   placeholder = "Choose…",
+  source = "ready",
+  what = "The options",
 }: {
   value: string;
   options: string[];
   onChange: (next: string) => void;
   allowOther?: boolean;
   placeholder?: string;
+  /**
+   * Where the options came from (M219).
+   *
+   * Every one of these lists is built with `?? []`, so a failed read hands
+   * the field an empty array and it opens a panel with nothing in it. No
+   * sentence is false — and that is exactly what makes it worse than a
+   * wrong figure: **a figure is read and discounted; a control is acted
+   * upon.** An empty picker does not merely misinform, it removes the
+   * option, and the person cannot tell a restriction from an absence. They
+   * conclude the archive has no channels, or that nobody can be assigned,
+   * and go and do something else.
+   *
+   * `loading` and `failed` are deliberately not collapsed. A control still
+   * arriving is not one that could not arrive, and a week of separating
+   * those two everywhere else should not end at this component.
+   */
+  source?: "ready" | "loading" | "failed";
+  /** The noun for the message: "The channels", "The contributors". */
+  what?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [other, setOther] = useState(false);
@@ -84,6 +105,26 @@ export function Select({
         className="mt-2 h-[50px] w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent"
         style={{ borderColor: "rgba(var(--ink),.22)" }}
       />
+    );
+  }
+
+  /*
+    An empty list we could not read is not a list of nothing. The field
+    stops being pressable, because opening an empty panel is the misleading
+    act — and it says which of the two states it is in.
+  */
+  if (source !== "ready") {
+    return (
+      <div
+        className="mt-2 flex h-[50px] w-full items-center rounded-[10px] px-4 text-[14px]"
+        style={{
+          border: "1px dashed rgba(var(--ink),.22)",
+          color: "var(--fg-faint)",
+        }}
+        aria-disabled="true"
+      >
+        {source === "loading" ? `${what} are loading…` : `${what} could not be loaded.`}
+      </div>
     );
   }
 
