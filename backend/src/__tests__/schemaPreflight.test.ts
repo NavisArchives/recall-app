@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { CHECKED_SELECTS, describeFailures } from "../services/schemaPreflight.js";
+import { CHECKED_SELECTS, describeFailures, mustRefuseOnMismatch } from "../services/schemaPreflight.js";
 
 /**
  * The boot check has to know about every column list, including the next one.
@@ -61,8 +61,46 @@ describe("what a person reads when it refuses", () => {
     expect(message).toContain("admin_note");
     expect(message).toContain("PERSON_ADMIN_COLUMNS");
     expect(message).toContain("supabase/migrations/");
-    // And why the server chose not to start, so the refusal is not mistaken
-    // for a crash.
-    expect(message).toMatch(/refus/i);
+    // It says what breaks meanwhile, so the reader knows this is not cosmetic.
+    expect(message).toContain("500");
+
+    /*
+      And it must NOT claim an outcome. The shared text is printed both where
+      the server refuses and where it serves anyway (M223), so a sentence like
+      "Refusing to start" belongs at the call site that knows which happened —
+      not in a message that would then contradict itself on a laptop.
+    */
+    expect(message).not.toMatch(/refus/i);
+  });
+});
+
+describe("where a mismatched build refuses, and where it serves", () => {
+  /*
+    The first version refused everywhere and took the development server down
+    within the hour (M223). Refusing is protective only where a previous
+    revision keeps serving — on a laptop it just means no server, and no way
+    to reach the product to fix what the guard is complaining about.
+  */
+  it("serves on a laptop, so the developer can still work", () => {
+    expect(mustRefuseOnMismatch({ RECALL_ENV: "development" })).toBe(false);
+  });
+
+  it("serves under test, where the client is a recorder", () => {
+    expect(mustRefuseOnMismatch({ NODE_ENV: "test" })).toBe(false);
+  });
+
+  it("refuses in production", () => {
+    expect(mustRefuseOnMismatch({ NODE_ENV: "production" })).toBe(true);
+  });
+
+  /*
+    The direction that matters. A production deploy that loses its variables
+    must not quietly decide it is a laptop — so absence, emptiness and
+    nonsense all fall through to refusing.
+  */
+  it("refuses when the signal is absent, empty or unreadable", () => {
+    for (const env of [{}, { RECALL_ENV: "" }, { RECALL_ENV: "dev" }, { RECALL_ENV: "DEVELOPMENT" }, { NODE_ENV: "" }]) {
+      expect(mustRefuseOnMismatch(env), JSON.stringify(env)).toBe(true);
+    }
   });
 });
