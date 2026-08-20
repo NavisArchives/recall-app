@@ -79,8 +79,15 @@ export function MobileMissions() {
     same thing while still waiting.
   */
   const { data: missions, isPending: isLoading, isError: missionsFailed } = useMissions();
-  const { data: people } = usePeople();
-  const { data: channels } = useChannels();
+  /*
+    Both lists feed pickers, and a picker that comes back empty reads as
+    "the archive has none of these" (M219). Their own states, because they
+    are two requests and one failing says nothing about the other.
+  */
+  const { data: people, isPending: peoplePending, isError: peopleFailed } = usePeople();
+  const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
+  const peopleSource = peoplePending ? "loading" : peopleFailed ? "failed" : "ready";
+  const channelSource = channelsPending ? "loading" : channelsFailed ? "failed" : "ready";
 
   const [scope, setScope] = useState<"mine" | "all" | null>(null);
   const [adding, setAdding] = useState(false);
@@ -291,6 +298,8 @@ export function MobileMissions() {
               <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">CHANNEL</span>
               <Select
                 value={targetChannel}
+                source={channelSource}
+                what="The memories"
                 options={(channels ?? []).map(
                   (c) => `${String(c.number).padStart(2, "0")} · ${c.title}`
                 )}
@@ -306,6 +315,8 @@ export function MobileMissions() {
             </span>
             <Select
               value={assignee}
+              source={peopleSource}
+              what="The contributors"
               options={(people ?? []).filter((p) => p.role !== "user").map((p) => p.name)}
               onChange={setAssignee}
               placeholder="Anyone"

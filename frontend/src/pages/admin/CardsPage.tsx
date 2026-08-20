@@ -48,7 +48,12 @@ export function CardsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { data: cards, isPending, isError } = useNfcCards();
-  const { data: channels } = useChannels();
+  /*
+    The channel picker for linking a card (M219). Empty on a failed read, it
+    says the archive has no memories to link — to somebody holding the card.
+  */
+  const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
+  const channelSource = channelsPending ? "loading" : channelsFailed ? "failed" : "ready";
 
   // ── Mission mode: "link a card to channel NN" ────────────────────────
   const missionId = (location.state as { missionId?: string } | null)?.missionId ?? null;
@@ -204,6 +209,8 @@ export function CardsPage() {
       <Select
         value=""
         placeholder="Choose a channel…"
+        source={channelSource}
+        what="The memories"
         options={(channels ?? []).map((c) => `${String(c.number).padStart(2, "0")} · ${c.title}`)}
         onChange={(choice) => {
           const chosen = (channels ?? []).find(
