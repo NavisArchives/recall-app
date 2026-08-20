@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 
 /**
  * The platform owner's dashboard (M55) — information, never content.
@@ -11,6 +12,19 @@ import { api } from "@/lib/api";
  * how big they are and whether anyone is using them, and has no route to a
  * single photograph. That boundary is enforced in the backend, not here — but
  * this page is written so it could not display content even if it arrived.
+ *
+ * Its failed states are now inspectable without a platform-owner session
+ * (M221) — the three queries can be failed one at a time:
+ *
+ *   /dev/pages/owner?mode=empty&role=admin                        launch day
+ *   /dev/pages/owner?mode=empty&role=admin&fail=/owner/families    the outage door
+ *   /dev/pages/owner?mode=empty&role=admin&fail=/owner/door        the doorstep withholds
+ *   /dev/pages/owner?mode=empty&role=admin&fail=/owner/health      four dashes
+ *   /dev/pages/owner?mode=notfound&role=admin                      a stranger, unchanged
+ *
+ * The last one is the control that matters: a stranger must still get the
+ * bare "Nothing here." with no reason and no retry, or the outage wording
+ * added for the owner has leaked the distinction the 404 exists to hide.
  *
  * Reachable only by typing `/owner`. Linked from no family navigation, the
  * same convention as `/admin`, and every refusal behind it is 404-shaped so
@@ -24,9 +38,14 @@ interface FamilyRow {
   email: string;
   created_at: string;
   is_platform_owner: boolean;
-  members: number;
-  channels: number;
-  media_files: number;
+  /*
+    `null` when that count could not be read (M221). A real zero is a real
+    zero — a new family genuinely has none — so the type has to carry the
+    difference the backend now sends.
+  */
+  members: number | null;
+  channels: number | null;
+  media_files: number | null;
   storage_bytes: number | null;
   last_activity: string | null;
   screen_paired: boolean;
@@ -70,6 +89,10 @@ interface FoundingInvitation {
 }
 
 const HEAD = "px-3 py-2 text-left font-mono text-[10px] tracking-[0.16em] text-fg-faint";
+
+/** A figure, or a dash when that particular read failed (M221). */
+const count = (n: number | null) =>
+  n === null ? <span style={{ color: "var(--fg-faint)" }}>—</span> : n;
 const CELL = "px-3 py-3 text-sm";
 
 function when(at: string | null) {
@@ -259,10 +282,23 @@ function Doorstep() {
 
       <div className="rounded-[12px] border border-line-soft p-5">
         <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
-          ASKING · {waiting.length}
+          {/*
+            The header must not contradict its own body (M221). Its sibling
+            forty lines down already withholds; this one printed
+            "ASKING · 0" straight above the sentence explaining that the
+            list could not be read.
+          */}
+          ASKING{doorPending || doorFailed ? "" : ` · ${waiting.length}`}
         </p>
         <div className="scroll-thin mt-3 max-h-[220px] overflow-y-auto pr-1">
-          {waiting.length === 0 && (
+          {(doorPending || doorFailed) && (
+            <p className="py-6 text-center text-sm text-fg-muted">
+              {doorPending
+                ? "Checking…"
+                : "This could not be loaded, so we cannot say who is asking."}
+            </p>
+          )}
+          {!doorPending && !doorFailed && waiting.length === 0 && (
             <p className="py-6 text-center text-sm text-fg-muted">
               People who ask for an invitation appear here, with what they wrote.
             </p>
@@ -298,7 +334,7 @@ function Doorstep() {
 
       <div className="rounded-[12px] border border-line-soft p-5 lg:col-span-2">
         <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
-          INVITATIONS OUT · {live.length}
+          INVITATIONS OUT{doorPending || doorFailed ? "" : ` · ${live.length}`}
         </p>
         <div className="scroll-thin mt-3 max-h-[200px] overflow-y-auto pr-1">
           {/*
@@ -364,7 +400,7 @@ export function OwnerDashboard() {
     refetchOnMount: "always",
   });
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, error } = useQuery({
     queryKey: ["owner", "families"],
     queryFn: () => api.get<{ families: FamilyRow[]; database: string }>("/owner/families"),
   });
@@ -401,7 +437,23 @@ export function OwnerDashboard() {
     only that nobody sees the room before the door is answered.
   */
   if (isPending || isError) {
-    return <OwnerDoor waiting={isPending && !isError} />;
+    /*
+      A refusal and an outage are not the same news for the person who owns
+      the platform (M221).
+
+      The 404 has to stay ambiguous — that is the whole point of it, and the
+      paragraph above is right about why. A **503** carries no such secret:
+      the backend chose to say "I could not read the families", and it says
+      that only to a caller it has already confirmed is the platform owner.
+      Passing it through as "Nothing here." tells the one person who can act
+      on an outage that they have lost their access instead.
+
+      Found by putting this page in the states gallery and failing one query
+      at a time. It was invisible before this week for a plain reason: the
+      route used to answer 200 with an empty list, so this branch could not
+      be reached by a database failure at all.
+    */
+    return <OwnerDoor waiting={isPending && !isError} outage={isError && !isGenuinelyMissing(error)} />;
   }
 
   return (
@@ -568,9 +620,9 @@ export function OwnerDashboard() {
                 <td className={CELL}>
                   {new Date(f.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}
                 </td>
-                <td className={CELL}>{f.members}</td>
-                <td className={CELL}>{f.channels}</td>
-                <td className={CELL}>{f.media_files}</td>
+                <td className={CELL}>{count(f.members)}</td>
+                <td className={CELL}>{count(f.channels)}</td>
+                <td className={CELL}>{count(f.media_files)}</td>
                 <td className={CELL}>
                   {f.screen_paired ? (
                     <span title={f.screen_last_seen ? when(f.screen_last_seen) : undefined}>
@@ -622,7 +674,7 @@ export function OwnerDashboard() {
  * outage: a 404 is what both get, and inventing a friendlier explanation
  * here would leak exactly the distinction the backend refuses to make.
  */
-function OwnerDoor({ waiting }: { waiting: boolean }) {
+function OwnerDoor({ waiting, outage }: { waiting: boolean; outage: boolean }) {
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -633,7 +685,30 @@ function OwnerDoor({ waiting }: { waiting: boolean }) {
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 px-8 text-center">
-      <p className="text-fg-muted">{waiting ? "Checking…" : "Nothing here."}</p>
+      <p className="text-fg-muted">
+        {waiting ? "Checking…" : outage ? "The platform could not be read." : "Nothing here."}
+      </p>
+      {/*
+        Only for the outage. A stranger gets the bare sentence above and
+        nothing else, because anything else — a reason, a retry, a tone —
+        confirms there is something here to come back to.
+      */}
+      {outage && (
+        <>
+          <p className="max-w-[340px] text-[13px] leading-[1.6] text-fg-faint">
+            The families could not be loaded, so nothing on this page can be trusted to be
+            complete. Nothing has been changed.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-full px-5 py-2.5 text-[13px]"
+            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
+          >
+            Try again
+          </button>
+        </>
+      )}
       {waiting && slow && (
         <>
           {/*

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isKnownList } from "@/dev/stateStub";
+import { emptyAnswerFor, hasEmptyAnswer } from "@/dev/stateStub";
 
 /**
  * F89/M207 — the one predicate the harness's warrant rests on.
@@ -20,10 +20,10 @@ import { isKnownList } from "@/dev/stateStub";
  * the suite, so this predicate is pinned here instead. It is the seam where
  * being wrong is invisible.
  */
-describe("a list endpoint is the exact path, never a prefix of it", () => {
+describe("an endpoint the stub can empty is the exact path, never a prefix of it", () => {
   it("serves the lists it knows", () => {
     for (const path of ["/channels", "/people", "/missions", "/nfc-cards", "/activity"]) {
-      expect(isKnownList(path)).toBe(true);
+      expect(hasEmptyAnswer(path)).toBe(true);
     }
   });
 
@@ -32,10 +32,10 @@ describe("a list endpoint is the exact path, never a prefix of it", () => {
    * would have been flattened into an array by the prefix rule.
    */
   it("refuses a sub-resource, which is a different shape entirely", () => {
-    expect(isKnownList("/people/dev-id")).toBe(false);
-    expect(isKnownList("/channels/detail/dev-id")).toBe(false);
-    expect(isKnownList("/missions/some-id")).toBe(false);
-    expect(isKnownList("/nfc-cards/some-id")).toBe(false);
+    expect(hasEmptyAnswer("/people/dev-id")).toBe(false);
+    expect(hasEmptyAnswer("/channels/detail/dev-id")).toBe(false);
+    expect(hasEmptyAnswer("/missions/some-id")).toBe(false);
+    expect(hasEmptyAnswer("/nfc-cards/some-id")).toBe(false);
   });
 
   /*
@@ -45,12 +45,55 @@ describe("a list endpoint is the exact path, never a prefix of it", () => {
    * the test above while quietly breaking Recently deleted.
    */
   it("still admits nested paths that are genuinely lists", () => {
-    expect(isKnownList("/channels/archived/list")).toBe(true);
-    expect(isKnownList("/media-files/archived/list")).toBe(true);
+    expect(hasEmptyAnswer("/channels/archived/list")).toBe(true);
+    expect(hasEmptyAnswer("/media-files/archived/list")).toBe(true);
   });
 
   it("does not match an unrelated endpoint that merely starts the same way", () => {
-    expect(isKnownList("/channels-summary")).toBe(false);
-    expect(isKnownList("/peoplex")).toBe(false);
+    expect(hasEmptyAnswer("/channels-summary")).toBe(false);
+    expect(hasEmptyAnswer("/peoplex")).toBe(false);
+  });
+});
+
+/**
+ * The same fault one level down (M221).
+ *
+ * Fixing the *predicate* fixed which paths get an empty answer. It did not
+ * fix **what that answer is** — the stub still served `[]` to every path it
+ * admitted, and `/owner/families` answers an object. So the platform owner's
+ * dashboard, in `empty` mode, would have been handed an array, read
+ * `data.families` off it, found `undefined`, and the banner would have
+ * reported the whole thing as `emptied`: covered, and wrong.
+ *
+ * Nobody was hurt by it only because `/owner` was not in the gallery until
+ * now. The lesson is the same one, restated: a path does not tell you a
+ * shape, and the place that decides shape is the route.
+ */
+describe("the empty body is the one its route actually returns", () => {
+  it("hands /owner/families the object it reads, not a bare array", () => {
+    const body = emptyAnswerFor("/owner/families");
+    expect(Array.isArray(body)).toBe(false);
+    // `backend/src/routes/owner.ts:218` — `{ families: rows, database: "up" }`.
+    expect(body).toEqual({ families: [], database: "up" });
+  });
+
+  /*
+    The control. Without it, "not an array" could be satisfied by every
+    endpoint quietly becoming an object, which would break the eight that
+    genuinely are lists in the same invisible way, in the other direction.
+  */
+  it("still hands the genuine lists a bare array", () => {
+    for (const path of [
+      "/channels",
+      "/people",
+      "/missions",
+      "/nfc-cards",
+      "/activity",
+      "/suggestions",
+      "/channels/archived/list",
+      "/media-files/archived/list",
+    ]) {
+      expect(emptyAnswerFor(path)).toEqual([]);
+    }
   });
 });

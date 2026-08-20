@@ -304,6 +304,18 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
       "failed read from an empty one."
   ),
 
+  "pages/admin/ContributorProfilePage.tsx :: (people ?? []).length": guarded(
+    "The count of able admins, and the sentence it produces is a refusal: " +
+      "'This is the only admin — make someone else an admin first.' On a " +
+      "failed read `(people ?? [])` is empty, so `ableAdmins.length <= 1` " +
+      "was true for every administrator alive and the page told each of them " +
+      "they were the last one. `isLastAdmin` now begins `!peopleUnread`, so " +
+      "the claim needs an answered census before it can be made. It failed " +
+      "SAFE — it refused rather than permitted — and it was still a false " +
+      "statement about the shape of somebody's family, given as the reason " +
+      "they could not act."
+  ),
+
   // ── Not a load ─────────────────────────────────────────────────────────
   "pages/admin/AskPage.tsx :: (answer?.results ?? []).length": {
     verdict: "not-query-data",

@@ -110,13 +110,57 @@ ownerRouter.get("/families", async (_req, res) => {
     supabase.from("channel_visits").select(OWNER_VISIT_COLUMNS),
   ]);
 
+  /*
+    A failed read must arrive as a failure (M221).
+
+    This answered **200** with `families: []`. `api.ts` only throws on a
+    non-2xx, so React Query never set `isError`, so the page's
+    `isPending || isError` gate could not fire — and the table drew as "no
+    families exist". Andy opens his dashboard the morning after launch, the
+    database hiccups, and the screen tells him nobody signed up.
+
+    Every guard written this cycle assumes a failed read arrives as a
+    failure. Here the transport laundered it into an empty success, and no
+    guard downstream of a 200 can help. It is also invisible to the
+    unguarded-reads census, because the frontend call site looks correctly
+    guarded — which it is.
+
+    `/health` keeps its 200 deliberately and that is a different case: there,
+    the outage IS the payload, the route's whole job is to report it, and
+    every figure comes back null. Here the payload was a lie.
+  */
   if (families.error) {
     console.error("[owner] families query failed:", families.error.message);
-    return res.status(200).json({
-      families: [],
+    return res.status(503).json({
+      error: "The families could not be read.",
       database: classify(families.error),
       detail: families.error.message,
     });
+  }
+
+  /*
+    And the six reads beside it, which nothing checked (M221).
+
+    `tally()` does `rows ?? []`, so a failed `people` or `media_files` read
+    produced **0 members, 0 channels, 0 memories** for every family on the
+    platform — the same fabricated zero, one layer lower than the frontend
+    guards can see. The list itself is true, so it still draws; the figures
+    that could not be counted come back `null` and the page prints "—".
+  */
+  const counted = {
+    members: !people.error,
+    channels: !channels.error,
+    media: !media.error,
+  };
+  for (const [what, res_] of Object.entries({
+    people,
+    channels,
+    media,
+    installations,
+    activity,
+    visits,
+  })) {
+    if (res_.error) console.error(`[owner] ${what} query failed:`, res_.error.message);
   }
 
   const memberCount = tally(people.data);
@@ -147,9 +191,16 @@ ownerRouter.get("/families", async (_req, res) => {
       email: family.email,
       created_at: family.created_at,
       is_platform_owner: family.platform_owner === true,
-      members: archive ? (memberCount.get(archive) ?? 0) : 0,
-      channels: archive ? (channelCount.get(archive) ?? 0) : 0,
-      media_files: archive ? (mediaCount.get(archive) ?? 0) : 0,
+      /*
+        `null` when that read failed, `0` when it genuinely counted nothing
+        (M221). A brand-new family really does have 0 members and 0
+        memories, and launch day is full of them — so the fix must not make
+        a real zero unsayable. The difference is which question failed, not
+        which number came back.
+      */
+      members: counted.members ? (archive ? (memberCount.get(archive) ?? 0) : 0) : null,
+      channels: counted.channels ? (archive ? (channelCount.get(archive) ?? 0) : 0) : null,
+      media_files: counted.media ? (archive ? (mediaCount.get(archive) ?? 0) : 0) : null,
       // Not knowable yet: nothing records a file's size. A seam, like
       // subscription below, rather than a fabricated number.
       storage_bytes: null,
@@ -218,12 +269,18 @@ ownerRouter.get("/health", async (_req, res) => {
     database: "up",
     detail: null,
     // The platform owner's own row is not a family on the platform.
-    families: families.count ?? 0,
-    memories: memories.count ?? 0,
+    /*
+      A count that ERRORED is not a count of zero (M221). The probe passing
+      says the database answered; it does not say all four of these did, and
+      `?? 0` turned any one of their failures into good news on the tile
+      that exists to report bad news.
+    */
+    families: families.error ? null : (families.count ?? 0),
+    memories: memories.error ? null : (memories.count ?? 0),
     // Honestly zero until plans exist; the seam is in place (034) so this
     // needs no redesign when they do.
-    subscriptions: subscriptions.count ?? 0,
-    errors_24h: errors.count ?? 0,
+    subscriptions: subscriptions.error ? null : (subscriptions.count ?? 0),
+    errors_24h: errors.error ? null : (errors.count ?? 0),
     // Both buckets are private and nothing records a file's size, so total
     // storage is not answerable from here today.
     storage: null,
@@ -247,7 +304,28 @@ ownerRouter.get("/events", async (_req, res) => {
       .limit(50),
   ]);
 
-  if (families.error) return res.json({ events: [], database: classify(families.error) });
+  /*
+    Both reads, and both as failures (M221).
+
+    This checked `families` and let `installations` fall through into
+    `?? []` — so a failed installations read produced a feed with no
+    `screen_paired` entries in it, which reads as "no screen has ever been
+    paired". And the families branch answered 200 with an empty feed, which
+    reads as "nothing has happened". Neither is a thing this route knows.
+
+    Nothing consumes `/owner/events` today. It is fixed anyway because the
+    next thing that renders it inherits the fault silently, which is how the
+    sibling route on the dashboard came to say the platform was quiet.
+  */
+  const failure = families.error ?? installations.error;
+  if (failure) {
+    console.error("[owner] events query failed:", failure.message);
+    return res.status(503).json({
+      error: "The recent events could not be read.",
+      database: classify(failure),
+      detail: failure.message,
+    });
+  }
 
   const events = [
     ...(families.data ?? []).map((f) => ({
@@ -295,12 +373,30 @@ ownerRouter.get("/door", async (_req, res) => {
       .limit(100),
   ]);
 
+  /*
+    A failed read is a failure, not an empty doorstep (M221).
+
+    This answered **200** with `requests: []` and `invitations: []`, so the
+    page's `isError` never fired and the dashboard said *"Nobody is waiting
+    at the door"* — about a query that never came back. On a screen whose
+    only job is to tell the platform owner what is going on, that is the
+    worst possible failure mode: it is calm, it is specific, and it is
+    wrong. Somebody asking to join could sit unanswered for a week with the
+    dashboard confirming every day that nobody had asked.
+
+    The 200 also defeated the page-side guards written for this mission:
+    `doorFailed` cannot become true for an answer that succeeded, so those
+    guards were a fix that could not fire. Both halves were needed, and only
+    this one is load-bearing.
+
+    `database` and `detail` still travel, because the owner is the one
+    person who should be told *which* kind of failure it was.
+  */
   if (requests.error || invitations.error) {
     const failure = requests.error ?? invitations.error;
     console.error("[owner] doorstep query failed:", failure?.message);
-    return res.json({
-      requests: [],
-      invitations: [],
+    return res.status(503).json({
+      error: "The doorstep could not be read.",
       database: classify(failure),
       detail: failure?.message ?? null,
     });
