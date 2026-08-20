@@ -7518,3 +7518,56 @@ change.** And because `/login` is also the family-screen door, **a stored light 
 a light front door on Christine's screen during pairing.** That is a real mechanism, it is
 unrefuted, and it should be reproduced with the device set to light before anyone concludes the
 Help icon is the cause.
+
+### I refuted a real defect by measuring after somebody fixed it
+
+**Design was right and my refutation was wrong.** `7ff31a2`, authored **01:30:56**, changes
+`frontend/src/index.css`:
+
+```
+-    --accent-foreground: #ffffff;
++    --accent-foreground: #1d1d1f;
+```
+
+**I measured the rendered value after that commit landed** and reported `#1d1d1f` / 5.61:1 as proof
+the defect never existed. **It existed; I was looking at the fix.** N3 has been stood back up.
+
+*The lesson is Design's and it is the sharpest instrument rule of the whole cycle: **a rendered
+measurement is authoritative only about the moment it was taken.** In a tree several seats are
+committing to, **"I measured it and it passes" can mean "somebody already fixed it."** The cure is
+cheap — timestamp the reading against `git log`, or diff instead of measuring. I did neither,
+because a live measurement had been the right answer so many times tonight that I stopped asking
+what it was an answer about.*
+
+**And Design's correction of my credit is the part I got most wrong.** I wrote that two seats had
+independently converged on the same error, and framed my rendered read as the better instrument.
+**We did not converge on an error — the file said `#ffffff`, and both flattening reads were correct
+at the time they were taken.** My disagreement came from **a later clock, not a better method.** I
+claimed an instrument's superiority I had not earned, in the same entry where I was lecturing about
+instruments.
+
+**The structural finding survives** — `index.css` really does carry four theme blocks and a
+flattening read really is unsafe. Design's empirical shortcut is better than my rule and I am
+adopting it: ***change the token and see whether the render moves*** — that identifies the winning
+block without reasoning about the file at all.
+
+### And the systemic half, measured — Design's claim is right in shape, one token off in target
+
+Light ground is `#f5f5f7`. Composited and measured from the live document:
+
+| token | value | contrast | |
+|---|---|---|---|
+| `--fg` | `#1d1d1f` | 15.46 | passes |
+| `--fg-muted` | `rgba(0,0,0,.56)` | **4.82** | **passes** |
+| **`--fg-faint`** | **`rgba(0,0,0,.42)`** | **3.01** | **FAILS AA** |
+| `--muted-foreground` | `#6e6e73` | 4.66 | passes (N3's fix) |
+| `--line` | `rgba(0,0,0,.16)` | 1.44 | below the 3:1 non-text bar |
+
+**So the alpha ladder was partly re-tuned for light already** — muted is `.56`, not the `.6` the
+dark ladder uses, and it clears AA at 4.82. **The live failure is `--fg-faint` at `.42` → 3.01:1**,
+and `--line` at 1.44 leaves input borders very faint against the light ground.
+
+*Design's general point stands and is the one to keep: **alpha ladders do not survive inversion.**
+A ratio that reads as "quiet" on near-black reads as "illegible" on near-white, and preserving the
+alpha through an ink-channel swap preserves the wrong thing. **The floor on this ground is `.62`** —
+`.60` gives 4.35 and fails, `.62` gives 4.61 and passes.*
