@@ -6782,3 +6782,53 @@ the requests that never happened** — which is N2's own technique from the resi
 the positive-control rule pointed at an absence. **Before believing a state you selected, confirm
 the thing that produces it actually ran.** I had already written a memory this afternoon saying
 dispatching is not delivering; this is the same rule for a stub — installing is not intercepting.*
+
+## 2026-08-20 · M187 independently verified — the backup is private, and no live credential is in it
+
+An independent pass on Builder main's push, because a private-repo claim should not rest on one
+reading.
+
+**Private — two angles, one of which needs no credentials of mine.** Unauthenticated `curl` to
+both `https://github.com/NavisArchives/Recall` and the API answers **404** (a public repo answers
+200); authenticated `gh` reports `isPrivate: true`, `visibility: PRIVATE`.
+
+**The secret files were never committed — not "removed", never present.** `backend/.env` and
+`backend/.scratch-family.json`: **0 commits touching either, across all refs**, both correctly
+git-ignored.
+
+**No live credential of any serious class reached the pushed history.** Five independent angles
+(literal pickaxe over every named value; every blob that ever existed by path shape; credential
+*shapes* rather than current values, to catch rotated-out keys; prose and commit messages; and
+what ships to a browser) agree, and I re-verified the load-bearing parts myself:
+
+- `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, `EMAIL_PASS`, `CODE_PEPPER` — **zero occurrences
+  across all 2,013 blobs reachable from `origin/main`**, all 245 committed `.md` paths, and all
+  ~521 commit messages.
+- **No JWT anywhere in either `.env.example`, in any version.** That matters more than it sounds:
+  a real Supabase key of *either* kind is a JWT, so their absence rules out both at once.
+
+**The one flag raised as SERIOUS was a false positive, and I want the reason recorded.** An angle
+reported `VITE_SUPABASE_ANON_KEY` in `frontend/.env.example`. The variable is real; **the value is
+46 characters and is not a JWT** — a placeholder. **The finder flagged the variable NAME without
+checking the value's shape**, which is the secret-scanning equivalent of a shape not being a
+consequence. A rotation triggered on that report would have been wasted work.
+
+**What genuinely is in the history, and neither is a credential:**
+
+- **The live Supabase project URL.** An **endpoint identifier**, not a secret — and with the
+  project's RLS enabled and no permissive policies, an anonymous caller who has it is still denied
+  everything. Worth knowing; not worth acting on.
+- **`FRONTEND_ORIGIN` = the localhost dev URL**, which is not a secret in any sense.
+- **The scratch family's PINs** — in `FEEDBACK.md`, several mission docs, and
+  `backend/scripts/scratch-family.mjs`. **Exactly the risk the owner already accepted in M187**,
+  retired later by M99. Confirmed present, as documented; no new exposure.
+
+**Verdict: M187's claim holds.** Private, complete (533 commits both sides now, board and ledger
+and 200 mission files present), and carrying no live credential.
+
+*One small observation rather than a finding: `frontend/.env.example` historically carried
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` — vestiges of an architecture this project has
+since forbidden outright ("the browser never receives Supabase credentials"). **They are gone from
+the current file**, which now carries only `VITE_BACKEND_URL`. The history remembers a shape the
+product has since ruled out, which is harmless here and worth knowing if anyone ever mines these
+files for "how it used to work".*
