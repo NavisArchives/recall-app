@@ -135,12 +135,17 @@
     /* Solid white panels on the grey ground — the Apple card. */
     --card: #ffffff;
     --card-foreground: #1d1d1f;
-    --primary-foreground: #ffffff;
+    /*
+     * Text on the amber fill is near-black, not white — same as dark. White on
+     * this amber measures ~3:1, under the 4.5 AA floor for normal text; #1d1d1f
+     * on it is ~6:1. (Design §1.) Amber-as-TEXT on white uses --accent-soft.
+     */
+    --primary-foreground: #1d1d1f;
     --secondary: rgba(0, 0, 0, 0.05);
     --secondary-foreground: #1d1d1f;
     --muted: rgba(0, 0, 0, 0.05);
-    --muted-foreground: rgba(0, 0, 0, 0.56);
-    --accent-foreground: #ffffff;
+    --muted-foreground: #6e6e73;
+    --accent-foreground: #1d1d1f;
     /* Destructive text wants to be darker to read on a light panel. */
     --destructive-soft: oklch(0.5 0.2 25);
     --remembered-fill: rgba(0, 0, 0, 0.04);
