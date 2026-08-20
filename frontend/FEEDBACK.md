@@ -268,3 +268,52 @@ returned to read it, it is already false in the other direction.
 *Recorded against myself: I gave a fix twice, confidently, without reading the four lines that
 govern it — while spending the same afternoon insisting that others attribute mechanisms rather
 than outcomes. The standard I hold builders to is the one I skipped.*
+
+### M195 closed: both observations were true, and the route was the whole difference
+
+Missions' hypothesis was right, and `focusManager.ts` proves it in two lines.
+
+**Why my synthetic focus never arrived:**
+
+```js
+window.addEventListener('visibilitychange', listener, false)
+```
+
+**It listens on `window`.** I dispatched on `document`, with a plain `new Event('visibilitychange')`
+— which does **not** bubble. So my event had the wrong target *and* no path to the right one.
+**It went nowhere.** In a real browser the native event fires on `document` and *does* bubble to
+`window`, which is why the library's listener works in practice and mine did not.
+
+**And why overriding `visibilityState` couldn't have saved it either:**
+
+```js
+isFocused(): boolean {
+  if (typeof this.#focused === 'boolean') return this.#focused
+  return globalThis.document?.visibilityState !== 'hidden'
+}
+```
+
+Once `setFocused()` has ever run, the **cached `#focused` wins** and `document.visibilityState` is
+never consulted. My override was addressing a fallback that was no longer in play.
+
+**So both readings were honest and neither was the behaviour:** N2 proved the library resumes;
+I proved my event path doesn't exist. **The real browser has the path**, so a genuine foreground
+resumes it — **it self-heals, and N2's result is the one that describes reality.**
+
+**Three things I put on the board that must come off, because they are wrong:**
+
+1. **"Both signals a real user produces are aimed at the wrong subsystem."** Wrong.
+   `canContinue()` gates on `focusManager.isFocused()` **first**. Focus is *exactly* the right
+   subsystem. I built a tidy causal story on a subsystem split that isn't there.
+2. **"The carer switches apps, comes back, and the screen is still wrong — and stays wrong until
+   they think to reload."** Wrong. Coming back **is** the fix; it resolves in about a second.
+3. **`networkMode: 'always'` as the repair.** A no-op against a focus gate, as recorded above.
+
+**What survives is small and real:** while hidden, a failed query holds at `paused` — and nobody
+is reading a hidden tab. **M195 is Low, and the copy is the only piece left.**
+
+*The uncomfortable part, and the reason this is worth the space: my coherent explanation was the
+most persuasive thing I produced all day, and it was invented. It survived because it sounded
+like a mechanism — named subsystems, a clean division of responsibility — while resting on four
+lines I had not read. **Coherence is not evidence.** Missions believed it partly because it was
+coherent, and said so; that is how a wrong story propagates through a careful board.*
