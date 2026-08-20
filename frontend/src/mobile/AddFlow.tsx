@@ -50,7 +50,12 @@ export function AddFlow({
 }) {
   const queryClient = useQueryClient();
   const { isAdmin, profile } = useAuth();
-  const { data: channels } = useChannels();
+  const {
+    data: channels,
+    isPending: channelsPending,
+    isError: channelsFailed,
+    refetch: refetchChannels,
+  } = useChannels();
 
   const [step, setStep] = useState<Step>(
     target?.kind === "channel" ? "memories" : target?.kind === "new" ? "channel" : "entry"
@@ -84,8 +89,22 @@ export function AddFlow({
     [channels, isAdmin, profile?.id]
   );
 
+  /*
+    No list, no number (M196).
+
+    This read `channels ?? []`, so a failed load meant "no numbers are
+    taken" and the flow confidently offered **Channel 01** to a family
+    whose shelf is full. They would then choose photographs, type
+    captions, and lose all of it to a 409 from a unique column that
+    already held 1. A false claim became a wrong action the product
+    recommended — which is worse than the claim.
+
+    `null` is the honest answer when the shelf is unknown, and the guard
+    below refuses to start rather than letting `null` surface later.
+  */
   const nextNumber = useMemo(() => {
-    const taken = new Set((channels ?? []).map((c) => c.number));
+    if (!channels) return null;
+    const taken = new Set(channels.map((c) => c.number));
     for (let n = 1; n <= 99; n++) if (!RESERVED.has(n) && !taken.has(n)) return n;
     return null;
   }, [channels]);
@@ -156,6 +175,19 @@ export function AddFlow({
     } catch (err) {
       // Everything chosen and typed survives; the retry costs only the tap.
       setError(err instanceof Error ? err.message : "Saving failed — try again.");
+
+      /*
+        A genuine race, where the number really was free when this sheet
+        opened and somebody else took it first (M196).
+
+        The photographs and captions are already safe — they live in
+        component state and the upload loop marks each file as it lands —
+        but a retry would post the *same* number again and 409 forever,
+        because `nextNumber` was computed from the shelf as it was. So the
+        shelf is re-read, which recomputes a free number, and the next tap
+        can actually succeed.
+      */
+      void refetchChannels();
     } finally {
       setSaving(false);
     }
@@ -177,6 +209,49 @@ export function AddFlow({
   }
 
   // ------------------------------------------------------------ entry
+  /*
+    The flow does not open on a shelf it could not read (M196).
+
+    Every screen after this asks the family to *do* work — choose
+    photographs, write captions, name a memory — and all of it is thrown
+    away if the shelf turns out to be different from what this sheet
+    assumed. So the refusal belongs at the door, before anything is
+    invested, not as a graceful 409 at the end. A graceful failure at the
+    end still costs them the captions.
+
+    This is the F70 rule where it matters most: a load that did not arrive
+    is not an empty shelf, and here the difference is not a sentence on a
+    card but somebody's afternoon.
+  */
+  if (channelsPending || channelsFailed) {
+    return (
+      <Sheet open onClose={onClose}>
+        <p className="text-[17px] font-medium">
+          {channelsPending ? "Opening…" : "Your memories could not be loaded"}
+        </p>
+        {channelsFailed && (
+          <p className="mt-2 text-[13px] leading-[1.5] text-fg-muted">
+            Adding now could clash with a memory that is already there, so this
+            waits until the shelf can be read. Nothing has been changed.
+          </p>
+        )}
+        <div className="mt-5 flex flex-col gap-2">
+          {channelsFailed && (
+            <button
+              type="button"
+              onClick={() => void refetchChannels()}
+              className="rounded-full py-3 text-center text-[14px] font-medium"
+              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+            >
+              Try again
+            </button>
+          )}
+          <SheetCancel onClose={onClose} />
+        </div>
+      </Sheet>
+    );
+  }
+
   if (step === "entry" || step === "pick") {
     return (
       <Sheet open onClose={onClose}>
