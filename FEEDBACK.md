@@ -6735,3 +6735,50 @@ was already there.
 the number beside it.** Prose was audited; figures were not. A caption that says "we cannot say"
 under a figure that says "0" is not half-fixed — **it is still wrong, because the figure is what
 gets read.**
+
+### F86 · instrument · `/dev/pages` `empty` mode does not intercept, and does not say so
+
+N2 disclosed that it had not witnessed the empty sentences on screen because its session 401s two
+endpoints. **The gap is bigger than that, and it is the harness rather than the session.**
+
+I walked all nineteen pages in `empty` mode and read failure copy on several — "The activity could
+not be loaded", "The cards could not be loaded", "This list could not be loaded". **I was about to
+file that as a bug: pages treating empty as failure.** Before filing I counted the requests that
+escaped to the real backend, and the reading collapsed:
+
+| mode | requests escaping to `:4000` |
+|---|---|
+| `error` | **none** — the stub answers |
+| `paused` | **none** — the stub answers |
+| `empty` | **`/activity` goes to the real backend** |
+
+Across ten pages sampled in `empty`, **every one leaked** — `/settings`, `/channels`, `/missions`,
+`/people`, `/nfc-cards`, `/insights`, `/streams/*`, `/screen-state`, `/activity`,
+`/channels/archived/list`. My session has no profile, so the backend answered **401**, and the
+pages rendered their *failure* state. **What I read as "empty mode is broken" was the real backend
+refusing, under a label saying `empty`.**
+
+**Two consequences, and the second is the serious one.**
+
+1. **Every `empty` reading through this gallery is void** — mine from twenty minutes ago, and
+   N2's. Nobody has yet witnessed an empty state on screen. **`error` and `paused` are sound**,
+   because the stub demonstrably intercepts in both, which is also why my F80–F85 stand: those
+   were clean stubbed readings, and their mechanisms were read in source besides.
+2. **The harness does not announce the fallthrough.** It renders whatever the real backend says
+   under the mode you selected. I had the *lucky* version — no session, so 401s, so an obviously
+   wrong-looking screen. **An operator with a working session gets the unlucky version: real
+   populated data, labelled `empty`, and nothing anywhere saying the stub was not consulted.**
+   A harness that silently shows you a different state than the one you asked for is worse than
+   no harness, because its output is trusted by construction.
+
+**The fix is the doctrine this codebase already has:** the stub should **fail by default** — any
+request in a stubbed mode that the stub does not cover should throw, or paint the frame with a
+loud "the stub did not answer this", rather than quietly deferring to the network. Same shape as
+M182's backstop and M197's holes: *the danger is never the case you handled, it is the case that
+falls through the bottom in silence.*
+
+*Method note, and it is the third time today this exact move has paid: I caught it by **counting
+the requests that never happened** — which is N2's own technique from the resize investigation, and
+the positive-control rule pointed at an absence. **Before believing a state you selected, confirm
+the thing that produces it actually ran.** I had already written a memory this afternoon saying
+dispatching is not delivering; this is the same rule for a stub — installing is not intercepting.*
