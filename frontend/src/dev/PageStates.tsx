@@ -38,7 +38,7 @@ import { installStub, removeStub, type StubMode, type StubRole } from "./stateSt
  */
 
 const ROLES: StubRole[] = ["admin", "co_author", "user"];
-const MODES: StubMode[] = ["ready", "empty", "error", "paused"];
+const MODES: StubMode[] = ["ready", "empty", "error", "notfound", "paused"];
 
 interface PageEntry {
   /** The route as written in `App.tsx`, params and all. */

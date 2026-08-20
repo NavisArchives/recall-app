@@ -9,6 +9,7 @@ import { X, GripVertical, ImageIcon, ArrowLeft } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
+import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import { fileProblem, IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/mediaTypes";
 import type { Author, ChannelWithMedia, MediaFile } from "@/types";
@@ -706,9 +707,25 @@ export function EditChannel() {
   }
 
   if (!channel) {
+    /*
+      "Channel not found" was said for every failure, including a 503 (M201).
+
+      This is the edit page — someone arrives here holding a memory in mind,
+      and being told it does not exist is being told it was deleted. It is a
+      claim about the family's archive, made from a request that never
+      answered. Only a 404 is the archive speaking.
+    */
+    const missing = isGenuinelyMissing(loadError);
     return (
-      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
-        <p className="text-xl font-semibold">Channel not found</p>
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-xl font-semibold">
+          {missing ? "Channel not found" : "This channel could not be loaded"}
+        </p>
+        {!missing && (
+          <p className="max-w-[340px] text-sm leading-[1.6] text-fg-muted">
+            Nothing has happened to it — we could not reach the archive to ask.
+          </p>
+        )}
       </div>
     );
   }

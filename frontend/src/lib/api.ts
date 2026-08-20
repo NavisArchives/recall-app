@@ -31,6 +31,21 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     if (typeof body.code === "string") {
       (error as Error & { code?: string }).code = body.code;
     }
+    /*
+      The status travels with the refusal (M201).
+
+      Without it every failure looks the same to a page, and three of them
+      answered by guessing the kindest-sounding cause: "Channel not found",
+      "This person was not found" — on a 503. That is worse than F70's
+      "nothing here", because it does not merely fail to know, it asserts a
+      specific and wrong reason, and somebody goes looking for a memory they
+      think was deleted.
+
+      Only 404 means the thing is genuinely absent. Everything else means we
+      could not ask, and a page can now tell the two apart without reading
+      the prose, which is allowed to change.
+    */
+    (error as Error & { status?: number }).status = res.status;
     throw error;
   }
 
