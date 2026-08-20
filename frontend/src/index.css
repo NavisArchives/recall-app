@@ -105,42 +105,48 @@
    * kiosk is a separate device and stays dark unless set light on that machine.
    */
   :root[data-theme="light"] {
-    --ink: 26, 25, 23;
-    --ink-cream: 26, 25, 23;
+    /*
+     * Apple-store neutrals (apple.com/shop), sampled from the live site: a cool
+     * grey ground with solid white panels and near-black ink, rather than the
+     * warm cream of the first pass. The amber accent stays — it is Recall's
+     * brand, and warm on this cool neutral reads well; only the neutrals here
+     * are Apple's. Text, secondary text and hairlines are its exact values.
+     */
+    --ink: 29, 29, 31;
+    --ink-cream: 29, 29, 31;
 
-    --bg-deep: #e9e7e2;
+    --bg-deep: #f5f5f7;
 
-    --fg: #1a1917;
-    --fg-muted: rgba(26, 25, 23, 0.66);
-    --fg-faint: rgba(26, 25, 23, 0.52);
+    --fg: #1d1d1f;
+    --fg-muted: rgba(0, 0, 0, 0.56);
+    --fg-faint: rgba(0, 0, 0, 0.42);
 
-    --ground: #f5f3ef;
+    --ground: #f5f5f7;
     --cream: #ffffff;
-    --on-cream: #141311;
-    /* Accent unchanged; --accent-soft is the deeper amber 13a uses for text. */
+    --on-cream: #1d1d1f;
     --accent-soft: #8f5220;
-    --accent-tint: rgba(200, 121, 65, 0.2);
+    --accent-tint: rgba(200, 121, 65, 0.16);
 
-    --line: rgba(26, 25, 23, 0.14);
-    --line-soft: rgba(26, 25, 23, 0.09);
+    --line: rgba(0, 0, 0, 0.16);
+    --line-soft: rgba(0, 0, 0, 0.09);
 
-    --background: #f5f3ef;
-    --foreground: #1a1917;
-    /* A genuine white panel on the warm ground (13a) — not ink. */
-    --card: rgba(255, 255, 255, 0.78);
-    --card-foreground: #1a1917;
+    --background: #f5f5f7;
+    --foreground: #1d1d1f;
+    /* Solid white panels on the grey ground — the Apple card. */
+    --card: #ffffff;
+    --card-foreground: #1d1d1f;
     --primary-foreground: #ffffff;
-    --secondary: rgba(26, 25, 23, 0.06);
-    --secondary-foreground: #1a1917;
-    --muted: rgba(26, 25, 23, 0.06);
-    --muted-foreground: rgba(26, 25, 23, 0.62);
+    --secondary: rgba(0, 0, 0, 0.05);
+    --secondary-foreground: #1d1d1f;
+    --muted: rgba(0, 0, 0, 0.05);
+    --muted-foreground: rgba(0, 0, 0, 0.56);
     --accent-foreground: #ffffff;
     /* Destructive text wants to be darker to read on a light panel. */
     --destructive-soft: oklch(0.5 0.2 25);
-    --remembered-fill: rgba(26, 25, 23, 0.05);
+    --remembered-fill: rgba(0, 0, 0, 0.04);
     --remembered-line: oklch(0.62 0.13 55 / 0.6);
-    --border: rgba(26, 25, 23, 0.14);
-    --input: rgba(26, 25, 23, 0.22);
+    --border: rgba(0, 0, 0, 0.16);
+    --input: rgba(0, 0, 0, 0.22);
 
     /* "Live now" green, darkened so it reads on the light ground. */
     --live: oklch(0.55 0.14 150);
@@ -332,7 +338,7 @@
    * higher specificity — these win in light and are inert in dark.
    */
   :root[data-theme="light"] .surface-card {
-    background: rgba(255, 255, 255, 0.72);
+    background: #ffffff;
   }
   :root[data-theme="light"] {
     --live: oklch(0.55 0.14 150);
