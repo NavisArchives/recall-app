@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -388,11 +388,7 @@ export function OwnerDashboard() {
     only that nobody sees the room before the door is answered.
   */
   if (isPending || isError) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <p className="text-fg-muted">{isPending && !isError ? "…" : "Nothing here."}</p>
-      </div>
-    );
+    return <OwnerDoor waiting={isPending && !isError} />;
   }
 
   return (
@@ -593,6 +589,54 @@ export function OwnerDashboard() {
         Storage size and plan are not recorded yet — the columns are here so the page needs no
         redesign when they are.
       </p>
+    </div>
+  );
+}
+
+/**
+ * What stands in for the console until the door is answered (M195).
+ *
+ * The waiting state was a bare "…", which is indistinguishable from a page
+ * that has quietly broken — and it can genuinely persist: React Query pauses
+ * a retry while the tab is unfocused (`retryer.js`, `canContinue` requires
+ * `focusManager.isFocused()`), so a request that failed once and is waiting
+ * to retry sits here until the owner comes back to the tab. That is the
+ * library being sensible about background tabs; it is only cruel because the
+ * screen said nothing about it.
+ *
+ * After a few seconds it offers a reload — and says nothing about *why*. The
+ * refusal below stays deliberately identical for a stranger and for an
+ * outage: a 404 is what both get, and inventing a friendlier explanation
+ * here would leak exactly the distinction the backend refuses to make.
+ */
+function OwnerDoor({ waiting }: { waiting: boolean }) {
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(() => setSlow(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
+
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-4 px-8 text-center">
+      <p className="text-fg-muted">{waiting ? "Checking…" : "Nothing here."}</p>
+      {waiting && slow && (
+        <>
+          <p className="max-w-[320px] text-[13px] leading-[1.6] text-fg-faint">
+            This is taking longer than it should. A tab in the background waits
+            before trying again.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-full px-5 py-2.5 text-[13px]"
+            style={{ border: "1px solid rgba(255,255,255,.16)", color: "rgba(242,241,238,.85)" }}
+          >
+            Try again
+          </button>
+        </>
+      )}
     </div>
   );
 }
