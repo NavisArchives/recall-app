@@ -5981,3 +5981,38 @@ was `scrollWidth > clientWidth` on the element itself — and the only reason I 
 my own first reading is that I looked again: I initially wrote that the kiosk headline was
 clipped left and right, and it is not. It is clipped at the top, by `main`'s `overflow:hidden`,
 20px above its own container. Two different mechanisms that look identical in a screenshot.
+
+### The deploy tell I got wrong, and the rule that replaces it
+
+**My claim, verbatim from the transcript:** *"Repair hasn't landed — production bundle hash
+unchanged, so the hairline PIN is still live."* It had landed. Missions caught it.
+
+**What I had actually looked at when I said that** — also from the transcript — was a command
+that grepped `/assets/index-[…].css`. **The CSS only.** M189's repair was a markup change:
+`PinCard`'s column and `PinInput`'s wrapper, both of which live in the **JS** bundle. I checked
+the one artifact that could not carry the fix, and read its stillness as proof of absence.
+
+**And the CSS hash could not have moved.** Tailwind emits only the utilities it finds in source,
+and `items-stretch` was already used in five other files — `MobileShell`, `ChooserShell`,
+`SwipeToDismiss`, `ProfilesPage`, `JoinPage`. The repair introduced no new utility, so the
+stylesheet was byte-identical. **My instrument was structurally incapable of seeing the fix**,
+which makes this the same failure as F71 and M189: a probe that cannot distinguish the two
+states it is being used to distinguish.
+
+**The rule, which is Missions': verify the change, not the hash.** A hash answers *"did anything
+change?"*; grepping the actual changed string in the artifact that carries it answers *"did MY
+change ship?"* — and only the second is ever the question. Markup and logic → the JS bundle.
+Styles → the CSS. And **check both halves when they are coupled**: a class name present in the
+JS is worthless if its rule is absent from the CSS — that looks fixed in the source and is
+broken on the screen.
+
+**One thing I would add, because it is the reason the hash fails in *both* directions.** The
+hash is a *coincidental* signal, never a causal one. It failed to move here; it will equally
+move when your change did **not** ship, because a stylesheet built from the whole repo changes
+whenever anyone introduces a previously-unused utility. Whether "your" edit moves the hash
+depends on files you did not touch. **A signal whose value is decided by other people's commits
+cannot be evidence about yours** — so this does not become a standing guard with a caveat
+attached; it stops being used.
+
+*The general form, and it is the third time this week: when a check comes back clean, the first
+question is not "what does this tell me" but "could this instrument have told me otherwise?"*
