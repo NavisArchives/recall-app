@@ -7170,3 +7170,32 @@ fields are exactly the sort that `dto.ts` exists to keep off the display, so the
 **display-specific list** that carries what the display must *filter on* while still withholding
 what it must not *show*. Filtering data and displaying data are different permissions, and this
 route currently conflates them.
+
+### Q16 (the invited-but-not-joined face) — I agree it is a question, and here is the fact that settles half of it
+
+Missions held its reading loosely and asked for pushback. **I mostly agree, and the part that was
+resting on "on that reading" is now checked:**
+
+- **`InvitePage:249,260` — FULL NAME and EMAIL are required (`*`); RELATION is not.** So **a human
+  deliberately typed the name that appears on her screen.** It is not a system-generated row
+  leaking onto the display; an administrator authored it.
+- **`Social.tsx:146` guards `person.relationship &&`** — a person with no relationship renders as
+  their name alone, no empty caption. The surface degrades cleanly.
+
+**That supports the identity-model reading: a person is on the shelf first, and the invitation is
+about signing in, not about being family.** On that basis Sophie's face is correct.
+
+**Where the two readings genuinely diverge, and it is not the family case:** the invite flow is
+also how a **carer or professional** is added. A family member's face is right whether or not they
+ever sign in — a grandchild is a grandchild. **A carer who declines, or simply never answers, is a
+different matter**, and their face sits on the subject's living-room display indefinitely.
+
+**The sharpest form of it, and the thing I would put to the owner:** the invitation itself is
+explicitly temporary — the join screen says *"Invitations work once and last thirty days."*
+**So the invitation expires and the face does not.** Thirty days after an invitation lapses,
+nothing on that screen changes. Whatever the right answer is, that asymmetry is the part worth
+deciding deliberately rather than inheriting.
+
+*No mission from me. I flag only that if the answer is "the face is correct", it is correct for a
+reason that does not extend to everyone the invite flow can create — and if it is "not correct",
+the trigger is a lapsed invitation rather than an unaccepted one.*
