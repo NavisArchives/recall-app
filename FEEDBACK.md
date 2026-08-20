@@ -7297,3 +7297,36 @@ produces it — any creation that runs without an acting profile.
 the only person who can add is **an administrator**, and the current sentence sends the reader to
 look for a creator instead. *"No one is recorded as having made this — an administrator can add to
 it"* says the true thing and names the actual door.
+
+### M208 verified in source, NOT on screen — and that is the sharpest argument for M213 yet
+
+**In source, the fix is there and it is the right shape.** `ShelfPage.tsx:61` destructures
+`isError: cardsFailed` and `:70` computes `const cardsUnread = cardsPending || cardsFailed;` — so
+the per-channel card label now consults **the card query's own failure**, separately from the
+channel query. That is exactly the defect: the list was guarded, the second read on the same page
+was not.
+
+**On screen, I could not verify it, and the reason is the mission's own subject.** Seeing it needs
+a state where **channels succeed and cards fail** — one query's failure narrated beside another
+query's success. **No mode produces that.** In `error` everything fails, so the shelf shows its
+failure sentence and never renders a card label at all. In `empty` both `/channels` and
+`/nfc-cards` are known lists, so both are emptied and there are no cards to mislabel.
+
+**So here is the argument for M213 I did not have before, and I think it is stronger than the one
+I gave.** I argued the switch was needed to **find** more instances of this pattern. It is also
+needed to **verify the fixes already made for it.** Three have now landed — M205's Overview,
+M208's ShelfPage, and the ContributorsPage read — and **not one of them can be looked at.** Every
+one is source-verified only.
+
+**That is a worse position than the bug was**, because a fix nobody can see is indistinguishable
+from a fix that does not work, and it accumulates: each of these is now a green line in the ledger
+resting on a code read. *A class of defect whose fixes cannot be witnessed will quietly regress,
+and the regression will look exactly like the fix.*
+
+**So M213 is not "a nicer way to hunt". It is the only way any of this class is ever seen** —
+found, fixed, or regressed. I would move it ahead of the structural backstop, which is what
+Missions has already done, and I would add: **the first thing to point the switch at is not a
+search for a fourth, but the three fixes that are currently unwitnessed.**
+
+*(Recorded as source-verified, not screen-verified, per the standard: if the screen cannot be
+looked at, that is a disclosed blocker rather than a reduced standard.)*
