@@ -164,11 +164,29 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "components/admin/TopNav.tsx :: (missions ?? []).length": guarded(
     "`{item.badge ? … : null}` — a zero badge renders nothing at all, so no figure is asserted."
   ),
+  /*
+    ⚠ `Sidebar.tsx` is imported by NOBODY — verified by grep across src, and
+    confirmed in the artifact: `NEEDS ATTENTION` appears in the built bundle
+    only from `MobileOverview`, and "Everything looks good ✓" appears in no
+    chunk at all. It was live once (M182's backstop caught it on its first
+    run) and has since been orphaned.
+
+    Both entries below describe the code as written and are accurate, but
+    **the file renders to nobody**, so the guards in it protect no family.
+    Recorded rather than deleted: removing a component is a decision for
+    whoever owns the layout, and a wrong verdict here would be worse than a
+    stale file.
+
+    The wider lesson is about the backstops, not the file: both of them walk
+    dead code, so a finding can cost real time and change nothing — and,
+    worse, inflate a report. I counted this among my fixes before checking
+    the bundle.
+  */
   "components/admin/Sidebar.tsx :: (activity ?? []).length": guarded(
-    "Passed straight into `listState({ isPending: activityLoading, isError: activityFailed, count })`; the empty sentence is only reachable from 'empty'."
+    "Passed straight into `listState({ isPending: activityLoading, isError: activityFailed, count })` — in a file nothing imports."
   ),
   "components/admin/Sidebar.tsx :: const groups = suggestions?.groups ?? []": guarded(
-    "`suggestionsUnread` takes priority over `groups.length === 0`, so 'Everything looks good ✓' needs a load that succeeded."
+    "`suggestionsUnread` takes priority over `groups.length === 0` — in a file nothing imports, so no family sees either branch."
   ),
 
   // ── Insights, both forks ───────────────────────────────────────────────
