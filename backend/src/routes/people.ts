@@ -41,12 +41,44 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
       ? PERSON_MEMBER_COLUMNS
       : PERSON_COLUMNS;
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("people")
     .select(columns)
     .eq("archive_id", archive)
-    .is("archived_at", null)
-    .order("name");
+    .is("archived_at", null);
+
+  /*
+    The display is served a list that is already correct (M210).
+
+    No acting profile means this is her screen asking, and her screen was
+    being handed everybody: `PERSON_COLUMNS` carries neither `role` nor
+    `show_on_display`, so the two guards in `Social.tsx` compared `undefined`
+    against "user" and `false` and both passed everything. The subject
+    appeared in her own "people in your life" list, and a face a family had
+    deliberately switched off still appeared on the television.
+
+    The fix stays on this side of the wire rather than widening the payload.
+    Filtering data and displaying data are different permissions: the display
+    needs these two facts to *exclude* people, not to *show* anything, and
+    shipping every person's role to a kiosk in order to identify one of them
+    is a poor trade. So the browser receives no new field, and cannot render
+    what it never receives.
+
+    Both operands are safe to assert positively because neither column can be
+    null: `role` is `not null` (010) and `show_on_display` is `not null
+    default true` (043). That matters here — a null in either would make these
+    filters drop a row, and a face disappearing from her wall is the worse
+    failure of the two this mission weighs.
+
+    A family session (profile present) is a person on their own phone, not the
+    television. They keep the full list and the member columns, and the client
+    filter stays their belt.
+  */
+  if (!profile) {
+    query = query.neq("role", "user").eq("show_on_display", true);
+  }
+
+  const { data, error } = await query.order("name");
 
   if (error) return fail(res, 500, "The contributors could not be loaded.", error);
   res.json(await toPublicPeople(data as unknown as Record<string, unknown>[]));
