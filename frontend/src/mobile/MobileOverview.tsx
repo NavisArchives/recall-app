@@ -95,7 +95,23 @@ export function MobileOverview() {
   const { data: channels } = useChannels();
   const { data: missions, isPending: missionsPending, isError: missionsFailed } = useMissions();
   const { data: suggestions } = useSuggestions();
-  const { data: screen } = useScreenState();
+  /*
+    The third surface carrying the same LIVE guard (M213's narrow census).
+
+    M208 gave it to the desktop shelf, M213 to the phone shelf, and the
+    phone Overview — the screen a family sees most — never had it. As on
+    both shelves: a COLD failure leaves `screen` undefined and the
+    comparison is already false, so nothing claims LIVE either way. The
+    guard is for the FAILED REFETCH, where React Query keeps the previous
+    answer and this card would say a memory is on her screen now when it is
+    not.
+  */
+  const {
+    data: screen,
+    isPending: screenPending,
+    isError: screenFailed,
+  } = useScreenState();
+  const screenUnread = screenPending || screenFailed;
   /*
     The card beside the one M197 fixed, still doing it (M203's walk).
 
@@ -123,7 +139,7 @@ export function MobileOverview() {
   const identity = [born && `Born ${born}`, subject?.residence].filter(Boolean).join(" · ");
 
   // Live or last-watched first, then the shelf order the desktop uses.
-  const liveNumber = screen?.current_channel_number ?? null;
+  const liveNumber = screenUnread ? null : (screen?.current_channel_number ?? null);
   const lastNumber = screen?.last_channel_number ?? null;
   const strip = [...(channels ?? [])].sort((a, b) => {
     const rank = (c: Channel) =>
