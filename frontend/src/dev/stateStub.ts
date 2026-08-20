@@ -39,7 +39,7 @@ import { focusManager } from "@tanstack/react-query";
  * and paused is pending. A page where it looks like anything else is a
  * finding.
  */
-export type StubMode = "ready" | "empty" | "error" | "paused";
+export type StubMode = "ready" | "empty" | "error" | "notfound" | "paused";
 export type StubRole = "admin" | "co_author" | "user";
 
 interface Active {
@@ -95,6 +95,18 @@ async function stubbed(input: RequestInfo | URL, init?: RequestInit): Promise<Re
       return realFetch!(input, init);
     case "empty":
       return emptied(input, init);
+    /*
+      404 is a different answer from 503, and M201 is the whole reason this
+      mode exists.
+
+      Three pages said "not found" for every failure. Fixing that means the
+      *other* branch has to stay reachable too — otherwise the repair is
+      unverifiable and the next person could delete the real "not found"
+      without anything complaining. A dev backend will not 404 a bogus id
+      without a session, so the harness serves it.
+    */
+    case "notfound":
+      return json({ error: "Not found" }, 404);
     case "error":
     case "paused":
       return json({ error: "The archive could not be reached." }, 503);

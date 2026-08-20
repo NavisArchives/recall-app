@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PageFrame, PageHeader } from "@/components/admin/kit";
 import { useAuth } from "@/context/AuthContext";
 import { PinRevealDialog } from "@/components/admin/PinRevealDialog";
@@ -47,7 +48,11 @@ export function ContributorProfilePage() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: person, isLoading } = useQuery({
+  const {
+    data: person,
+    isLoading,
+    error: personError,
+  } = useQuery({
     queryKey: ["person", id],
     queryFn: () => api.get<Author>(`/people/${id}`),
     enabled: !!id,
@@ -188,9 +193,24 @@ export function ContributorProfilePage() {
     });
 
   if (isLoading || !person) {
+    /*
+      "This person was not found." on any failure at all (M201).
+
+      Of the three pages that did this, it is the one that reads worst: a
+      family member opens a contributor's page and is told the person is not
+      there. It sounds like somebody removed them. Only a 404 says that;
+      a 503 says we could not ask.
+    */
+    const missing = isGenuinelyMissing(personError);
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <p className="text-fg-muted">{isLoading ? "Loading…" : "This person was not found."}</p>
+      <div className="flex min-h-[40vh] items-center justify-center px-6 text-center">
+        <p className="text-fg-muted">
+          {isLoading
+            ? "Loading…"
+            : missing
+              ? "This person was not found."
+              : "This person's page could not be loaded — nothing has changed about them."}
+        </p>
       </div>
     );
   }

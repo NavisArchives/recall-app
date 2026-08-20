@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
+import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PageFrame, PageHeader, GhostPill } from "@/components/admin/kit";
 import { ChannelReadOnly } from "./ChannelReadOnly";
 import type { ChannelWithMedia } from "@/types";
@@ -66,9 +67,19 @@ export function ChannelPreviewPage() {
       {/*
         A channel that is not this family's comes back as a plain refusal,
         and the page says the true thing rather than the technical one.
+
+        But it used to say that for *every* refusal (M201). On a 503 it
+        told somebody their channel was not in the archive — a confident,
+        specific, wrong cause, and one that sends a person looking for who
+        deleted a memory that is sitting there safely. Only a 404 is the
+        archive answering; anything else is us failing to ask.
       */}
       {error && !isLoading && (
-        <p style={{ color: "rgba(242,241,238,.6)" }}>That channel is not in this archive.</p>
+        <p style={{ color: "rgba(242,241,238,.6)" }}>
+          {isGenuinelyMissing(error)
+            ? "That channel is not in this archive."
+            : "This channel could not be loaded, so we cannot say whether it is here."}
+        </p>
       )}
 
       {channel && <ChannelReadOnly channel={channel} />}

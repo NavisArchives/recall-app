@@ -58,6 +58,36 @@ export function FoundingInvitePage() {
             Invitations work once and last thirty days. If you think yours should still be open,
             reply to the email it came in and we will send another.
           </p>
+
+          {/*
+            The same door M193 gave `JoinPage`, on the page that actually
+            carries the link (M193, third criterion).
+
+            `e8b6233` fixed the code-entry screen and left this one, which
+            is where the founding invitation itself lands: `/invite/<token>`.
+            An invitation is spent on first use, so the person most likely to
+            see this sentence is somebody who joined weeks ago and tapped the
+            old link again — and until now the only thing offered was "reply
+            to the email", which asks a person who already has an account to
+            write to a stranger and wait.
+
+            Offering sign-in to *everyone* who reaches this state gives a
+            guesser nothing: the page still refuses to say which of expired,
+            revoked, spent or fabricated it was, so the door is not an
+            oracle. It is the same sentence for all of them, and the same
+            way out.
+          */}
+          <p className="mt-6 text-[13px] leading-[1.5] text-fg-faint">
+            Already set up your profile?{" "}
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="underline underline-offset-2 hover:text-fg"
+            >
+              Sign in with the family password
+            </button>
+            .
+          </p>
         </div>
       </div>
     );
