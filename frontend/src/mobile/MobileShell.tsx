@@ -73,8 +73,28 @@ export function MobileShell() {
 
   return (
     <MobileUIContext.Provider value={{ openAdd }}>
+      {/*
+        `h-dvh`, not `h-screen` (M188 — the owner, on his phone, on the live
+        site).
+
+        `h-screen` is `100vh`, and on a mobile browser `vh` is the *large*
+        viewport: the height this page would have if the address bar were
+        hidden. It is not hidden. So this column was told it had more room
+        than it does, and its last flex child — the tab bar — was drawn
+        underneath the browser's toolbar. The "+" lost its top, and on the
+        chooser (same bug, `overflow-hidden` there) the log-out button was
+        not merely off-screen but unreachable.
+
+        The safe-area insets in this file are correct and stay. They answer
+        the *device's* chrome — notch, home indicator. They say nothing
+        about the *browser's* toolbar, which no inset describes. `dvh`
+        answers that half; both halves are needed.
+
+        A no-op on Christine's screen: a kiosk browser has no retracting
+        toolbar, so there `dvh` and `vh` are the same number.
+      */}
       <div
-        className="admin-contrast flex h-screen flex-col"
+        className="admin-contrast flex h-dvh flex-col"
         style={{ background: "#0a0a0a" }}
       >
         {/* Centred vertically, quiet, and no taller than it needs to be —

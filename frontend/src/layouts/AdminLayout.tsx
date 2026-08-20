@@ -30,7 +30,7 @@ function AdminLayoutDesktop() {
 
   return (
     <div
-      className="admin-contrast flex h-screen flex-col overflow-hidden"
+      className="admin-contrast flex h-dvh flex-col overflow-hidden"
       style={{
         background: "var(--ground)",
         backgroundImage:

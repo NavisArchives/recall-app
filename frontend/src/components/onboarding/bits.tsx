@@ -19,7 +19,7 @@ export function OnboardingChrome({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen flex-col overflow-hidden" style={{ background: "#0a0a0a" }}>
+    <div className="flex h-dvh flex-col overflow-hidden" style={{ background: "#0a0a0a" }}>
       <header
         className="flex h-[84px] flex-none items-center justify-between px-14"
         style={{ borderBottom: "1px solid rgba(255,255,255,.12)" }}
