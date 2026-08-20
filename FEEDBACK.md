@@ -7475,3 +7475,46 @@ sound argument from the artifact. It is not a screenshot, and it is correctly la
 display is paired — and **no display is paired to Christine's archive at all** (5 installations,
 0 live). So this particular criterion is not waiting on diligence; **it is waiting on the re-pair
 that M187 already lists as an owner action.**
+
+### Two corrections to my own ledger, and one refutation — all from the same trap in `index.css`
+
+**1. STRIKE my record of "light mode = admin workspace only".** I logged that as decided-by-default
+on Design's recommendation. **Andy told N3 directly, twice: *"light mode on every single page, no
+page untouched,"* explicitly including the kiosk.** His word outranks a seat's default. The care
+constraint survives as a separate, binding condition — her machine still opens dark, and the light
+display values must clear the same legibility bar the dark display was tuned for — but **the scope
+was wrong and it was mine to record.**
+
+**2. Design's contrast defect does NOT hold, and I checked it against the rendered values rather
+than the file.**
+
+| theme | accent-foreground | on amber | |
+|---|---|---|---|
+| dark | `#17120c` | **6.2 : 1** | passes AA |
+| **light** | **`#1d1d1f`** | **5.61 : 1** | **passes AA** |
+
+Design reported light setting `--accent-foreground: #ffffff` → ≈3.0:1, every amber button failing.
+**The rendered value is `#1d1d1f`.** Measured by setting `data-theme="light"` on the live document
+and reading `getComputedStyle`, then rasterising both colours — not by parsing.
+
+**3. And the reason both of us got it wrong is a property of the file, not of either seat.**
+`index.css` contains **two** `:root[data-theme="light"]` blocks (lines 107 and 348) plus **two**
+plain `:root` blocks (14 and 438). **Any read that flattens the file and keeps the last value for
+each token returns a mixture of themes.** My own earlier diff did exactly that and reported
+`--accent-foreground: was #17120c → now #ffffff` — the same wrong answer Design reached
+independently. **Two seats, same file, same trap, no contact between them.**
+
+*The rule that falls out is narrow and useful: **when a stylesheet defines the same token in more
+than one block, a token's value is not a fact about the file — it is a fact about a selector.** The
+only safe read is the rendered one: set the state, ask the document. I have now made this mistake
+twice tonight in the same file — once on the dark tokens, once here — and the second time I caught
+it only because I distrusted a result that contradicted another seat.*
+
+**What survives from Design's message, and it is the best part:** the `/login` blind spot. A
+dark-mode diff cannot see that **the front door now follows the per-device theme**. Before light
+mode, `/login` was always dark; now a machine set to light shows a light front door — **which is
+much closer to what "hard-coded and fool-proof" sounds like Andy is asking for than any colour
+change.** And because `/login` is also the family-screen door, **a stored light preference could put
+a light front door on Christine's screen during pairing.** That is a real mechanism, it is
+unrefuted, and it should be reproduced with the device set to light before anyone concludes the
+Help icon is the cause.
