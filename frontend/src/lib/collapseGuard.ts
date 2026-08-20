@@ -1,0 +1,123 @@
+/**
+ * "Did this element render at a fraction of the size it asked for?" (M190)
+ *
+ * The bug this exists for shipped to the live sign-in screen: six PIN cells,
+ * each declaring `max-w-[54px]`, each rendering **3px wide**. Every numeric
+ * check passed — the page fitted the viewport, nothing overflowed, no text
+ * was squeezed — because 3px boxes fit beautifully and hold no text. The
+ * only instrument that saw it was a person looking at a screenshot.
+ *
+ * Static analysis cannot catch it either, and that was measured rather than
+ * assumed: the pattern is a fluid child (`flex-1`, i.e. `flex-basis: 0`)
+ * inside an ancestor chain with no definite width, and the chain routinely
+ * crosses components — a card in one file, a row in another. Keying a
+ * source-level rule on the fluid child flags 35 of 41 files, which is a
+ * hand-maintained list wearing a backstop's clothes.
+ *
+ * So the check runs where the answer exists: after layout, in a browser, in
+ * development. It cannot fail a build, and it is honest about that — its job
+ * is to make a collapse *impossible to miss* by whoever next opens the page,
+ * at whatever width their window happens to be, instead of relying on them
+ * noticing six hairlines. Sight is still required; this makes sight louder.
+ *
+ * The decision below is a pure function so the existing test runner can
+ * cover it without a layout engine — the same split as `listState`.
+ */
+
+export interface Measured {
+  /** The width the element actually rendered at, in CSS pixels. */
+  rendered: number;
+  /** Its computed `max-width` in px, or null when it declares none. */
+  maxWidth: number | null;
+  /** Computed `flex-grow`. A fluid child is the shape that collapses. */
+  flexGrow: number;
+  /** The width of its offset parent, so a hidden subtree is not a finding. */
+  parentWidth: number;
+}
+
+/**
+ * How small is "collapsed": under a tenth of what the element asked for, and
+ * small enough that nothing could be read or tapped in it. Both, not either
+ * — a 40px cell that wanted 54 is a squeeze and a design question; a 3px one
+ * that wanted 54 is a bug.
+ */
+const COLLAPSE_RATIO = 0.1;
+const UNUSABLE_PX = 12;
+
+export function isCollapsed(m: Measured): boolean {
+  // A subtree that is not laid out at all (hidden, unmounted, display:none)
+  // measures zero everywhere. That is absence, not collapse, and reporting it
+  // would bury the real findings in noise.
+  if (m.parentWidth <= 0) return false;
+  if (m.rendered <= 0) return false;
+  if (m.rendered >= UNUSABLE_PX) return false;
+
+  // A declared ceiling is the clearest statement of intent available: the
+  // element said how wide it wants to be at most, and rendered nowhere near.
+  if (m.maxWidth !== null && m.maxWidth > 0) {
+    return m.rendered < m.maxWidth * COLLAPSE_RATIO;
+  }
+
+  // Without a ceiling, `flex-grow` is the other statement of intent: a child
+  // told to take a share of the row rendering at a couple of pixels means the
+  // row had no share to give.
+  return m.flexGrow > 0;
+}
+
+/** What the console needs in order to be actionable rather than alarming. */
+export interface Collapse {
+  description: string;
+  rendered: number;
+  maxWidth: number | null;
+  /** Ancestor widths, nearest first — this is the diagnosis, not decoration. */
+  chain: { description: string; width: number }[];
+}
+
+function describe(el: Element): string {
+  const cls = (el.getAttribute("class") ?? "").trim();
+  return `${el.tagName.toLowerCase()}${cls ? `.${cls.split(/\s+/).slice(0, 3).join(".")}` : ""}`;
+}
+
+/**
+ * Every collapsed element in a tree, each with the ancestor chain that caused
+ * it — because the cause is never the element itself. When the PIN row broke,
+ * the answer was four levels up: a column that shrink-wrapped to its content
+ * while its content asked it for width. Printing that chain is the difference
+ * between a warning and a fix.
+ */
+export function findCollapses(root: ParentNode, view: Window): Collapse[] {
+  const out: Collapse[] = [];
+
+  for (const el of Array.from(root.querySelectorAll("*"))) {
+    const style = view.getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const parent = el.parentElement;
+    if (!parent) continue;
+
+    const maxWidthPx = style.maxWidth.endsWith("px") ? parseFloat(style.maxWidth) : null;
+
+    const collapsed = isCollapsed({
+      rendered: rect.width,
+      maxWidth: maxWidthPx,
+      flexGrow: parseFloat(style.flexGrow || "0"),
+      parentWidth: parent.getBoundingClientRect().width,
+    });
+    if (!collapsed) continue;
+
+    const chain: { description: string; width: number }[] = [];
+    let up: Element | null = parent;
+    for (let i = 0; i < 6 && up; i++) {
+      chain.push({ description: describe(up), width: Math.round(up.getBoundingClientRect().width) });
+      up = up.parentElement;
+    }
+
+    out.push({
+      description: describe(el),
+      rendered: Math.round(rect.width * 10) / 10,
+      maxWidth: maxWidthPx,
+      chain,
+    });
+  }
+
+  return out;
+}
