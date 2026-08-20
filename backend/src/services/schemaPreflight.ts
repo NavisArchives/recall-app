@@ -38,7 +38,7 @@ import {
  * from the DTO constants themselves, not retyped. A hand-maintained list of
  * columns would share the blind spot that let this through — someone adds a
  * column to a DTO and forgets the checklist, which is the same mistake one
- * layer along. Here the constant IS the check, and `dtoRegistry.test.ts`
+ * layer along. Here the constant IS the check, and `schemaPreflight.test.ts`
  * fails if a newly exported `*_COLUMNS` is not registered here, so a new list
  * cannot be quietly omitted either.
  */
@@ -93,8 +93,30 @@ export function describeFailures(failures: PreflightFailure[]): string {
     ...lines,
     "",
     "Almost always this means a migration in supabase/migrations/ has not been",
-    "run yet. Apply the outstanding migrations, then start again. Refusing to",
-    "start on purpose: serving requests would answer 500 to every route that",
-    "uses the column above, and that failure does not look like a migration.",
+    "run yet. Apply the outstanding migrations. Until then, every route that",
+    "uses the column above answers 500 — and that failure does not look like a",
+    "migration, which is why this says so here instead.",
   ].join("\n");
+}
+
+/**
+ * Must a mismatched build refuse to serve?
+ *
+ * Yes in production, where a refusal is protective: Cloud Run keeps the
+ * previous revision serving, so the last build that matched the database goes
+ * on working. No on a laptop, where there is no previous revision — refusing
+ * preserves nothing, it just means no server, and the developer cannot reach
+ * the product to fix the very thing being complained about. The first version
+ * of this guard refused everywhere and took the development server down
+ * within the hour (M223).
+ *
+ * The signal is explicit and greppable — `RECALL_ENV`, set in package.json's
+ * dev script — and its ABSENCE means refuse. The dangerous direction is a
+ * production deploy quietly deciding it is a laptop; the harmless direction
+ * is a laptop being told to set a variable.
+ */
+export function mustRefuseOnMismatch(
+  env: { RECALL_ENV?: string; NODE_ENV?: string } = process.env
+): boolean {
+  return !(env.RECALL_ENV === "development" || env.NODE_ENV === "test");
 }
