@@ -5709,3 +5709,51 @@ with the caveat attached automatically rather than by my memory.
 is discovered, the debt is not only the bug — it is every prior green that instrument
 produced.** Naming the affected set is cheap; leaving old claims reading stronger than
 they were is how a ledger quietly becomes fiction.
+
+### M189's regression and its repair — verified locally at 360 and 430
+
+**The regression (live in production for a period): `pinCellWidth: 3`.** Six 3px
+hairlines instead of six boxes, on the sign-in path, at phone width. Confirmed on
+`https://recall.family` itself — real sign-in through the production form, not
+inferred from the bundle.
+
+**Mechanism:** the row was `flex w-full`, but `w-full` resolved against a parent that
+was itself shrink-wrapping (`mt-7 flex flex-col items-center`, 262px inside a 296px
+card). Fixed-width children had made that chain resolve; `flex-1` (basis 0) children
+made it circular — **the child asked the parent for a width while the parent was
+asking the children.** The row collapsed to caret width.
+
+**The repair, verified at HEAD:** N2 closed the chain in **two** places — `PinCard`'s
+column became `w-full … items-stretch`, and `PinInput` now carries **its own `w-full`
+wrapper**, with the reasoning in-file: *"the nearest ancestor this component controls —
+so the chain is closed here rather than in whatever page happens to render it."* That
+second one is the durable half: the component no longer depends on what renders it.
+
+| width | cell widths | verdict |
+|---|---|---|
+| 360 | 38, 37, 37, 37, 37, 37 | six boxes, first focused — screenshot confirms |
+| 430 | 50, 49, 49, 49, 49, 49 | fluid growth toward the 54px cap |
+
+**Exercised beyond rendering:** typed into the row, it **submitted**, and the screen
+answered **"That PIN is not right."** — so render → input → submit → error state all
+work. My digits were wrong, which is a fixture-knowledge gap, not a product one.
+**I stopped there rather than guess again: repeated wrong PINs advance
+`failed_pin_attempts` toward `locked_until`, and this fixture is shared with two other
+sessions.** Declining to brute-force a fixture is part of leaving it usable.
+
+### The two misses in this episode, both mine, and they are different animals
+
+1. **"Committed, not yet deployed."** No probe behind it — an inference from "the commit
+   is minutes old," sitting in a paragraph where everything else carried evidence.
+   **I held the disproof already:** my own M188 walk had found `h-dvh` in the *live*
+   DOM, and both fixes rode one commit. *When two findings ride one commit, a
+   deployment claim about one is a claim about both.*
+2. **Every numeric probe passed on the broken page** — `fitsViewport: true`,
+   `overflowingEls: 0`, `scrollWidth === 360`, `squeezed: []`. All true. **3px boxes fit
+   beautifully and contain no text to squeeze.** The screenshot caught it, within the
+   hour of the rule being written.
+
+**The pattern joining them, which is the keeper: the sentence that LOWERS urgency is
+the one to check first.** Both of my misses this week were reassuring claims — "the
+rest are harmless", "it hasn't shipped". A claim that raises alarm gets scrutinised by
+everyone downstream; **nobody is motivated to disprove good news.**
