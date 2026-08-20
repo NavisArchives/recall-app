@@ -358,7 +358,21 @@ export async function peopleStream(archiveId: string): Promise<PeopleStream> {
       .select("id, name, relationship, role, status, joined_at")
       .eq("archive_id", archiveId)
       .is("archived_at", null)
-      .neq("status", "deactivated")
+      /*
+        Paused people stay in this stream (M222).
+
+        `.neq("status", "deactivated")` used to live here, and it made the
+        contributor profile tell a family that someone who had been paused
+        contributed nothing. The read succeeded; the person simply was not in
+        it; and the page printed "Nothing added yet." over everything they
+        ever gave — which for a contributor who has died, or who stepped back
+        from caring, is the cruellest sentence the archive could produce.
+
+        Pausing withdraws a sign-in. It does not unmake what somebody gave,
+        and this stream is what the admin reads to see what that was. It is
+        an admin surface only — the display never reads it — so there is no
+        one here to protect from seeing a paused name.
+      */
       .order("name"),
     supabase
       .from("channels")

@@ -55,3 +55,26 @@ export function mediaLabel(channel: Channel): string {
   if (videos) parts.push(`${videos} video${videos > 1 ? "s" : ""}`);
   return parts.join(" · ") || "—";
 }
+
+/**
+ * "Christine's" when we know her name, "her" when we do not.
+ *
+ * Two sites on the contributor profile built this by hand and each got the
+ * case the other handled: one wrote `{name || "her"}'s screen`, which reads
+ * "her's screen" whenever the name is missing, and the other wrote
+ * `{name || "her"} screen`, which reads "Christine screen" whenever it is
+ * present. Both are always wrong for exactly half their traffic, and the
+ * only fix that survives is to make the possessive part of the word rather
+ * than punctuation bolted on beside it.
+ *
+ * The subject is a real person with a real name, so this must read for any
+ * name, not just the one in the fixtures. A name already ending in "s" takes
+ * a plain apostrophe — "Jess' screen" — which is the gentler of the two
+ * accepted forms to read aloud, and this text is read aloud to families.
+ */
+export function subjectPossessive(name: string | null | undefined): string {
+  const trimmed = name?.trim();
+  if (!trimmed) return "her";
+  return /s$/i.test(trimmed) ? `${trimmed}\u2019` : `${trimmed}\u2019s`;
+}
+

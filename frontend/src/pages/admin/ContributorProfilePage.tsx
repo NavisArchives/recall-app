@@ -8,7 +8,7 @@ import { PageFrame, PageHeader } from "@/components/admin/kit";
 import { useAuth } from "@/context/AuthContext";
 import { PinRevealDialog } from "@/components/admin/PinRevealDialog";
 import { useDisplay } from "@/lib/DisplayContext";
-import { roleLabel } from "@/lib/labels";
+import { roleLabel, subjectPossessive } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { AccessBlock, ago } from "@/components/admin/AccessBlock";
@@ -899,7 +899,7 @@ export function ContributorProfilePage() {
                         <span className="h-5 w-5 rounded-full" style={{ background: "#F2F1EE" }} />
                       </button>
                       <span className="text-[15px]" style={{ color: "var(--fg)" }}>
-                        Show on {subjectName?.trim() || "her"}&apos;s screen
+                        Show on {subjectPossessive(subjectName)} screen
                       </span>
                       <span
                         className="font-mono text-[11px] tracking-[0.12em]"
@@ -1135,7 +1135,7 @@ export function ContributorProfilePage() {
                   </p>
                   <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
                     Their sign-in is closed and their memories stay in the archive. They are still
-                    on {subjectName?.trim() || "her"} screen if the switch above is on.
+                    on {subjectPossessive(subjectName)} screen if the switch above is on.
                   </p>
                   {/*
                     Deliberately no "since 9 August, marked by Andy" (12g).
