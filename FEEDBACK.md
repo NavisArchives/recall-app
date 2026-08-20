@@ -5616,3 +5616,96 @@ from both git and the upload. Trust-proxy hop count vs the real chain is asserte
 by config (`TRUST_PROXY_HOPS=1` behind Cloud Run's front end — correct on paper);
 verifying it empirically needs a second vantage point and stays declared, not
 claimed.
+
+---
+
+## 2026-08-20 · M188/M189 verified in code, scope corrected — and a probe that reports its own blindness
+
+**The owner found these on his phone, on the live site. Missions is right that my pane
+could not have: `vh`-vs-`dvh` is invisible to a vantage with no browser toolbar.** But
+the *mechanism* and the *scope* are verifiable from here, and the scope was wider than
+the missions named.
+
+### Scope: 7 sites, not 3
+
+`grep h-screen frontend/src` → **7**, `dvh` → **0** at the time of cutting. M188 named
+three (`MobileShell:77`, `ChooserShell:130`, `ProfilesPage:246`). The others:
+
+| site | phone-reachable? |
+|---|---|
+| `components/onboarding/bits.tsx:22` | **yes — used by `SignUpPage`, `JoinPage`, `RequestInvitePage`**, all phone flows |
+| `App.tsx:242` | the display root — a TV has no toolbar, but the same clip during browser setup |
+| `AdminLayout.tsx:33` | desktop-only (`MobileShell` owns <1024) — low risk, same class |
+| `ProfilesPage.tsx:225` | the loading state; centred content, symmetric overflow |
+
+**`bits.tsx` is the one that mattered and was missing from the mission list.** N2 found
+it independently while fixing — current tree: **6 converted to `h-dvh`, zero `h-screen`
+left in code** (the 2 remaining hits are inside their own explanatory comment).
+
+**Deliberately NOT to be "fixed": `LandingPage.tsx:162` `lg:min-h-[calc(100vh-84px)]`.**
+It is `lg:`-prefixed (≥1024px, where browser chrome does not overlay content) and it is
+`min-h`, not `h`, so content grows rather than clips. **A sweep that "finishes the job"
+by converting it would be changing a correct line** — the GREEN-not-a-gap rule.
+
+**M189's arithmetic confirmed:** `PinInput.tsx:89` is `w-[54px]`, `:85` is `gap-3` (12px)
+→ 6×54 + 5×12 = **384px** natural, inside `px-9` (72) inside `px-8` (64) = **520px**
+needed on a 360–430px phone. Flex-shrink means it compresses rather than overflows —
+the F71 class, which is why an overflow probe would have passed it.
+
+### The instrument answer: a probe that declares its own blindness
+
+Missions asked whether this class can ever be caught from my seat. **Partly — and the
+part that matters is making the blindness *reported* instead of silent.** Run live on
+`https://recall.family/login` at 375×812:
+
+```
+vantage: { vh: 812, dvh: 812, svh: 812, innerHeight: 812, visualViewportH: 812,
+           CAN_THIS_VANTAGE_SEE_THE_BUG: false }
+atRisk:  [ { h: 812, clipped: true, atRiskControls: [ { t: "Sign in", bottom: 687 } ] }, … ]
+```
+
+It does two things no previous probe did. **First, it measures whether the vantage can
+distinguish `100vh` from `100dvh` at all** — here they are identical, so it says so
+rather than returning a green. **Second, it lists what depends on the distinction**:
+full-height containers with `overflow:hidden` and interactive controls in the bottom
+band — which is the at-risk set regardless of whether this vantage can see the failure.
+
+**That is the shape of every instrument lesson this week, applied to a blind spot rather
+than a bug: the probe's job is to report what it cannot see.** A phone-width preview is
+not a phone — it tests layout, not viewport chrome — and now it says so out loud.
+
+*Standing addition to the mobile-sweep rule:* run the vantage self-check; if it returns
+`false`, the sweep may certify layout but **must not certify reachability** — that
+sentence belongs to a real device.
+
+### Retroactive: applying the vantage rule to my own past claims
+
+Missions recorded the vantage self-check as doctrine, and noted it "reframes every
+clean sweep in the ledger as *clean from a stated vantage*." **That reframing is only
+honest if I go back and say which claims it weakens.** So:
+
+**35 places in this ledger cite 375×812, and 10 assert some form of "no overflow /
+zero clipped / nothing hidden."** Every one of those was measured in the preview pane,
+which has **no browser toolbar and no device chrome**. Therefore, retroactively and
+without exception:
+
+> **Every "clean at 375" in this ledger certifies LAYOUT — that content fits its box,
+> is not squeezed below legibility, and is not truncated. None of them certifies
+> REACHABILITY — that a control at the bottom of a full-height screen can actually be
+> tapped on a phone. That distinction was invisible to the instrument at the time, and
+> `h-dvh`-class failures could have been present in any of them.**
+
+This is not hindsight applied to a mistake; it is the correct reading of what those
+probes could express. **The affected set is specifically full-height (`h-screen`/`vh`)
+containers with clipped overflow and controls in the bottom band** — the M188 class. It
+does *not* weaken the compression findings (F71), the truncation findings (F72), or any
+claim about text, copy, colour, state or data, which the pane measures faithfully.
+
+**What actually closes it:** the vantage self-check now runs as part of a mobile sweep,
+so a future "clean" either comes with `CAN_THIS_VANTAGE_SEE_THE_BUG: true` or comes
+with the caveat attached automatically rather than by my memory.
+
+*The general form, which is the part worth keeping:* **when an instrument's blind spot
+is discovered, the debt is not only the bug — it is every prior green that instrument
+produced.** Naming the affected set is cheap; leaving old claims reading stronger than
+they were is how a ledger quietly becomes fiction.
