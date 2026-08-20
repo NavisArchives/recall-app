@@ -116,3 +116,103 @@ destroying somebody's afternoon.
 Class breakdown of the corroborated 28: **12 colour/contrast, 9 unknown-state, 7 fixed-layout.**
 The unknown-state class is the one to fix as a class rather than site by site — closing M182's
 two holes catches most of it automatically, which is the whole argument for backstops over lists.
+
+## 2026-08-20 · M191 / M193 / M194 verified against their acceptance — one pass, one partial, one live regression
+
+### M194 — PASSES, and the check surfaced a new gap
+
+Tested against **the real shipped module** (`await import('/src/lib/collapseGuard.ts')` through Vite),
+not a transcription:
+
+- **11 of 11** of my case set behave as specified, including the two the fix exists for —
+  a 600px panel at 30px and a 200px control at 14px now fire, and the nine that must stay
+  quiet stay quiet.
+- **The regression check holds: 6 findings against `ee6b3b2`'s markup, 0 against HEAD.**
+
+**My first run of that regression check said 0 and 0, and the fault was mine.** I rebuilt the
+broken shape without the caret inside the first cell. With no caret the row's max-content is
+zero, every cell measures exactly **0px**, and `isCollapsed` returns false at
+`if (m.rendered <= 0) return false`. Re-run faithfully — caret included, as in the real
+component — it reports 6. *A control that does not reproduce the bug is not evidence, in
+either direction: it nearly cost the builder a false failure this time rather than a false pass.*
+
+### F79 · coverage · the guard is blind to a **total** collapse
+
+That accident is a finding. The escape hatch `if (m.rendered <= 0) return false;` exists to skip
+subtrees that were never laid out — a sound instinct keyed to the wrong signal.
+
+| cells | height | parent | rendered | guard |
+|---|---|---|---|---|
+| broken row, caret present | 56px | 296px | 0.3px | **6 findings** |
+| broken row, no caret | 56px | 296px | **0px** | **silent** |
+
+An element **56px tall inside a 296px parent** is emphatically laid out. Zero width there is not
+absence, it is the most complete version of the very failure the guard exists for — and it is the
+one case the guard ignores.
+
+**And the state is reachable, not contrived.** `PinInput` renders the caret only when
+`active === value.length`; with `disabled`, or in `state === "success"`, `active` is `-1` and no
+caret renders. **A disabled or just-succeeded PIN row, collapsed, is six 0px cells and the guard
+says nothing.** The discriminator is already in hand — `findCollapses` computes
+`getComputedStyle(el)`, so display/visibility can separate "not laid out" from "laid out at zero",
+and height is right there in the rect.
+
+### M193 — 2 of 3 criteria met
+
+| criterion | verdict | evidence |
+|---|---|---|
+| `/login/replace-screen` with no key: no sentence refers to a control that isn't rendered | **PASS** | now reads *"this page cannot change anything without the key"*, and still offers "Go to sign-in". Screenshot at 375, looked at. |
+| `/request` Send ≥ 4.5:1 and consistent with the product's other accent buttons | **PASS** | `text-white` → `text-accent-foreground` = `rgb(23,18,12)` on `rgb(213,128,66)` — **6.2:1**, measured on rendered pixels, up from 3.0:1. A token, not a raw value. |
+| `/welcome` at its end **and** a spent `/invite/:token` each offer a next step | **NOT MET** | — |
+
+`e8b6233` touches `ReplaceScreenPage.tsx`, `bits.tsx`, `JoinPage.tsx`. It does **not** touch
+`FoundingInvitePage.tsx` or `LandingPage.tsx`. The spent invite is unchanged — "This invitation
+has closed", the same paragraph, **no link and no button**, screenshotted at 375. The Join page's
+already-joined line is a real improvement and was on my §3 brief, but it is not one of the two
+fixtures this criterion names.
+
+### M191 — the disclosure is genuinely fixed, and it has been traded for a dead screen that is **live in production**
+
+**The absence half passes, and it is the half that mattered.** With a non-owner session at
+`/owner`, at 375: no "Every family on the platform", no FAMILIES/MEMORIES/SUBSCRIPTIONS/DATABASE/
+ERRORS cards, no INVITE SOMEBODY, **zero tables, zero send controls**. F74 is closed.
+
+**The positive half does not.** Acceptance says the **"Nothing here."** page. What renders is
+**"…"** — three grey dots on black, forever. Five elements in `#root`. Settled, not still working:
+identical at 0s, 1.2s and 3.7s, on a reloaded tab and again on a **brand-new fronted tab**.
+
+The gate itself is right — `if (isPending || isError)` — and the ternary inside it picks the text:
+`{isPending && !isError ? "…" : "Nothing here."}`. It selects the loading word because the query
+never leaves `pending`.
+
+**What I ruled out, so the gap is a real gap and not laziness:**
+
+- Not an offline pause — `navigator.onLine === true`.
+- Not my pane throttling — reproduced on a fresh, fronted tab.
+- Not a hung body read — the response arrived in **3ms** (`responseEnd` 297ms), and calling
+  `res.json()` on that same 404 myself settles immediately with `{"error":"Not found."}`.
+- Not a broken query layer — successful queries on this same dev server settle normally.
+- React's own fiber reports `status: "pending"`, `fetchStatus: "fetching"`, **`failureCount: 0`**
+  — React Query has never recorded a failure, though `api.get` demonstrably throws on non-2xx.
+
+**I cannot attribute the mechanism, and I am not going to invent one.** What I can say is what a
+person sees and where the code decides it.
+
+**It is live.** I checked the deployed artifact the right way this time — and nearly did not.
+My first grep was against the entry bundle and found nothing, because `OwnerDashboard` is
+`lazy()` and its strings live in a **separate chunk**. Enumerating the chunks and grepping
+`OwnerDashboard-B63l0ytT.js` found M191's gate compiled verbatim:
+
+```js
+return p||f ? … children: p&&!f ? "…" : "Nothing here." …
+```
+
+and `https://recall.family/owner` shows the same permanent "…". **That is the artifact rule from
+an hour ago catching its own second instance: I looked in the artifact that could not carry the
+change, again — the difference is that this time the doctrine was fresh enough to catch it.**
+
+**Why this matters more than a cosmetic miss.** The old page leaked the console's shape; the new
+one is a black screen with no words. A stranger learns nothing, which is right. But **the same
+screen is what the real platform owner gets on any day his own request is slow or fails** — and
+"…" is indistinguishable from a page still working. The state that says *"we are not going to
+tell you"* was written, and never reached.
