@@ -19,6 +19,7 @@ export function ChannelTile({
   channel,
   live = false,
   linked = false,
+  cardsUnread = false,
   linking = false,
   needsDescriptions = 0,
   to,
@@ -31,6 +32,20 @@ export function ChannelTile({
     inventing a field on it here would put the same fact in two places.
   */
   linked?: boolean;
+  /**
+   * The card list has not been read (M208).
+   *
+   * `linked` is a boolean, and a boolean cannot say "we did not ask". When
+   * the NFC read failed, every tile received `linked={false}` and announced
+   * **"no card yet"** in the warning colour, with `aria-label="No card
+   * linked"` underneath it.
+   *
+   * That is worse than a wrong figure: it tells a family to go and do
+   * something *physical* — find the card, re-tap it, re-provision it — about
+   * cards that are working perfectly, on a page showing no error anywhere.
+   * A third state costs one prop and says nothing instead.
+   */
+  cardsUnread?: boolean;
   linking?: boolean;
   needsDescriptions?: number;
   to: string;
@@ -47,9 +62,16 @@ export function ChannelTile({
     ? { text: "card linking in progress", warn: true }
     : needsDescriptions > 0
       ? { text: `${needsDescriptions} need descriptions`, warn: true }
-      : linked
-        ? { text: "card linked", warn: false }
-        : { text: "no card yet", warn: true };
+      : cardsUnread
+        ? /*
+             Not "no card yet", and not a warning: the cards are unknown, so
+             the tile falls back to the one thing it does know. Amber here
+             would be an alarm about somebody else's failure.
+          */
+          { text: "", warn: false }
+        : linked
+          ? { text: "card linked", warn: false }
+          : { text: "no card yet", warn: true };
 
   return (
     <Link
@@ -109,12 +131,21 @@ export function ChannelTile({
           photograph behind it.
         */}
         <span
-          aria-label={linked ? "A card opens this channel" : "No card linked"}
+          aria-label={
+            cardsUnread
+              ? "Whether a card opens this channel could not be checked"
+              : linked
+                ? "A card opens this channel"
+                : "No card linked"
+          }
           className="inline-flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full"
           style={{
-            border: linked
-              ? "1.5px solid rgba(242,241,238,.75)"
-              : "1.5px dashed rgba(242,241,238,.5)",
+            border: cardsUnread
+              ? "1.5px solid rgba(242,241,238,.18)"
+              : linked
+                ? "1.5px solid rgba(242,241,238,.75)"
+                : "1.5px dashed rgba(242,241,238,.5)",
+            opacity: cardsUnread ? 0.5 : 1,
             background: "rgba(11,11,12,.35)",
           }}
         >

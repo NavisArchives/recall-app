@@ -75,14 +75,23 @@ function footerLine(row: ActivityRow, name: string): string {
 }
 
 /** One measured figure of the stats row: 27px light over an 11px label. */
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({
+  value,
+  label,
+  unknown = false,
+}: {
+  value: number;
+  label: string;
+  /** The figure was never read — a dash, never a zero (M202/M208). */
+  unknown?: boolean;
+}) {
   return (
     /* flex-none: the three figures are a fixed vocabulary and must not be
        squeezed into an ellipsis by a long status line beside them (the
        status yields instead — see the stats row). */
     <span className="flex-none">
       <span className="block text-[27px] font-light leading-none short:text-[23px]" style={{ color: "var(--cream)" }}>
-        {value}
+        {unknown ? "—" : value}
       </span>
       <span
         className="mt-1.5 block text-[11px] leading-[1.25]"
@@ -188,7 +197,19 @@ export function ContributorsPage() {
     queryKey: ["channels"],
     queryFn: () => api.get<Channel[]>("/channels"),
   });
-  const { data: stream } = usePeopleStream();
+  /*
+    The per-person figures on every card come from this one read (M208).
+    Unguarded, `facts` is undefined for everybody and each card renders
+    "0 photographs · 0 channels made" — a statement about what each person
+    has given the archive, made from a request that never answered, on the
+    page whose whole job is to credit them.
+  */
+  const {
+    data: stream,
+    isPending: streamPending,
+    isError: streamFailed,
+  } = usePeopleStream();
+  const streamUnread = streamPending || streamFailed;
   const { data: missions } = useMissions();
   const { data: activity } = useActivity();
 
@@ -494,10 +515,12 @@ export function ContributorsPage() {
                     <Stat
                       value={facts?.media_added ?? 0}
                       label={(facts?.media_added ?? 0) === 1 ? "photograph" : "photographs"}
+                      unknown={streamUnread}
                     />
                     <Stat
                       value={facts?.channels_created ?? 0}
                       label={(facts?.channels_created ?? 0) === 1 ? "channel made" : "channels made"}
+                      unknown={streamUnread}
                     />
                     {m.open > 0 ? (
                       <Stat value={m.open} label={m.open === 1 ? "mission open" : "missions open"} />

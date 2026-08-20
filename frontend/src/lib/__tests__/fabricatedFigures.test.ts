@@ -56,17 +56,32 @@ interface Site {
 }
 
 /*
-  Only the shapes that produce a FIGURE.
+  The boundary was wrong, and M208 is the correction.
 
-  The first version also matched `.map` and `.filter`, and found 61 sites.
-  That is not a stricter backstop, it is a weaker one: a list nobody can
-  read in one sitting gets rubber-stamped, and a rubber-stamped exemption
-  is exactly what let `ShelfPage` through with a false reason. `(cards ??
-  []).map(…)` builds a collection; it does not assert a number to a family.
-  `.length` and `.reduce` do.
+  Narrowing 61 → 28 was right: a list nobody can read in one sitting gets
+  rubber-stamped, which is how `ShelfPage`'s false exemption survived. But I
+  drew the line at **"produces a FIGURE"**, and the consequence class is
+  **"produces a CLAIM rendered to a person"** — and I reasoned past the worst
+  instance in this codebase *by name*, writing that "`(cards ?? []).map(…)`
+  builds a collection; it does not assert a number to a family."
 
-  `(x ?? []).filter(…).length` is caught by the `.length` on the tail of the
-  chain rather than by the `.filter`.
+  True about numbers. False about claims. `ShelfPage` built a Set from that
+  expression, and a failed NFC read made every tile say **"no card yet"** in
+  amber with `aria-label="No card linked"`. Unlike a wrong figure, that tells
+  a family to go and physically re-tap cards that already work.
+
+  ── Why this is two lists and not one wider one ──────────────────────────
+
+  Widening `DIRECT` to `.map`/`.filter` puts the population back to 61 and
+  the readability problem back with it. So the shape that *asserts a number*
+  keeps its own tight patterns, and the shape that *feeds a rendered claim*
+  gets its own narrow one: a defaulted read whose result reaches a
+  `Set`/`Map` or a membership test. That is the specific mechanism behind
+  M208 — a lookup that answers "no" for everything when the lookup is empty
+  — rather than every collection operation in the codebase.
+
+  Two names, two counts, one classification map. If either list grows into a
+  wall, split it again rather than accepting one nobody reads.
 */
 
 /** `(x ?? []).length`, `(x ?? []).reduce(`, and the same through a chain. */
@@ -74,6 +89,18 @@ const DIRECT = /\(([^()]{1,80}\?\?\s*(?:\[\]|0))\)[^;\n]{0,120}?\.\s*(length|red
 
 /** `const rows = x ?? [];` — counted somewhere else in the same file. */
 const INDIRECT = /const\s+(\w+)\s*=\s*([^;\n]{1,80}\?\?\s*(?:\[\]|0))\s*;/g;
+
+/**
+ * M208's shape: a defaulted read turned into a lookup.
+ *
+ * `new Set((cards ?? []).map(…))` and `new Map((stream?.circle ?? []).map(…))`
+ * — the `.has()` or `.get()` that follows answers "no" for every key when
+ * the read failed, and a page renders that "no" as a fact about the family's
+ * archive. Multi-line by nature, because these are almost always inside a
+ * `useMemo`, which is the other reason `INDIRECT` could never have caught
+ * the one on the shelf.
+ */
+const LOOKUP = /new\s+(?:Set|Map)\s*\(\s*\(?[^;]{0,200}?\?\?\s*(?:\[\]|\{\})/gs;
 
 /*
   What ships, and nothing else (M209).
@@ -103,6 +130,12 @@ function findSites(): Site[] {
 
     for (const [, expr, call] of src.matchAll(DIRECT)) {
       sites.push({ file: rel, expression: `(${expr.trim()}).${call}` });
+    }
+
+    for (const [match] of src.matchAll(LOOKUP)) {
+      // The whole constructor call is the key: `new Set((cards ?? []).map` —
+      // enough to find it again, short enough to read in a list.
+      sites.push({ file: rel, expression: match.replace(/\s+/g, " ").slice(0, 60).trim() });
     }
 
     for (const [, name, expr] of src.matchAll(INDIRECT)) {
@@ -237,6 +270,25 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
     "Christine's own screen. `isPending` returns before the 'No channels yet.' branch, and `isError` has its own."
   ),
 
+  // ── M208: lookups, where an empty map answers "no" to everything ───────
+  "pages/admin/ShelfPage.tsx :: new Set((cards ?? []": guarded(
+    "M208 itself. `cardsUnread` is passed to every ChannelTile, which has a " +
+      "third state — no 'no card yet', no amber, and an aria-label saying it " +
+      "could not be checked. It is not a boolean any more, because a boolean " +
+      "cannot say 'we did not ask'."
+  ),
+  "pages/admin/ContributorsPage.tsx :: new Map((stream?.circle ?? []": guarded(
+    "`streamUnread` renders every per-person Stat as '—'. The list itself was " +
+      "already guarded; this second read on the same page was not, so each " +
+      "card said '0 photographs · 0 channels made' from a request that never " +
+      "answered."
+  ),
+  "mobile/MobileShelf.tsx :: new Map((people ?? []": guarded(
+    "`creatorOf` returns null rather than 'someone else', and the sheet says " +
+      "'Somebody else created this' without naming anybody. It was telling a " +
+      "person their own memory belonged to someone else."
+  ),
+
   // ── Not a load ─────────────────────────────────────────────────────────
   "pages/admin/AskPage.tsx :: (answer?.results ?? []).length": {
     verdict: "not-query-data",
@@ -290,8 +342,12 @@ describe("what ships, established before anything is excluded", () => {
   it("reports what it walked and what it skipped", () => {
     const kept = findSites();
     const skipped = KNOWN_ORPHANS.length;
-    // Not an assertion about the numbers — a refusal to let the population
-    // silently empty out. A backstop keying nothing passes every test.
+    /*
+      Not an assertion about the exact numbers — a refusal to let the
+      population silently empty out, because a backstop keying nothing
+      passes every test it has. 31 sites at the time of writing: 28 figures
+      and 3 lookups (M208), with 9 orphan files skipped (M209).
+    */
     expect(kept.length).toBeGreaterThan(20);
     expect(skipped).toBe(9);
   });
@@ -314,6 +370,17 @@ describe("a figure counted from a default is a claim the page cannot support", (
     // "0 photographs in the archive" on a shelf that had failed to load.
     const f87 = sites.filter((s) => s.expression.includes("channels ?? []"));
     expect(f87.length).toBeGreaterThanOrEqual(2);
+
+    /*
+      M208's shape, pinned separately because it is a second pattern and
+      would rot on its own. `new Set((cards ?? []).map(…))` on the shelf is
+      the site the FIGURE-only version reasoned past by name — if `LOOKUP`
+      ever stops matching it, this file quietly returns to the boundary that
+      missed it.
+    */
+    const lookups = sites.filter((s) => s.expression.startsWith("new "));
+    expect(lookups.length).toBeGreaterThanOrEqual(3);
+    expect(lookups.some((s) => s.file === "pages/admin/ShelfPage.tsx")).toBe(true);
   });
 
   it("has a verdict for every site that counts a default", () => {
