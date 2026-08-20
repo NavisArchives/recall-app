@@ -218,6 +218,22 @@ function Frame({ page, mode, role }: { page: PageEntry; mode: StubMode; role: St
             // spending three backoffs looking like a slow load.
             retry: mode === "paused" ? 1 : 0,
             retryDelay: 1,
+            /*
+              ⚠ This is why the warm case is unreachable here (M216).
+
+              Nothing is ever stale, so `refetchOnWindowFocus` has nothing
+              to refetch and a FAILED REFETCH — good data cached, the next
+              read failing — cannot be produced in this gallery. Measured,
+              not assumed: forcing /screen-state to 503 and focusing the
+              document produced **0 refetch attempts**, so the LIVE badge
+              staying put proved nothing at all.
+
+              It stays `Infinity` on purpose. The gallery's job is to hold a
+              page still in one state; a background refetch would change the
+              state under whoever is looking at it. Building a
+              failed-refetch mode is a different instrument, and naming this
+              as unreachable is worth more than a green criterion.
+            */
             staleTime: Infinity,
           },
         },

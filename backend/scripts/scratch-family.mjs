@@ -151,6 +151,43 @@ async function ensureNoCreatorChannel(archiveId) {
   });
 }
 
+/**
+ * Put a channel on her screen, now (M216).
+ *
+ * The LIVE badge had **never rendered in any test, on any fork, for
+ * anybody** — this seeder never touched screen state at all, so three
+ * surfaces carried a guard for a state no fixture could open. That is the
+ * second fixture gap of the cycle after M214's `created_by: null`, and the
+ * same shape: correct by construction, never once seen.
+ *
+ * ── Why it is a command and not a seed ───────────────────────────────────
+ *
+ * Liveness is a five-minute window: `streams.ts` computes
+ * `Date.now() - screen_synced_at < SCREEN_LIVE_MS`. A timestamp written at
+ * install time is stale before anybody opens the page, so seeding it once
+ * would be a fixture that works for five minutes and then silently stops —
+ * a fixture-shaped intention, which is precisely what M214 taught.
+ *
+ * So it is re-stampable. `create` calls it, and you can call it again the
+ * moment before you look:
+ *
+ *   node scripts/scratch-family.mjs live       # channel 01 on screen
+ *   node scripts/scratch-family.mjs live 12    # a particular one
+ */
+async function screenLive(archiveId, number = 1) {
+  const { error } = await supabase
+    .from("settings")
+    .update({
+      current_channel_number: number,
+      current_photo_index: 0,
+      current_photo_count: 5,
+      screen_synced_at: new Date().toISOString(),
+    })
+    .eq("archive_id", archiveId);
+  if (error) throw new Error(`screen state: ${error.message}`);
+  console.log(`Channel ${String(number).padStart(2, "0")} is on her screen for the next 5 minutes.`);
+}
+
 async function remove() {
   const { data: families } = await supabase
     .from("families")
@@ -208,6 +245,7 @@ async function create({ fresh = false } = {}) {
         unreachable on any developer's screen.
       */
       await ensureNoCreatorChannel(alive.archive_id);
+      await screenLive(alive.archive_id, 1);
       console.log("Scratch family already standing — reusing it.");
       console.log(`  email    ${EMAIL}`);
       console.log(`  password ${saved.password}`);
@@ -359,6 +397,7 @@ async function create({ fresh = false } = {}) {
   }
 
   await ensureNoCreatorChannel(row.archive_id);
+  await screenLive(row.archive_id, 1);
 
   await supabase.from("missions").insert([
     { archive_id: row.archive_id, title: "Describe the photos in Sunday lunches", status: "suggested", task_kind: "describe_photos", origin: "recall" },
@@ -464,11 +503,28 @@ async function device() {
   console.log(`  access code  ${secret}`);
 }
 
+/** The standing family's archive id, for commands that only touch it. */
+async function standingArchive() {
+  const { data } = await supabase
+    .from("families")
+    .select("archive_id")
+    .ilike("email", EMAIL)
+    .maybeSingle();
+  if (!data?.archive_id) {
+    console.error("No scratch family standing. Run: node scripts/scratch-family.mjs create");
+    process.exit(1);
+  }
+  return data.archive_id;
+}
+
 const command = process.argv[2];
-if (command === "remove") await remove();
+if (command === "live") {
+  const n = Number(process.argv[3] ?? 1);
+  await screenLive(await standingArchive(), Number.isFinite(n) ? n : 1);
+} else if (command === "remove") await remove();
 else if (command === "device") await device();
 else if (command === "create") await create({ fresh: process.argv.includes("--fresh") });
 else {
-  console.error("Usage: node scripts/scratch-family.mjs create|remove|device");
+  console.error("Usage: node scripts/scratch-family.mjs create|remove|device|live [channel]");
   process.exit(1);
 }
