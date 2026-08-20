@@ -261,7 +261,7 @@ function Frame({ page, mode, role }: { page: PageEntry; mode: StubMode; role: St
  * answer. It is loud, it names the path, and it is impossible to mistake for
  * a page's own behaviour.
  */
-function ServedBanner({ mode }: { mode: StubMode }) {
+function ServedBanner({ mode, forcedToFail }: { mode: StubMode; forcedToFail: string[] }) {
   const [calls, setCalls] = useState<StubCall[]>(getLedger);
 
   useEffect(() => {
@@ -272,6 +272,26 @@ function ServedBanner({ mode }: { mode: StubMode }) {
   const count = (outcome: StubCall["outcome"]) => calls.filter((c) => c.outcome === outcome).length;
   const uncovered = calls.filter((c) => c.outcome === "uncovered");
   const passthrough = count("passthrough");
+
+  /*
+    A forced failure is its own line and is NEVER folded into the served
+    counts (M213, and F89's rule). It also reports the endpoints the page
+    did not ask for, because a typo in `?fail=` that silently matches
+    nothing would render a perfectly clean page under a label claiming a
+    failure was injected — the exact "looks like coverage" fault that made
+    F89 worse than F86.
+  */
+  const forcedSeen = new Set(
+    calls.filter((c) => c.outcome === "forced-fail").map((c) => c.path)
+  );
+  /*
+    Only meaningful once the page has actually issued something. Before the
+    first request every endpoint looks "never called", and a warning that
+    fires on first paint and then retracts itself teaches a reader to ignore
+    it.
+  */
+  const neverAsked =
+    calls.length > 0 ? forcedToFail.filter((p) => !forcedSeen.has(p)) : [];
 
   const parts = [
     count("stubbed") && `${count("stubbed")} stubbed`,
@@ -295,6 +315,20 @@ function ServedBanner({ mode }: { mode: StubMode }) {
         <p className="mt-1 font-medium" style={{ color: "var(--destructive-soft)" }}>
           {passthrough} request(s) reached the real server in a stubbed mode. This screen is not the
           state you selected — do not report on it.
+        </p>
+      )}
+
+      {forcedSeen.size > 0 && (
+        <p className="mt-1" style={{ color: "var(--accent-soft)" }}>
+          Forced to fail on purpose: {[...forcedSeen].join(", ")} — that failure is the harness,
+          not the product.
+        </p>
+      )}
+
+      {neverAsked.length > 0 && (
+        <p className="mt-1 font-medium" style={{ color: "#d8a33c" }}>
+          This page never called {neverAsked.join(", ")}, so nothing was forced to fail. Whatever
+          is below is the ordinary {mode} state — check the path.
         </p>
       )}
 
@@ -347,6 +381,17 @@ export function PageStates() {
   const [params, setParams] = useSearchParams();
 
   const mode = (MODES.find((m) => m === params.get("mode")) ?? "error") as StubMode;
+  /*
+    `?fail=/nfc-cards` — one endpoint down, everything else up (M213).
+
+    Comma-separated so several can be named, but one at a time is the
+    requirement: the state worth reaching is the *mixture*, and a mode that
+    fails everything is one we already had.
+  */
+  const fail = (params.get("fail") ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
   const role = (ROLES.find((r) => r === params.get("role")) ?? "admin") as StubRole;
 
   /*
@@ -421,9 +466,9 @@ export function PageStates() {
     last one by checking `window.fetch.toString()` for `[native code]` and
     by counting the requests that did not happen.
   */
-  useMemo(() => installStub({ mode, role }), [mode, role]);
+  useMemo(() => installStub({ mode, role, fail }), [mode, role, fail.join(",")]);
   // The count belongs to one page in one mode, so it restarts with the frame.
-  useMemo(() => resetLedger(), [page.name, mode, role]);
+  useMemo(() => resetLedger(), [page.name, mode, role, fail.join(",")]);
 
   const admitted = page.allow.includes(role);
 
@@ -501,8 +546,23 @@ export function PageStates() {
           className="min-h-[60vh] rounded-xl p-4"
           style={{ border: "1px dashed rgba(255,255,255,.14)" }}
         >
-          <ServedBanner mode={mode} />
-          <Frame key={`${page.name}:${mode}:${role}`} page={page} mode={mode} role={role} />
+          <ServedBanner mode={mode} forcedToFail={fail} />
+          {/*
+            `fail` belongs in the key (M213).
+
+            Without it, changing only `?fail=` left the same QueryClient
+            mounted, every query answered from cache, and no request was
+            made at all — so the forced failure never fired and the banner
+            reported "this page never called /channels" about a page
+            rendering eight channels. An instrument that quietly does
+            nothing is the F86 shape again, and it was one comma away.
+          */}
+          <Frame
+            key={`${page.name}:${mode}:${role}:${fail.join(",")}`}
+            page={page}
+            mode={mode}
+            role={role}
+          />
         </div>
       </div>
     </div>

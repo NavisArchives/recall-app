@@ -73,6 +73,21 @@ export type StubRole = "admin" | "co_author" | "user";
 interface Active {
   mode: StubMode;
   role: StubRole;
+  /**
+   * One endpoint forced to fail while every other one succeeds (M213).
+   *
+   * The gap this closes: *"one page, several queries, only one of them
+   * guarded"* has been found three times, by three people, always by
+   * accident — and the harness could never produce it deliberately, because
+   * `empty` fails only non-list endpoints and every mode fails *everything*
+   * at once. "List A failed while list B succeeded" was unproducible, and
+   * that is exactly the sub-class nobody has ever tested.
+   *
+   * The point is the **mixture**. A state where everything fails is a state
+   * we can already reach and is not the one that hides these defects: the
+   * defect is one query's failure being narrated by another query's success.
+   */
+  fail?: string[];
 }
 
 /** What the stub did with one request — the harness's own output (M204). */
@@ -81,6 +96,7 @@ export type Outcome =
   | "stubbed" // the mode answered it
   | "emptied" // a known list, served as []
   | "passthrough" // `ready` only, and only ever `ready`
+  | "forced-fail" // named by ?fail= — never counted as served (M213)
   | "uncovered"; // the stub had no answer — loud, never silent
 
 export interface StubCall {
@@ -198,6 +214,20 @@ async function stubbed(input: RequestInfo | URL, init?: RequestInit): Promise<Re
   if (!active || marker === -1) return realFetch!(input, init);
 
   const path = url.slice(marker + "/api".length).split("?")[0];
+
+  /*
+    The forced failure is checked FIRST, before the mode and before the
+    session shortcut, and it is recorded as its own outcome (M213).
+
+    F89's lesson applied ahead of time: an endpoint the harness broke on
+    purpose must never appear in the banner as "served". A reader who cannot
+    tell a forced failure from a real one is reading a screen whose state
+    they did not select — which is the fault M204 and M207 both were.
+  */
+  if (active.fail?.includes(path)) {
+    record(path, "forced-fail");
+    return json({ error: `Forced to fail by the states harness: ${path}` }, 503);
+  }
 
   if (path.startsWith("/auth/session")) {
     record(path, "session");
