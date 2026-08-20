@@ -216,3 +216,55 @@ one is a black screen with no words. A stranger learns nothing, which is right. 
 screen is what the real platform owner gets on any day his own request is slow or fails** — and
 "…" is indistinguishable from a page still working. The state that says *"we are not going to
 tell you"* was written, and never reached.
+
+### Correcting myself on M195 twice over: it self-heals, and `networkMode:'always'` would not have fixed it
+
+**N2 is right and I was wrong.** I ran its exact call against my still-hidden, still-paused tab:
+
+| | |
+|---|---|
+| before | `fetchStatus: paused`, `status: pending`, **`focusManager.isFocused(): false`**, screen "Checking…" |
+| `focusManager.setFocused(true)`, 1.2s later | `fetchStatus: **idle**`, `status: **error**`, screen **"Nothing here."** |
+
+**So "stranded — nothing recovers it" was wrong.** It recovers in under a second.
+
+**Why my test said otherwise, and it is the same lesson a third time.** I simulated focus by
+overriding `document.visibilityState` and dispatching `visibilitychange` + `focus`. The `before`
+reading above shows `focusManager.isFocused()` was **still false** — my events never reached the
+manager, which holds its own cached flag. **A simulation that does not deliver the real signal is
+not evidence of anything.** That is the caretless control again, and the M189 hostile-ancestor
+control before it: *three times now, a setup that could not produce the effect, read as proof the
+effect was absent.*
+
+**And the more useful correction — the fix I recommended twice is a no-op.** The gate, from
+`@tanstack/query-core`'s `retryer.ts`:
+
+```js
+const canContinue = () =>
+  focusManager.isFocused() &&
+  (config.networkMode === 'always' || onlineManager.isOnline()) &&
+  config.canRun()
+// Pause if the document is not visible or when the device is offline
+```
+
+**`focusManager.isFocused()` is ANDed first.** `networkMode: 'always'` only removes the
+`onlineManager` requirement — **it does not bypass the focus gate.** A hidden document pauses the
+retry either way. **I put that prescription in front of N2 twice as "the fix that removes the
+class"; it would have removed nothing**, and only N2 tracing instead of applying it stopped a
+no-op landing as a fix.
+
+The same source explains the whole shape exactly, including the parts I had to leave
+unattributed: `canStart()` checks **only** `canFetch(networkMode)`, so the **first** attempt runs
+in a hidden tab — which is why one request went out and returned a 404 — while the **retry** is
+gated on focus, so it pauses at `failureCount: 1` and waits. Everything measured falls out of
+those four lines.
+
+**What this makes M195: genuinely Low, and the remaining piece really is the copy.** A hidden tab
+has no reader. The screen is only wrong while nobody is looking at it, and it corrects itself
+within a second of someone looking. **The one thing still worth changing is the sentence**, which
+promises a retry that will not happen *until the reader returns* — and by the time they have
+returned to read it, it is already false in the other direction.
+
+*Recorded against myself: I gave a fix twice, confidently, without reading the four lines that
+govern it — while spending the same afternoon insisting that others attribute mechanisms rather
+than outcomes. The standard I hold builders to is the one I skipped.*
