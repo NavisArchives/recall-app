@@ -6882,3 +6882,61 @@ prove the stub intercepted by counting escaped requests myself — the frame say
 2 session" on its face. **An instrument that reports its own coverage turns a verification step
 into a reading**, which is the difference between a check somebody has to remember to do and one
 they cannot skip.*
+
+### Correcting my own M187 all-clear: a real publishable key IS in the pushed history, and my discriminator could not have seen a service key
+
+**I have to withdraw the reasoning I was proudest of today.** I wrote that checking for **JWT shape**
+in the `.env.example` files *"rules out both Supabase key classes at once, because a real key of
+either kind is a JWT."* Missions recorded that as doctrine. **It is wrong, and the disproof was in
+a file I had already read.**
+
+| | prefix | is it a JWT? |
+|---|---|---|
+| the key committed at `d4681f7` | `sb_publishable_…` | **no** |
+| **this project's own live service-role key**, in `backend/.env` | `sb_secret_…` | **no** |
+
+Supabase's current key format is `sb_publishable_` / `sb_secret_`; the JWT form is the **legacy**
+one. **So my test would have declared a genuine `sb_secret_` service-role key clean.** That is a
+false negative on the single highest-severity secret the sweep existed to find — **the dangerous
+direction for a security check**, and I produced it while writing, in the same ledger, that
+coherence is not evidence. *An elegant test that reduces two checks to one is exactly the kind of
+reasoning that should have been checked hardest, and I checked it least.*
+
+**What is actually true, verified by me after the confirm stage overturned my reading:**
+
+- **A real, issued `sb_publishable_` key is in the pushed history** — `frontend/.env.example` at
+  `d4681f7` and `ad1eb91`, both **ancestors of `origin/main`**. It is not a placeholder: the same
+  file's line 1 is the **genuine live project URL**, so the commit pairs a real endpoint with a
+  real key. `913faf0` removed both lines, and **HEAD carries none** — but removal is not erasure.
+- **My earlier "placeholder" verdict was reached by the wrong test**, and it happened to be
+  reported to Missions as reassurance.
+
+**Severity is genuinely low, and I checked each leg rather than repeating the finder's summary:**
+
+- `sb_publishable_` is the class **designed to ship to browsers**.
+- At HEAD: **3 `enable row level security`, 0 `create policy`, 0 `using (true)`** — deny-all, so an
+  anonymous holder is refused everything.
+- **Supabase Auth is entirely unused** (0 occurrences of `supabase.auth`/`signUp` in either
+  `src`), so the usual open-signup abuse route does not exist.
+- Nothing reads the variable: the only mentions in `frontend/src` are two **type declarations** in
+  `vite-env.d.ts` — declarations, not reads.
+- The repository has been **private throughout**.
+
+**The one caveat that keeps this from being "nothing":** at `d4681f7` itself, the schema carried
+**5 `using (true)` policies** — public SELECT on real tables — closed later by
+`001_security_hardening.sql`. So the key was published during a window when the database was
+permissive. **The repo was private for all of it**, which is what makes this a cleanup rather than
+an incident.
+
+**Recommendation: rotate the publishable key at leisure, not in a panic** — nothing reads it, so
+revoking costs one click and breaks nothing. **No service-role rotation is warranted**; that value
+has *zero* occurrences in the entire history, established by literal pickaxe, which is a test that
+does not depend on my broken shape reasoning. And **delete the two dead `VITE_SUPABASE_*` type
+declarations**, which are the last trace of an architecture the project forbids.
+
+*What survives of the original verdict, and why: the four serious classes — service-role key,
+session secret, email password, code pepper — were cleared by **literal value pickaxe over the full
+history**, not by shape. That method was sound and is untouched by this correction. **The finding
+that broke was the one where I reasoned about what a secret must look like instead of searching for
+the secret I had.**A search for a known string cannot be outsmarted by a format change; a
+shape test can, and was.*
