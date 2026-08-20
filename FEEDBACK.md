@@ -6832,3 +6832,53 @@ since forbidden outright ("the browser never receives Supabase credentials"). **
 the current file**, which now carries only `VITE_BACKEND_URL`. The history remembers a shape the
 product has since ruled out, which is harmless here and worth knowing if anyone ever mines these
 files for "how it used to work".*
+
+### F80–F85 re-verified after their fixes — five closed, one survivor, and M204 landed mid-check
+
+Walked in `error` mode, which M204's own new banner now confirms is genuinely stubbed
+(**"SERVED BY ERROR — 3 stubbed · 2 session"**, with an escaped-request count — the fix shape from
+F86, and it means a reading no longer has to be trusted, it can be *read off the frame*).
+
+| | verdict |
+|---|---|
+| **F82** desktop `OverviewPage` | **closed** — "The activity could not be loaded just now." |
+| **F83** `/admin/shelf` | **closed** — "The shelf could not be loaded, so we cannot say what is on it." No "0 CHANNELS". |
+| **F83** `/admin/missions` | **closed** — "All open / Mine" with the counts gone, and "we cannot say what is waiting." |
+| **F81** Insights, time card | **closed** — "— not known", and "Described —" |
+| **F81** Insights, photographs | **STILL WRONG** |
+
+### F87 · the fix landed on two numbers and not the third, in the same file
+
+`/admin/insights` in `error` mode still renders **"0 photographs in the archive."**
+
+`InsightsPage.tsx:76` — `const photographs = (channels ?? []).reduce(…)`. **The same `?? []`
+signature as M196's Add flow**: a failed `/channels` read becomes an empty array, and the reduce
+produces a confident **0**. `MobileInsights.tsx:122` carries the identical line.
+
+**What makes this worth its own entry rather than a footnote:** fourteen lines below it, at `:161`,
+sits the comment *"No measurement, no figure — not a figure of zero (M202)."* **The rule was
+written down, in that file, in that commit — and the card above it was not converted.** This is the
+pattern I named this morning recurring one level in: the fix landed on the sentence and not the
+number; now it has landed on two numbers and not the third.
+
+### The useful half: the arithmetic form of this class IS greppable, where the prose form is not
+
+M197's hole 2 could not be closed because *"The screen has not been on this week"* is an absence
+claim with no absence words in it — invisible to any lexical rule. **But the number-fabricating
+form has an exact signature:** query data defaulted with `?? []` and then counted.
+
+In this codebase today: **93 occurrences of `?? []` across 34 files, of which 12 feed a `.length`
+or `.reduce`.** That is a tractable list, and unlike English it is precise.
+
+**And a warning I have to attach, because I nearly made the mistake again:** those 12 are
+**candidates, not findings.** I checked two of them on screen — `/admin/contributors` and
+`/admin/cards` — and **both are guarded**: the page renders its failure state instead of the
+counts, so no fabricated number reaches the screen. **A shape is not a consequence**, third time
+today. The signature earns a *backstop that demands each site be classified*, in the M182 shape —
+**not** a list of twelve bugs.
+
+*The instrument note worth keeping: M204's banner changed how this check works. I no longer have to
+prove the stub intercepted by counting escaped requests myself — the frame says "3 stubbed ·
+2 session" on its face. **An instrument that reports its own coverage turns a verification step
+into a reading**, which is the difference between a check somebody has to remember to do and one
+they cannot skip.*
