@@ -17,7 +17,7 @@ export function Social() {
   const [focused, setFocused] = useState(0);
   const row = useRef<HTMLDivElement>(null);
 
-  const { data: people, isLoading, isError } = useQuery({
+  const { data: people, isPending: isLoading, isError } = useQuery({
     queryKey: ["people"],
     queryFn: () => api.get<Author[]>("/people"),
   });
@@ -74,6 +74,19 @@ export function Social() {
     onNext: others.length > 1 ? () => go(focused + 1) : undefined,
   });
 
+  /*
+    `isPending`, not `isLoading` (M202, following M191).
+
+    This is one of Christine's own screens. React Query reports
+    `isLoading: false` for a query that is pending but not currently
+    fetching — parked between retries — and this guard then falls through
+    to the empty branch below, which tells her in large type that her
+    family has not added anything. Her whole archive, declared absent,
+    because a request had not come back yet.
+
+    `isPending` stays true until the query actually resolves, so the empty
+    sentence is only ever reached with evidence of success behind it.
+  */
   if (isLoading) {
     return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
   }

@@ -46,14 +46,27 @@ function PhoneRing({
   seconds,
   dialHours,
   phrase,
+  unknown = false,
 }: {
   seconds: number;
   dialHours: number;
   phrase: string;
+  /**
+   * No measurement arrived (M202) — see `Ring` in `InsightsPage`.
+   *
+   * This twin is how I found out the desktop fix was not the fix: I
+   * verified `Ring` at a phone width, saw "0 min" survive, and only the
+   * font size gave it away — 34px here, 32px there. Same defect, same
+   * file pair as M197's prose fix, and the same lesson as AdminUpload:
+   * a bug found on one surface is a report about a pattern.
+   */
+  unknown?: boolean;
 }) {
   const r = 76;
   const c = 2 * Math.PI * r;
-  const percent = Math.max(0, Math.min(100, (seconds / (dialHours * 3600)) * 100));
+  const percent = unknown
+    ? 0
+    : Math.max(0, Math.min(100, (seconds / (dialHours * 3600)) * 100));
 
   return (
     <div className="relative flex items-center justify-center">
@@ -72,13 +85,16 @@ function PhoneRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[34px] font-light leading-none" style={{ color: "var(--cream)" }}>
-          {hoursMinutes(seconds)}
+        <span
+          className="text-[34px] font-light leading-none"
+          style={{ color: unknown ? "rgba(242,241,238,.35)" : "var(--cream)" }}
+        >
+          {unknown ? "—" : hoursMinutes(seconds)}
         </span>
         {/* "Screen on", not "watched" — the dial sums how long the display
             was awake, which is not the same as anyone looking at it. */}
         <span className="mt-1.5 text-[12px]" style={{ color: "rgba(242,241,238,.6)" }}>
-          screen on {phrase}
+          {unknown ? "not known" : `screen on ${phrase}`}
         </span>
       </div>
     </div>
@@ -153,7 +169,13 @@ export function MobileInsights() {
           Time with the archive
         </span>
         <div className="my-5 flex justify-center">
-          <PhoneRing seconds={period?.seconds ?? 0} dialHours={DIAL_HOURS[range]} phrase={phrase} />
+          <PhoneRing
+            seconds={period?.seconds ?? 0}
+            dialHours={DIAL_HOURS[range]}
+            phrase={phrase}
+            // No measurement, no figure — not a figure of zero (M202).
+            unknown={isError || (isPending && !period)}
+          />
         </div>
         <div className="text-[13px] leading-[1.5]" style={{ color: "rgba(242,241,238,.72)" }}>
           {period && (period.seconds > 0 || period.visits > 0) ? (

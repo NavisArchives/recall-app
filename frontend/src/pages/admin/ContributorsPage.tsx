@@ -161,11 +161,30 @@ export function ContributorsPage() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: people, isLoading, isError, error } = useQuery({
+  /*
+    `isPending`, not `isLoading` — M191's hole, still open here (M202).
+
+    Found by looking at the paused state in /dev/pages: this page said
+    "No contributors yet." while the request was parked mid-retry. React
+    Query defines `isLoading` as `isPending && isFetching`, so a query that
+    is pending but not *currently* fetching reports `isLoading: false`,
+    `isError: false` and no data all at once — and the empty branch below
+    is guarded on exactly those two being false.
+
+    M191 fixed this in `listState`; this page does the same work by hand
+    and so never got the fix. That is the argument for the shared decision,
+    and the argument for looking at the failed states rather than trusting
+    that a class was closed.
+  */
+  const { data: people, isPending: isLoading, isError, error } = useQuery({
     queryKey: ["people"],
     queryFn: () => api.get<Author[]>("/people"),
   });
-  const { data: channels } = useQuery({
+  const {
+    data: channels,
+    isPending: channelsPending,
+    isError: channelsFailed,
+  } = useQuery({
     queryKey: ["channels"],
     queryFn: () => api.get<Channel[]>("/channels"),
   });
@@ -232,8 +251,27 @@ export function ContributorsPage() {
           title="Contributors"
           subtitle={
             <>
-              The people who feed {subject ? `${subject}'s` : "this"} archive · {photographs}{" "}
-              {photographs === 1 ? "photograph" : "photographs"} between them
+              The people who feed {subject ? `${subject}'s` : "this"} archive
+              {/*
+                The figure is a claim too (M202).
+
+                "· 0 photographs between them" is a statement about what
+                this family has gathered, and it came from
+                `(channels ?? []).reduce(...)` — so a shelf that failed to
+                load produced a confident zero about people's contributions,
+                on the page that is about crediting them. It showed in the
+                paused state as well, before anything had arrived.
+
+                The channels query is a different request from the people
+                one, so it needs its own answer: the count waits for the
+                shelf, and the sentence stands without it.
+              */}
+              {!channelsPending && !channelsFailed && (
+                <>
+                  {" · "}
+                  {photographs} {photographs === 1 ? "photograph" : "photographs"} between them
+                </>
+              )}
             </>
           }
           actions={
