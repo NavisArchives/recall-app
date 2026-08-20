@@ -1,0 +1,363 @@
+import { Component, Suspense, lazy, useEffect, useMemo, type ComponentType, type ReactNode } from "react";
+import { Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "@/context/AuthContext";
+import { installStub, removeStub, type StubMode, type StubRole } from "./stateStub";
+
+/**
+ * M199 — the nineteen profile-gated admin pages, in the states production
+ * cannot show, at any width, with no credential in play.
+ *
+ * The sibling of `StatesGallery`. That one holds *components* in states a
+ * live sweep cannot reach; this one holds whole **pages**, mounted for real
+ * — the actual route component, its actual queries, its actual
+ * `useAuth()` branches — with only the server's answers replaced.
+ *
+ * Feedback's note when it proposed this: it would have caught M197's two
+ * backstop holes by eye. That is the argument for it. `MobileOverview`
+ * claiming "Nothing waiting" on a failed load was invisible to a test that
+ * did not walk `src/mobile/`, and would have been unmissable on a screen.
+ *
+ * ── One page at a time, and why ──────────────────────────────────────────
+ *
+ * A wall of four modes side by side would be the nicer gallery, and it is
+ * not possible honestly: the stub stands on `window.fetch`, which is one
+ * global with no way to tell which frame a request came from. Four frames
+ * would share one mode. So this shows one page in one mode, and the mode is
+ * genuinely that mode, rather than four frames of which three are pretending.
+ *
+ * ── The router is the app's own ──────────────────────────────────────────
+ *
+ * The first attempt wrapped each page in a `MemoryRouter` to supply its
+ * params, and react-router v7 refuses outright: "You cannot render a
+ * <Router> inside another <Router>." So the state lives in the real URL
+ * instead — `/dev/pages/contributors/dev-id?mode=error&role=admin` — which
+ * turned out better than what it replaced. Every state is a link, so a
+ * finding can be handed to somebody as the address that shows it rather
+ * than as a list of things to click.
+ */
+
+const ROLES: StubRole[] = ["admin", "co_author", "user"];
+const MODES: StubMode[] = ["ready", "empty", "error", "paused"];
+
+interface PageEntry {
+  /** The route as written in `App.tsx`, params and all. */
+  path: string;
+  /** The component's exported name — what the registry test matches on. */
+  name: string;
+  load: () => Promise<{ default: ComponentType }>;
+  /**
+   * Which roles the real guard admits, read from `App.tsx` rather than
+   * guessed. This is the static half of "which of the nineteen need admin":
+   * `<Admin adminOnly>` allows `["admin"]`, plain `<Admin>` allows
+   * `["admin", "co_author"]`, and no page here admits `user`.
+   */
+  allow: StubRole[];
+}
+
+const named = <K extends string>(key: K, mod: Record<K, ComponentType>) => ({ default: mod[key] });
+
+const BOTH: StubRole[] = ["admin", "co_author"];
+const ADMIN_ONLY: StubRole[] = ["admin"];
+
+/*
+  All nineteen. `pageRegistry.test.ts` fails if `App.tsx` grows a twentieth
+  and this list does not — the harness must not be able to go quietly out of
+  date, which is the failure mode that made M197 necessary.
+*/
+export const PAGES: PageEntry[] = [
+  { path: "/admin", name: "OverviewPage", allow: BOTH,
+    load: () => import("@/pages/admin/OverviewPage").then((m) => named("OverviewPage", m)) },
+  { path: "/admin/shelf", name: "ShelfPage", allow: BOTH,
+    load: () => import("@/pages/admin/ShelfPage").then((m) => named("ShelfPage", m)) },
+  { path: "/admin/missions", name: "MissionsPage", allow: BOTH,
+    load: () => import("@/pages/admin/MissionsPage").then((m) => named("MissionsPage", m)) },
+  { path: "/admin/ask", name: "AskPage", allow: BOTH,
+    load: () => import("@/pages/admin/AskPage").then((m) => named("AskPage", m)) },
+  { path: "/admin/activity", name: "ActivityPage", allow: BOTH,
+    load: () => import("@/pages/admin/ActivityPage").then((m) => named("ActivityPage", m)) },
+  { path: "/admin/christine", name: "ChristineProfilePage", allow: BOTH,
+    load: () => import("@/pages/admin/ChristineProfilePage").then((m) => named("ChristineProfilePage", m)) },
+  { path: "/admin/edit-channel/:id", name: "EditChannel", allow: BOTH,
+    load: () => import("@/pages/admin/EditChannel").then((m) => named("EditChannel", m)) },
+  { path: "/admin/channels/:id/preview", name: "ChannelPreviewPage", allow: BOTH,
+    load: () => import("@/pages/admin/ChannelPreviewPage").then((m) => named("ChannelPreviewPage", m)) },
+  { path: "/admin/create-channel", name: "AdminUpload", allow: BOTH,
+    load: () => import("@/pages/AdminUpload").then((m) => named("AdminUpload", m)) },
+  { path: "/admin/cards", name: "CardsPage", allow: BOTH,
+    load: () => import("@/pages/admin/CardsPage").then((m) => named("CardsPage", m)) },
+  { path: "/admin/insights", name: "InsightsPage", allow: BOTH,
+    load: () => import("@/pages/admin/InsightsPage").then((m) => named("InsightsPage", m)) },
+  { path: "/admin/my-info", name: "MyInfoPage", allow: BOTH,
+    load: () => import("@/pages/admin/MyInfoPage").then((m) => named("MyInfoPage", m)) },
+  { path: "/admin/contributors", name: "ContributorsPage", allow: BOTH,
+    load: () => import("@/pages/admin/ContributorsPage").then((m) => named("ContributorsPage", m)) },
+  { path: "/admin/contributors/:id", name: "ContributorProfilePage", allow: BOTH,
+    load: () => import("@/pages/admin/ContributorProfilePage").then((m) => named("ContributorProfilePage", m)) },
+
+  { path: "/admin/settings", name: "SettingsPage", allow: ADMIN_ONLY,
+    load: () => import("@/pages/admin/SettingsPage").then((m) => named("SettingsPage", m)) },
+  { path: "/admin/channels/deleted", name: "DeletedChannelsPage", allow: ADMIN_ONLY,
+    load: () => import("@/pages/admin/DeletedChannelsPage").then((m) => named("DeletedChannelsPage", m)) },
+  { path: "/admin/contributors/invite", name: "InvitePage", allow: ADMIN_ONLY,
+    load: () => import("@/pages/admin/InvitePage").then((m) => named("InvitePage", m)) },
+  { path: "/admin/contributors/:id/edit", name: "ContributorEditPage", allow: ADMIN_ONLY,
+    load: () => import("@/pages/admin/ContributorEditPage").then((m) => named("ContributorEditPage", m)) },
+  { path: "/admin/create-author", name: "CreateAuthor", allow: ADMIN_ONLY,
+    load: () => import("@/pages/CreateAuthor").then((m) => named("CreateAuthor", m)) },
+];
+
+const BASE = "/dev/pages";
+
+/** The route as the nested `<Routes>` sees it — `/admin` already consumed. */
+function relative(path: string): string {
+  return path.slice("/admin".length).replace(/^\//, "") || "/";
+}
+
+/** A concrete URL for a route that carries params. */
+function concrete(path: string): string {
+  return relative(path).replace(/:[^/]+/g, "dev-id");
+}
+
+/**
+ * A page that throws is a result, not the end of the session.
+ *
+ * Without this, the first page that could not survive its own empty state
+ * took the whole harness down with it — and because React unmounts the root,
+ * every page *after* it in a sweep reported nothing at all. Fourteen pages
+ * read as blank when one of them had thrown. That is the M197 failure again,
+ * in the tool built to catch M197: silence that looks like a pass.
+ *
+ * So the throw is caught, named, and shown. A page that cannot render its
+ * own empty or failed state is one of the more serious things this gallery
+ * can find, and it should be the loudest thing on the screen rather than the
+ * reason the screen is empty.
+ */
+class Caught extends Component<{ children: ReactNode; label: string }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidUpdate(prev: { label: string }) {
+    if (prev.label !== this.props.label && this.state.error) this.setState({ error: null });
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="p-6">
+        <p className="text-[15px]" style={{ color: "var(--destructive-soft)" }}>
+          This page threw while rendering this state.
+        </p>
+        <p className="mt-2 text-[13px] text-fg-muted">
+          A family would see a blank screen here, not a message.
+        </p>
+        <pre className="mt-4 overflow-x-auto whitespace-pre-wrap text-[11px] text-fg-faint">
+          {this.state.error.message}
+        </pre>
+      </div>
+    );
+  }
+}
+
+/**
+ * One mounted page.
+ *
+ * Keyed by page, mode and role in the parent, so changing any of them
+ * remounts everything — a fresh cache, a fresh `AuthProvider`, a fresh first
+ * paint. Re-using a client across modes would show yesterday's rows behind
+ * today's failure, which is the *warm* case and looks fine; the state worth
+ * seeing is the cold one.
+ */
+function Frame({ page, mode, role }: { page: PageEntry; mode: StubMode; role: StubRole }) {
+  const Page = useMemo(() => lazy(page.load), [page]);
+
+  const client = useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            // `paused` needs a retry to exist before it can be held; every
+            // other mode should reach its verdict at once rather than
+            // spending three backoffs looking like a slow load.
+            retry: mode === "paused" ? 1 : 0,
+            retryDelay: 1,
+            staleTime: Infinity,
+          },
+        },
+      }),
+    [mode]
+  );
+
+  useEffect(() => {
+    installStub({ mode, role });
+    return removeStub;
+  }, [mode, role]);
+
+  return (
+    <QueryClientProvider client={client}>
+      {/*
+        A second `AuthProvider` inside the app's own. The inner context wins
+        for everything below it, so the page under test reads the stubbed
+        role — and reads it through the real provider, so the role branches
+        exercised are the page's own rather than a fake context standing in
+        for them.
+      */}
+      <AuthProvider>
+        <Caught label={`${page.name}:${mode}:${role}`}>
+          <Suspense fallback={<p className="p-6 text-fg-muted">Loading the page…</p>}>
+            <Routes>
+              <Route path={relative(page.path)} element={<Page />} />
+            </Routes>
+          </Suspense>
+        </Caught>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+const CHIP = "rounded-full px-3 py-1.5 text-[12px] border";
+
+function Chips<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly T[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          onClick={() => onChange(option)}
+          className={CHIP}
+          style={
+            option === value
+              ? { borderColor: "var(--accent)", color: "var(--accent)" }
+              : { borderColor: "rgba(255,255,255,.16)", color: "rgba(242,241,238,.7)" }
+          }
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PageStates() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+
+  const mode = (MODES.find((m) => m === params.get("mode")) ?? "error") as StubMode;
+  const role = (ROLES.find((r) => r === params.get("role")) ?? "admin") as StubRole;
+
+  /*
+    Which page is showing is decided by the address, not by a piece of state
+    beside it — so a state that turns out to be wrong can be handed over as a
+    link that shows it, and comes back the same after a reload.
+  */
+  const here = location.pathname.slice(BASE.length).replace(/^\//, "") || "/";
+  const page =
+    PAGES.find((p) => concrete(p.path) === here) ??
+    PAGES.find((p) => relative(p.path) === here) ??
+    PAGES[0];
+
+  const go = (name: string) => {
+    const next = PAGES.find((p) => p.name === name);
+    if (next) navigate(`${BASE}/${concrete(next.path)}?${params.toString()}`.replace("//", "/"));
+  };
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    next.set(key, value);
+    setParams(next);
+  };
+
+  const admitted = page.allow.includes(role);
+
+  return (
+    <div className="min-h-[100dvh]" style={{ background: "#0a0a0a" }}>
+      <div className="border-b border-line-soft px-5 py-4">
+        <h1 className="text-[18px] font-bold">Admin pages, by state</h1>
+        <p className="mt-1 max-w-[620px] text-[12px] leading-[1.6] text-fg-faint">
+          The real page, its real queries, only the server's answers replaced.{" "}
+          <span style={{ color: "rgba(242,241,238,.75)" }}>error</span> and{" "}
+          <span style={{ color: "rgba(242,241,238,.75)" }}>paused</span> need nothing at all — no
+          backend, no credential, any width. Those are the two this exists for.{" "}
+          <span style={{ color: "rgba(242,241,238,.75)" }}>paused</span> is the real M195 state:
+          focus forced false with one retry outstanding, and on every page that reads{" "}
+          <code>listState</code> it should be indistinguishable from loading — anything else is a
+          finding.
+          <br />
+          <br />
+          <span style={{ color: "rgba(242,241,238,.75)" }}>ready</span> and{" "}
+          <span style={{ color: "rgba(242,241,238,.75)" }}>empty</span> pass through to the dev
+          backend on :4000, so they show only what <em>this browser's own session</em> is allowed to
+          fetch. The stub answers <code>/auth/session</code>, which is what the page believes — it
+          is not a cookie, and the backend is not fooled by it. On a signed-out browser these two
+          degrade to the failure path for every protected endpoint. That is the session, not the
+          page. Empty blanks every list the server sends and invents nothing else, so a page that
+          throws there is throwing on a real payload; a list nested inside an object is left alone.
+        </p>
+
+        <div className="mt-4 flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">PAGE</span>
+            <select
+              value={page.name}
+              onChange={(e) => go(e.target.value)}
+              className="w-full max-w-[420px] rounded-lg border border-line-soft bg-transparent px-3 py-2 text-sm"
+            >
+              {PAGES.map((p) => (
+                <option key={p.name} value={p.name} style={{ background: "#0a0a0a" }}>
+                  {p.name} — {p.path}
+                  {p.allow.length === 1 ? "  (admin only)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="flex flex-wrap gap-6">
+            <div className="flex flex-col gap-1.5">
+              <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">STATE</span>
+              <Chips options={MODES} value={mode} onChange={(v) => set("mode", v)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">ROLE</span>
+              <Chips options={ROLES} value={role} onChange={(v) => set("role", v)} />
+            </div>
+          </div>
+
+          {/*
+            The guard is not rendered here — the page under test is mounted
+            directly, so a role the real route would turn away still draws.
+            Said out loud rather than hidden, because a harness that silently
+            shows you a page the product would refuse is teaching you the
+            wrong thing about the product.
+          */}
+          {!admitted && (
+            <p className="text-[12px]" style={{ color: "#d8a33c" }}>
+              The real route turns {role} away from this page ({page.allow.join(" / ")} only). Shown
+              anyway — this is what the page would draw, not what the product would do.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="p-5">
+        <div
+          className="min-h-[60vh] rounded-xl p-4"
+          style={{ border: "1px dashed rgba(255,255,255,.14)" }}
+        >
+          <Frame key={`${page.name}:${mode}:${role}`} page={page} mode={mode} role={role} />
+        </div>
+      </div>
+    </div>
+  );
+}

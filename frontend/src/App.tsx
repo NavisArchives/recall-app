@@ -50,6 +50,19 @@ const JoinPage = lazy(() =>
 const StatesGallery = import.meta.env.DEV
   ? lazy(() => import("@/dev/StatesGallery").then((m) => ({ default: m.StatesGallery })))
   : null;
+/*
+  Its sibling for whole pages (M199), guarded identically — and the guard has
+  to be on the *import*, not on the `<Route>`. A `lazy()` outside the
+  condition is still a live dynamic import, so the chunk is built and shipped
+  and only the route is missing: the mistake I made and had to unmake in
+  M190. This one matters more than the component gallery did, because it
+  carries a `fetch` stub that answers `/auth/session` with an administrator.
+  Nothing a family runs may contain that code, and the absence is checked in
+  the built artifact, not assumed from this line.
+*/
+const PageStates = import.meta.env.DEV
+  ? lazy(() => import("@/dev/PageStates").then((m) => ({ default: m.PageStates })))
+  : null;
 const RequestInvitePage = lazy(() =>
   import("@/pages/onboarding/RequestInvitePage").then((m) => ({ default: m.RequestInvitePage }))
 );
@@ -304,6 +317,9 @@ function App() {
           <Route path="/join" element={<JoinPage />} />
 
           {StatesGallery && <Route path="/dev/states" element={<StatesGallery />} />}
+          {/* Splat: the page under test matches on the rest of the path, so
+              each state is its own address. */}
+          {PageStates && <Route path="/dev/pages/*" element={<PageStates />} />}
           {/*
            * One path, two rooms. A family session is a person on a phone
            * somewhere else, so they get the plain list; the family screen has
