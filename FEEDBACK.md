@@ -5757,3 +5757,227 @@ sessions.** Declining to brute-force a fixture is part of leaving it usable.
 the one to check first.** Both of my misses this week were reassuring claims — "the
 rest are harmless", "it hasn't shipped". A claim that raises alarm gets scrutinised by
 everyone downstream; **nobody is motivated to disprove good news.**
+
+---
+
+## 2026-08-20 · M190 — every phone-reachable route walked; four new findings, and the half I could not reach
+
+The owner's words were *"make sure it's fixed on every page that it doesn't happen."* So this
+is a route census, not a spot check: **44 `<Route path=>` declarations in `App.tsx`**, each
+given a verdict, and **a screenshot I actually looked at for every screen I call clean**.
+Numbers alone were not allowed to close a route — this is the class where numbers were green
+three times in one day.
+
+### The owed re-walk: N2's PIN fix is live, and here is exactly what that rests on
+
+I did not sign in on production. I do not type passwords into forms, and the throwaway
+fixture is no exception, so the live `/profiles` page on `recall.family` is **not** something
+I looked at. What I did instead is stronger on the mechanism and weaker on the page, and both
+halves of that need saying.
+
+**On production's own origin, with production's own compiled stylesheet loaded:** the shipped
+bundle `index-DnyCVWrN.js` contains all three repaired class strings — `PinCard`'s column
+(`mt-7 flex w-full flex-col items-stretch`), `PinInput`'s own wrapper (the `` `w-full ${…}` ``
+template), and the cell (`inline-flex h-14 min-w-0 flex-1 … max-w-[54px]`) — and
+`index-DlfaXnbA.css` defines `.max-w-\[54px\]{max-width:54px}`, `.min-w-0`, `.flex-1`.
+
+**The part that makes it evidence rather than a re-reading:** I built a negative control from
+the *broken* commit's real markup (`git show ee6b3b2:…`), so the harness had to prove it can
+tell the two apart before its GREEN meant anything.
+
+| shape, measured in production's document | cell widths at a 296px card | at 366px |
+|---|---|---|
+| **BROKEN** — `ee6b3b2`, column shrink-wraps, no `w-full` on PinInput | **0.3px ×6** | **0.3px ×6** |
+| **REPAIRED** — HEAD | 42.7px ×6 | 54px ×6 |
+
+The broken shape reads **the same 42px row width at both card sizes** — that is the signature
+of the bug in one number: the row's width had come unhooked from the viewport entirely.
+
+**And on the running app, which I could reach:** local `/profiles` → Scratch Admin, screenshot
+looked at, six proper boxes at **430 (48.5–49.5px)** and **360 (36.8px, 56px tall)**. My first
+attempt at a "hostile ancestor" arm gave the parent a definite width and so proved nothing;
+I threw it away rather than report it. An arm that passes on the broken shape is not a control.
+
+### Coverage — what the 44 routes actually divide into
+
+| | count | verdict |
+|---|---|---|
+| Walked, screenshot looked at, clean | 9 | `/login` `/forgot-password` `/recover` `/welcome` `/signup` `/join` `/request` `/profiles` `/invite/:token` |
+| Walked, **defect found** | 6 | `/owner` `/login/replace-screen` `/` `/overview` `/social` `/guides` `/channel/:number` |
+| Redirect-only, destination confirmed | 8 | `/login/device`→`/login`, the five admin `Navigate`s, two `*` catch-alls |
+| Dev-only, confirmed absent from the production bundle | 1 | `/dev/states` (`import.meta.env.DEV`; grep of `prod.js` = 0 hits) |
+| **Gated behind a profile PIN — not walked this pass** | **19** | every `/admin/*` screen |
+
+`/admin/insights` with a family session but no profile bounces to `/profiles`, so the gate is
+real and there is no way round it that is not typing a PIN. **That is a disclosed blocker, not
+a reduced standard** — the 19 admin screens, including the Insights page the owner shouted
+about, are unverified by me today. The builder's `/dev/states` gallery covers component states
+but is not the same as walking those pages.
+
+### F74 · disclosure · `/owner` shows the platform console to anyone who types the path
+
+**The most consequential thing in this sweep, and it is not a layout bug.**
+
+`App.tsx` states the intended behaviour in its own comment: *"the backend answers 404 to anyone
+who is not the platform owner, so a family admin who guesses this path gets a page that says
+'Nothing here' and learns nothing else."*
+
+**The backend keeps that promise exactly.** With a family+device session and no profile, all
+five owner endpoints answer `404 {"error":"Not found."}` — `/api/owner/overview`, `/families`,
+`/health`, `/invites`, `/summary`. No data leaks. That boundary is sound.
+
+**The page does not keep it.** `OwnerDashboard` renders its full chrome regardless and paints
+the 404s as *missing data*: the heading "Every family on the platform", five stat cards
+(FAMILIES, MEMORIES, SUBSCRIPTIONS, DATABASE, ERRORS · 24H), the families table, and a live
+**"INVITE SOMEBODY"** form with a **"Send an invitation"** button. Screenshot at 375×812.
+
+Three consequences, in order of weight:
+
+1. **It gives away the surface the 404-not-403 design existed to hide.** Anyone who types
+   `/owner` learns a platform console exists, what it measures, and that invitations are
+   issued from there. The backend refuses to confirm the page exists; the frontend confirms it
+   in full.
+2. **It misattributes not-allowed as broken.** DATABASE renders a red **"No answer"**. The
+   same 404 renders as a grey "—" in the other four cards. So the one card built as a health
+   signal tells a stranger the database is down, and would tell the real owner the same thing
+   on a real bad day — the signal is no longer trustworthy for the person it was built for.
+3. It is inconsistent with itself: one unknown, two renderings.
+
+**What the screen should show when it does not know:** the "Nothing here" state `App.tsx`
+already describes, drawn before any card is. This is the `listState` lesson (F70) one level up
+— *not knowing* and *knowing there is nothing* are different, and so is *not being allowed to
+ask*.
+
+### F75 · layout · the display sizes itself by viewport height alone, and width is never an input
+
+One mechanism, five kiosk routes, and it is in `index.css`:
+
+```
+.t-hero  { font: 700 clamp(38px, 9.33vh, 92px) / 1 …  }
+.t-clock { font: 500 clamp(30px, 6.22vh, 64px) / 1 …  }
+```
+
+and the same idea in markup — `/overview` cards are `w-[20vh] max-w-[200px]`, `/social`
+avatars are `h-[24vh] w-[24vh]`, `/channel` thumbnails are `w-[16.5vh]`. **Every size on the
+display is a function of viewport height. Nothing consults width.** On a landscape TV the two
+move together and this is invisible. On a narrow viewport height stays large, the type stays
+large, and the box that must hold it shrinks.
+
+At 375×812, measured and looked at:
+
+| screen | what happens | the number |
+|---|---|---|
+| all five | the clock's glyphs paint into the channel-hints column | box `clientWidth 115`, content `scrollWidth 146` — **31px painted outside its own box** |
+| `/` | the content column is taller than `main`, which is `overflow:hidden`, so it is **cropped at both ends** — the headline's first line at the top, Option 2 at the bottom | `h1.top = 142` vs `main.top = 162`; `main` scrollHeight 704 vs clientHeight 650 |
+| `/channel/:number` | "THE HOUSE ON RUE VERTE" is cut mid-word and painted *under* the photo panel; the caption and "Added by Scratch Admin" truncate | title column 112px, the word "house" needs 158px |
+
+At **1280×800 all of it is clean** — hero 74.6px in a 710px box, `main` overflow 0, nothing
+clipped. So this is bounded, and I am not calling the kiosk broken.
+
+**But the state is reachable by the product's own ceremony, and that is why it is a finding
+rather than a curiosity.** The browser I swept in holds a *device* session — it is a paired
+family screen, at 375px wide. Sign-in offers "This is our family screen" on whatever browser
+is signing in, with no width check anywhere. A family that pairs a phone or a small tablet
+gets a display that crops its own headline and hides half its instructions **with no scrollbar,
+because the kiosk deliberately cannot scroll.** The kiosk rule says content that overflows is a
+layout bug; here it overflows and is silently cropped at both ends.
+
+Two shapes of fix, and the second is the smaller one: bound the type scale by width as well
+(`min(9.33vh, …vw)`), or refuse to pair a screen below a stated minimum width and say so.
+
+### F76 · copy · the replace-screen page points at a button that is not there
+
+`/login/replace-screen` with no key in the URL is otherwise a good "does not know" screen — it
+names the cause, gives an exit, and does not pretend. But its last line reads:
+
+> Not what you meant to do? Go to sign-in — **nothing changes until the button above is pressed.**
+
+There is no button above. Without a key the ceremony's one button is not rendered, so the
+sentence reassures the reader about a control that does not exist on the screen they are
+looking at. The clause belongs to the state that has the button.
+
+### F77 · contrast · one primary button in the product wears white on the accent
+
+`/request`'s **Send** is `text-white` on the accent. Every other primary button I walked —
+`/login` "Sign in", `/forgot-password` "Send the link", `/signup` "Ask for an invitation" —
+uses the dark label. Measured on the rendered pixels rather than read off the class:
+
+| | contrast at 15px | WCAG AA (4.5:1) |
+|---|---|---|
+| `/request` Send — white on `rgb(213,128,66)` | **3.0 : 1** | fails |
+| the dark label the rest of the product uses | **5.9 : 1** | passes |
+
+One token, and it also removes the odd one out.
+
+### F78 · navigation · two screens end with no door
+
+- **`/welcome`** is 3,736px tall at 375 — about four and a half screens — and its last section
+  is the privacy list. There is no footer and no closing action. Someone who reads the whole
+  landing page has nothing to press and must scroll ~3,000px back up to find "Request an
+  invitation". Confirmed structurally: the scroller has exactly three children after the
+  header, and the last is the PRIVACY section.
+- **`/invite/:token`** with a spent or wrong token says "This invitation has closed" on an
+  otherwise empty black screen — no link to sign-in, no link to `/welcome`, nothing. The copy
+  is good; the screen is a cul-de-sac.
+
+Low severity, easy fix, and the two are the same omission.
+
+### The M190 guard, checked against the bug it exists for — and the shape that gets past it
+
+Both halves of M190 landed while I was sweeping (`3e47e23`, `76b8361`), so half 2 became
+checking the shipped guard rather than designing one.
+
+**It is genuinely falsifiable, and I proved that rather than took it.** Transcribing
+`isCollapsed`/`findCollapses` verbatim out of `frontend/src/lib/collapseGuard.ts` and running
+it against the two real markup shapes from git:
+
+| shape | cells | guard fired |
+|---|---|---|
+| BROKEN (`ee6b3b2`) | 0.3px ×6 | **6 findings**, each `rendered 0.3, maxWidth 54` |
+| REPAIRED (HEAD) | 42.7px ×6 | **0** |
+
+That is the test a guard has to pass to be worth anything, and it passes it.
+
+**The gap, and it is one line.** The decision opens with `if (m.rendered >= UNUSABLE_PX) return
+false;` — an absolute-smallness gate at 12px, applied *before* the ratio is consulted. So the
+ratio only ever speaks about elements already under 12px, and the guard is silent on the same
+class of failure at any larger scale:
+
+| case | % short of what it declared | shipped guard |
+|---|---|---|
+| the M189 cell, 3px vs `max-w-[54px]` | 94% | **fires** |
+| a 200px control rendering at 14px | 93% | silent |
+| a 600px panel rendering at 30px | 95% | silent |
+
+**The M189 cell was caught partly because it was small.** A collapsed sidebar or a starved
+two-column panel — the same circular width chain at a larger scale — walks straight past.
+
+The fix keeps the floor where it is actually needed and nowhere else: **move
+`rendered >= UNUSABLE_PX` into the no-`max-width` branch only.** The ratio already does the job
+in the branch that has a ceiling. I ran the variant against eleven cases before proposing it:
+
+- it changes exactly **two** — the 200px and 600px rows above, both from silent to firing;
+- it changes **nothing** that should stay quiet — a 40px cell that wanted 54 (a squeeze, and a
+  design question, as the guard's own comment says) stays silent, as do a `w-[2px]` caret, a
+  1px `sr-only`, a healthy `flex-1`, and a 400px panel that declared 600.
+
+Honest about what the variant does *not* fix: a 6px cell against `max-w-[54px]` — 89% short and
+still a hairline — stays silent, because 6 is above a tenth of 54. That is the ratio, not the
+floor, and it is a separate decision.
+
+### The detector table gains a fifth row, and it is the one that caught the clock
+
+The four I have been carrying — page overflow, longest-word squeeze, per-element truncation,
+pairwise box overlap — plus the collapse guard, and the clock is the case that separates them.
+
+On `/overview` at 375, **pairwise box overlap reports `overlapping: false` and is correct**:
+the clock's box is 130–245 and the hints box starts at exactly 245. They do not overlap. But
+the clock's *content* needs 146px in a 115px box, so 31px of digits are painted into the
+neighbour's column, and the screen is visibly wrong.
+
+**Box geometry is not glyph geometry.** An overlap detector that compares rectangles is
+structurally blind to a rectangle whose contents render outside it. The only probe that saw it
+was `scrollWidth > clientWidth` on the element itself — and the only reason I trusted that over
+my own first reading is that I looked again: I initially wrote that the kiosk headline was
+clipped left and right, and it is not. It is clipped at the top, by `main`'s `overflow:hidden`,
+20px above its own container. Two different mechanisms that look identical in a screenshot.
