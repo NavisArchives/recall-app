@@ -184,14 +184,23 @@ export function MyInfoPage() {
   const currentPhoto = preview ?? me?.profile_picture_url ?? null;
 
   return (
-    <div className="scroll-thin max-w-4xl md:h-full md:overflow-y-auto md:pb-10 md:pr-2">
-      <h1 className="text-[26px] font-bold tracking-[-0.01em]">My Info</h1>
-      <p className="mt-2 text-[15px] text-fg-muted">
-        Your own details. Nobody else's — and nobody else has to change them for you.
-      </p>
+    /*
+      The same shape as a contributor's profile (12a), because it is the same
+      thing seen from the inside — the owner's words: "if it's my info that
+      I'm clicking on contributors, the same design and layout".
 
-      <form onSubmit={save} className="mt-7 flex flex-col gap-6 md:flex-row">
-        <div className="flex flex-none flex-col items-center gap-3">
+      Identity on the left with the portrait and the name under it, the facts
+      on the right in hairline-separated blocks. Nothing about what this page
+      DOES changed: same form, same fields, same save, same route. Only the
+      arrangement, so the page stops looking like a different product from
+      the one next to it.
+    */
+    <div className="scroll-thin md:h-full md:overflow-y-auto md:pb-10 md:pr-2">
+      <form
+        onSubmit={save}
+        className="grid grid-cols-1 gap-8 md:grid-cols-[300px_minmax(0,1fr)] md:gap-12"
+      >
+        <div className="flex flex-none flex-col items-center gap-4 text-center">
           {currentPhoto ? (
             <img src={currentPhoto} alt="" className="h-32 w-32 rounded-full object-cover" />
           ) : (
@@ -209,10 +218,20 @@ export function MyInfoPage() {
               onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
             />
           </label>
+
+          {/* The name under the picture, as on a contributor's page. It reads
+              from the field being edited, so it updates as you type. */}
+          <div>
+            <h1 className="text-[30px] font-bold leading-[1.1]" style={{ color: "var(--fg-cream, var(--fg))" }}>
+              {form.name || "Your name"}
+            </h1>
+            <p className="mt-1 text-fg-muted">Your own details</p>
+          </div>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="min-w-0">
+          <p className="label-caps">Details</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label>
               <span className={LABEL}>FULL NAME</span>
               <input className={FIELD} style={BORDER} value={form.name} onChange={set("name")} required />
@@ -238,7 +257,8 @@ export function MyInfoPage() {
             </label>
           </div>
 
-          <label className="mt-4 block">
+          <div className="mt-8 border-t border-line-soft pt-6">
+          <label className="block">
             <span className={LABEL}>EMAIL</span>
             <input
               type="email"
@@ -252,8 +272,10 @@ export function MyInfoPage() {
               way back in.
             </span>
           </label>
+          </div>
 
-          <label className="mt-4 block">
+          <div className="mt-8 border-t border-line-soft pt-6">
+          <label className="block">
             <span className={LABEL}>NOTES</span>
             <textarea
               rows={3}
@@ -275,6 +297,8 @@ export function MyInfoPage() {
               you goes there from now on. Press Save again to confirm.
             </div>
           )}
+
+          </div>
 
           <p
             className="mt-3 h-5 text-sm"
