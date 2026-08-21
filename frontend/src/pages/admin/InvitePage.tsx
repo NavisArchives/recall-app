@@ -79,7 +79,11 @@ export function InvitePage() {
     return () => setStatus(null);
   }, [setStatus]);
 
-  const { data: people, isLoading } = useQuery({
+  const {
+    data: people,
+    isLoading,
+    isError: peopleFailed,
+  } = useQuery({
     queryKey: ["people"],
     queryFn: () => api.get<Author[]>("/people"),
   });
@@ -216,6 +220,28 @@ export function InvitePage() {
               </span>
             </button>
           ))}
+
+          {/*
+            A failed read is not an empty shelf (M222).
+
+            This query had no `isError`, so when it failed the picker rendered
+            exactly one option — "Someone new" — and an admin who had arrived
+            from a contributor's own profile to invite THAT person found them
+            missing, with nothing on screen suggesting anything had gone
+            wrong. Creating a duplicate of somebody who is already on the
+            shelf is the specific harm (M41), and it looks like the correct
+            action from here.
+          */}
+          {peopleFailed && (
+            <p
+              role="alert"
+              className="rounded-[12px] border border-dashed p-3 text-sm"
+              style={{ borderColor: "var(--line-soft)", color: "var(--destructive-soft)" }}
+            >
+              The people already on your shelf could not be loaded, so this list is
+              incomplete. Try again before adding someone new — they may already be here.
+            </p>
+          )}
 
           {/* Last, deliberately: the shelf is where the answer usually is. */}
           <button

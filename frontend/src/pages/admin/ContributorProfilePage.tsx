@@ -66,7 +66,37 @@ function FailureRow({
   );
 }
 
-function Detail({ label, value }: { label: string; value: string | null | undefined }) {
+/**
+ * One fact about a person — or nothing at all, when the fact was never sent.
+ *
+ * `withheld` is not the same as empty, and the em-dash used to merge them
+ * (M222). A co-author is served `PERSON_MEMBER_COLUMNS`, which carries no
+ * email, phone, address or created_by — so this page told them a colleague
+ * with all four had none of them. The same page shows that co-author their
+ * OWN real details, because `isSelf` is served `PERSON_SELF_COLUMNS`: the
+ * payload was role-aware and the rows were not.
+ *
+ * The wireframes already answer it for the dashboard — "the people section is
+ * removed outright, because it holds others' contact details" — and the same
+ * word applies here: removed, not shown empty. A row that is not ours to see
+ * is absent, so nothing is claimed about it either way.
+ *
+ * Withheld is decided by whether the field ARRIVED, never by whether it is
+ * truthy. That keeps the state this row exists for: an admin looking at a
+ * person who genuinely has no email still sees "Email —" and knows to ask
+ * for one. Hiding on falsiness would have taken that away — the same trap as
+ * hiding an empty-state card because it looked empty.
+ */
+function Detail({
+  label,
+  value,
+  withheld = false,
+}: {
+  label: string;
+  value: string | null | undefined;
+  withheld?: boolean;
+}) {
+  if (withheld) return null;
   return (
     <div>
       <p className="label-caps">{label}</p>
@@ -495,8 +525,12 @@ export function ContributorProfilePage() {
         {/* Details and the admin's levers */}
         <div className="scroll-thin min-h-0 md:overflow-y-auto pr-2">
           <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-            <Detail label="Email" value={person.email} />
-            <Detail label="Phone" value={person.contact_number} />
+            <Detail label="Email" value={person.email} withheld={!("email" in person)} />
+            <Detail
+              label="Phone"
+              value={person.contact_number}
+              withheld={!("contact_number" in person)}
+            />
             <Detail
               label="Birthday"
               value={
@@ -505,7 +539,7 @@ export function ContributorProfilePage() {
                   : null
               }
             />
-            <Detail label="Address" value={person.address} />
+            <Detail label="Address" value={person.address} withheld={!("address" in person)} />
             <Detail
               label="Added"
               value={new Date(person.created_at).toLocaleDateString("en-GB", {
@@ -521,6 +555,7 @@ export function ContributorProfilePage() {
             <Detail
               label="Added by"
               value={(people ?? []).find((p) => p.id === person.created_by)?.name}
+              withheld={!("created_by" in person)}
             />
           </div>
 
@@ -992,9 +1027,20 @@ export function ContributorProfilePage() {
                           className="truncate font-mono text-[10px] tracking-[0.12em]"
                           style={{ color: "rgba(var(--ink),.45)" }}
                         >
-                          {theirChannels[0]
-                            ? `CH ${String(theirChannels[0].number).padStart(2, "0")} · ${theirChannels[0].title.toUpperCase()}`
-                            : "NO CHANNEL YET"}
+                          {/*
+                            "NO CHANNEL YET" is a claim about them, so it
+                            needs a successful read behind it (M222). The
+                            guarding operand was destructured eleven lines
+                            from here and never consulted, so a failed
+                            /channels request rendered as a statement that
+                            this person has made nothing — the same lie the
+                            contribution block told, on the same page.
+                          */}
+                          {channelsLoading || channelsFailed
+                            ? "—"
+                            : theirChannels[0]
+                              ? `CH ${String(theirChannels[0].number).padStart(2, "0")} · ${theirChannels[0].title.toUpperCase()}`
+                              : "NO CHANNEL YET"}
                         </p>
                       </div>
                     </div>
