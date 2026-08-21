@@ -7641,3 +7641,46 @@ Verified from the edge, cache-busted (`cf-cache-status: MISS`), **by content and
 2. **My "there are no Cloudflare credentials" was true of the repo and false of the world** — the owner had pasted a token into another session. **Repo-absence proves the repo, not the world**, and "this needs Andy" was right from where I stood and wrong in fact.
 
 **What remains unverified, precisely:** the Contributors page *rendering* for a signed-in admin. The cause is fixed (all 13 DTO column lists select cleanly), the code is live, and the boot guard would have refused to start had schema and code disagreed. **What is missing is one pair of eyes on the page**, which needs a credential I do not hold.
+
+### My secret-mismatch explanation was wrong, and the instrument that produced it stripped the evidence
+
+**Builder main disproved it and found the real cause. Verified by me, bytes only:**
+
+```
+Secret Manager, as stored : 65 bytes, last byte 0a   (a trailing newline)
+after $( ) substitution   : 64 bytes                  <- the shell strips it
+```
+
+**So both hashes I compared were of *stripped* values.** The raw key hashes to `6fc10e61` — **a third value I never computed.** My comparison was between two 64-byte strings, one of which was a truncation of the real key.
+
+| | sha256 |
+|---|---|
+| local `.env` | `baa861dc` |
+| Secret Manager, **stripped** (what I compared) | `4720495a` |
+| Secret Manager, **as the container receives it** | **`6fc10e61`** |
+
+**What survives:** local and production secrets genuinely do differ. **What was wrong:** my conclusion that Builder main had signed with the local one. **They told me they read it from Secret Manager, and I overrode their statement with my own inference because the inference was tidier.** The real cause is the newline: they signed with 64 bytes against the container's 65.
+
+*This is coherence-is-not-evidence in its purest form yet — I had a true measurement and attached a false causal story to it, and the one check that would have falsified the story was reading the sentence they had already written. **A measurement licenses only the claim it measured.** "The secrets differ" was earned; "therefore they used the local one" was invented.*
+
+**And the instrument silently destroyed the evidence before I saw it.** `$( )` strips trailing newlines — so the byte that mattered was gone from every reading I took, including the one I used to contradict them. Same family as the states-gallery stub and the cached bundle: **the apparatus altered the thing it was measuring, and the alteration was invisible in the output.**
+
+**Builder main's sharpening of my own rule is better than mine and I'm taking it.** I said *assert the status before reading the body*. That would **not** have saved them here: `/auth/session` returned **200** while reporting `device: false`. **The rule that works is: assert the POSITIVE you expect** — `device === true` — not merely that the request didn't fail. A 200 is not a success; it is only the absence of one kind of failure.
+
+### The good news, and it closes the most serious finding of the cycle
+
+**M210 is verified in production by observation** — a real device session against `api.recall.family`:
+
+| | |
+|---|---|
+| `/api/people` | **200** |
+| subject present in the payload | **no** |
+| `role` in the payload | **no** |
+| `show_on_display` in the payload | **no** |
+| `email` / `contact_number` | **no** |
+
+**Christine's display is now sent only the people it may show, and only the fields it may have** — observed on the live system, not inferred from the diff. Only the 375 screenshot remains, genuinely blocked on the re-pair.
+
+### One live trap worth removing
+
+**The stored secret's trailing newline is a booby trap for everyone who comes after.** Any future reader doing `$(gcloud secrets versions access …)` gets a key that silently fails, and the failure surfaces as an opaque 401 that also means two other things. **Either store it without the trailing byte, or document it at the point of use** — this cost an hour today and will cost the same to the next person.
