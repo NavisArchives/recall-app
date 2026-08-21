@@ -204,9 +204,17 @@ export function SettingsPage() {
       scroll
       header={<PageHeader title="Settings" subtitle={`Who this archive is for, and how it reaches the family`} />}
     >
-      <div className="max-w-4xl">
+      {/*
+        One measure across the management pages (owner, 21 Aug). Settings was
+        max-w-4xl while My Info ran the full window, so two pages that do the
+        same kind of work — a portrait, some fields, a save — did not line up
+        with each other. Both are 980px now, and every section here is
+        separated by the same hairline the contributor profile uses rather
+        than a hand-rolled border at its own alpha.
+      */}
+      <div className="max-w-[980px]">
 
-      <section className="mt-7">
+      <section>
         <p className={LABEL}>SUBJECT PROFILE</p>
 
         {!isAdmin && (
@@ -221,7 +229,7 @@ export function SettingsPage() {
           "somebody else's" (the same reasoning as the locked shelf, M49).
         */}
         {!isAdmin ? (
-          <div className="mt-4 flex flex-col gap-6 md:flex-row">
+          <div className="mt-5 grid grid-cols-1 gap-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10">
             <div className="flex flex-none flex-col items-center gap-3">
               {currentPhoto ? (
                 <img src={currentPhoto} alt="" className="h-32 w-32 rounded-full object-cover" />
@@ -264,7 +272,7 @@ export function SettingsPage() {
             </div>
           </div>
         ) : (
-        <form onSubmit={save} className="mt-4 flex flex-col gap-6 md:flex-row">
+        <form onSubmit={save} className="mt-5 grid grid-cols-1 gap-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10">
           <div className="flex flex-none flex-col items-center gap-3">
             {currentPhoto ? (
               <img src={currentPhoto} alt="" className="h-32 w-32 rounded-full object-cover" />
@@ -348,7 +356,7 @@ export function SettingsPage() {
         )}
       </section>
 
-      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(var(--ink),.08)" }}>
+      <section className="mt-8 border-t border-line-soft pt-6">
         <p className={LABEL}>EMAIL</p>
         <p className="mt-2.5 text-[15px]">
           {mail?.configured ? (
@@ -387,7 +395,7 @@ export function SettingsPage() {
           admin-gated: whoever is at this machine may set how it looks, and it
           reaches no other device. Christine's kiosk keeps its dark display
           unless light is chosen there. */}
-      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(var(--ink),.08)" }}>
+      <section className="mt-8 border-t border-line-soft pt-6">
         <p className={LABEL}>APPEARANCE</p>
         <p className="mt-2.5 text-[15px] text-fg-muted">
           Light or dark, remembered on this device. It changes only the screen
@@ -424,7 +432,7 @@ export function SettingsPage() {
       {/* The one deliberate way to untrust this machine. The switcher never
           signs the installation out on her screen — decommissioning a device
           is a Settings decision, named for exactly what it does. */}
-      <section className="mt-10 pt-6" style={{ borderTop: "1px solid rgba(var(--ink),.08)" }}>
+      <section className="mt-8 border-t border-line-soft pt-6">
         <p className={LABEL}>THIS SCREEN</p>
         {confirmingSignOut ? (
           <div className="mt-3 flex items-center gap-4 text-sm">

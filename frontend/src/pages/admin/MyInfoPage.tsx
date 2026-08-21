@@ -196,9 +196,28 @@ export function MyInfoPage() {
       the one next to it.
     */
     <div className="scroll-thin md:h-full md:overflow-y-auto md:pb-10 md:pr-2">
+      {/*
+        A form is not a record, and the read layout does not transfer whole.
+
+        The first pass put the name under the portrait the way a contributor's
+        page does — but there it IS the heading, and here it duplicates the
+        FULL NAME field two inches to its right, updating as you type, which
+        reads as a bug. The portrait keeps the left column; the heading goes
+        back to the top where a form's heading belongs.
+
+        And the measure is capped. Stretched across a 1900px window the fields
+        ran the full width with nothing to stop the eye, which is most of why
+        this looked thin — a text input a metre wide is harder to read, not
+        more generous.
+      */}
+      <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.01em]">My Info</h1>
+      <p className="mt-2 text-[15px] text-fg-muted">
+        Your own details. Nobody else&apos;s — and nobody else has to change them for you.
+      </p>
+
       <form
         onSubmit={save}
-        className="grid grid-cols-1 gap-8 md:grid-cols-[300px_minmax(0,1fr)] md:gap-12"
+        className="mt-8 grid max-w-[980px] grid-cols-1 gap-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10"
       >
         <div className="flex flex-none flex-col items-center gap-4 text-center">
           {currentPhoto ? (
@@ -219,14 +238,6 @@ export function MyInfoPage() {
             />
           </label>
 
-          {/* The name under the picture, as on a contributor's page. It reads
-              from the field being edited, so it updates as you type. */}
-          <div>
-            <h1 className="text-[30px] font-bold leading-[1.1]" style={{ color: "var(--fg-cream, var(--fg))" }}>
-              {form.name || "Your name"}
-            </h1>
-            <p className="mt-1 text-fg-muted">Your own details</p>
-          </div>
         </div>
 
         <div className="min-w-0">
