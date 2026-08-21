@@ -50,10 +50,17 @@ export function AdminNote({
   const dirty = draft.trim() !== (note ?? "").trim();
 
   return (
-    <section
-      className="mt-6 rounded-[20px] p-[18px_18px_20px]"
-      style={{ border: "1px solid rgba(var(--ink),.14)" }}
-    >
+    /*
+      A section of the record, not a panel sitting on top of it.
+
+      This was a bordered card with 20px corners and its own padding, which
+      at full width read as a floating slab — the heaviest thing on a page
+      whose other blocks are just a label and their contents. 12a separates
+      every block on this column with a hairline and nothing else, so this
+      one does the same: same rhythm, same left edge, and the border moves to
+      the textarea where it means "you can type here".
+    */
+    <section className="mt-8 border-t border-line-soft pt-6">
       <p className="label-caps" style={{ color: "rgba(var(--ink),.45)" }}>
         Private — admins only
       </p>
@@ -62,7 +69,7 @@ export function AdminNote({
         value={draft}
         onFocus={() => setEditing(true)}
         onChange={(e) => setDraft(e.target.value)}
-        rows={3}
+        rows={2}
         maxLength={2000}
         placeholder="Add a note for the other admins — how to reach them, what they prefer."
         className="mt-3 w-full resize-y rounded-[12px] border bg-transparent px-3.5 py-2.5 text-[14px] leading-[1.6] outline-none focus:border-accent"

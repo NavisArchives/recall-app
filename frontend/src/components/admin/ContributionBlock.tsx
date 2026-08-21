@@ -113,7 +113,7 @@ export function ContributionBlock({
     (mine?.channels_authored ?? 0) === 0;
 
   return (
-    <section className="mt-8">
+    <section className="mt-8 border-t border-line-soft pt-6">
       <p className="label-caps">Contribution</p>
 
       {nothingYet ? (

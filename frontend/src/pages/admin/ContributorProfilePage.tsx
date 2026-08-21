@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
-import { PageFrame, PageHeader } from "@/components/admin/kit";
+import { PageFrame } from "@/components/admin/kit";
 import { useAuth } from "@/context/AuthContext";
 import { PinRevealDialog } from "@/components/admin/PinRevealDialog";
 import { useDisplay } from "@/lib/DisplayContext";
@@ -401,13 +401,11 @@ export function ContributorProfilePage() {
       portrait-first layout.
     */
     <PageFrame
+      type="roster"
       header={
-        <div>
-          <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
-            ← All contributors
-          </Link>
-          <PageHeader title={person.name} />
-        </div>
+        <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
+          ← All contributors
+        </Link>
       }
     >
 
@@ -425,7 +423,7 @@ export function ContributorProfilePage() {
         lets the child's `overflow-y-auto` do its job. `min-h-0` on the child
         alone is not enough when the parent is a grid.
       */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-[minmax(260px,1fr)_2fr] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-12">
         {/* Who they are */}
         <div className="flex flex-col items-center gap-4 text-center">
           {person.profile_picture_url ? (
@@ -445,9 +443,21 @@ export function ContributorProfilePage() {
               </span>
             </>
           )}
-          <p className="text-fg-muted">
-            {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
-          </p>
+          {/*
+            The name belongs under the portrait, not in the sub-nav (owner,
+            21 Aug, looking at 12a beside the built page). It briefly lived
+            up there as a shared page title (Q10); seen next to the frame it
+            left the identity column headless and the title stranded above a
+            band of empty space.
+          */}
+          <div>
+            <h1 className="text-[30px] font-bold leading-[1.1]" style={{ color: "var(--fg-cream, var(--fg))" }}>
+              {person.name}
+            </h1>
+            <p className="mt-1 text-fg-muted">
+              {[person.relationship, roleLabel(person.role)].filter(Boolean).join(" · ")}
+            </p>
+          </div>
           <span className="inline-flex items-center gap-2">
             <StatusPill status={person.status} />
             {/*
@@ -524,7 +534,10 @@ export function ContributorProfilePage() {
 
         {/* Details and the admin's levers */}
         <div className="scroll-thin min-h-0 md:overflow-y-auto pr-2">
-          <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+          {/* 12a heads every block on this column; DETAILS was the one left
+              unlabelled, so the page opened on bare field names. */}
+          <p className="label-caps">Details</p>
+          <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
             <Detail label="Email" value={person.email} withheld={!("email" in person)} />
             <Detail
               label="Phone"
@@ -565,7 +578,7 @@ export function ContributorProfilePage() {
             description yet" reads as a person who has not written one, which
             is the true and much less alarming thing.
           */}
-          <div className="mt-6">
+          <div className="mt-8 border-t border-line-soft pt-6">
             <p className="label-caps">About</p>
             <p
               className="mt-1 max-w-prose"
@@ -1283,24 +1296,29 @@ export function ContributorProfilePage() {
               </div>
             </div>
           </div>
+          {/*
+            PRIVATE — ADMINS ONLY (12c, 12i, 12l), and it belongs INSIDE this
+            column, last.
+
+            It was rendered outside the two-column grid, so it spanned the
+            whole page as a slab wider than everything above it and read as a
+            floating panel rather than the final section of a record. 12a puts
+            it where the other blocks are — DETAILS, CONTRIBUTION, ACCESS,
+            ACTIONS, then this — hairline-separated, scrolling with the rest.
+            Still admin-only, still last, and now the same width as the facts
+            it sits under.
+          */}
+          {isAdmin && (
+            <AdminNote
+              note={person.admin_note}
+              busy={busy === "note"}
+              failed={noteFailed}
+              onSave={saveNote}
+            />
+          )}
         </div>
       </div>
 
-      {/*
-        PRIVATE — ADMINS ONLY (12c, 12i, 12l). Outside the two-column grid,
-        at the foot of the page, because it is about administering the
-        person rather than a fact about them — and because on a phone it is
-        the last thing that should compete for the first screenful.
-      */}
-      {/* Admin-only in the columns and admin-only on the screen (044). */}
-      {isAdmin && (
-      <AdminNote
-        note={person.admin_note}
-        busy={busy === "note"}
-        failed={noteFailed}
-        onSave={saveNote}
-      />
-      )}
 
       {newPin && (
         <PinRevealDialog

@@ -134,7 +134,7 @@ export function AccessBlock({
     "inline-flex min-h-[48px] items-center rounded-full px-4 text-[12px] leading-none transition-colors hover:border-accent disabled:opacity-40 sm:min-h-[32px] sm:px-3.5";
 
   return (
-    <section className="mt-8">
+    <section className="mt-8 border-t border-line-soft pt-6">
       <p className="label-caps">Access</p>
       {failure && <div className="mt-3 max-w-2xl">{failure}</div>}
 
