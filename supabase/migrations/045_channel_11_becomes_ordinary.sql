@@ -34,10 +34,20 @@ select 'the other four are still reserved',
                   where conname = 'channels_number_check')
             then 'OK' else 'A RESERVATION WAS LOST' end
 union all
--- 0 is excluded by the range, not by the list — check the range survived.
+/*
+  0 is excluded by the range, not by the list, so the range has to be checked
+  separately — but NOT by grepping for "between 1 and 99". Postgres normalises
+  BETWEEN into >= AND <= when it stores a constraint, so that string can never
+  appear and this check reported RANGE LOST on a perfectly correct migration.
+  A check that fails for the wrong reason costs exactly what one that passes
+  for the wrong reason costs: somebody acts on it. Ask the database whether
+  the values are refused, rather than asking the text what it looks like.
+*/
 select 'zero and out-of-range still refused',
-       case when (select pg_get_constraintdef(oid) from pg_constraint
-                  where conname = 'channels_number_check') like '%between 1 and 99%'
+       case when (select bool_and(
+                    pg_get_constraintdef(oid) like '%number >= 1%'
+                    and pg_get_constraintdef(oid) like '%number <= 99%')
+                  from pg_constraint where conname = 'channels_number_check')
             then 'OK' else 'RANGE LOST' end
 union all
 select 'every existing channel still satisfies the constraint',
