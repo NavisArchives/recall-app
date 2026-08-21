@@ -48,7 +48,12 @@ interface FamilyRow {
   media_files: number | null;
   storage_bytes: number | null;
   last_activity: string | null;
-  screen_paired: boolean;
+  /*
+    Three answers, not two (M221). `false` is "no trusted screen"; `null` is
+    "the installations table could not be read", and the difference decides
+    whether somebody rings this family to ask why they never set it up.
+  */
+  screen_paired: boolean | null;
   screen_last_seen: string | null;
   subscription: string;
 }
@@ -624,7 +629,11 @@ export function OwnerDashboard() {
                 <td className={CELL}>{count(f.channels)}</td>
                 <td className={CELL}>{count(f.media_files)}</td>
                 <td className={CELL}>
-                  {f.screen_paired ? (
+                  {f.screen_paired === null ? (
+                    <span className="text-fg-faint" title="The screens could not be read.">
+                      —
+                    </span>
+                  ) : f.screen_paired ? (
                     <span title={f.screen_last_seen ? when(f.screen_last_seen) : undefined}>
                       Paired
                     </span>

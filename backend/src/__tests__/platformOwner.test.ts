@@ -2,7 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import { recorder } from "./support/supabaseRecorder.js";
-import { OWNER_FAMILY_COLUMNS, OWNER_INSTALLATION_COLUMNS } from "../services/dto";
+import {
+  OWNER_ACTIVITY_COLUMNS,
+  OWNER_CHANNEL_COLUMNS,
+  OWNER_FAMILY_COLUMNS,
+  OWNER_INSTALLATION_COLUMNS,
+  OWNER_MEDIA_COLUMNS,
+  OWNER_PERSON_COLUMNS,
+  OWNER_VISIT_COLUMNS,
+} from "../services/dto";
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => recorder.client,
@@ -366,6 +374,94 @@ describe("what the platform owner sees", () => {
 
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.events)).toBe(true);
+  });
+
+  /*
+    The six reads beside the family list, one at a time (M221).
+
+    These exist because a **mutation survived**. Forcing
+    `counted = { members: true, channels: true, media: true }` — the exact
+    fabrication this mission is about — left all 438 tests green. The three
+    guards were real and nothing tested them, which is the same standing as
+    not having written them: the next person to tidy this file removes them
+    and every suite agrees.
+
+    Three of the six were not guarded at all. I logged all six and guarded
+    half, and the half I left out contained the worst one — see the comment
+    on `counted.screens`.
+
+    Each case pins the field that read fills, and pins that the OTHER fields
+    still answer. A whole row of dashes would pass "is it null" while being
+    a different and much worse bug.
+  */
+  it("nulls only the figures whose own read failed", async () => {
+    const cases = [
+      { table: "people", select: OWNER_PERSON_COLUMNS, field: "members" },
+      { table: "channels", select: OWNER_CHANNEL_COLUMNS, field: "channels" },
+      { table: "media_files", select: OWNER_MEDIA_COLUMNS, field: "media_files" },
+      { table: "installations", select: OWNER_INSTALLATION_COLUMNS, field: "screen_paired" },
+      { table: "activity_log", select: OWNER_ACTIVITY_COLUMNS, field: "last_activity" },
+      { table: "channel_visits", select: OWNER_VISIT_COLUMNS, field: "last_activity" },
+    ];
+
+    for (const { table, select, field } of cases) {
+      asOwner(true);
+      recorder.failNext = { table, op: "select", select, error: { message: "connection refused" } };
+
+      const res = await request(app).get("/api/owner/families").set("Cookie", session(MINE));
+
+      expect(res.status, `when ${table} fails`).toBe(200);
+      const row = res.body.families[0];
+      expect(row[field], `when ${table} fails, ${field}`).toBeNull();
+
+      /*
+        The other half of the claim: the list itself is still true, so it
+        still draws. "One figure could not be counted" must not become "the
+        platform has no families", which is the fault at the top of this
+        file.
+      */
+      expect(row.family_name, `when ${table} fails`).toBe("Huizenga");
+    }
+  });
+
+  /*
+    Its positive control, and the one that makes the six above mean
+    anything: with nothing injected every figure is a real value, and
+    `screen_paired` is `true` rather than merely not-null — the fixture
+    gives this family a trusted screen, so a route that always answered
+    null would fail here.
+  */
+  it("reports real figures, including a paired screen, when all six reads succeed", async () => {
+    asOwner(true);
+    const res = await request(app).get("/api/owner/families").set("Cookie", session(MINE));
+
+    const row = res.body.families[0];
+    expect(typeof row.members).toBe("number");
+    expect(typeof row.channels).toBe("number");
+    expect(typeof row.media_files).toBe("number");
+    expect(row.screen_paired).toBe(true);
+  });
+
+  /*
+    `screen_paired` deserves its own sentence because it is the only one of
+    the six whose failure reads as a **fact about the family** rather than
+    as a missing number. `false` means "they never put a screen on the
+    wall"; that is a family somebody would ring. It must not be what an
+    unread table produces.
+  */
+  it("does not report a family as having no screen when the screens are unreadable", async () => {
+    asOwner(true);
+    recorder.failNext = {
+      table: "installations",
+      op: "select",
+      select: OWNER_INSTALLATION_COLUMNS,
+      error: { message: "connection refused" },
+    };
+
+    const res = await request(app).get("/api/owner/families").set("Cookie", session(MINE));
+
+    expect(res.body.families[0].screen_paired).not.toBe(false);
+    expect(res.body.families[0].screen_last_seen).toBeNull();
   });
 
   it("answers with GET only — nothing here mutates anything", async () => {

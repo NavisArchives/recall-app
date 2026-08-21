@@ -151,6 +151,24 @@ ownerRouter.get("/families", async (_req, res) => {
     members: !people.error,
     channels: !channels.error,
     media: !media.error,
+    /*
+      The three that were logged and not guarded — my own half-fix, caught
+      by a mutation that survived (M221).
+
+      `screen_paired` is the worst of them. An unread `installations` table
+      leaves `screens` empty, `trusted` undefined, and every family on the
+      platform prints **"no screen paired"** — so a household whose display
+      has been on the wall since Tuesday reads as one that never set it up.
+      That is the single figure most likely to make somebody act: it is the
+      one that says a family never got started.
+
+      `last_activity` is a maximum across three reads, which makes it fail
+      in one direction only. Lose any one source and the answer can only
+      come back **older** than the truth — a living family reported as
+      dormant. So it needs all three, not any one.
+    */
+    screens: !installations.error,
+    activity: !activity.error && !visits.error && !media.error,
   };
   for (const [what, res_] of Object.entries({
     people,
@@ -204,11 +222,17 @@ ownerRouter.get("/families", async (_req, res) => {
       // Not knowable yet: nothing records a file's size. A seam, like
       // subscription below, rather than a fabricated number.
       storage_bytes: null,
-      last_activity: archive
-        ? latest(lastVisit.get(archive), lastAction.get(archive), lastUpload.get(archive))
-        : null,
-      screen_paired: !!trusted,
-      screen_last_seen: trusted?.last_used_at ?? null,
+      last_activity:
+        counted.activity && archive
+          ? latest(lastVisit.get(archive), lastAction.get(archive), lastUpload.get(archive))
+          : null,
+      /*
+        `null` is "we could not check", distinct from `false` — "there is
+        genuinely no trusted screen". The page has to be able to tell those
+        apart, because only one of them is a family that needs a phone call.
+      */
+      screen_paired: counted.screens ? !!trusted : null,
+      screen_last_seen: counted.screens ? (trusted?.last_used_at ?? null) : null,
       // The billing seam. The column exists so the page needs no redesign
       // when pricing lands.
       subscription: "—",

@@ -102,6 +102,27 @@ const INDIRECT = /const\s+(\w+)\s*=\s*([^;\n]{1,80}\?\?\s*(?:\[\]|0))\s*;/g;
  */
 const LOOKUP = /new\s+(?:Set|Map)\s*\(\s*\(?[^;]{0,200}?\?\?\s*(?:\[\]|\{\})/gs;
 
+/**
+ * A false clear this census gave, found by somebody reading the file (M221).
+ *
+ * `const waiting = (data?.requests ?? []).filter(…)` and then
+ * `waiting.length` in a heading, lines apart. `DIRECT` cannot see it — it
+ * refuses newlines, and the count is on another line. `INDIRECT` cannot see
+ * it either — it requires the binding to *end* at `?? []`, and this one
+ * continues into `.filter(`. So the platform owner's doorstep counted a
+ * defaulted read and the census reported the file clean.
+ *
+ * That is the failure this instrument exists to prevent, landing on the
+ * instrument. The narrowing call is the only new thing: a defaulted read
+ * that gets filtered or sliced and *then* counted is the same claim with a
+ * step in the middle.
+ *
+ * Still gated on being counted later in the same file, so this adds the
+ * shape without reopening the 61-site wall that made the census unreadable.
+ */
+const NARROWED =
+  /const\s+(\w+)\s*=\s*\(([^()]{1,80}\?\?\s*\[\])\)\s*\.\s*(filter|slice|concat)\b/g;
+
 /*
   What ships, and nothing else (M209).
 
@@ -121,12 +142,40 @@ function isDeadCode(rel: string): boolean {
   return (KNOWN_ORPHANS as readonly string[]).includes(rel) && !shipped.has(rel);
 }
 
+/**
+ * Code only — a comment about this shape is not an instance of it (M221).
+ *
+ * The census had one site keyed in `ContributorProfilePage.tsx`, and it was
+ * **prose**: a block comment I wrote explaining the defect, quoting
+ * `(people ?? [])` and `ableAdmins.length` in the same sentence. The regex
+ * matched the explanation. The real line three above it —
+ * `const ableAdmins = (people ?? []).filter(…)` — was never walked at all.
+ *
+ * So the file carried a verdict, the verdict read correctly, and it
+ * certified a sentence rather than the code. Worse than a plain miss: a
+ * phantom site *looks like coverage*, and it is the thing a reviewer checks
+ * for before concluding the page is done. It is the banner problem from the
+ * states harness in a second instrument — covered, and wrong.
+ *
+ * Block comments go entirely. Line comments only when the whole line is
+ * one, so a `//` inside a string or a URL is left alone — a census that
+ * mangles code to avoid mangling comments has traded one blindness for
+ * another.
+ */
+function withoutComments(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => !/^\s*\/\//.test(line))
+    .join("\n");
+}
+
 function findSites(): Site[] {
   const sites: Site[] = [];
 
   for (const rel of trackedSourceFiles(ROOT)) {
     if (isDeadCode(rel)) continue;
-    const src = readFileSync(absolute(ROOT, rel), "utf8");
+    const src = withoutComments(readFileSync(absolute(ROOT, rel), "utf8"));
 
     for (const [, expr, call] of src.matchAll(DIRECT)) {
       sites.push({ file: rel, expression: `(${expr.trim()}).${call}` });
@@ -136,6 +185,11 @@ function findSites(): Site[] {
       // The whole constructor call is the key: `new Set((cards ?? []).map` —
       // enough to find it again, short enough to read in a list.
       sites.push({ file: rel, expression: match.replace(/\s+/g, " ").slice(0, 60).trim() });
+    }
+
+    for (const [, name, expr, call] of src.matchAll(NARROWED)) {
+      const counted = new RegExp(`\\b${name}\\s*\\.\\s*(length|reduce)\\b`).test(src);
+      if (counted) sites.push({ file: rel, expression: `const ${name} = (${expr.trim()}).${call}` });
     }
 
     for (const [, name, expr] of src.matchAll(INDIRECT)) {
@@ -304,7 +358,14 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
       "failed read from an empty one."
   ),
 
-  "pages/admin/ContributorProfilePage.tsx :: (people ?? []).length": guarded(
+  /*
+    ⚠ This entry used to be keyed `(people ?? []).length` — which is not a
+    line of code in this file. It is a phrase inside the block comment three
+    lines below, explaining the very defect. The census matched the
+    explanation and never walked the code; `withoutComments` is the fix, and
+    the key above is the real site.
+  */
+  "pages/admin/ContributorProfilePage.tsx :: const ableAdmins = (people ?? []).filter": guarded(
     "The count of able admins, and the sentence it produces is a refusal: " +
       "'This is the only admin — make someone else an admin first.' On a " +
       "failed read `(people ?? [])` is empty, so `ableAdmins.length <= 1` " +
@@ -328,9 +389,97 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "pages/owner/OwnerDashboard.tsx :: (data?.invitations ?? []).length": guarded(
     "`doorPending || doorFailed` now takes priority; the door's list is a different query from the one M191's gate covers."
   ),
+  /*
+    ⚠ The reason this replaces was FALSE, and it is the second false
+    exemption to land in this file (M221).
+
+    It read: "M191's door: `if (isPending || isError) return <OwnerDoor />`
+    runs before any of this renders." Every word of that is true about the
+    control flow and it guarded nothing, because `/owner/families` caught
+    its own read error and answered **200 with `families: []`** — so
+    `isError` was never true and the gate it names was never reached. The
+    table rendered "no families exist" during an outage, with a verdict in
+    this file certifying it safe.
+
+    That is the ShelfPage lesson in its purest form: an exemption can be
+    *structurally accurate* and still be worthless, because a gate is only
+    as good as the signal it reads. A reason that names a branch must also
+    say what makes the branch reachable.
+  */
   "pages/owner/OwnerDashboard.tsx :: const families = data?.families ?? []": guarded(
-    "M191's door: `if (isPending || isError) return <OwnerDoor />` runs before any of this renders."
+    "M191's door runs first — `if (isPending || isError) return <OwnerDoor />` " +
+      "— AND, since M221, the route it reads gives it something to fire on: " +
+      "`/owner/families` answers 503 on a failed read instead of 200 with an " +
+      "empty list. Both halves are load-bearing. If that route ever goes back " +
+      "to catching its own error, this gate silently stops guarding and this " +
+      "verdict silently becomes false again."
   ),
+  "pages/owner/OwnerDashboard.tsx :: const waiting = (data?.requests ?? []).filter": guarded(
+    "`doorPending || doorFailed` withholds the ASKING count and prints 'This " +
+      "could not be loaded, so we cannot say who is asking.' Same dependency as " +
+      "the families entry above: `/owner/door` also used to answer 200 with an " +
+      "empty list, so this guard was dead code until M221 made the route fail."
+  ),
+  "pages/owner/OwnerDashboard.tsx :: const live = (data?.invitations ?? []).filter": guarded(
+    "The INVITATIONS OUT half of the same pair, guarded by the same `doorFailed` " +
+      "and reachable for the same reason."
+  ),
+
+  // ── Narrowed, then counted ─────────────────────────────────────────────
+  // The shape the census could not see until M221. Each one is a defaulted
+  // read that gets filtered or sliced and is counted a few lines later.
+  "components/admin/ContributionBlock.tsx :: const theirs = (activity ?? []).filter": guarded(
+    "`listState({ isPending: activityPending, isError: activityFailed, count: " +
+      "theirs.length })` — and 'Nothing added yet.' needs `streamSpeaksForThem` " +
+      "on top, so it takes two successful loads to make that claim."
+  ),
+  "pages/admin/ContributorProfilePage.tsx :: const theirChannels = (channels ?? []).filter": guarded(
+    "`!channelsLoading && !channelsFailed && channelCount > 0` — the identity " +
+      "line adds 'N channels' only from an answered read, and says nothing at " +
+      "all otherwise rather than saying zero."
+  ),
+  "pages/admin/ContributorsPage.tsx :: const contributors = (people ?? []).filter": guarded(
+    "`!isLoading && !isError && contributors.length === 0` gates 'No " +
+      "contributors yet.' — the sentence that would have invited an admin to " +
+      "re-create people who already exist."
+  ),
+  "pages/admin/EditChannel.tsx :: const co_authors = (people ?? []).filter": guarded(
+    "`listState({ isPending: peopleLoading, isError: peopleFailed, count: " +
+      "co_authors.length })` (M181/F70). Here a false 'No co-authors yet.' " +
+      "narrows who a memory can be shared with, which is why it has its own gate."
+  ),
+  "mobile/MobileOverview.tsx :: const open = (missions ?? []).filter": guarded(
+    "`listState({ isPending: missionsPending, isError: missionsFailed, count: " +
+      "open.length })` — M197's own site, the one that said 'Nothing waiting' " +
+      "on the screen the family sees most."
+  ),
+  "pages/Social.tsx :: const others = (people ?? []).filter": guarded(
+    "`isPending` and `isError` both return before the `others.length === 0` " +
+      "branch, so 'Nobody here just yet.' — on Christine's own screen, about " +
+      "her whole family — needs evidence of success behind it."
+  ),
+
+  // ── Narrowed, and it offers rather than asserts ────────────────────────
+  /*
+    These two count a defaulted read and the count only decides whether to
+    OFFER something. A failed read hides the offer; it never produces a
+    sentence about the archive. That is a different verdict from "guarded",
+    and writing it as guarded would have meant inventing a gate that is not
+    there — so it is recorded as what it is.
+  */
+  "components/ChannelNotFound.tsx :: const available = (channels ?? []).slice": {
+    verdict: "not-query-data",
+    why:
+      "`available.length > 0 &&` gates the offer 'Here are your channels:'. A failed read omits the list; " +
+      "nothing on the screen claims the family has none. The headline above it is about the channel that was " +
+      "scanned, which comes from the URL, not from this read.",
+  },
+  "mobile/MobileOverview.tsx :: const lines = (suggestions?.groups ?? []).slice": {
+    verdict: "not-query-data",
+    why:
+      "`lines.length > 0 &&` gates the whole NEEDS ATTENTION section. A failed suggestions read shows no " +
+      "section at all rather than an empty one — an absent offer, not a claim of nothing to do.",
+  },
 };
 
 /**
