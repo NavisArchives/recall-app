@@ -7613,3 +7613,31 @@ ever clear tokens, and clearing them proves nothing about what paints over them.
 probe I ran on `/login` came back clean because the tokens were never the problem — a container the
 tokens cannot reach was. The remaining hardcoded `#fff` and `#0B0B0C` sites are exactly that class,
 and they are invisible to every instrument either of us pointed at this tonight.*
+
+### The whole night is live — and the reason it wasn't is structural, not a broken pipeline
+
+Verified from the edge, cache-busted (`cf-cache-status: MISS`), **by content and not by filename**:
+
+| | |
+|---|---|
+| bundle | `index-CZNLGvhT.js` |
+| **"Scan something" / "Enter a number"** | **1 / 1** — the owner's own words |
+| **"Option 1" / "Option 2"** | **0 / 0** — gone |
+| `api.recall.family` / `localhost:4000` | 1 / 0 |
+| *"could not be loaded, so we cannot say"* | **10 chunks** — Activity, ChannelPreview, Cards, ContributorProfile, ChristineProfile, DeletedChannels, Insights, OwnerDashboard, Missions, Shelf |
+| *"Nothing here."* | OwnerDashboard |
+| *"No one is recorded as having made this"* | ShelfPage |
+| *"Added by"* | ContributorProfilePage, EditChannel |
+
+**And I checked the lazy chunks rather than stopping at the entry bundle**, because two of those strings read 0 in `main.js` and I had already made exactly that mistake tonight on the owner page.
+
+**The cause of the nine-hour gap was none of the three things I guessed** — not a failing build, not a branch mismatch, not auto-deploy switched off. **There is no auto-deploy at all.** Pages here is push-from-the-Mac only, and nobody had run the command since 22:19 the previous night.
+
+*So `git push` and "the site updates" were never connected, and nothing was ever going to notice. **A broken pipeline eventually announces itself; an absent one is silent forever.** Every "pushed and live" phrasing in tonight's ledger — mine included — quietly assumed a pipeline that does not exist.*
+
+**Two traps recorded from Builder main's deploy, both of which would catch anyone:**
+
+1. **A successful deploy served the OLD bundle for ~30 seconds.** The edge held a cached HTML document still pointing at the previous asset. **An immediate post-deploy check reports the old content and looks exactly like a failed deploy.** Wait, then re-read — and check the deployment list before redeploying blindly.
+2. **My "there are no Cloudflare credentials" was true of the repo and false of the world** — the owner had pasted a token into another session. **Repo-absence proves the repo, not the world**, and "this needs Andy" was right from where I stood and wrong in fact.
+
+**What remains unverified, precisely:** the Contributors page *rendering* for a signed-in admin. The cause is fixed (all 13 DTO column lists select cleanly), the code is live, and the boot guard would have refused to start had schema and code disagreed. **What is missing is one pair of eyes on the page**, which needs a credential I do not hold.
