@@ -7684,3 +7684,33 @@ after $( ) substitution   : 64 bytes                  <- the shell strips it
 ### One live trap worth removing
 
 **The stored secret's trailing newline is a booby trap for everyone who comes after.** Any future reader doing `$(gcloud secrets versions access …)` gets a key that silently fails, and the failure surfaces as an opaque 401 that also means two other things. **Either store it without the trailing byte, or document it at the point of use** — this cost an hour today and will cost the same to the next person.
+
+### The rest of the admin pages, swept for the two failure classes that need no login
+
+Contributors broke on a column the database did not have. **That class is now swept exhaustively.**
+
+**1. Every query the backend makes, run against the live database.**
+
+| | |
+|---|---|
+| literal `.from().select()` pairs | **108 — all 200** |
+| DTO column-list constants | **13 — all 200** |
+| queries built from variables | **0** (none exist) |
+| **unverified queries remaining** | **0** |
+
+**No other admin page can fail the way Contributors did.**
+
+*My first pass reported 5 failures and all five were my own parser* — it paired each `.from("x")` with the nearest `.select()` within 700 characters, which steals the select from a *following* query. `channel_access` was reported missing `created_by` when it actually selects `channel_id`. **Tightened to require the select within three lines and before any other `.from(`: 108 pairs, zero failures.** A loose parser does not find more bugs; it finds more of itself.
+
+**2. Every endpoint the frontend calls, probed on production.**
+
+71 extracted, **64 reachable**, 7 answering 404 — and **all seven are explained, none is a missing route**:
+
+- **Six are the `/owner/*` routes**, which answer **404 by design** to anyone who is not the platform owner. That is M191's disclosure fix working exactly as intended, and seeing it from outside is a small independent confirmation of it.
+- **One — `PATCH /admin/missions` — was my parser again**, matching a path across lines. No `api.*` call anywhere begins with `/admin`; the missions pages correctly patch `/missions/{id}`, which exists.
+
+### What is still not verified, stated plainly
+
+**The pages rendering with real data for a signed-in admin.** The gallery covers all 19 in every state with **stubbed** data — 38 checks, zero throws — and that is what I mistook for coverage last night. It proves the components survive their states; it does not prove the live page.
+
+*The gap is one credential wide and it has been the same gap all night: **I can prove nothing will 500 and nothing is missing; I cannot prove a page looks right.** The owner can settle it in the time it takes to click.*
