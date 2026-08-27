@@ -377,6 +377,17 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
       "they could not act."
   ),
 
+  "components/admin/ScreensBlock.tsx :: const paired = screens ?? []": guarded(
+    "`unread = isPending || isError` is checked before either use. Both would " +
+      "be claims about the house: `paired.length === 0` prints 'No screen is " +
+      "paired' — which on a failed read would send somebody to set up a screen " +
+      "they already own, spending the family's one slot — and `hasBrowserScreen` " +
+      "decides whether the invitation reads 'Set up a screen' or 'Set up a " +
+      "different screen'. On a failed read the section says it could not be read " +
+      "and offers nothing at all, which is why the button is inside the same gate " +
+      "rather than beside it."
+  ),
+
   // ── Not a load ─────────────────────────────────────────────────────────
   "pages/admin/AskPage.tsx :: (answer?.results ?? []).length": {
     verdict: "not-query-data",
