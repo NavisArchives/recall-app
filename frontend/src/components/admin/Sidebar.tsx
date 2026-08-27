@@ -81,7 +81,7 @@ export function Sidebar() {
     >
       <button
         type="button"
-        onClick={() => navigate("/admin/christine")}
+        onClick={() => navigate("/admin/profile")}
         className="flex flex-col items-center gap-3.5 text-center"
       >
         {subject?.photo_url ? (

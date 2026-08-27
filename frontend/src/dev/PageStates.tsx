@@ -93,7 +93,7 @@ export const PAGES: PageEntry[] = [
     load: () => import("@/pages/admin/AskPage").then((m) => named("AskPage", m)) },
   { path: "/admin/activity", name: "ActivityPage", allow: BOTH,
     load: () => import("@/pages/admin/ActivityPage").then((m) => named("ActivityPage", m)) },
-  { path: "/admin/christine", name: "ChristineProfilePage", allow: BOTH,
+  { path: "/admin/profile", name: "ChristineProfilePage", allow: BOTH,
     load: () => import("@/pages/admin/ChristineProfilePage").then((m) => named("ChristineProfilePage", m)) },
   { path: "/admin/edit-channel/:id", name: "EditChannel", allow: BOTH,
     load: () => import("@/pages/admin/EditChannel").then((m) => named("EditChannel", m)) },

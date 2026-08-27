@@ -364,7 +364,12 @@ function App() {
             <Route path="missions" element={<MissionsPage />} />
             <Route path="ask" element={<AskPage />} />
             <Route path="activity" element={<ActivityPage />} />
-            <Route path="christine" element={<ChristineProfilePage />} />
+            {/* The subject's profile. The path says "profile" because the
+                page has always been generic — it renders whoever /settings
+                says the archive is for. "christine" survives as a redirect
+                so her family's bookmarks keep working. */}
+            <Route path="profile" element={<ChristineProfilePage />} />
+            <Route path="christine" element={<Navigate to="/admin/profile" replace />} />
             <Route path="edit-channel/:id" element={<EditChannel />} />
             {/* Seeing a channel is not editing it (M147): a read-only
                 preview a remote family session can open, unlike the
