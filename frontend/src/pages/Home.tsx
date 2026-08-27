@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
 import { LAST_CHANNEL_KEY } from "@/lib/lastChannel";
+import { greetingFor } from "@/lib/greeting";
 import type { ChannelWithMedia } from "@/types";
 
 /**
@@ -59,29 +60,7 @@ export function Home() {
    * to do with her own night.
    */
   const hour = useHourOfDay();
-  const timeOfDay =
-    hour >= 5 && hour < 12
-      ? "Good morning"
-      : hour >= 12 && hour < 18
-        ? "Good afternoon"
-        : hour >= 18 && hour < 22
-          ? "Good evening"
-          : null;
-
-  /*
-   * Her name is the only part that may be absent. While it loads — or if it
-   * cannot be read — the greeting drops it rather than risk another family's
-   * name, so in the night band that leaves nothing at all to say, and the
-   * line renders empty rather than stale.
-   */
-  /*
-    Split rather than joined, because 24ab puts the accent on her NAME —
-    "Good evening, " in cream and the name in lifted amber. The night band
-    still has no time-of-day half, so it renders the name alone; and when the
-    name cannot be read the line drops it rather than risk another family's.
-  */
-  const greetingLead = timeOfDay ? (subjectName ? `${timeOfDay}, ` : timeOfDay) : "";
-  const greetingName = timeOfDay ? (subjectName ?? "") : (subjectName ?? "");
+  const { lead: greetingLead, name: greetingName } = greetingFor(hour, subjectName);
 
   // The last memory she looked at glows behind the welcome, so this screen
   // feels like a room she has been in rather than an empty one.

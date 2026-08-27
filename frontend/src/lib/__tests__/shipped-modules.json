@@ -43,6 +43,7 @@
     "lib/DisplayContext.tsx",
     "lib/api.ts",
     "lib/channelRouting.ts",
+    "lib/greeting.ts",
     "lib/kioskFit.ts",
     "lib/labels.ts",
     "lib/lastChannel.ts",
