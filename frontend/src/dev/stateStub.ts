@@ -181,6 +181,17 @@ const EMPTY_ANSWERS: Record<string, unknown> = {
   "/settings/email": { from: null, configured: false },
   // routes/owner.ts — the doorstep's success body, with both lists empty.
   "/owner/door": { requests: [], invitations: [], database: "up" },
+  /*
+    routes/owner.ts — the fulfilment queue (18j) with nothing in it.
+
+    `oldest` is null, not a date: it is the age of the first row, and there
+    is no first row. The two counts are genuine zeros for the same reason
+    `/owner/health` uses zeros — nothing waiting and could-not-read are
+    different answers, and the queue's header sentence branches on exactly
+    that difference. A stub that invented a date here would make the empty
+    state indistinguishable from a stale queue.
+  */
+  "/owner/fulfilment": { queued: 0, inFlight: 0, oldest: null, cards: [] },
   // routes/owner.ts — the health body when the probe is up and every count
   // is a genuine zero. Zero and null are different answers on this page and
   // the difference is the whole of M221, so the *empty* state must be the

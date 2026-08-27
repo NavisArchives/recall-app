@@ -299,6 +299,20 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "pages/admin/ShelfPage.tsx :: const all = channels ?? []": guarded(
     "Header figures render only when `!isLoading && !channelsFailed`; the grid and 'No channel matches that.' sit behind the same condition."
   ),
+  "pages/owner/OwnerDashboard.tsx :: const cards = data?.cards ?? []": guarded(
+    "18j's fulfilment queue. `cards.length` is only ever read inside " +
+      "`!isPending && !isError`, and the header sentence branches on those two " +
+      "before it reaches the count — so a failed read says 'the queue could not " +
+      "be read', never 'nothing waiting'. That distinction is the whole value of " +
+      "the figure: 'nothing waiting' is the one sentence that would stop somebody " +
+      "opening this page, and it must never be what a broken read looks like."
+  ),
+  "pages/admin/CardsPage.tsx :: (channels ?? []).length": guarded(
+    "18k's 'no channels yet' screen. Gated on `!channelsPending && !channelsFailed`, so a " +
+      "failed channels read can never claim the archive has none — which matters here more " +
+      "than most: that screen tells a family to go and make a channel, and it would be " +
+      "sending them to make a second one they already have."
+  ),
   "pages/admin/CardsPage.tsx :: const allRows = cards ?? []": guarded(
     "Renamed from `rows` when 18a's filters landed: `rows` is now the FILTERED view and " +
       "`allRows` the fleet. Nothing counts either one — the 'n of m linked' subtitle the old " +

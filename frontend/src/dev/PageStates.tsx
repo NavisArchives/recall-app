@@ -114,8 +114,10 @@ export const PAGES: PageEntry[] = [
   */
   { path: "/admin/cards/new", name: "NewPostcardPage", allow: BOTH,
     load: () => import("@/pages/admin/NewPostcardPage").then((m) => named("NewPostcardPage", m)) },
-  { path: "/admin/cards/new", name: "NewPostcardPage", allow: BOTH,
-    load: () => import("@/pages/admin/NewPostcardPage").then((m) => named("NewPostcardPage", m)) },
+  { path: "/admin/cards/schedule", name: "SchedulePage", allow: BOTH,
+    load: () => import("@/pages/admin/SchedulePage").then((m) => named("SchedulePage", m)) },
+  { path: "/admin/cards/:id", name: "CardDetailPage", allow: BOTH,
+    load: () => import("@/pages/admin/CardDetailPage").then((m) => named("CardDetailPage", m)) },
   { path: "/admin/insights", name: "InsightsPage", allow: BOTH,
     load: () => import("@/pages/admin/InsightsPage").then((m) => named("InsightsPage", m)) },
   { path: "/admin/my-info", name: "MyInfoPage", allow: BOTH,

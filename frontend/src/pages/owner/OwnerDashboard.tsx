@@ -390,6 +390,240 @@ function Doorstep() {
   );
 }
 
+/**
+ * Frame 18j — the fulfilment queue. What Recall sees, not the family.
+ *
+ * A flat mono table, deliberately plainer than the family workspace: it is a
+ * queue, not a memory. The nine internal states collapse to three the family
+ * ever reads (preparing, on its way, delivered), and the failed row keeps its
+ * reason and its retry here so nobody's grandmother is shown a printer error.
+ *
+ * The oldest card is the first row, and the header says how long it has been
+ * waiting — that figure is the reason to open this page at all.
+ */
+interface QueueCard {
+  id: string;
+  kind: string;
+  state: string;
+  created_at: string;
+  shipping_reference: string | null;
+  shipping_carrier: string | null;
+  failure_reason: string | null;
+  channel: { number: number | null; title: string } | null;
+  sender: { name: string } | null;
+  recipient: { name: string } | null;
+}
+
+/** How long a card has been sitting, in the words an operator would use. */
+function waited(since: string): string {
+  const ms = Date.now() - new Date(since).getTime();
+  if (Number.isNaN(ms)) return "—";
+  const days = Math.floor(ms / 86_400_000);
+  if (days >= 1) return `${days} day${days === 1 ? "" : "s"}`;
+  const hours = Math.floor(ms / 3_600_000);
+  return hours >= 1 ? `${hours}h` : "under an hour";
+}
+
+function Fulfilment() {
+  const queryClient = useQueryClient();
+  const [failing, setFailing] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["owner", "fulfilment"],
+    queryFn: () =>
+      api.get<{ queued: number; inFlight: number; oldest: string | null; cards: QueueCard[] }>(
+        "/owner/fulfilment"
+      ),
+    staleTime: 0,
+  });
+
+  const act = useMutation({
+    mutationFn: ({ id, action, body }: { id: string; action: string; body?: object }) =>
+      api.post(`/owner/fulfilment/${id}/${action}`, body ?? {}),
+    onSuccess: async () => {
+      setFailing(null);
+      setReason("");
+      await queryClient.invalidateQueries({ queryKey: ["owner", "fulfilment"] });
+    },
+  });
+
+  const cards = data?.cards ?? [];
+
+  return (
+    <div className="mt-7">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
+          FULFILMENT — INTERNAL
+        </span>
+        {/*
+          The count and the age of the oldest card, or an honest silence. A
+          failed read must not render "0 in the queue" — that is the one
+          sentence that would stop somebody looking.
+        */}
+        <span className="text-sm text-fg-muted">
+          {isPending
+            ? "reading the queue…"
+            : isError
+              ? "the queue could not be read"
+              : cards.length === 0
+                ? "nothing waiting"
+                : `${data?.queued ?? 0} in the queue · ${cards.length} in flight` +
+                  (data?.oldest ? ` · oldest ${waited(data.oldest)}` : "")}
+        </span>
+      </div>
+
+      {!isPending && !isError && cards.length > 0 && (
+        <div className="mt-3 rounded-[12px] border border-line-soft">
+          <table className="w-full border-collapse">
+            <thead className="sticky top-0" style={{ background: "#161311" }}>
+              <tr>
+                <th className={HEAD}>CARD</th>
+                <th className={HEAD}>RECIPIENT</th>
+                <th className={HEAD}>FROM</th>
+                <th className={HEAD}>CREATED</th>
+                <th className={HEAD}>STATUS</th>
+                <th className={HEAD}>SHIPPING</th>
+                <th className={HEAD}>ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cards.map((c) => {
+                const number =
+                  typeof c.channel?.number === "number"
+                    ? String(c.channel.number).padStart(2, "0")
+                    : "--";
+                const shipping =
+                  c.state === "failed"
+                    ? c.failure_reason || "no reason recorded"
+                    : [c.shipping_carrier, c.shipping_reference].filter(Boolean).join(" · ");
+                return (
+                  <tr key={c.id} className="border-t border-line-soft align-top">
+                    <td className={`${CELL} font-mono`}>
+                      {number} — {c.channel?.title ?? "no channel"} ·{" "}
+                      {c.kind === "postcard" ? "postcard" : "NFC"}
+                    </td>
+                    <td className={CELL}>{c.recipient?.name ?? "—"}</td>
+                    <td className={CELL}>{c.sender?.name ?? "—"}</td>
+                    <td className={CELL}>
+                      {new Date(c.created_at).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </td>
+                    <td className={`${CELL} font-mono`}>
+                      <span style={{ color: c.state === "failed" ? "var(--destructive-soft)" : undefined }}>
+                        {c.state}
+                      </span>
+                    </td>
+                    <td className={`${CELL} font-mono text-fg-faint`}>{shipping || "—"}</td>
+                    <td className={CELL}>
+                      <div className="flex flex-wrap gap-1.5">
+                        {c.state === "queued" && (
+                          <QueueButton
+                            onClick={() => act.mutate({ id: c.id, action: "printing" })}
+                            busy={act.isPending}
+                          >
+                            Process
+                          </QueueButton>
+                        )}
+                        {c.state === "printing" && (
+                          <>
+                            <QueueButton
+                              onClick={() => act.mutate({ id: c.id, action: "sent" })}
+                              busy={act.isPending}
+                            >
+                              Posted
+                            </QueueButton>
+                            <QueueButton onClick={() => setFailing(c.id)} busy={act.isPending}>
+                              Failed
+                            </QueueButton>
+                          </>
+                        )}
+                        {c.state === "failed" && (
+                          <QueueButton
+                            onClick={() => act.mutate({ id: c.id, action: "retry" })}
+                            busy={act.isPending}
+                          >
+                            Retry
+                          </QueueButton>
+                        )}
+                        {c.state === "shipped" && (
+                          <span className="text-[12px] text-fg-faint">tracking</span>
+                        )}
+                      </div>
+
+                      {failing === c.id && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <input
+                            autoFocus
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            placeholder="what went wrong"
+                            aria-label="What went wrong"
+                            className="rounded-[8px] border border-line-soft bg-transparent px-2 py-1 text-[12px]"
+                          />
+                          <QueueButton
+                            onClick={() =>
+                              act.mutate({
+                                id: c.id,
+                                action: "failed",
+                                body: { failure_reason: reason },
+                              })
+                            }
+                            busy={act.isPending}
+                          >
+                            Save
+                          </QueueButton>
+                          <QueueButton onClick={() => setFailing(null)} busy={false}>
+                            Cancel
+                          </QueueButton>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {act.isError && (
+        <p className="mt-2 text-[13px]" role="alert" style={{ color: "var(--destructive-soft)" }}>
+          That did not go through — the card may have been moved by somebody else. Reload the queue.
+        </p>
+      )}
+
+      <p className="mt-2 max-w-[70ch] text-[12px] leading-[1.6] text-fg-faint">
+        Family-facing status stays coarse — preparing, on its way, delivered. The internal states
+        never leak into the workspace.
+      </p>
+    </div>
+  );
+}
+
+function QueueButton({
+  children,
+  onClick,
+  busy,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  busy: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={onClick}
+      className="rounded-full border border-line-soft px-2.5 py-1 font-mono text-[11px] disabled:opacity-50"
+    >
+      {children}
+    </button>
+  );
+}
+
 export function OwnerDashboard() {
   const navigate = useNavigate();
 
@@ -584,6 +818,8 @@ export function OwnerDashboard() {
       */}
       <div className="scroll-thin mt-7 min-h-0 flex-1 overflow-y-auto pr-1">
         <Doorstep />
+
+        <Fulfilment />
 
         <div className="mt-7 rounded-[12px] border border-line-soft">
         <table className="w-full border-collapse">
