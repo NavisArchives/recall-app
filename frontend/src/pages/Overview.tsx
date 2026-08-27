@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
 import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
+import { fromTop, px } from "@/lib/designSpace";
 import type { Channel } from "@/types";
 
 /**
@@ -33,9 +34,6 @@ import type { Channel } from "@/types";
  * cover made the background flash on every arrow press, and this screen is
  * the one place she is choosing rather than looking.
  */
-
-/** The spec's design space: 1440 wide, so a design pixel is 1/14.4 of a vw. */
-const px = (n: number) => `${(n / 14.4).toFixed(3)}vw`;
 
 const CARD_W = 200;
 const CARD_H = 280;
@@ -176,7 +174,7 @@ export function Overview() {
       />
 
       {/* Heading block — spec y≈232 in a 810-tall frame, under a 20vh header. */}
-      <div className="absolute" style={{ left: px(56), top: px(232 - 162) }}>
+      <div className="absolute" style={{ left: px(56), top: fromTop(232) }}>
         <p
           className="font-mono uppercase"
           style={{ fontSize: px(12), letterSpacing: ".26em", color: "rgba(242,241,238,.55)" }}
@@ -208,7 +206,7 @@ export function Overview() {
       {count > 0 && (
         <>
           {/* The shelf — spec y≈376. */}
-          <div className="absolute left-0 right-0 overflow-hidden" style={{ top: px(376 - 162) }}>
+          <div className="absolute left-0 right-0 overflow-hidden" style={{ top: fromTop(376) }}>
             <div
               className="flex items-start"
               onTransitionEnd={settle}
