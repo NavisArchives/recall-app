@@ -299,8 +299,12 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "pages/admin/ShelfPage.tsx :: const all = channels ?? []": guarded(
     "Header figures render only when `!isLoading && !channelsFailed`; the grid and 'No channel matches that.' sit behind the same condition."
   ),
-  "pages/admin/CardsPage.tsx :: const rows = cards ?? []": guarded(
-    "`cardsState === 'ready' || 'empty'` gates the 'n of m linked' subtitle; the body reads the same state."
+  "pages/admin/CardsPage.tsx :: const allRows = cards ?? []": guarded(
+    "Renamed from `rows` when 18a's filters landed: `rows` is now the FILTERED view and " +
+      "`allRows` the fleet. Nothing counts either one — the 'n of m linked' subtitle the old " +
+      "verdict described has been removed with the rest of the header (18a does not have it), " +
+      "so the only reader is `cardsState`, which is listState over allRows and already " +
+      "distinguishes pending and failed from empty."
   ),
   "pages/admin/ContributorsPage.tsx :: (channels ?? []).reduce": guarded(
     "The '· N photographs between them' clause renders only when `!channelsPending && !channelsFailed`."

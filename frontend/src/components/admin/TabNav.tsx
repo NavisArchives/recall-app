@@ -18,7 +18,7 @@ export const TABS: { to: string; label: string; adminOnly?: boolean; end?: boole
   { to: "/admin", label: "Overview", end: true },
   { to: "/admin/shelf", label: "Memory Shelf" },
   { to: "/admin/contributors", label: "Contributors" },
-  { to: "/admin/cards", label: "NFC Cards" },
+  { to: "/admin/cards", label: "Cards" },
   { to: "/admin/missions", label: "Missions" },
   { to: "/admin/insights", label: "Insights" },
   // Everyone's own details; for a co-author this is the last tab, which

@@ -33,7 +33,7 @@ export function TopNav() {
     { to: "/admin", label: "Overview", end: true },
     { to: "/admin/shelf", label: "Memory Shelf" },
     { to: "/admin/contributors", label: "Contributors" },
-    { to: "/admin/cards", label: "NFC Cards" },
+    { to: "/admin/cards", label: "Cards" },
     { to: "/admin/missions", label: "Missions", badge: open },
     { to: "/admin/insights", label: "Insights" },
   ].filter((i) => IN_PILL.has(i.to));

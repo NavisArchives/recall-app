@@ -62,11 +62,6 @@ export const PLACEHOLDERS: Record<string, PlaceholderNote> = {
     because: "nothing derives a pattern from the last four weeks",
     owedBy: "no mission yet — flagged in the M107 · 1g build report",
   },
-  "cards.orderMore": {
-    shows: "the “Order more cards” action on NFC Cards",
-    because: "no ordering flow or supplier link exists yet",
-    owedBy: "no mission yet — flagged in the M107 · 1e build report",
-  },
 };
 
 /**
