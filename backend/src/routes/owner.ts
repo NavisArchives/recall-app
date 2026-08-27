@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
+import { fail } from "../lib/errors.js";
 import { requirePlatformOwner } from "../middleware/auth.js";
 import {
   founderTokenExpiry,
@@ -533,3 +534,73 @@ ownerRouter.post("/door/requests/:id/dismiss", async (req, res) => {
   if (error) return res.status(500).json({ error: "That could not be dismissed." });
   res.json({ ok: true });
 });
+
+/**
+ * The fulfilment queue (design 18j) — what Recall sees, not the family.
+ *
+ * A family is shown "preparing for delivery" and told it will be with her in
+ * three or four days (18g). This is the other side of that sentence: the
+ * cards actually waiting to be printed, oldest first, so the promise has
+ * somebody keeping it.
+ *
+ * It sits on the owner surface for the same reason everything else here does
+ * — it spans every family, and no family may see another's. The columns are
+ * chosen the same way too: enough to print and post a card, and nothing
+ * about the people beyond the names that go on it. No email, no phone, no
+ * address; the address is read at print time from the recipient's own row,
+ * once, rather than copied into a queue that would then hold every
+ * subscriber's home address in one list.
+ */
+ownerRouter.get("/fulfilment", async (_req, res) => {
+  const { data, error } = await supabase
+    .from("nfc_cards")
+    .select(
+      "id, archive_id, state, created_at, shipping_reference, " +
+        "channel:channels!nfc_cards_channel_id_fkey(number, title), " +
+        "sender:people!nfc_cards_from_person_id_fkey(name), " +
+        "recipient:people!nfc_cards_to_person_id_fkey(name)"
+    )
+    .eq("kind", "postcard")
+    .in("state", ["queued"])
+    .is("archived_at", null)
+    .order("created_at");
+
+  if (error) return fail(res, 500, "The queue could not be read.", error);
+
+  const rows = (data ?? []) as unknown as { created_at: string }[];
+  const oldest = rows.length ? rows[rows.length - 1].created_at : null;
+  res.json({ queued: rows.length, oldest, cards: data ?? [] });
+});
+
+/**
+ * Mark one queued card as printed and posted.
+ *
+ * `sent` is terminal, and the guard is on the state rather than the button:
+ * processing the same card twice is a second card through somebody's door.
+ */
+ownerRouter.post("/fulfilment/:id/sent", async (req, res) => {
+  const reference = typeof req.body?.shipping_reference === "string"
+    ? req.body.shipping_reference.trim()
+    : null;
+
+  const { data, error } = await supabase
+    .from("nfc_cards")
+    .update({
+      state: "sent",
+      sent_at: new Date().toISOString(),
+      shipping_reference: reference || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", req.params.id)
+    .eq("kind", "postcard")
+    .eq("state", "queued")
+    .select("id, state, sent_at, shipping_reference")
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The card could not be updated.", error);
+  if (!data) {
+    return res.status(409).json({ error: "That card is not waiting in the queue.", code: "not_queued" });
+  }
+  res.json(data);
+});
+
