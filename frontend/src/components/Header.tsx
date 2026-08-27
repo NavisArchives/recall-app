@@ -96,17 +96,33 @@ export function Header() {
           ) : status ? (
             <>
               {status.hint && <p className="t-hint">{status.hint}</p>}
-              {status.total != null && status.total > 0 && (
+              {/*
+                A counter is for finding your place among several things. On a
+                single photograph, a film or a voice message it says "1 OF 1",
+                which answers a question nobody asked and implies there is
+                somewhere else to go (display spec 24).
+              */}
+              {status.total != null && status.total > 1 && (
                 <p className="t-position">
                   {status.current} OF {status.total}
                 </p>
               )}
             </>
           ) : (
+            /*
+              Never list the screen she is already on (display spec 24).
+
+              Standing on home and being told "98 → home" is an instruction to
+              go where she is, which is the kind of thing that makes a person
+              doubt they have understood. And `11 → guide` names a screen that
+              no longer exists at all — 11 became ordinary content when the
+              guides menu was removed, so the hint was pointing at whatever a
+              family happens to put there.
+            */
             <>
-              <p className="t-hint">00 → every channel</p>
-              <p className="t-hint">98 → home</p>
-              <p className="t-hint">10 → family · 11 → guide</p>
+              {code !== "00" && <p className="t-hint">00 → every channel</p>}
+              {code !== "98" && <p className="t-hint">98 → home</p>}
+              {code !== "10" && <p className="t-hint">10 → family</p>}
             </>
           )}
         </div>
