@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 /**
  * M199 — the harness must not be able to go quietly out of date.
  *
- * `PageStates` is a list of the admin pages, maintained by hand. A hand
+ * `PageStates` is a list of nineteen admin pages, maintained by hand. A hand
  * list is exactly what failed in M197: the backstop walked two directories
  * and not `src/mobile/`, and its silence about the third read as a pass. A
  * gallery that covers eighteen of twenty pages has the same shape — you look
@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
  * Add a route to `App.tsx` without adding it here and this fails by name.
  *
  * It reads both files as **text** rather than importing them. Importing
- * `PageStates` would drag React, the router and every lazy chunk into a
+ * `PageStates` would drag React, the router and nineteen lazy chunks into a
  * node test to answer a question about two lists of strings — and would tie
  * this check to whether the app can boot, which is a different thing from
  * whether the list is complete.
@@ -88,16 +88,10 @@ describe("every admin page can be looked at in every state", () => {
     assertion below pass by finding nothing on both sides. So each side must
     first be shown to have found something of the size we expect.
   */
-  /*
-    Twenty since the postcard flow landed (design 18b–18g). The number is a
-    tripwire, not a target: it exists so the two assertions below cannot pass
-    by finding nothing on both sides. When a page is genuinely added, this is
-    the line that says so out loud — which is the point of writing it down.
-  */
-  it("found the twenty routes and the twenty registry entries", () => {
-    expect(routed.size).toBe(20);
-    // The 20 admin routes, plus the deliberate non-admin entries below.
-    expect(listed.size).toBe(20 + BEYOND_ADMIN.length);
+  it("found the nineteen routes and the nineteen registry entries", () => {
+    expect(routed.size).toBe(19);
+    // The 19 admin routes, plus the deliberate non-admin entries below.
+    expect(listed.size).toBe(19 + BEYOND_ADMIN.length);
   });
 
   it("has a gallery entry for every routed admin page", () => {
