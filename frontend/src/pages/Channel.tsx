@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ImageGallery } from "@/components/ImageGallery";
 import { ChannelNotFound } from "@/components/ChannelNotFound";
 import { Guide } from "@/components/Guide";
+import { VideoScreen } from "@/components/display/VideoScreen";
 import { rememberChannel } from "@/lib/lastChannel";
 import { api } from "@/lib/api";
 import { startVisit, endVisit, noteMediaViewed, type EntryMethod } from "@/lib/sessionTracker";
@@ -147,6 +148,15 @@ export function Channel() {
         }}
       />
     );
+  }
+
+  /*
+    A film gets its own screen (spec 24d), and `documentary` is the same
+    screen — the type is retired visually, so a family that chose it is not
+    shown a second, slightly different way of watching one video.
+  */
+  if (channel.content_type === "video" || channel.content_type === "documentary") {
+    return <VideoScreen channel={channel} />;
   }
 
   const displayText = activePhoto?.caption ?? channel.description;
