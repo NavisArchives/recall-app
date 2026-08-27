@@ -4,175 +4,238 @@ import type { NfcCard } from "@/hooks/useAdminData";
  * The card itself — front and back, at print proportion (design 18d).
  *
  * This is the object the whole flow exists for, so it is drawn as an object
- * rather than as an interface. It wears the printed identity (§17a): ivory,
- * Archivo, and the vermillion dot — not the workspace's tokens, which follow
- * a theme this piece of card will never be in. A card that changed colour
- * with dark mode would be lying about what arrives through the door.
+ * rather than as an interface. It wears the printed identity, not the
+ * workspace's tokens: aged stock, Archivo for the number, Cormorant Garamond
+ * italic for the title, and the vermillion that belongs to Recall. A card
+ * that changed colour with dark mode would be lying about what arrives
+ * through the door.
+ *
+ * The pair is the chosen one — front 22a (the mat: photograph high, number
+ * and title beneath it) and back 23a (the bookplate: a stamp, a rule, and the
+ * one sentence the channel already knows).
  *
  * Every line is PULLED, never typed. The number, title and description come
- * from the channel; the two names come from people. That is the brief's rule
- * — the channel is the source of truth — and it means correcting a channel's
- * title corrects every card that opens it, including ones already made.
+ * from the channel; the two names from people. That is the brief's rule —
+ * the channel is the source of truth — so correcting a channel's title
+ * corrects every card that opens it, including ones already posted.
  *
  * No QR code, no instructions, no medical language: 18d is explicit, and the
- * reason is that this lands in a living room, not a waiting room.
+ * reason is that this lands in a living room rather than a waiting room.
  */
 
-const IVORY = "#F4F1EA";
+const STOCK = "#EFE8D6";
 const INK = "#14130F";
 const VERMILLION = "#C13B22";
+const STAMP = "#A93429";
 
-/** A6 landscape, the proportion the printer receives. */
-const W = 470;
-const H = 334;
+/** The printer's proportion; everything else is a fraction of it. */
+const W = 620;
+const H = 440;
 
-function Wordmark({ light }: { light?: boolean }) {
-  return (
-    <span className="inline-flex items-baseline gap-[3px]">
-      <span
-        style={{
-          font: "600 12.5px/1 Archivo, sans-serif",
-          color: light ? "rgba(244,241,234,.95)" : INK,
-          letterSpacing: ".06em",
-          marginRight: "-.06em",
-        }}
-      >
-        RECALL
-      </span>
-      <span
-        style={{ width: 2.2, height: 2.2, borderRadius: "50%", background: VERMILLION }}
-        aria-hidden
-      />
-    </span>
-  );
-}
+const shell = (scale: number) => ({
+  width: W * scale,
+  height: H * scale,
+  borderRadius: 8 * scale,
+  background: STOCK,
+  boxShadow: `0 ${12 * scale}px ${36 * scale}px rgba(0,0,0,.22), inset 0 0 ${60 * scale}px rgba(120,100,60,.09)`,
+  boxSizing: "border-box" as const,
+  position: "relative" as const,
+  flex: "none" as const,
+  overflow: "hidden" as const,
+});
 
+/** 22a — the mat: the photograph sits high, the number and title beneath. */
 export function PostcardFront({ card, scale = 1 }: { card: NfcCard; scale?: number }) {
+  const n = card.channel?.number;
+  const number = typeof n === "number" ? String(n).padStart(2, "0") : "--";
   const photo = card.photo?.url ?? null;
 
   return (
-    <div
-      style={{
-        width: W * scale,
-        height: H * scale,
-        borderRadius: 10 * scale,
-        overflow: "hidden",
-        position: "relative",
-        background: "#22201d",
-        boxShadow: "0 12px 36px rgba(0,0,0,.3)",
-        flex: "none",
-      }}
-    >
-      {photo ? (
-        <img src={photo} alt="" className="h-full w-full object-cover" />
-      ) : (
-        /*
-          A card with no photograph yet is not an error and does not pretend
-          to be one: 18c is where a photograph is chosen, and until then the
-          front is simply the dark stock it is printed on.
-        */
-        <div
-          className="flex h-full w-full items-center justify-center"
-          style={{ color: "rgba(244,241,234,.35)", font: `400 ${12 * scale}px/1 Archivo, sans-serif` }}
-          data-placeholder="postcard-front-photo"
-        >
-          No photograph chosen yet
-        </div>
-      )}
-      <div style={{ position: "absolute", left: 18 * scale, bottom: 16 * scale }}>
-        <Wordmark light />
-      </div>
-    </div>
-  );
-}
-
-export function PostcardBack({ card, scale = 1 }: { card: NfcCard; scale?: number }) {
-  const n = card.channel?.number;
-  const number = typeof n === "number" ? String(n).padStart(2, "0") : "--";
-  const sender = card.sender;
-  const from = sender
-    ? [sender.name, sender.relationship?.toLowerCase()].filter(Boolean).join(", ")
-    : null;
-
-  return (
-    <div
-      style={{
-        width: W * scale,
-        height: H * scale,
-        borderRadius: 10 * scale,
-        background: IVORY,
-        boxShadow: "0 12px 36px rgba(0,0,0,.3)",
-        boxSizing: "border-box",
-        padding: 26 * scale,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        textAlign: "center",
-        flex: "none",
-      }}
-    >
-      {/* The number, with the dot as its full stop — the identity in one mark. */}
-      <div className="flex items-end" style={{ gap: 6 * scale }}>
-        <span style={{ font: `600 ${84 * scale}px/0.9 Archivo, sans-serif`, color: INK, letterSpacing: "-.01em" }}>
-          {number}
-        </span>
-        <span
-          style={{ width: 15 * scale, height: 15 * scale, borderRadius: "50%", background: VERMILLION, marginBottom: 6 * scale }}
-          aria-hidden
-        />
-      </div>
-
-      <p
+    <div style={shell(scale)}>
+      <div
         style={{
-          font: `500 ${9.5 * scale}px/1 Archivo, sans-serif`,
-          letterSpacing: ".14em",
-          color: "rgba(20,19,15,.55)",
-          marginTop: 14 * scale,
+          position: "absolute",
+          left: 34 * scale,
+          top: 34 * scale,
+          width: 446 * scale,
+          height: 317 * scale,
+          overflow: "hidden",
+          background: "rgba(20,19,15,.06)",
         }}
       >
-        VISIT CHANNEL {number} TO SEE
-      </p>
+        {photo ? (
+          <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        ) : (
+          /* A card with no photograph yet is not an error and does not pretend
+             to be one — 18c is where one is chosen. */
+          <div
+            className="flex h-full w-full items-center justify-center"
+            style={{ font: `400 ${12 * scale}px/1 Archivo, sans-serif`, color: "rgba(20,19,15,.4)" }}
+            data-placeholder="postcard-front-photo"
+          >
+            No photograph chosen yet
+          </div>
+        )}
+      </div>
 
-      <p style={{ font: `600 ${19 * scale}px/1.2 Archivo, sans-serif`, color: INK, marginTop: 8 * scale }}>
-        {card.channel?.title ?? "—"}
-      </p>
-
-      {card.channel?.description && (
+      <div style={{ position: "absolute", left: 34 * scale, top: 368 * scale }}>
+        <span style={{ font: `700 ${46 * scale}px/1 Archivo, sans-serif`, color: INK, letterSpacing: "-.01em" }}>
+          {number}
+        </span>
         <p
           style={{
-            font: `400 ${11.5 * scale}px/1.5 Archivo, sans-serif`,
-            color: "rgba(20,19,15,.62)",
-            marginTop: 6 * scale,
-            maxWidth: 320 * scale,
+            font: `400 ${14 * scale}px/1 'Roboto Mono', monospace`,
+            letterSpacing: ".24em",
+            color: "rgba(20,19,15,0.75)",
+            marginTop: 10 * scale,
+            textTransform: "uppercase",
           }}
         >
-          {card.channel.description}
+          {card.channel?.title ?? "—"}
         </p>
-      )}
-
-      <div style={{ marginTop: "auto", paddingTop: 14 * scale }}>
-        {from && (
-          <p style={{ font: `400 ${11 * scale}px/1.4 Archivo, sans-serif`, color: "rgba(20,19,15,.7)" }}>
-            From {from}
-          </p>
-        )}
-        {card.recipient?.name && (
-          <p style={{ font: `400 ${11 * scale}px/1.4 Archivo, sans-serif`, color: "rgba(20,19,15,.7)" }}>
-            To {card.recipient.name}
-          </p>
-        )}
       </div>
     </div>
   );
 }
 
-/** Both faces, as 18d lays them out. */
+/** 23a — the bookplate: who it is from, what it opens, and a stamp. */
+export function PostcardBack({ card, scale = 1 }: { card: NfcCard; scale?: number }) {
+  const sender = card.sender?.name ?? null;
+
+  return (
+    <div style={shell(scale)}>
+      <div style={{ position: "absolute", left: 34 * scale, top: 34 * scale, width: "44%" }}>
+        {sender && (
+          <span
+            style={{
+              display: "inline-block",
+              padding: `${6 * scale}px ${16 * scale}px`,
+              background: STAMP,
+              borderRadius: 999,
+              font: `400 ${8.5 * scale}px/1 'Roboto Mono', monospace`,
+              letterSpacing: ".24em",
+              color: STOCK,
+              textTransform: "uppercase",
+            }}
+          >
+            Card from {sender}
+          </span>
+        )}
+
+        <p
+          style={{
+            font: `600 ${42 * scale}px/1.1 'Cormorant Garamond', serif`,
+            fontStyle: "italic",
+            color: VERMILLION,
+            marginTop: 16 * scale,
+          }}
+        >
+          {card.channel?.title ?? "—"}
+        </p>
+
+        {card.channel?.description && (
+          <p
+            style={{
+              font: `400 ${12.5 * scale}px/1.65 Roboto, sans-serif`,
+              color: "rgba(20,19,15,0.65)",
+              marginTop: 14 * scale,
+            }}
+          >
+            {card.channel.description}
+          </p>
+        )}
+
+        <p
+          style={{
+            font: `500 ${20 * scale}px/1.2 'Cormorant Garamond', serif`,
+            fontStyle: "italic",
+            color: "rgba(20,19,15,0.85)",
+            marginTop: 18 * scale,
+          }}
+        >
+          From {sender ?? "—"}
+        </p>
+        <p
+          style={{
+            font: `400 ${8.5 * scale}px/1 'Roboto Mono', monospace`,
+            letterSpacing: ".24em",
+            color: "rgba(20,19,15,0.55)",
+            marginTop: 8 * scale,
+            textTransform: "uppercase",
+          }}
+        >
+          For {card.recipient?.name ?? "—"}
+        </p>
+      </div>
+
+      {/* The rule that splits the bookplate from the stamp — dotted, because a
+          solid line would cut the card in two. */}
+      <span
+        aria-hidden
+        style={{
+          position: "absolute",
+          left: "57%",
+          top: 38 * scale,
+          bottom: 38 * scale,
+          width: 1,
+          backgroundImage: "linear-gradient(rgba(20,19,15,0.25) 55%, transparent 55%)",
+          backgroundSize: `1px ${8 * scale}px`,
+        }}
+      />
+
+      {/* The stamp, perforated on both edges — the detail that makes it post. */}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          right: 52 * scale,
+          top: 44 * scale,
+          width: 88 * scale,
+          height: 106 * scale,
+          background: STAMP,
+          transform: "rotate(-5deg)",
+          boxShadow: `0 ${3 * scale}px ${10 * scale}px rgba(0,0,0,.16)`,
+        }}
+      >
+        {(["left", "right"] as const).map((side) => (
+          <span
+            key={side}
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              [side]: -4.5 * scale,
+              width: 9 * scale,
+              backgroundImage: `radial-gradient(circle ${3.2 * scale}px at center, ${STOCK} ${3 * scale}px, transparent ${3.4 * scale}px)`,
+              backgroundSize: `${9 * scale}px ${9 * scale}px`,
+            }}
+          />
+        ))}
+        <span
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            font: `600 ${11 * scale}px/1 Archivo, sans-serif`,
+            letterSpacing: ".18em",
+            color: STOCK,
+          }}
+        >
+          RECALL
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Both faces, as 18d lays them out on the ivory board. */
 export function PostcardPreview({ card, scale = 1 }: { card: NfcCard; scale?: number }) {
   return (
     <div
       className="flex flex-wrap items-center justify-center"
-      style={{ gap: 36 * scale, background: IVORY, borderRadius: 20 * scale, padding: 40 * scale }}
+      style={{ gap: 36 * scale, background: "#F4F1EA", borderRadius: 20 * scale, padding: 40 * scale }}
     >
       <PostcardFront card={card} scale={scale} />
       <PostcardBack card={card} scale={scale} />
