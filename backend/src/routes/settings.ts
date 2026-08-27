@@ -11,6 +11,7 @@ import {
 } from "../services/media.js";
 import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
+import { FAMILY_SCREEN_COLUMNS } from "../services/dto.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 
 export const settingsRouter = Router();
@@ -147,3 +148,108 @@ settingsRouter.post(
     res.json({ photo_url: photo_path ? `${env.publicUrl}/api/media/subject/photo` : null });
   }
 );
+
+// ─────────────────────────────────────────── the screens in the house (047)
+
+/**
+ * Which machines are this family's screens.
+ *
+ * The question "which device is the display?" had no answer anywhere in the
+ * product. Settings could sign *this* browser out and that was all — so a
+ * family with a screen somewhere in the house could not see that it existed,
+ * when it was last used, or what it was running, and a family whose screen
+ * had been retired could not tell that from a screen that was merely asleep.
+ *
+ * Two kinds come back and the difference is the point (047). A **Recall
+ * device** is hardware this project ships; the family cannot retire it and
+ * it does not hold their browser-screen slot. A **browser screen** is a
+ * machine they paired themselves, and it is theirs to retire.
+ *
+ * Admin only, like the rest of Settings, and archive-scoped like everything
+ * else — a screen belongs to exactly one household.
+ */
+settingsRouter.get("/screens", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await supabase
+    .from("installations")
+    .select(FAMILY_SCREEN_COLUMNS)
+    .eq("archive_id", archive)
+    .eq("is_trusted", true)
+    .order("trusted_at", { ascending: true });
+
+  /*
+    A failed read is a failure, not an empty house (M221).
+
+    Answering 200 with `[]` here would tell a family that nothing is paired —
+    the one sentence that would send somebody to set up a screen they already
+    have, spending the slot the answer failed to mention.
+  */
+  if (error) return fail(res, 503, "The screens could not be read.", error);
+
+  res.json(
+    (data ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      is_recall_device: row.is_recall_device === true,
+      trusted_at: row.trusted_at,
+      last_used_at: row.last_used_at,
+      software_version: row.software_version,
+    }))
+  );
+});
+
+/**
+ * Retiring a browser screen the family paired.
+ *
+ * This is the way out that did not exist. Until now, freeing the single
+ * screen slot meant the replacement ceremony — a link to the family inbox —
+ * so a household whose screen had gone (sold laptop, wiped browser, an
+ * address nobody reads any more) was stuck, and tonight that is not
+ * hypothetical: no mail leaves production yet. An administrator standing in
+ * the room can now say "that one is gone" and pair a new machine.
+ *
+ * A Recall device is refused, and refused by the row rather than by the
+ * caller's word for it: the id is looked up, the flag is read from the
+ * database, and only then is anything written.
+ */
+settingsRouter.post("/screens/:id/retire", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data: screen, error: readError } = await supabase
+    .from("installations")
+    .select("id, name, is_trusted, is_recall_device")
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .maybeSingle();
+
+  if (readError) return fail(res, 503, "That screen could not be read.", readError);
+  if (!screen || screen.is_trusted !== true) {
+    return res.status(404).json({ error: "That screen is not one of yours." });
+  }
+  if (screen.is_recall_device === true) {
+    return res.status(409).json({
+      error:
+        "That is a Recall device. It stays with the archive — you can add another screen beside it, but this one is not retired from here.",
+    });
+  }
+
+  const { error } = await supabase
+    .from("installations")
+    .update({ is_trusted: false, revoked_at: new Date().toISOString() })
+    .eq("id", screen.id)
+    .eq("archive_id", archive)
+    .eq("is_recall_device", false);
+
+  if (error) return fail(res, 500, "That screen could not be retired.", error);
+
+  logActivity(
+    req.profile,
+    "screen_retired",
+    `${actorName(req.profile)} retired the screen "${screen.name ?? "The family screen"}"`
+  );
+
+  res.json({ ok: true });
+});

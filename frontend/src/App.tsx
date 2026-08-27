@@ -71,6 +71,9 @@ const FoundingInvitePage = lazy(() =>
 const FamilyProfilesPage = lazy(() =>
   import("@/pages/FamilyProfilesPage").then((m) => ({ default: m.FamilyProfilesPage }))
 );
+const ScreenSetupPage = lazy(() =>
+  import("@/pages/ScreenSetupPage").then((m) => ({ default: m.ScreenSetupPage }))
+);
 const AdminLayout = lazy(() =>
   import("@/layouts/AdminLayout").then((m) => ({ default: m.AdminLayout }))
 );
@@ -82,6 +85,9 @@ const ShelfPage = lazy(() =>
 );
 const CardsPage = lazy(() =>
   import("@/pages/admin/CardsPage").then((m) => ({ default: m.CardsPage }))
+);
+const NewPostcardPage = lazy(() =>
+  import("@/pages/admin/NewPostcardPage").then((m) => ({ default: m.NewPostcardPage }))
 );
 const AskPage = lazy(() =>
   import("@/pages/admin/AskPage").then((m) => ({ default: m.AskPage }))
@@ -247,6 +253,8 @@ function App() {
     pathname === "/welcome" ||
     pathname === "/signup" ||
     pathname === "/join" ||
+    // Setup wears the sign-in corridor's nothing, like the doors around it.
+    pathname === "/screen-setup" ||
     pathname === "/request" ||
     pathname.startsWith("/invite/") ||
     // The platform surface is not a family's screen and wears none of its
@@ -329,6 +337,7 @@ function App() {
            * her face on it.
            */}
           <Route path="/profiles" element={<Chooser />} />
+        <Route path="/screen-setup" element={<ScreenSetupPage />} />
 
           {/*
            * The platform owner's surface (M55) — mine, not a family's.
@@ -378,6 +387,8 @@ function App() {
             <Route path="create-channel" element={<AdminUpload />} />
 
             <Route path="cards" element={<Admin><CardsPage /></Admin>} />
+            {/* 18b–18g: making a postcard is its own corridor, not a modal. */}
+            <Route path="cards/new" element={<Admin><NewPostcardPage /></Admin>} />
             <Route path="insights" element={<Admin><InsightsPage /></Admin>} />
             <Route path="my-info" element={<Admin><MyInfoPage /></Admin>} />
             <Route path="settings" element={<Admin adminOnly><SettingsPage /></Admin>} />

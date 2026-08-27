@@ -165,6 +165,89 @@ describe("exclusivity — one screen per family", () => {
     expect(cookiesOf(res).some((c) => c.startsWith("recall_device="))).toBe(false);
   });
 
+  /*
+    047 — a Recall device is not the family's slot.
+
+    The rule counted every trusted row the same, and there are now two kinds.
+    A household shipped hardware had spent its only slot on a device it never
+    chose to spend it on, and could never pair the tablet in the kitchen.
+  */
+  it("still lets a family pair its own screen beside a Recall device", async () => {
+    world({
+      installations: [
+        {
+          id: "the-hardware",
+          archive_id: ARCHIVE_A,
+          is_trusted: true,
+          is_recall_device: true,
+          revoked_at: null,
+        },
+      ],
+    });
+
+    const res = await pair(GOOD);
+
+    expect(res.status).toBe(200);
+    expect(cookiesOf(res).some((c) => c.startsWith("recall_device="))).toBe(true);
+  });
+
+  /*
+    The other direction, and the one that matters more: narrowing the rule
+    must not dissolve it. M116's property — the family password cannot mint a
+    SECOND browser screen — is what the index and this route enforce together,
+    and a hardware row beside it must not become a way to slip past.
+  */
+  it("refuses a second browser screen even when a Recall device is also present", async () => {
+    world({
+      installations: [
+        {
+          id: "the-hardware",
+          archive_id: ARCHIVE_A,
+          is_trusted: true,
+          is_recall_device: true,
+          revoked_at: null,
+        },
+        {
+          id: "their-laptop",
+          archive_id: ARCHIVE_A,
+          is_trusted: true,
+          is_recall_device: false,
+          revoked_at: null,
+        },
+      ],
+    });
+
+    const res = await pair(GOOD);
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("screen_taken");
+    expect(recorder.forTable("installations").filter((q) => q.op === "insert")).toHaveLength(0);
+  });
+
+  /*
+    The fail-safe direction, written as its own case because the first draft
+    got it backwards.
+
+    That draft filtered the query on `is_recall_device = false`, so a trusted
+    row whose flag was absent or unreadable dropped out of the answer and the
+    slot looked empty — a guard failing OPEN on the one question it exists to
+    settle, and the cost is a second display in somebody's house. Exemption
+    now requires proof: anything not explicitly hardware still blocks.
+  */
+  it("treats a trusted row that does not prove it is hardware as holding the slot", async () => {
+    world({
+      installations: [
+        // No `is_recall_device` at all — the shape the old filter dropped.
+        { id: "unlabelled", archive_id: ARCHIVE_A, is_trusted: true, revoked_at: null },
+      ],
+    });
+
+    const res = await pair(GOOD);
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("screen_taken");
+  });
+
   it("translates a lost pairing race into the same refusal", async () => {
     // Two browsers pass the "no trusted screen yet" check together; the
     // database's unique index answers the loser with 23505.

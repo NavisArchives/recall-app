@@ -162,6 +162,23 @@ const EMPTY_ANSWERS: Record<string, unknown> = {
   // A platform with no families yet is launch day, not a fault, so the
   // database it just read successfully says so.
   "/owner/families": { families: [], database: "up" },
+  // routes/settings.ts — the screens list. A family with nothing paired is a
+  // real and common state, and the one the block must never invent.
+  "/settings/screens": [],
+  /*
+    routes/settings.ts:56 — `if (!data) return res.json(null)`. An archive
+    with no subject row yet answers a literal `null`, which is why this one
+    is not `{}`: the page's "no subject yet" branch keys on null, and an
+    empty object would send it down the wrong path entirely.
+
+    Both of these are here so the Settings page can be looked at at all in
+    `empty`. Without them it refused at its first read and no section below
+    the subject card ever rendered — the screens list included.
+  */
+  "/settings": null,
+  // routes/settings.ts:110 — a laptop with no mail credentials, which is
+  // also exactly what production is today.
+  "/settings/email": { from: null, configured: false },
   // routes/owner.ts — the doorstep's success body, with both lists empty.
   "/owner/door": { requests: [], invitations: [], database: "up" },
   // routes/owner.ts — the health body when the probe is up and every count

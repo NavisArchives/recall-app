@@ -103,6 +103,19 @@ export const PAGES: PageEntry[] = [
     load: () => import("@/pages/AdminUpload").then((m) => named("AdminUpload", m)) },
   { path: "/admin/cards", name: "CardsPage", allow: BOTH,
     load: () => import("@/pages/admin/CardsPage").then((m) => named("CardsPage", m)) },
+  /*
+    Added by this seat, not the one that wrote the page (design §18).
+
+    `cards/new` landed in `2191317` without a registry entry, which is
+    exactly what `pageRegistry.test.ts` exists to catch — and it did, on
+    committed main. One line here is cheaper than a red suite on a shared
+    tree, and the page is inspectable from the moment it exists rather than
+    whenever somebody remembers.
+  */
+  { path: "/admin/cards/new", name: "NewPostcardPage", allow: BOTH,
+    load: () => import("@/pages/admin/NewPostcardPage").then((m) => named("NewPostcardPage", m)) },
+  { path: "/admin/cards/new", name: "NewPostcardPage", allow: BOTH,
+    load: () => import("@/pages/admin/NewPostcardPage").then((m) => named("NewPostcardPage", m)) },
   { path: "/admin/insights", name: "InsightsPage", allow: BOTH,
     load: () => import("@/pages/admin/InsightsPage").then((m) => named("InsightsPage", m)) },
   { path: "/admin/my-info", name: "MyInfoPage", allow: BOTH,
