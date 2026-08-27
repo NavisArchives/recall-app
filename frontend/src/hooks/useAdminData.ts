@@ -2,6 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Author, Channel } from "@/types";
 
+/**
+ * A physical card that opens a channel — a tag someone taps, or a postcard
+ * Recall prints and posts (design §18, migration 047).
+ *
+ * Nothing the channel already knows is stored on the card: the number, title
+ * and description come through the embed, so correcting a channel corrects
+ * every card that opens it. That is the brief's rule — "the channel is the
+ * source of truth" — expressed as a type.
+ */
+export type CardKind = "nfc" | "postcard";
+/** Postcards only. A tag has no send lifecycle, so its state is null (047). */
+export type CardState = "draft" | "ready" | "queued" | "sent" | "delivered";
+
 export interface NfcCard {
   id: string;
   label: string;
@@ -9,8 +22,20 @@ export interface NfcCard {
   channel_id: string | null;
   linked_object: string | null;
   created_at: string;
-  channel?: { id: string; number: number; title: string } | null;
+  kind: CardKind;
+  state: CardState | null;
+  media_file_id: string | null;
+  recurrence: "once" | "weekly" | "monthly";
+  photo_mode: "chosen" | "newest";
+  next_send_at: string | null;
+  sent_at: string | null;
+  delivered_at: string | null;
+  shipping_reference: string | null;
+  channel?: { id: string; number: number; title: string; description?: string | null } | null;
   linker?: { id: string; name: string } | null;
+  photo?: { id: string; url: string; caption: string | null } | null;
+  sender?: { id: string; name: string; relationship: string | null } | null;
+  recipient?: { id: string; name: string } | null;
 }
 
 export interface Mission {

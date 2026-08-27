@@ -4,12 +4,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoreVertical } from "lucide-react";
 import { api } from "@/lib/api";
 import { listState } from "@/lib/listState";
-import { useChannels, useMissions, useNfcCards, type NfcCard } from "@/hooks/useAdminData";
+import { useChannels, useMissions, useNfcCards, type NfcCard, type CardState } from "@/hooks/useAdminData";
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { Select } from "@/components/admin/Select";
 import { useDisplay } from "@/lib/DisplayContext";
-import { GhostPill, PageFrame, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
-import { placeholderProps } from "@/lib/placeholder";
+import { PageFrame, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
@@ -86,7 +85,13 @@ export function CardsPage() {
     };
   }, [missionMode, navigate, location.pathname]);
 
-  const [adding, setAdding] = useState(false);
+  /*
+    Registering a tap card is the second choice inside the create flow now
+    (18a has one button), so the flow sends you back here with this flag
+    rather than the form living behind a competing button on the overview.
+  */
+  const openRegister = (location.state as { register?: boolean } | null)?.register === true;
+  const [adding, setAdding] = useState(openRegister);
   const [label, setLabel] = useState("");
   const [object, setObject] = useState("");
   const [linking, setLinking] = useState<string | null>(null);
@@ -199,9 +204,33 @@ export function CardsPage() {
     onError: (err: Error) => setError(err.message),
   });
 
-  const rows = cards ?? [];
-  const cardsState = listState({ isPending, isError, count: rows.length });
-  const linked = rows.filter((c) => c.channel_id).length;
+  /*
+    18a's filter bar. Two independent axes, exactly as the frame draws them:
+    a KIND on the left (All / Postcards / NFC cards) and a STATE beside it
+    (Draft / Ready to send / Sent / Delivered), with a search over the words
+    a family would actually remember — the card's own name and the channel it
+    opens.
+
+    Both are click-to-toggle rather than exclusive-select: a state chip stays
+    usable while a kind is chosen, because "the postcards still waiting to go"
+    is one question, not two.
+  */
+  const [kindFilter, setKindFilter] = useState<"all" | "postcard" | "nfc">("all");
+  const [stateFilter, setStateFilter] = useState<CardState | null>(null);
+  const [search, setSearch] = useState("");
+
+  const allRows = cards ?? [];
+  const rows = allRows.filter((c) => {
+    if (kindFilter !== "all" && (c.kind ?? "nfc") !== kindFilter) return false;
+    if (stateFilter && c.state !== stateFilter) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (c.label ?? "").toLowerCase().includes(q) ||
+      (c.channel?.title ?? "").toLowerCase().includes(q)
+    );
+  });
+  const cardsState = listState({ isPending, isError, count: allRows.length });
 
   /** The channel picker both Link and Relink open inside a tile (M96: cancel + Escape). */
   const picker = (card: NfcCard) => (
@@ -348,38 +377,98 @@ export function CardsPage() {
           {missionMode && <div className="mission-veil" aria-hidden="true" />}
 
           <PageHeader
-            title="NFC Cards"
+            title="Cards"
             subtitle={
               <>
-                {who === "she" ? "She" : who} touches a card to the frame and its channel plays
-                {/*
-                  The figure is a claim too (M202).
-
-                  "· 0 of 0 linked" rendered on a failed load, right beside
-                  the card that correctly said the list could not be read —
-                  and it appeared in the paused state as well, asserted
-                  before anything had arrived. `rows` is `cards ?? []`, so
-                  the count was measuring the absence of an answer.
-
-                  Nothing about the fleet is said until the fleet is known.
-                */}
-                {cardsState === "ready" || cardsState === "empty" ? (
-                  <> · {linked} of {rows.length} linked</>
-                ) : null}
+                Physical cards that give {who === "she" ? "her" : who} simple access to her
+                channels.
+                <br />
+                Each one opens a channel — nothing on it is typed twice.
               </>
             }
             actions={
-              <>
-                {/* Drawn in the frame; there is no ordering flow behind it yet. */}
-                <span {...placeholderProps("cards.orderMore")}>
-                  <GhostPill>Order more cards</GhostPill>
-                </span>
-                <PrimaryPill onClick={() => setAdding((v) => !v)}>
-                  {adding ? "Cancel" : "+ Register a card"}
-                </PrimaryPill>
-              </>
+              /*
+                One action, as 18a draws it. The old pair — "Order more cards"
+                (a placeholder with nothing behind it) and "+ Register a card"
+                — became one door: registering a tag is now the second choice
+                INSIDE the flow rather than a competing button out here, so
+                the overview asks one question instead of three.
+
+                The linked count that used to sit in the subtitle is gone with
+                them. M202 put it there to stop a fabricated figure appearing
+                on a failed read; the frame does not have it at all, and a
+                number that is not shown cannot be wrong.
+              */
+              <PrimaryPill onClick={() => navigate("/admin/cards/new")}>+ Create card</PrimaryPill>
             }
           />
+
+          {/* ── 18a's filter bar ─────────────────────────────────────── */}
+          <div className="flex flex-none flex-wrap items-center gap-2">
+            {([
+              ["all", "All"],
+              ["postcard", "Postcards"],
+              ["nfc", "NFC cards"],
+            ] as const).map(([value, label]) => {
+              const on = kindFilter === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setKindFilter(value)}
+                  className="rounded-full px-[15px] py-2 text-[12.5px] leading-none"
+                  style={
+                    on
+                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                      : { border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink),.7)" }
+                  }
+                  aria-pressed={on}
+                >
+                  {label}
+                </button>
+              );
+            })}
+
+            <span className="mx-1 h-4 w-px" style={{ background: "rgba(var(--ink),.14)" }} aria-hidden />
+
+            {([
+              ["draft", "Draft"],
+              ["ready", "Ready to send"],
+              ["sent", "Sent"],
+              ["delivered", "Delivered"],
+            ] as const).map(([value, label]) => {
+              const on = stateFilter === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  /* Click the chip you are on to clear it — the family's way
+                     back to "everything" without hunting for All. */
+                  onClick={() => setStateFilter(on ? null : value)}
+                  className="rounded-full px-3 py-[7px] font-mono text-[11.5px] leading-none"
+                  style={{
+                    letterSpacing: ".06em",
+                    color: on ? "var(--fg)" : "rgba(var(--ink),.55)",
+                    border: `1px solid ${on ? "rgba(var(--ink),.28)" : "transparent"}`,
+                  }}
+                  aria-pressed={on}
+                >
+                  {label}
+                </button>
+              );
+            })}
+
+            <label className="ml-auto">
+              <span className="sr-only">Search cards</span>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search cards"
+                className="w-[220px] rounded-full bg-transparent px-4 py-2 text-[12.5px] outline-none focus:border-accent"
+                style={{ border: "1px solid rgba(var(--ink),.12)", color: "var(--fg)" }}
+              />
+            </label>
+          </div>
 
           {/* One line of feedback, always reserved so the grid never jumps. */}
           <p
