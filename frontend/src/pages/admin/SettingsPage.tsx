@@ -10,6 +10,7 @@ import type { SubjectProfile } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 import { useDisplay } from "@/lib/DisplayContext";
 import { getTheme, setTheme, type Theme } from "@/lib/theme";
+import { ScreensBlock } from "@/components/admin/ScreensBlock";
 
 const FIELD =
   "mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
@@ -428,6 +429,8 @@ export function SettingsPage() {
           })}
         </div>
       </section>
+
+      <ScreensBlock subject={subjectName?.trim() || null} />
 
       {/* The one deliberate way to untrust this machine. The switcher never
           signs the installation out on her screen — decommissioning a device

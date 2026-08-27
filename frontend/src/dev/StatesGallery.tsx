@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PinCard } from "@/components/login/PinCard";
 import { PinInput } from "@/components/login/PinInput";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
+import { ScreenRow } from "@/components/admin/ScreensBlock";
 import { Sheet, SheetCancel } from "@/mobile/Sheet";
 import {
   BentoCard,
@@ -49,6 +50,15 @@ function Case({ label, note, children }: { label: string; note?: string; childre
   );
 }
 
+const SCREEN_FIXTURE = {
+  id: "fixture",
+  name: "Living-room display",
+  is_recall_device: false,
+  trusted_at: "2026-02-01T00:00:00.000Z",
+  last_used_at: null as string | null,
+  software_version: null as string | null,
+};
+
 export function StatesGallery() {
   const [pin, setPin] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -64,6 +74,112 @@ export function StatesGallery() {
         Current width: <span className="font-mono">{window.innerWidth}px</span> — reload after
         resizing to re-run the first-paint scan.
       </p>
+
+      {/*
+        ── The screens list, in the states a fetch cannot reach (047) ────
+
+        `ScreensBlock` asks `/settings/screens`, which needs an administrator's
+        session, so the page gallery can only ever show it empty, pending or
+        failed. These are the populated rows — and they carry the whole point
+        of 047, which is that two kinds of row look and behave differently.
+      */}
+      <Case
+        label="SCREEN — A RECALL DEVICE"
+        note="Hardware we ship: a shield, a mark, and NO retire control — the family may not retire it. If a Retire button appears here, that is the bug."
+      >
+        <ul className="flex flex-col gap-2.5">
+          <ScreenRow
+            screen={{
+              ...SCREEN_FIXTURE,
+              id: "hw",
+              is_recall_device: true,
+              last_used_at: new Date(Date.now() - 86_400_000).toISOString(),
+              software_version: "1.4.0",
+            }}
+            confirming={false}
+            busy={false}
+            onAsk={() => {}}
+            onCancel={() => {}}
+            onRetire={() => {}}
+          />
+        </ul>
+      </Case>
+
+      <Case
+        label="SCREEN — A BROWSER THE FAMILY PAIRED"
+        note="Theirs to retire, so the control is here. This is the way out that did not exist before — the alternative was a link to an inbox nobody could receive."
+      >
+        <ul className="flex flex-col gap-2.5">
+          <ScreenRow
+            screen={{
+              ...SCREEN_FIXTURE,
+              id: "browser",
+              name: "The family screen",
+              last_used_at: new Date(Date.now() - 9 * 86_400_000).toISOString(),
+              software_version: "1.4.0",
+            }}
+            confirming={false}
+            busy={false}
+            onAsk={() => {}}
+            onCancel={() => {}}
+            onRetire={() => {}}
+          />
+        </ul>
+      </Case>
+
+      <Case
+        label="SCREEN — MID-CONFIRM"
+        note="Retiring is one press away from the display going dark, so it asks. The row must not reflow when the controls swap."
+      >
+        <ul className="flex flex-col gap-2.5">
+          <ScreenRow
+            screen={{ ...SCREEN_FIXTURE, id: "confirm" }}
+            confirming
+            busy={false}
+            onAsk={() => {}}
+            onCancel={() => {}}
+            onRetire={() => {}}
+          />
+        </ul>
+      </Case>
+
+      <Case
+        label="SCREEN — NEVER USED, NO VERSION"
+        note="A machine paired and not yet opened. It must say 'Not used yet' and stay SILENT about the version — 'Version unknown' reads as a fault on a row that is fine."
+      >
+        <ul className="flex flex-col gap-2.5">
+          <ScreenRow
+            screen={{ ...SCREEN_FIXTURE, id: "fresh" }}
+            confirming={false}
+            busy={false}
+            onAsk={() => {}}
+            onCancel={() => {}}
+            onRetire={() => {}}
+          />
+        </ul>
+      </Case>
+
+      <Case
+        label="SCREEN — THE LONGEST PLAUSIBLE NAME"
+        note="A name somebody typed, beside a badge and a control, on a narrow admin column."
+      >
+        <ul className="flex flex-col gap-2.5">
+          <ScreenRow
+            screen={{
+              ...SCREEN_FIXTURE,
+              id: "long",
+              name: "Grandma's living-room television in the back room",
+              is_recall_device: true,
+              software_version: "1.4.0-beta.2",
+            }}
+            confirming={false}
+            busy={false}
+            onAsk={() => {}}
+            onCancel={() => {}}
+            onRetire={() => {}}
+          />
+        </ul>
+      </Case>
 
       {/* ── The regression's own screen, in every state it has ─────────── */}
       <Case

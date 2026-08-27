@@ -90,6 +90,18 @@ export const OWNER_CHANNEL_COLUMNS = "id, archive_id, created_at";
 export const OWNER_PERSON_COLUMNS = "id, archive_id";
 export const OWNER_MEDIA_COLUMNS = "id, archive_id, created_at";
 export const OWNER_INSTALLATION_COLUMNS = "id, archive_id, is_trusted, last_used_at, revoked_at";
+
+/**
+ * What a family may know about its own screens (047).
+ *
+ * No `secret_hash` and no `username`: the pairing credential is minted for
+ * the machine and thrown away, and nothing on a Settings page needs either.
+ * What is here is what somebody standing in the room needs to recognise
+ * which device is which — a name, when it was last used, what it is running,
+ * and whether it is hardware they may not retire.
+ */
+export const FAMILY_SCREEN_COLUMNS =
+  "id, name, is_trusted, is_recall_device, trusted_at, last_used_at, software_version";
 export const OWNER_ACTIVITY_COLUMNS = "id, archive_id, action_type, created_at";
 export const OWNER_VISIT_COLUMNS = "id, archive_id, started_at";
 
@@ -127,3 +139,20 @@ export async function toPublicPerson<T extends PersonRow | null>(person: T) {
 export async function toPublicPeople(people: PersonRow[]) {
   return Promise.all(people.map((person) => toPublicPerson(person)));
 }
+
+/**
+ * A physical card — a tag someone taps, or a postcard Recall prints and posts.
+ *
+ * It lives here rather than beside the route (047) so the boot preflight can
+ * see it. The check derives its work from this file's exports, so a column
+ * list kept anywhere else is a blind spot of exactly the kind the check
+ * exists to close — and this one gained ten columns in a single migration.
+ *
+ * `tag_code` is the only field a stranger could use: it is what an NFC tag
+ * emits, and the card registry is already behind `CAN_WRITE_CONTENT`.
+ */
+export const CARD_COLUMNS =
+  "id, label, tag_code, channel_id, linked_object, linked_by, created_at, updated_at, " +
+  "kind, state, media_file_id, from_person_id, to_person_id, " +
+  "recurrence, photo_mode, next_send_at, sent_at, delivered_at, shipping_reference";
+

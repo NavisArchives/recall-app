@@ -321,15 +321,38 @@ familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
   // and it must refuse exactly where the insert would fail, so the flag is
   // re-checked on the returned rows too, not only in the query. Revoked rows
   // deliberately count: the index does not exclude them.
+  /*
+    A Recall device does not hold the family's slot (047).
+
+    This counted every trusted row, so a household that had been shipped
+    hardware could never pair the tablet in the kitchen: its one slot was
+    spent on a device it never chose to spend it on. The index below it was
+    narrowed to browser screens for the same reason, and the two must agree
+    or this gives a kind refusal to something the database would have
+    allowed — or worse, promises something the database then refuses with a
+    23505 the caller reads as a server fault.
+  */
   const { data: trusted, error: trustedError } = await supabase
     .from("installations")
-    .select("id, is_trusted")
+    .select("id, is_trusted, is_recall_device")
     .eq("archive_id", family.archive_id)
-    .eq("is_trusted", true)
-    .limit(1);
+    .eq("is_trusted", true);
 
   if (trustedError) return fail(res, 500, "The screen could not be set up.", trustedError);
-  if ((trusted ?? []).some((row) => row.is_trusted === true)) {
+
+  /*
+    A row is exempt only when it PROVES it is hardware — `!== true` blocks,
+    rather than `=== false` letting anything else through.
+
+    Written this way round on purpose. The narrow version filtered the query
+    on `is_recall_device = false`, so any trusted row whose flag was absent
+    or unreadable simply vanished from the answer and the slot looked empty.
+    That is a guard that fails **open** on the one question it exists to
+    settle, and the cost is a second display in somebody's house. The column
+    is `not null default false`, so in the database this distinction never
+    arises — which is exactly why it must not be the thing the rule leans on.
+  */
+  if ((trusted ?? []).some((row) => row.is_trusted === true && row.is_recall_device !== true)) {
     return res.status(409).json(SCREEN_TAKEN);
   }
 
@@ -482,11 +505,21 @@ familyRouter.post("/replace-screen/complete", loginLimiter, async (req, res) => 
     return res.status(400).json(DEAD_LINK);
   }
 
+  /*
+    The ceremony retires the browser screen it is replacing — never the
+    hardware beside it (047).
+
+    Unscoped, this update untrusted every trusted row in the archive, which
+    after 047 includes any Recall device. A family asking to move Recall to a
+    new laptop would have silently switched off the display in the living
+    room, and nothing in the ceremony would have said so.
+  */
   const { error: retireError } = await supabase
     .from("installations")
     .update({ is_trusted: false, revoked_at: new Date().toISOString() })
     .eq("archive_id", family.archive_id)
-    .eq("is_trusted", true);
+    .eq("is_trusted", true)
+    .eq("is_recall_device", false);
   if (retireError) return fail(res, 500, "The screen could not be replaced.", retireError);
 
   return becomeFamilyScreen(req, res, family.archive_id);

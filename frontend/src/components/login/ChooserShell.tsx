@@ -115,6 +115,7 @@ export function ChooserShell({
   screen,
   onSignOut,
   footNote,
+  corner,
   children,
 }: {
   title: string;
@@ -124,6 +125,14 @@ export function ChooserShell({
   onSignOut?: () => void;
   /** The quiet line under the foot — "Recall is invitation-only", etc. */
   footNote?: ReactNode;
+  /**
+   * A small standing control in the bottom-left corner — setup, not choosing.
+   *
+   * It has its own column rather than being absolutely positioned over the
+   * foot, so the note and the log-out stay centred on the page and nothing
+   * can slide underneath anything else as the note gets longer.
+   */
+  corner?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -153,7 +162,10 @@ export function ChooserShell({
         family"; the family password returns the machine, which the sign-in
         page is where a person learns.
       */}
-      <div className="flex flex-none items-center justify-center gap-5 pb-1">
+      <div className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-4 pb-1">
+        <div className="flex justify-start">{corner}</div>
+
+        <div className="flex items-center justify-center gap-5">
         {footNote && (
           <p className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.4)" }}>
             {footNote}
@@ -173,6 +185,10 @@ export function ChooserShell({
             Log out of this family
           </button>
         )}
+        </div>
+
+        {/* The balancing column, so the middle is the page's middle. */}
+        <div aria-hidden />
       </div>
     </div>
   );

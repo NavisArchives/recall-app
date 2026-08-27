@@ -17,6 +17,7 @@ import {
   splitForDensity,
   type ChooserPerson,
 } from "@/components/login/ChooserShell";
+import { Monitor } from "lucide-react";
 import { useIsMobile } from "@/mobile/useIsMobile";
 
 /**
@@ -450,6 +451,31 @@ export function FamilyProfilesPage() {
       }
       onSignOut={() => void signOut().then(() => navigate("/login", { replace: true }))}
       footNote="Not on the shelf? Someone in the family adds you — Recall is invitation-only."
+      /*
+        Setup, in the corner where setup belongs (F44).
+
+        Small and quiet on purpose: on this page the act is choosing a
+        profile, and handing a machine the family's one screen is a thing
+        somebody does once. It sits opposite the log-out — the two controls
+        that are about this *browser* rather than about who is using it.
+
+        Desktop only, and that is a decision rather than an omission. The
+        phone chooser does not get it: a family has one screen slot, taking
+        it back needs an emailed link, and a button that lets somebody spend
+        that slot on the phone in their hand is a trap — not a smaller
+        version of this one.
+      */
+      corner={
+        <button
+          type="button"
+          onClick={() => navigate("/screen-setup")}
+          className="flex items-center gap-2 rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.14em] transition-colors hover:bg-white/[0.06]"
+          style={{ border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink-cream),.5)" }}
+        >
+          <Monitor size={13} strokeWidth={1.8} aria-hidden />
+          MAKE MAIN DISPLAY
+        </button>
+      }
     >
       {isLoading ? (
         <p className="text-sm text-fg-muted">Loading…</p>

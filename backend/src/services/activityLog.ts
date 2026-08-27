@@ -15,7 +15,11 @@ export type ActionType =
   | "nfc_linked"
   | "nfc_unlinked"
   | "mission_completed"
-  | "profile_edited";
+  | "profile_edited"
+  // 047 — a screen the family retired from Settings. No DB constraint backs
+  // this column, so the union is the whole rule; adding one here is the
+  // entire change.
+  | "screen_retired";
 
 /**
  * How close together two identical entries have to be to count as one event.
