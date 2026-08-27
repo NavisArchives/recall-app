@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ScanLine, Hash } from "lucide-react";
 import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
 import { LAST_CHANNEL_KEY } from "@/lib/lastChannel";
@@ -75,11 +74,14 @@ export function Home() {
    * name, so in the night band that leaves nothing at all to say, and the
    * line renders empty rather than stale.
    */
-  const greeting = timeOfDay
-    ? subjectName
-      ? `${timeOfDay}, ${subjectName}`
-      : timeOfDay
-    : (subjectName ?? "");
+  /*
+    Split rather than joined, because 24ab puts the accent on her NAME —
+    "Good evening, " in cream and the name in lifted amber. The night band
+    still has no time-of-day half, so it renders the name alone; and when the
+    name cannot be read the line drops it rather than risk another family's.
+  */
+  const greetingLead = timeOfDay ? (subjectName ? `${timeOfDay}, ` : timeOfDay) : "";
+  const greetingName = timeOfDay ? (subjectName ?? "") : (subjectName ?? "");
 
   // The last memory she looked at glows behind the welcome, so this screen
   // feels like a room she has been in rather than an empty one.
@@ -99,54 +101,98 @@ export function Home() {
   }, [last, setBackdrop]);
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-[4vh] px-[4vw] text-center">
-      <div className="space-y-[1.5vh]">
-        <p className="t-subtitle not-italic">{greeting || "\u00a0"}</p>
-        <h1 className="t-hero uppercase">Welcome to Recall</h1>
-        <p className="t-body">Where would you like to start?</p>
-      </div>
+    /*
+      Home, to display spec 24ab. Sizes are the spec's design pixels over
+      14.4 (its 1440-wide space), so the screen scales with the television
+      rather than assuming one.
+    */
+    <div className="flex h-full flex-col items-center justify-center px-[4vw] text-center">
+      <p
+        className="font-mono uppercase"
+        style={{ fontSize: "0.9vw", letterSpacing: ".38em", color: "rgba(242,241,238,.55)" }}
+      >
+        Welcome to Recall
+      </p>
 
-      <div className="relative grid w-full max-w-4xl gap-6 sm:grid-cols-2">
-        {/*
-          A short rule standing in the gap between the two options (M85):
-          two-thirds of the row's height, centered top-to-bottom, so it
-          separates them without drawing an edge down the whole screen.
+      <h1
+        className="mt-[1.6vh]"
+        style={{ font: "300 5.83vw/1.05 Roboto, sans-serif", color: "#F2F1EE" }}
+      >
+        {greetingLead}
+        <span style={{ color: "#E29A68" }}>{greetingName}</span>
+        {/* Non-breaking space keeps the line's height while the name loads,
+            so the two cards below do not jump up and settle. */}
+        {!greetingLead && !greetingName ? "\u00a0" : ""}
+      </h1>
 
-          Only where there are two columns to separate — once the options
-          stack, the line would be an orphan lying across them, so it goes.
-        */}
+      <p
+        className="mt-[2.7vh]"
+        style={{ font: "300 1.6vw/1.4 Roboto, sans-serif", color: "rgba(242,241,238,.66)" }}
+      >
+        How would you like to begin?
+      </p>
+
+      {/*
+        Both cards are INFORMATIONAL, and that is why neither has a focus
+        state: the NFC reader is a keyboard that types digits, so both routes
+        into the archive are blind. Nothing here is clickable because nothing
+        here is pointed at.
+      */}
+      <div className="mt-[5.7vh] flex flex-wrap items-stretch justify-center gap-[1.53vw]">
         <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/2 hidden h-2/3 w-px -translate-x-1/2 -translate-y-1/2 sm:block"
-          style={{ background: "var(--line)" }}
-        />
-
-        <div className="surface-card flex items-start gap-4 p-7 text-left">
-          <ScanLine className="mt-1 h-8 w-8 flex-shrink-0 text-accent" aria-hidden />
-          <div>
-            <p className="text-xl font-medium">Scan something</p>
-            <p className="mt-1 text-lg leading-relaxed text-fg-muted">
-              Put one of your objects on the reader to open its memories.
-            </p>
-          </div>
+          className="flex flex-col items-start text-left"
+          style={{
+            width: "25vw",
+            padding: "1.67vw 1.94vw",
+            borderRadius: "1.25vw",
+            border: "1px solid rgba(242,241,238,.3)",
+            background: "rgba(11,11,12,.5)",
+          }}
+        >
+          <span
+            aria-hidden
+            style={{ width: "0.69vw", height: "0.69vw", borderRadius: "50%", background: "#C87941" }}
+          />
+          <p className="mt-[1.4vh]" style={{ font: "400 1.53vw/1.3 Roboto, sans-serif", color: "#F2F1EE" }}>
+            Place a card on the reader
+          </p>
+          <p
+            className="mt-[0.9vh] font-mono uppercase"
+            style={{ fontSize: "0.83vw", letterSpacing: ".16em", color: "rgba(242,241,238,.55)" }}
+          >
+            It opens by itself
+          </p>
         </div>
 
-        <div className="surface-card flex items-start gap-4 p-7 text-left">
-          <Hash className="mt-1 h-8 w-8 flex-shrink-0 text-accent" aria-hidden />
-          <div>
-            <p className="text-xl font-medium">Enter a number</p>
-            <p className="mt-1 text-lg leading-relaxed text-fg-muted">
-              Type a channel number to look around.
-            </p>
-          </div>
+        <div
+          className="flex flex-col items-start text-left"
+          style={{
+            width: "25vw",
+            padding: "1.67vw 1.94vw",
+            borderRadius: "1.25vw",
+            border: "1px solid rgba(242,241,238,.3)",
+            background: "rgba(11,11,12,.5)",
+          }}
+        >
+          {/* The cue is a channel number in the card's own italic — it shows
+              the shape of the answer rather than describing it. */}
+          <span
+            aria-hidden
+            style={{ font: "italic 400 1.81vw/1 Roboto, sans-serif", color: "#E29A68" }}
+          >
+            02
+          </span>
+          <p className="mt-[1.4vh]" style={{ font: "400 1.53vw/1.3 Roboto, sans-serif", color: "#F2F1EE" }}>
+            Type a channel number
+          </p>
+          <p
+            className="mt-[0.9vh] font-mono uppercase"
+            style={{ fontSize: "0.83vw", letterSpacing: ".16em", color: "rgba(242,241,238,.55)" }}
+          >
+            Two digits, like on the cards
+          </p>
         </div>
       </div>
-
-      {last && (
-        <p className="label-caps">
-          Seen recently — channel {String(last.number).padStart(2, "0")} · {last.title}
-        </p>
-      )}
     </div>
   );
 }
