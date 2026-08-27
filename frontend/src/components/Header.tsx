@@ -4,6 +4,7 @@ import { useGlobalKeyboardControls } from "@/hooks/useGlobalKeyboardControls";
 import { useDisplay } from "@/lib/DisplayContext";
 import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
 import { useAuth } from "@/context/AuthContext";
+import { px } from "@/lib/designSpace";
 
 /**
  * Which two-digit code the current route corresponds to. Read from the path
@@ -56,6 +57,105 @@ export function Header() {
 
   return (
     <>
+      {/*
+        The display header, to spec 24: absolute at left/right 56, top 44,
+        each block starting at the top rather than centred in the band.
+
+        Its own element rather than a variant of the management row below.
+        The two share nothing but a position on the page — this one is read
+        from a sofa and is drawn in the mockup's own pixels; that one is a
+        toolbar for somebody at a keyboard.
+      */}
+      {!onAdmin ? (
+        <header className="relative h-header flex-shrink-0">
+          {/* Left: the channel, the way the physical card reads. */}
+          <div className="absolute" style={{ left: px(56), top: px(44) }}>
+            <p
+              className="font-mono uppercase"
+              style={{
+                fontSize: px(13),
+                letterSpacing: ".3em",
+                color: "rgba(242,241,238,.55)",
+              }}
+            >
+              Channel
+            </p>
+            {/*
+              Italic 300, not 900.
+
+              It shipped at weight 900 with negative tracking, which at 76px
+              is a headline shouting the number — and the number is not the
+              memory, it is the label on the card in her hand. The design's
+              is light and open, and now that `1,300` is actually loaded the
+              browser draws the real face instead of slanting the upright one.
+            */}
+            <p
+              style={{
+                font: `italic 300 ${px(76)}/1 Roboto, sans-serif`,
+                color: "#F2F1EE",
+                marginTop: px(10),
+              }}
+            >
+              {code}
+            </p>
+          </div>
+
+          {/* Centre: the clock, centred on the frame — not on what is left
+              over between the two side blocks. */}
+          <div className="absolute text-center" style={{ left: 0, right: 0, top: px(44) }}>
+            <p
+              className="font-mono"
+              style={{ fontSize: px(54), lineHeight: 1, color: "#F2F1EE" }}
+            >
+              {time}
+            </p>
+            <p
+              style={{
+                font: `400 ${px(16)}/1.2 Roboto, sans-serif`,
+                color: "rgba(242,241,238,.55)",
+                marginTop: px(10),
+              }}
+            >
+              {date}
+            </p>
+          </div>
+
+          {/* Right: what this screen can do — never the screen she is on. */}
+          <div
+            className="absolute font-mono text-right"
+            style={{
+              right: px(56),
+              top: px(44),
+              fontSize: px(13),
+              lineHeight: 2.1,
+              color: "rgba(242,241,238,.55)",
+            }}
+          >
+            {status ? (
+              <>
+                {status.hint && <p>{status.hint}</p>}
+                {/*
+                  A counter is for finding your place among several things. On
+                  a single photograph, a film or a voice message it says
+                  "1 OF 1", which answers a question nobody asked and implies
+                  there is somewhere else to go (spec 24).
+                */}
+                {status.total != null && status.total > 1 && (
+                  <p style={{ color: "#E29A68" }}>
+                    {status.current} OF {status.total}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                {code !== "00" && <p>00 → every channel</p>}
+                {code !== "98" && <p>98 → home</p>}
+                {code !== "10" && <p>10 → family</p>}
+              </>
+            )}
+          </div>
+        </header>
+      ) : (
       <header className="grid h-header flex-shrink-0 grid-cols-3 items-center px-[4vw]">
         <div>
           {onAdmin ? (
@@ -127,6 +227,7 @@ export function Header() {
           )}
         </div>
       </header>
+      )}
 
       {typedDigits.length > 0 && (
         <div

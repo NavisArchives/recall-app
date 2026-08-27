@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDisplay } from "@/lib/DisplayContext";
 import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
 import { fromTop, px } from "@/lib/designSpace";
+import { ChannelIntro, eyebrow } from "@/components/display/ChannelIntro";
 import type { ChannelWithMedia, MediaFile } from "@/types";
 
 /**
@@ -26,17 +27,7 @@ import type { ChannelWithMedia, MediaFile } from "@/types";
  */
 
 const CREAM = "#F2F1EE";
-const MUTED = "rgba(242,241,238,.55)";
-const BODY = "rgba(242,241,238,.72)";
 const ACCENT = "#C87941";
-
-/** `A FILM · AUGUST 2024` — the month it belongs to, not the day. */
-function eyebrowFor(date: string | null | undefined): string {
-  if (!date) return "A FILM";
-  const when = new Date(date);
-  if (Number.isNaN(when.getTime())) return "A FILM";
-  return `A FILM · ${when.toLocaleDateString("en-GB", { month: "long", year: "numeric" }).toUpperCase()}`;
-}
 
 function clock(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -108,97 +99,74 @@ export function VideoScreen({ channel }: { channel: ChannelWithMedia }) {
 
   return (
     <div className="relative h-full overflow-hidden">
+      {/*
+        The ambient background — the layer recipe every content channel uses.
+
+        This screen was drawn on flat ground, so a film sat in a black
+        rectangle on a black page and the whole screen went dead. The room
+        behind her television should carry the film's own colour.
+
+        Three layers: a warm wash that is already right before anything has
+        loaded, the picture itself blurred to a colour field, and a scrim so
+        the words stay legible over whatever the film happens to be showing.
+        The picture's container overflows by 50px on every side because a
+        blur samples past its own edge and would otherwise draw a pale
+        vignette around the frame.
+
+        A film usually has no separate poster image, so the source is the
+        film — muted, looping, and blurred past recognition. It is a colour,
+        not a second screening.
+      */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(118deg, rgba(200,121,65,.42), rgba(120,86,64,.42) 45%, rgba(11,11,12,.92))",
+          }}
+        />
+        <div className="absolute" style={{ inset: "-50px" }}>
+          {poster ? (
+            <img
+              src={poster}
+              alt=""
+              className="h-full w-full object-cover"
+              style={{ filter: "blur(46px) saturate(1.05)", transform: "scale(1.14)" }}
+            />
+          ) : (
+            film?.url && (
+              <video
+                src={film.url}
+                muted
+                loop
+                autoPlay
+                playsInline
+                aria-hidden
+                className="h-full w-full object-cover"
+                style={{ filter: "blur(46px) saturate(1.05)", transform: "scale(1.14)" }}
+              />
+            )
+          )}
+        </div>
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(196deg, rgba(11,11,12,.5) 0%, rgba(11,11,12,.8) 82%)",
+          }}
+        />
+      </div>
+
       {/* ── The words. Left 56, top 262, width 29% (spec). ────────────── */}
       <div className="absolute" style={{ left: px(56), top: fromTop(262), width: "29%" }}>
-        <p
-          className="font-mono uppercase"
-          style={{ fontSize: px(12), letterSpacing: ".26em", color: MUTED }}
-        >
-          {eyebrowFor(channel.date ?? null)}
-        </p>
-
-        {/* The title as the family authored it — their language, their caps. */}
-        <h1
-          style={{
-            font: `700 ${px(48)}/1.12 Roboto, sans-serif`,
-            color: CREAM,
-            marginTop: px(20),
-          }}
-        >
-          {channel.title}
-        </h1>
-
-        {channel.description && (
-          <p
-            style={{
-              font: `300 ${px(20)}/1.55 Roboto, sans-serif`,
-              color: BODY,
-              marginTop: px(18),
-            }}
-          >
-            {channel.description}
-          </p>
-        )}
-
-        {/*
-          Who it is from, at a fixed height (spec: top 398 within the column).
-          Fixed so a long description cannot push their face down the screen —
-          the person is not a footnote to the text above them.
-
-          Their name and how she knows them, and nothing else. Contact details
-          reach an authenticated admin and never this screen.
-        */}
-        {channel.author && (
-          <div
-            className="absolute flex items-center"
-            style={{ top: px(398 - 262), gap: px(16) }}
-          >
-            {channel.author.profile_picture_url ? (
-              <img
-                src={channel.author.profile_picture_url}
-                alt={`Photo of ${channel.author.name}`}
-                className="flex-none rounded-full object-cover"
-                style={{
-                  width: px(60),
-                  height: px(60),
-                  border: `1px solid rgba(242,241,238,.3)`,
-                }}
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="flex flex-none items-center justify-center rounded-full"
-                style={{
-                  width: px(60),
-                  height: px(60),
-                  border: `1px solid rgba(242,241,238,.3)`,
-                  background: "rgba(242,241,238,.06)",
-                  font: `300 ${px(22)}/1 Roboto, sans-serif`,
-                  color: CREAM,
-                }}
-              >
-                {channel.author.name.charAt(0)}
-              </span>
-            )}
-            <span>
-              <span className="block" style={{ font: `400 ${px(19)}/1.2 Roboto, sans-serif`, color: CREAM }}>
-                {channel.author.name}
-              </span>
-              {channel.author.relationship && (
-                <span
-                  className="block"
-                  style={{
-                    font: `300 ${px(13)}/1.2 Roboto, sans-serif`,
-                    color: MUTED,
-                    marginTop: px(7),
-                  }}
-                >
-                  {channel.author.relationship}
-                </span>
-              )}
-            </span>
-          </div>
-        )}
+        <ChannelIntro
+          eyebrow={eyebrow("A FILM", channel.date ?? null)}
+          title={channel.title}
+          titleSize={48}
+          description={channel.description}
+          author={channel.author}
+          chipTop={398}
+        />
       </div>
 
       {/* ── The film. 39% → right, y 238 to bottom−116 (spec). ─────────── */}
@@ -211,7 +179,6 @@ export function VideoScreen({ channel }: { channel: ChannelWithMedia }) {
           bottom: px(116),
           borderRadius: px(18),
           boxShadow: "0 24px 70px rgba(0,0,0,.5)",
-          background: "rgba(11,11,12,.6)",
         }}
       >
         {film?.url ? (
