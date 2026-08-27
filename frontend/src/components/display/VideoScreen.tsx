@@ -3,6 +3,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
 import { fromTop, px } from "@/lib/designSpace";
 import { ChannelIntro, eyebrow } from "@/components/display/ChannelIntro";
+import { ContributorChip } from "@/components/display/ContributorChip";
 import type { ChannelWithMedia, MediaFile } from "@/types";
 
 /**
@@ -37,7 +38,7 @@ function clock(seconds: number): string {
 }
 
 export function VideoScreen({ channel }: { channel: ChannelWithMedia }) {
-  const { setBackdrop, setStatus } = useDisplay();
+  const { setBackdrop, setBackdropVideo, setStatus } = useDisplay();
   const video = useRef<HTMLVideoElement>(null);
 
   const film: MediaFile | undefined =
@@ -49,12 +50,24 @@ export function VideoScreen({ channel }: { channel: ChannelWithMedia }) {
   const [duration, setDuration] = useState(0);
   const [ringVisible, setRingVisible] = useState(true);
 
-  // The ambient background is the film's poster frame (the blurred recipe
-  // lives in the display shell; this only says which picture).
+  /*
+    The room behind the television, painted by the shell — the same wall
+    every other screen uses (`.recall-backdrop`: fixed, inset −40px, behind
+    the header).
+
+    This screen used to paint its own layers inside the page, which stopped
+    at the header: a coloured room under a black band, on the one screen
+    that has colour to give. A film rarely carries a poster image, so when
+    there is none the film itself becomes the wall.
+  */
   useEffect(() => {
     if (poster) setBackdrop(poster);
-    return () => setBackdrop(null);
-  }, [poster, setBackdrop]);
+    else if (film?.url) setBackdropVideo(film.url);
+    return () => {
+      setBackdrop(null);
+      setBackdropVideo(null);
+    };
+  }, [poster, film?.url, setBackdrop, setBackdropVideo]);
 
   /*
     The header's right column, and what it must NOT say (spec 24).
@@ -99,64 +112,6 @@ export function VideoScreen({ channel }: { channel: ChannelWithMedia }) {
 
   return (
     <div className="relative h-full overflow-hidden">
-      {/*
-        The ambient background — the layer recipe every content channel uses.
-
-        This screen was drawn on flat ground, so a film sat in a black
-        rectangle on a black page and the whole screen went dead. The room
-        behind her television should carry the film's own colour.
-
-        Three layers: a warm wash that is already right before anything has
-        loaded, the picture itself blurred to a colour field, and a scrim so
-        the words stay legible over whatever the film happens to be showing.
-        The picture's container overflows by 50px on every side because a
-        blur samples past its own edge and would otherwise draw a pale
-        vignette around the frame.
-
-        A film usually has no separate poster image, so the source is the
-        film — muted, looping, and blurred past recognition. It is a colour,
-        not a second screening.
-      */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(118deg, rgba(200,121,65,.42), rgba(120,86,64,.42) 45%, rgba(11,11,12,.92))",
-          }}
-        />
-        <div className="absolute" style={{ inset: "-50px" }}>
-          {poster ? (
-            <img
-              src={poster}
-              alt=""
-              className="h-full w-full object-cover"
-              style={{ filter: "blur(46px) saturate(1.05)", transform: "scale(1.14)" }}
-            />
-          ) : (
-            film?.url && (
-              <video
-                src={film.url}
-                muted
-                loop
-                autoPlay
-                playsInline
-                aria-hidden
-                className="h-full w-full object-cover"
-                style={{ filter: "blur(46px) saturate(1.05)", transform: "scale(1.14)" }}
-              />
-            )
-          )}
-        </div>
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(196deg, rgba(11,11,12,.5) 0%, rgba(11,11,12,.8) 82%)",
-          }}
-        />
-      </div>
-
       {/* ── The words. Left 56, top 262, width 29% (spec). ────────────── */}
       <div className="absolute" style={{ left: px(56), top: fromTop(262), width: "29%" }}>
         <ChannelIntro
@@ -164,10 +119,11 @@ export function VideoScreen({ channel }: { channel: ChannelWithMedia }) {
           title={channel.title}
           titleSize={48}
           description={channel.description}
-          author={channel.author}
-          chipTop={398}
         />
       </div>
+
+      {/* One fixed place on every type (owner-directed). */}
+      <ContributorChip author={channel.author} />
 
       {/* ── The film. 39% → right, y 238 to bottom−116 (spec). ─────────── */}
       <div

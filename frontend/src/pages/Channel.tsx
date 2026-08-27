@@ -5,6 +5,8 @@ import { ImageGallery } from "@/components/ImageGallery";
 import { ChannelNotFound } from "@/components/ChannelNotFound";
 import { Guide } from "@/components/Guide";
 import { VideoScreen } from "@/components/display/VideoScreen";
+import { ChannelIntro } from "@/components/display/ChannelIntro";
+import { ContributorChip } from "@/components/display/ContributorChip";
 import { rememberChannel } from "@/lib/lastChannel";
 import { api } from "@/lib/api";
 import { startVisit, endVisit, noteMediaViewed, type EntryMethod } from "@/lib/sessionTracker";
@@ -175,58 +177,39 @@ export function Channel() {
     // Both columns start at the top: the title sits level with the top of the
     // photograph, and every element below holds a reserved place so changing
     // text never moves anything else on the screen.
-    <div className="flex h-full min-h-0 gap-[4vw] px-[4vw] pb-[3vh]">
+    /*
+      One design for every type (owner-directed).
+
+      The order is the correction: **type · date** on one small line, then the
+      title, then the description — the album used to run type → title →
+      date-on-its-own-line, which reads as a subtitle to the memory rather
+      than as a fact about it, and no other type was drawn that way.
+
+      The words share `ChannelIntro` with the film screen and the chip sits in
+      its one fixed place, so the two cannot drift into two designs again.
+    */
+    <div className="relative flex h-full min-h-0 gap-[4vw] px-[4vw] pb-[3vh]">
       <div className="flex w-[32.5%] flex-none flex-col pt-[3vh]">
-        {/* Type only — who added it lives with their photo, bottom-left. */}
-        <p className="t-eyebrow">{kind}</p>
-
-        <h1 className="t-title mt-[1.5vh] uppercase">{channel.title}</h1>
-
-        <p
-          className="t-subtitle mt-[2.2vh] capitalize"
-          style={{ visibility: formattedDate ? "visible" : "hidden" }}
-        >
-          {formattedDate || " "}
-        </p>
-
-        {/* Fixed slot: captions change with each photo, the space does not. */}
-        <p
-          className="t-body mt-[3vh] overflow-hidden"
-          style={{ height: "calc(1.5em * 5)" }}
-        >
-          {displayText || " "}
-        </p>
-
-        <div
-          className="mt-auto flex items-center gap-[1.2vw]"
-          style={{ visibility: channel.author ? "visible" : "hidden" }}
-        >
-          {channel.author?.profile_picture_url ? (
-            <img
-              src={channel.author.profile_picture_url}
-              alt={`Photo of ${channel.author.name}`}
-              className="h-[8vh] max-h-[72px] w-[8vh] max-w-[72px] flex-none rounded-full object-cover"
-            />
-          ) : (
-            <div
-              aria-hidden
-              className="flex h-[8vh] max-h-[72px] w-[8vh] max-w-[72px] flex-none items-center justify-center rounded-full bg-white/10"
-            >
-              {channel.author?.name.charAt(0) ?? " "}
-            </div>
-          )}
-          <div>
-            <p className="t-person-role">Added by</p>
-            <p className="t-person-name">{channel.author?.name ?? " "}</p>
-            <p
-              className="t-person-role mt-0.5"
-              style={{ visibility: channel.author?.relationship ? "visible" : "hidden" }}
-            >
-              {channel.author?.relationship || " "}
-            </p>
-          </div>
-        </div>
+        <ChannelIntro
+          /*
+            24e names who added it rather than when — the WHEN is the amber
+            line below, because it changes with every photograph and the
+            title never does. Amber is spent on the one thing that moves.
+          */
+          eyebrow={
+            channel.author
+              ? `${kind} · Added by ${channel.author.name}`
+              : kind
+          }
+          title={channel.title}
+          titleSize={56}
+          accent={formattedDate || null}
+          description={displayText}
+          descriptionSize={22}
+        />
       </div>
+
+      <ContributorChip author={channel.author} />
 
       <div className="h-full min-h-0 min-w-0 flex-1 py-[3vh]">
         <ImageGallery

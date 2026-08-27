@@ -13,6 +13,20 @@ export interface DisplayStatus {
 interface DisplayContextValue {
   backdrop: string | null;
   setBackdrop: (url: string | null) => void;
+  /**
+   * A moving backdrop, for the one channel type that has no still to show.
+   *
+   * A film usually carries no separate poster image, so `setBackdrop` has
+   * nothing to be given and the room behind her television goes black — on
+   * the one screen that is showing something in colour. This takes the film
+   * itself, blurred past recognition by the same rule as any photograph. It
+   * is a colour, not a second screening.
+   *
+   * Set one or the other, never both: the still wins if a channel has one,
+   * because decoding a video twice to tint a wall is a poor trade.
+   */
+  backdropVideo: string | null;
+  setBackdropVideo: (url: string | null) => void;
   status: DisplayStatus | null;
   setStatus: (status: DisplayStatus | null) => void;
   /**
@@ -31,6 +45,7 @@ const DisplayContext = createContext<DisplayContextValue | null>(null);
 
 export function DisplayProvider({ children }: { children: ReactNode }) {
   const [backdrop, setBackdrop] = useState<string | null>(null);
+  const [backdropVideo, setBackdropVideo] = useState<string | null>(null);
   const [status, setStatus] = useState<DisplayStatus | null>(null);
 
   /*
@@ -51,17 +66,37 @@ export function DisplayProvider({ children }: { children: ReactNode }) {
     () => ({
       backdrop,
       setBackdrop,
+      backdropVideo,
+      setBackdropVideo,
       status,
       setStatus,
       subjectName: subject?.display_name?.trim() || null,
     }),
-    [backdrop, status, subject]
+    [backdrop, backdropVideo, status, subject]
   );
 
   return (
     <DisplayContext.Provider value={value}>
       {backdrop && (
         <div className="recall-backdrop" style={{ backgroundImage: `url(${backdrop})` }} />
+      )}
+      {/*
+        Same class, so it is the same wall: fixed, inset −40px, behind the
+        header and everything else. Painting it inside the page instead left
+        the header band sitting on flat black above a coloured room, which is
+        exactly what it looked like.
+      */}
+      {!backdrop && backdropVideo && (
+        <video
+          className="recall-backdrop"
+          style={{ objectFit: "cover" }}
+          src={backdropVideo}
+          muted
+          loop
+          autoPlay
+          playsInline
+          aria-hidden
+        />
       )}
       <div className="recall-scrim" />
       {children}
