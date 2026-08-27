@@ -4,31 +4,16 @@ import { api } from "@/lib/api";
 import { useDisplay } from "@/lib/DisplayContext";
 import { LAST_CHANNEL_KEY } from "@/lib/lastChannel";
 import { greetingFor } from "@/lib/greeting";
+import { watchHour } from "@/lib/hourTick";
 import type { ChannelWithMedia } from "@/types";
 
 /**
- * The current hour, kept current.
- *
- * `new Date().getHours()` on its own is read once, at mount — and her display
- * is never reloaded. A screen opened at ten in the morning would still say
- * "Good morning" at three the next night no matter how many bands the logic
- * had, so correcting the bands without this would have fixed the arithmetic
- * and left the symptom exactly where it was.
- *
- * It checks once a minute and only sets state when the hour actually turns,
- * so the page re-renders roughly twenty-four times a day rather than
- * fourteen hundred. No animation, no transition — the words are simply
- * different the next time she looks up.
+ * The current hour, kept current — see `lib/hourTick.ts` for why this is not
+ * simply `new Date().getHours()`, and why the loop lives outside React.
  */
 function useHourOfDay() {
   const [hour, setHour] = useState(() => new Date().getHours());
-  useEffect(() => {
-    const id = setInterval(() => {
-      const now = new Date().getHours();
-      setHour((was) => (was === now ? was : now));
-    }, 60_000);
-    return () => clearInterval(id);
-  }, []);
+  useEffect(() => watchHour(setHour), []);
   return hour;
 }
 
