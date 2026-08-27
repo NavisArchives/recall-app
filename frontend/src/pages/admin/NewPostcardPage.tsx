@@ -8,7 +8,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { PageFrame } from "@/components/admin/kit";
 import { PostcardPreview } from "@/components/admin/PostcardPreview";
 import { listState } from "@/lib/listState";
-import type { Channel, MediaFile } from "@/types";
+import type { Channel, MediaFile, SubjectProfile } from "@/types";
 
 /**
  * Making a postcard — design 18b → 18c → 18e → 18g.
@@ -27,20 +27,24 @@ const STEPS = ["CHANNEL", "PHOTO", "CHECK", "SEND"] as const;
 
 function StepRail({ step }: { step: number }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.14em]">
-      {STEPS.map((label, i) => (
-        <span key={label} className="flex items-center gap-2">
-          {i > 0 && <span style={{ color: "rgba(var(--ink),.25)" }}>—</span>}
-          <span
-            style={{
-              color: i < step ? "var(--accent-soft)" : i === step ? "var(--fg)" : "rgba(var(--ink),.35)",
-            }}
-          >
-            {i < step ? "✓ " : ""}
-            {label}
+    <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tracking-[0.14em]">
+      {STEPS.map((label, i) => {
+        const done = i < step;
+        const here = i === step;
+        return (
+          <span key={label} className="flex items-center gap-2">
+            {i > 0 && <span style={{ color: "rgba(var(--ink),.25)" }}>—</span>}
+            {/* A tick for what is behind you, the number for what is ahead —
+                so the rail says how far, not just where. */}
+            <span style={{ color: done ? "var(--accent-soft)" : here ? "var(--fg)" : "rgba(var(--ink),.35)" }}>
+              {done ? "✓" : i + 1}
+            </span>
+            <span style={{ color: done ? "var(--accent-soft)" : here ? "var(--fg)" : "rgba(var(--ink),.35)" }}>
+              {label}
+            </span>
           </span>
-        </span>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -57,6 +61,26 @@ export function NewPostcardPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<NfcCard | null>(null);
+
+  /*
+    Where the card is posted (18f). The address belongs to the PERSON, not to
+    the card — "change it once and every card follows" — so it is read here
+    rather than stored on the card, and a card made last month posts to
+    wherever she lives now.
+
+    ⚠ This reads the subject's `residence` from settings, which is the only
+    address field every role can see. It is the field the profile page labels
+    "Living place", so on most archives it is a town rather than a postal
+    address — enough to confirm against, not enough to print a label from.
+    The frame draws a full address; wiring a real postal one is its own piece
+    of work, and pretending otherwise here would put a half-address on an
+    envelope.
+  */
+  const { data: subject } = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api.get<SubjectProfile | null>("/settings"),
+  });
+  const subjectAddress = subject?.residence?.trim() || null;
 
   const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
   const channelState = listState({
@@ -199,9 +223,10 @@ export function NewPostcardPage() {
         {/* ── 18b — the only real question, asked first ───────────────── */}
         {step === 0 && (
           <div className="mt-8">
-            <h1 className="text-[30px] font-bold leading-[1.1]">Which channel does this card open?</h1>
-            <p className="mt-2 text-[15px] text-fg-muted">
-              The card carries the channel&apos;s number, so {who} can find it again on her screen.
+            <h1 className="text-[30px] font-bold leading-[1.1]">What do you want this card to open?</h1>
+            <p className="mt-2 max-w-[62ch] text-[15px] text-fg-muted">
+              Choose a channel. The card takes its number, title and description from it — you
+              won&apos;t type them again.
             </p>
 
             {/*
@@ -236,13 +261,20 @@ export function NewPostcardPage() {
                       setMediaId(null);
                       setStep(1);
                     }}
-                    className="pressable flex items-baseline gap-3 rounded-[14px] border border-line p-4 text-left"
+                    className="pressable flex items-start gap-3 rounded-[14px] border border-line p-4 text-left"
                   >
                     <span className="font-mono text-[22px] leading-none" style={{ color: "var(--accent-soft)" }}>
                       {String(c.number).padStart(2, "0")}
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-[15px]">{c.title}</span>
+                      {/* The description is on the card's back, so it belongs
+                          in the choice rather than as a surprise later. */}
+                      {c.description && (
+                        <span className="mt-1 block text-[13px] leading-[1.5] text-fg-faint">
+                          {c.description}
+                        </span>
+                      )}
                     </span>
                   </button>
                 ))}
@@ -311,16 +343,64 @@ export function NewPostcardPage() {
           </div>
         )}
 
-        {/* ── 18e — check and send, one screen ────────────────────────── */}
+        {/* ── 18eb + 18f — check, then where it goes ─────────────────── */}
         {step === 2 && draft && (
           <div className="mt-8">
-            <h1 className="text-[30px] font-bold leading-[1.1]">This is the card</h1>
-            <p className="mt-2 text-[15px] text-fg-muted">
-              Every line comes from the channel and from your profile — nothing here was typed twice.
+            <p className="label-caps" style={{ color: "var(--accent-soft)" }}>
+              Live preview · filled from your archive
+            </p>
+            <h1 className="mt-2 text-[30px] font-bold leading-[1.1]">This is the card</h1>
+            <p className="mt-2 max-w-[62ch] text-[15px] text-fg-muted">
+              Every line comes from the channel and from your profile — nothing here was typed
+              twice.
             </p>
 
             <div className="mt-7 flex justify-center">
-              <PostcardPreview card={draft} scale={0.58} />
+              <PostcardPreview card={draft} scale={0.5} />
+            </div>
+
+            {/*
+              18f — where it goes, and why there is nothing to type.
+
+              The address belongs to the PERSON, not to the card: change it
+              once and every card follows. So the common case is one confirm,
+              and the missing case explains why saving it properly is worth
+              doing rather than just demanding a form.
+            */}
+            <div className="mt-8 border-t border-line-soft pt-6">
+              <p className="label-caps">Where should we send it?</p>
+
+              {subjectAddress ? (
+                <>
+                  <p
+                    className="mt-3 font-mono text-[11px] tracking-[0.14em]"
+                    style={{ color: "rgba(var(--ink),.5)" }}
+                  >
+                    {(subjectName?.trim() || "Her") + "'s saved address"}
+                  </p>
+                  <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.6]">
+                    {subjectAddress}
+                  </p>
+                  <p className="mt-2 text-[13px] text-fg-faint">
+                    The address belongs to {who}, not to the card — change it once and every card
+                    follows.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-3 text-[15px]">No delivery address has been added yet.</p>
+                  <p className="mt-1.5 max-w-[62ch] text-[13px] leading-[1.6] text-fg-faint">
+                    Add it once — it is saved to {who} and every card after this one uses it.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin/settings")}
+                    className="mt-3 rounded-full border border-line px-5 py-2.5 text-[14px]"
+                  >
+                    Add address
+                  </button>
+                </>
+              )}
             </div>
 
             <p
@@ -335,11 +415,13 @@ export function NewPostcardPage() {
               <button
                 type="button"
                 onClick={send}
-                disabled={busy}
+                /* Without an address there is nowhere to post it, so the
+                   button says so rather than failing after the click. */
+                disabled={busy || !subjectAddress}
                 className="rounded-full px-6 py-3 text-[14px] font-medium disabled:opacity-40"
                 style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}
               >
-                {busy ? "Sending…" : `Send it to ${who}`}
+                {busy ? "Sending…" : subjectAddress ? `Send it to ${who}` : "Add an address first"}
               </button>
               <button
                 type="button"
@@ -351,6 +433,7 @@ export function NewPostcardPage() {
             </div>
           </div>
         )}
+
       </div>
     </PageFrame>
   );
