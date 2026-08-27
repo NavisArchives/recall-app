@@ -13,7 +13,21 @@ import type { Author, Channel } from "@/types";
  */
 export type CardKind = "nfc" | "postcard";
 /** Postcards only. A tag has no send lifecycle, so its state is null (047). */
-export type CardState = "draft" | "ready" | "queued" | "sent" | "delivered";
+export type CardState =
+  | "draft"
+  | "ready"
+  | "queued"
+  | "printing"
+  | "shipped"
+  | "sent"
+  | "delivered"
+  | "returned"
+  /* 050. A card the print house could not produce — internal to the
+     fulfilment queue (18j); the family is never shown it, and its reason
+     is deliberately absent from CARD_COLUMNS. It is in this union because
+     the state can still reach a workspace read, and a union that omits it
+     would make `state` lie about what the server can send. */
+  | "failed";
 
 export interface NfcCard {
   id: string;
@@ -30,6 +44,9 @@ export interface NfcCard {
   next_send_at: string | null;
   sent_at: string | null;
   delivered_at: string | null;
+  returned_at: string | null;
+  failed_at: string | null;
+  shipping_carrier: string | null;
   shipping_reference: string | null;
   channel?: { id: string; number: number; title: string; description?: string | null } | null;
   linker?: { id: string; name: string } | null;

@@ -89,15 +89,16 @@ describe("every admin page can be looked at in every state", () => {
     first be shown to have found something of the size we expect.
   */
   /*
-    Twenty since the postcard flow landed (design 18b–18g). The number is a
-    tripwire, not a target: it exists so the two assertions below cannot pass
-    by finding nothing on both sides. When a page is genuinely added, this is
-    the line that says so out loud — which is the point of writing it down.
+    Twenty-two since 18h and 18i landed — the card detail page and the monthly
+    ritual. The number is a tripwire, not a target: it exists so the two
+    assertions below cannot pass by finding nothing on both sides. When a page
+    is genuinely added, this is the line that says so out loud — which is the
+    point of writing it down.
   */
-  it("found the twenty routes and the twenty registry entries", () => {
-    expect(routed.size).toBe(20);
-    // The 20 admin routes, plus the deliberate non-admin entries below.
-    expect(listed.size).toBe(20 + BEYOND_ADMIN.length);
+  it("found the twenty-two routes and the twenty-two registry entries", () => {
+    expect(routed.size).toBe(22);
+    // The 22 admin routes, plus the deliberate non-admin entries below.
+    expect(listed.size).toBe(22 + BEYOND_ADMIN.length);
   });
 
   it("has a gallery entry for every routed admin page", () => {

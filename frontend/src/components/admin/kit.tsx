@@ -125,7 +125,13 @@ export function PrimaryPill({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none disabled:opacity-40"
+      /*
+        18l: every target 44px+ on a phone. These pills are 39px, which is a
+        comfortable desktop button and a miss on a touchscreen. The floor is
+        phone-only — above 640 the frames' own measurements stand, and a pill
+        that grew everywhere would break the density 18a and 12 are drawn to.
+      */
+      className="min-h-[44px] rounded-full px-5 py-[13px] text-[13px] font-medium leading-none disabled:opacity-40 sm:min-h-0"
       style={{ background: "var(--cream)", color: "var(--on-cream)" }}
     >
       {children}
@@ -145,7 +151,7 @@ export function GhostPill({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-full px-5 py-[13px] text-[13px] leading-none"
+      className="min-h-[44px] rounded-full px-5 py-[13px] text-[13px] leading-none sm:min-h-0"
       style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
     >
       {children}

@@ -504,6 +504,148 @@ async function device() {
 }
 
 /** The standing family's archive id, for commands that only touch it. */
+
+/**
+ * One postcard in every state (18a, 18h, 18j, 18k).
+ *
+ * WHY THIS EXISTS: the card screens are almost entirely state. The overview
+ * draws a different tile per state, the detail page draws a timeline out of
+ * one, and the fulfilment queue only shows rows an operator still has work
+ * in — so a fixture with no cards renders every one of those as its empty
+ * state, and "does this look right?" cannot be asked at all. Verifying by
+ * reading the source instead is how a layout ships wrong.
+ *
+ * States are written straight to the table rather than driven through the
+ * routes. That is deliberate: `queued` is reachable by sending, but `shipped`,
+ * `returned` and `failed` are reached by an operator or by the post, and
+ * waiting for real ones is not a fixture. The states themselves are still the
+ * product's — the check constraint refuses anything invented here.
+ */
+async function cards() {
+  const archiveId = await standingArchive();
+
+  const { data: channels } = await supabase
+    .from("channels")
+    .select("id, number, title")
+    .eq("archive_id", archiveId)
+    .not("number", "is", null)
+    .order("number");
+
+  if (!channels?.length) {
+    console.error("That family has no numbered channels — run `create` first.");
+    process.exit(1);
+  }
+
+  const { data: people } = await supabase
+    .from("people")
+    .select("id, name, role")
+    .eq("archive_id", archiveId);
+
+  /*
+    A photograph for the front. Without one the card draws its "no photograph
+    chosen yet" placeholder, which is a real state but not the one these
+    screens are mostly about — and it silently hides Duplicate on the detail
+    page, because a card with no photo has nothing to duplicate. A fixture
+    that never reaches the ordinary path is not exercising the page.
+  */
+  const { data: media } = await supabase
+    .from("media_files")
+    .select("id, channel_id, file_type")
+    .eq("archive_id", archiveId)
+    .neq("file_type", "video");
+
+  const photoFor = (channelId) => media?.find((m) => m.channel_id === channelId)?.id ?? null;
+
+  const subject = people?.find((p) => p.role === "user") ?? people?.[0];
+  const senders = people?.filter((p) => p.id !== subject?.id) ?? [];
+
+  // Whole days back, so a date on screen is a date and not "3 hours ago".
+  const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
+
+  /*
+    `front` marks the states whose screens are mostly about the card itself —
+    18h's detail page for a delivered card, 18k's failed-delivery panel, 18j's
+    shipped row. Photograph-bearing channels are scarce in this archive (three
+    of twelve), so they are spent there rather than on a draft nobody opens.
+    The states left over render the "no photograph chosen yet" placeholder,
+    which is a real state and worth having in the set.
+  */
+  const PLAN = [
+    { state: "delivered", age: 9,  sent: 8, delivered: 6, front: true },
+    { state: "returned",  age: 12, sent: 11, returned: 7, front: true },
+    { state: "shipped",   age: 5,  sent: 5, carrier: "bpost", ref: "JJBE2214", front: true },
+    { state: "draft",     age: 0 },
+    { state: "ready",     age: 1 },
+    { state: "queued",    age: 2, monthly: true },
+    { state: "printing",  age: 3 },
+    { state: "failed",    age: 4, failure_reason: "printer error" },
+    { state: "sent",      age: 6, sent: 6 },
+  ];
+
+  await supabase.from("nfc_cards").delete().eq("archive_id", archiveId).eq("label", "Scratch postcard");
+
+  /*
+    Channels that actually hold a photograph go first, so most cards render a
+    real front. NOT by borrowing a photo from another channel to fill the gap:
+    a card says "opens channel 12" on its face, and putting channel 03's
+    photograph on it would make the fixture teach something false about what a
+    card is. The tail keeps the photo-less channels, which is the placeholder
+    state — worth having one of, not seven.
+  */
+  const withPhotos = channels.filter((c) => media?.some((m) => m.channel_id === c.id));
+  const without = channels.filter((c) => !withPhotos.includes(c));
+  let nextWith = 0;
+  let nextWithout = 0;
+  const channelFor = (step) => {
+    /* A `front` card takes a photograph-bearing channel if one is left — and
+       falls back rather than failing, because an archive with no photographs
+       at all must still seed. NOT by borrowing another channel's photo: a
+       card says "opens channel 12" on its face, and putting channel 03's
+       picture on it would make the fixture teach something false. */
+    if (step.front && nextWith < withPhotos.length) return withPhotos[nextWith++];
+    if (without.length) return without[nextWithout++ % without.length];
+    return withPhotos[nextWith++ % withPhotos.length];
+  };
+
+  const rows = PLAN.map((step, i) => {
+    const channel = channelFor(step);
+    const sender = senders[i % Math.max(senders.length, 1)] ?? null;
+    return {
+      archive_id: archiveId,
+      label: "Scratch postcard",
+      kind: "postcard",
+      state: step.state,
+      channel_id: channel.id,
+      from_person_id: sender?.id ?? null,
+      to_person_id: subject?.id ?? null,
+      // The monthly one carries no photo on purpose: "newest in the channel"
+      // is a standing instruction, and the route refuses the combination.
+      media_file_id: step.monthly ? null : photoFor(channel.id),
+      recurrence: step.monthly ? "monthly" : "once",
+      photo_mode: step.monthly ? "newest" : "chosen",
+      next_send_at: step.monthly ? daysAgo(-4) : null,
+      created_at: daysAgo(step.age),
+      sent_at: step.sent ? daysAgo(step.sent) : null,
+      delivered_at: step.delivered ? daysAgo(step.delivered) : null,
+      returned_at: step.returned ? daysAgo(step.returned) : null,
+      failed_at: step.state === "failed" ? daysAgo(step.age) : null,
+      failure_reason: step.failure_reason ?? null,
+      shipping_carrier: step.carrier ?? null,
+      shipping_reference: step.ref ?? null,
+    };
+  });
+
+  const { error } = await supabase.from("nfc_cards").insert(rows);
+  if (error) {
+    console.error(`Could not seed the cards: ${error.message}`);
+    process.exit(1);
+  }
+
+  console.log(`Seeded ${rows.length} postcards, one per state:`);
+  console.log(`  ${PLAN.map((s) => s.state).join(", ")}`);
+  console.log("  /admin/cards to see them · /owner for the fulfilment queue");
+}
+
 async function standingArchive() {
   const { data } = await supabase
     .from("families")
@@ -524,7 +666,8 @@ if (command === "live") {
 } else if (command === "remove") await remove();
 else if (command === "device") await device();
 else if (command === "create") await create({ fresh: process.argv.includes("--fresh") });
+else if (command === "cards") await cards();
 else {
-  console.error("Usage: node scripts/scratch-family.mjs create|remove|device|live [channel]");
+  console.error("Usage: node scripts/scratch-family.mjs create|remove|device|cards|live [channel]");
   process.exit(1);
 }

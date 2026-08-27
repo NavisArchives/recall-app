@@ -1,27 +1,17 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { MoreVertical } from "lucide-react";
 import { api } from "@/lib/api";
 import { listState } from "@/lib/listState";
 import { useChannels, useMissions, useNfcCards, type NfcCard, type CardState } from "@/hooks/useAdminData";
+import { cardPill, isUnfinished, PILL_STYLE } from "@/lib/cardState";
 import { MissionBanner } from "@/components/admin/MissionBanner";
-import { Select } from "@/components/admin/Select";
 import { useDisplay } from "@/lib/DisplayContext";
-import { PageFrame, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
+import { PageFrame, PageHeader, PrimaryPill } from "@/components/admin/kit";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 
 /** The frame's contactless mark: a dot and two arcs. */
-function WaveIcon({ color }: { color: string }) {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" aria-hidden>
-      <circle cx="5" cy="12" r="1.3" fill={color} stroke="none" />
-      <path d="M9 8.5a5.5 5.5 0 0 1 0 7" />
-      <path d="M12.5 6a9.5 9.5 0 0 1 0 12" />
-    </svg>
-  );
-}
 
 /**
  * The physical half of Recall: the objects around the house that open a
@@ -33,6 +23,23 @@ function WaveIcon({ color }: { color: string }) {
  * and working, orange-bordered while a channel is being chosen for it, and
  * dashed while it is still spare.
  */
+/**
+ * When a card arrived, in the words a person would use (18k).
+ *
+ * A weekday for the last week — "since Monday" is how somebody actually
+ * says it — and a date once that stops meaning anything. "Since Tuesday"
+ * three weeks later is worse than useless: it reads as recent.
+ */
+function arrivedWhen(at: string): string {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return "recently";
+  const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return d.toLocaleDateString("en-GB", { weekday: "long" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+}
+
 export function CardsPage() {
   /*
    * Whose archive this is. "Christine" was written into these sentences when
@@ -51,8 +58,13 @@ export function CardsPage() {
     The channel picker for linking a card (M219). Empty on a failed read, it
     says the archive has no memories to link — to somebody holding the card.
   */
+  /*
+    Kept for 18k's "no channels yet" state: a card needs a channel to open, so
+    an archive with none is a different empty screen from an archive with no
+    cards — it points at making a channel rather than making a card.
+  */
   const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
-  const channelSource = channelsPending ? "loading" : channelsFailed ? "failed" : "ready";
+  const noChannelsYet = !channelsPending && !channelsFailed && (channels ?? []).length === 0;
 
   // ── Mission mode: "link a card to channel NN" ────────────────────────
   const missionId = (location.state as { missionId?: string } | null)?.missionId ?? null;
@@ -195,14 +207,6 @@ export function CardsPage() {
     gone from the registry — the physical object stays on the shelf and
     simply opens nothing, which is why the question asks first.
   */
-  const remove = useMutation({
-    mutationFn: (id: string) => api.delete(`/nfc-cards/${id}`),
-    onSuccess: () => {
-      setError(null);
-      refresh();
-    },
-    onError: (err: Error) => setError(err.message),
-  });
 
   /*
     18a's filter bar. Two independent axes, exactly as the frame draws them:
@@ -233,30 +237,6 @@ export function CardsPage() {
   const cardsState = listState({ isPending, isError, count: allRows.length });
 
   /** The channel picker both Link and Relink open inside a tile (M96: cancel + Escape). */
-  const picker = (card: NfcCard) => (
-    <div className="flex min-h-0 flex-1 flex-col justify-center gap-2.5">
-      <Select
-        value=""
-        placeholder="Choose a channel…"
-        source={channelSource}
-        what="The memories"
-        options={(channels ?? []).map((c) => `${String(c.number).padStart(2, "0")} · ${c.title}`)}
-        onChange={(choice) => {
-          const chosen = (channels ?? []).find(
-            (c) => `${String(c.number).padStart(2, "0")} · ${c.title}` === choice
-          );
-          if (chosen) link.mutate({ id: card.id, channel_id: chosen.id });
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => setLinking(null)}
-        className="self-start font-mono text-xs text-fg-faint hover:text-fg"
-      >
-        Cancel
-      </button>
-    </div>
-  );
 
   /**
    * The card's actions, and the question they lead to, in one anchored spot.
@@ -265,99 +245,6 @@ export function CardsPage() {
    * the tile (F36): the second press lands exactly where the first one did.
    * Cancel, Escape, and clicking away all retreat with nothing changed (M96).
    */
-  const cardMenu = (card: NfcCard, ink: boolean) => (
-    <span className="relative" data-card-menu>
-      <button
-        type="button"
-        aria-label={`Card actions for ${card.label}`}
-        aria-expanded={menuFor === card.id}
-        onClick={() => {
-          if (menuFor === card.id) {
-            closeMenus();
-          } else {
-            setConfirm(null);
-            setMenuFor(card.id);
-          }
-        }}
-        className="pressable -m-1 p-1"
-        style={{ color: ink ? "rgba(26,25,23,.45)" : "rgba(var(--ink-cream),.5)" }}
-      >
-        <MoreVertical size={15} strokeWidth={2} />
-      </button>
-      {menuFor === card.id && (
-        <span
-          className="absolute right-0 top-7 z-10 flex w-56 flex-col rounded-[12px] p-1.5"
-          style={{ background: "#141311", border: "1px solid rgba(var(--ink),.14)" }}
-        >
-          {confirm?.id === card.id ? (
-            <span className="flex flex-col gap-1 p-2">
-              <span className="text-[13px] leading-[1.45]" style={{ color: "var(--cream)" }}>
-                {confirm.act === "unlink"
-                  ? "Unlink this card? Touching it will open nothing."
-                  : "Remove this card from the registry?"}
-              </span>
-              <span className="mt-1.5 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={closeMenus}
-                  className="font-mono text-xs text-fg-faint hover:text-fg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={link.isPending || remove.isPending}
-                  onClick={() => {
-                    if (confirm.act === "unlink") link.mutate({ id: card.id, channel_id: null });
-                    else remove.mutate(card.id);
-                    closeMenus();
-                  }}
-                  className="text-[13px] font-medium disabled:opacity-40"
-                  style={{ color: "var(--destructive-soft)" }}
-                >
-                  {confirm.act === "unlink" ? "Unlink" : "Remove"}
-                </button>
-              </span>
-            </span>
-          ) : (
-            <>
-              {card.channel_id && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenus();
-                    setLinking(card.id);
-                  }}
-                  className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                  style={{ color: "rgba(var(--ink-cream),.85)" }}
-                >
-                  Relink
-                </button>
-              )}
-              {card.channel_id && (
-                <button
-                  type="button"
-                  onClick={() => setConfirm({ id: card.id, act: "unlink" })}
-                  className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                  style={{ color: "rgba(var(--ink-cream),.85)" }}
-                >
-                  Unlink
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setConfirm({ id: card.id, act: "remove" })}
-                className="rounded-[8px] px-3 py-2 text-left text-[13px]"
-                style={{ color: "var(--destructive-soft)" }}
-              >
-                Remove
-              </button>
-            </>
-          )}
-        </span>
-      )}
-    </span>
-  );
 
   return (
     /* A roster, like Contributors — no control row over two cards. The
@@ -399,7 +286,21 @@ export function CardsPage() {
                 on a failed read; the frame does not have it at all, and a
                 number that is not shown cannot be wrong.
               */
-              <PrimaryPill onClick={() => navigate("/admin/cards/new")}>+ Create card</PrimaryPill>
+              <div className="flex flex-wrap items-center gap-2">
+                {/* The monthly ritual (18i) lives beside the one-off send
+                    rather than inside it: setting up a repeat and posting a
+                    card today are two different intentions, and burying one
+                    inside the other's flow makes the quieter one invisible. */}
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/cards/schedule")}
+                  className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
+                  style={{ border: "1px solid var(--line-soft)", color: "var(--fg-muted)" }}
+                >
+                  Send every month
+                </button>
+                <PrimaryPill onClick={() => navigate("/admin/cards/new")}>+ Create card</PrimaryPill>
+              </div>
             }
           />
 
@@ -416,7 +317,7 @@ export function CardsPage() {
                   key={value}
                   type="button"
                   onClick={() => setKindFilter(value)}
-                  className="rounded-full px-[15px] py-2 text-[12.5px] leading-none"
+                  className="min-h-[44px] sm:min-h-0 rounded-full px-[15px] py-2 text-[12.5px] leading-none"
                   style={
                     on
                       ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
@@ -445,7 +346,7 @@ export function CardsPage() {
                   /* Click the chip you are on to clear it — the family's way
                      back to "everything" without hunting for All. */
                   onClick={() => setStateFilter(on ? null : value)}
-                  className="rounded-full px-3 py-[7px] font-mono text-[11.5px] leading-none"
+                  className="min-h-[44px] sm:min-h-0 rounded-full px-3 py-[7px] font-mono text-[11.5px] leading-none"
                   style={{
                     letterSpacing: ".06em",
                     color: on ? "var(--fg)" : "rgba(var(--ink),.55)",
@@ -458,13 +359,13 @@ export function CardsPage() {
               );
             })}
 
-            <label className="ml-auto">
+            <label className="w-full sm:ml-auto sm:w-auto">
               <span className="sr-only">Search cards</span>
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search cards"
-                className="w-[220px] rounded-full bg-transparent px-4 py-2 text-[12.5px] outline-none focus:border-accent"
+                className="min-h-[44px] sm:min-h-0 w-full rounded-full sm:w-[220px] bg-transparent px-4 py-2 text-[12.5px] outline-none focus:border-accent"
                 style={{ border: "1px solid rgba(var(--ink),.12)", color: "var(--fg)" }}
               />
             </label>
@@ -524,153 +425,193 @@ export function CardsPage() {
         read it as having lost them all, or register a card that is already
         registered. `listState` cannot reach "empty" from a failure.
       */}
+      {/*
+        18k. Each state teaches something rather than reporting a count.
+
+        The two failures both promise the same two things in their first
+        breath — what did not happen, and that nothing was lost — because that
+        is the order a worried person needs them in.
+      */}
       {cardsState === "loading" && (
-        <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>
+        /* Skeletons hold each row's height, so nothing jumps when the cards
+           arrive (18k). A spinner would move the page twice. */
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="animate-pulse rounded-[18px]"
+              style={{ height: 208, background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.08)" }}
+            />
+          ))}
+        </div>
       )}
 
       {cardsState === "error" && (
-        <div className="mt-10 flex flex-col items-center gap-4">
-          <p className="text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
-            The cards could not be loaded, so we cannot say which are registered.
+        <div className="mt-10 flex flex-col items-center gap-3 text-center">
+          <p className="font-mono text-[11px] tracking-[0.16em]" style={{ color: "var(--destructive-soft)" }}>
+            SOMETHING FAILED
+          </p>
+          <p className="text-[17px]">The cards could not be loaded.</p>
+          <p className="max-w-[46ch] text-[14px] text-fg-faint">
+            Nothing has been lost — this is only the list. Everything you have made is still here.
           </p>
           <button
             type="button"
             onClick={() => void queryClient.invalidateQueries({ queryKey: ["nfc-cards"] })}
-            className="rounded-full px-5 py-2.5 text-[13px]"
-            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
+            className="min-h-[44px] sm:min-h-0 mt-1 rounded-full px-5 py-2.5 text-[13px]"
+            style={{ border: "1px solid rgba(var(--ink),.16)" }}
           >
             Try again
           </button>
         </div>
       )}
 
-      {cardsState === "empty" && (
-        <p className="mt-10 text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
-          No NFC cards registered yet.
-        </p>
-      )}
-
-      <div
-        className="scroll-thin ring-room grid min-h-0 flex-1 content-start grid-cols-1 gap-3.5 overflow-y-auto pb-2 pr-1 md:grid-cols-2 xl:grid-cols-3"
-        style={{ gridAutoRows: "262px" }}
-      >
-        {rows.map((card: NfcCard, i) => {
-          const ordinal = `CARD ${String(i + 1).padStart(2, "0")}`;
-          const isLinking = linking === card.id;
-
-          /*
-            The bottom-right slot. The frame writes "Used Tuesday" there, but
-            nothing records a card being touched to the reader — so it carries
-            what the registry really knows: the object the card lives on, or
-            who linked it.
-          */
-          const aside = card.linked_object ?? (card.linker ? `Linked by ${card.linker.name}` : null);
-
-          // ── Orange-bordered: a channel is being chosen right now ──
-          if (isLinking) {
-            return (
-              <div
-                key={card.id}
-                data-mission-anchor
-                className="box-border flex flex-col rounded-[22px] px-[22px] py-5"
-                style={{ background: "rgba(var(--ink),.045)", border: "1.5px solid rgba(200,121,65,.65)" }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-[9px]">
-                    <WaveIcon color="var(--accent-soft)" />
-                    <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(var(--ink-cream),.55)" }}>
-                      {ordinal}
-                    </span>
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-[7px] rounded-full px-[11px] py-1.5 font-mono text-[9px] font-medium tracking-[0.1em]"
-                    style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}
-                  >
-                    <span className="h-[5px] w-[5px] rounded-full" style={{ background: "var(--accent-soft)" }} />
-                    LINKING
-                  </span>
-                </div>
-                <div className="mt-3 truncate text-[22px] font-light italic leading-[1.25]" style={{ color: "var(--cream)" }}>
-                  "{card.label}"
-                </div>
-                {picker(card)}
-              </div>
-            );
-          }
-
-          // ── Cream: linked and working ──
-          if (card.channel_id) {
-            return (
-              <div
-                key={card.id}
-                className={`box-border flex flex-col rounded-[22px] px-[22px] py-5 ${missionMode ? "mission-rest" : ""}`}
-                style={{ background: "#efeae2", color: "var(--on-cream)", boxShadow: "0 14px 30px rgba(0,0,0,.3)" }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-[9px]">
-                    <WaveIcon color="#1A1917" />
-                    <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(26,25,23,.55)" }}>
-                      {ordinal}
-                      {card.tag_code ? ` · #${card.tag_code}` : ""}
-                    </span>
-                  </span>
-                  {cardMenu(card, true)}
-                </div>
-
-                <div className="flex min-h-0 flex-1 items-center">
-                  <span className="line-clamp-2 text-[26px] font-light italic leading-[1.25]" style={{ color: "#1A1917" }}>
-                    "{card.label}"
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span
-                    className="truncate rounded-full px-[13px] py-2 font-mono text-[11px] font-medium leading-none"
-                    style={{ background: "rgba(0,0,0,.08)", color: "#1A1917" }}
-                  >
-                    → CH {String(card.channel?.number ?? 0).padStart(2, "0")} · {card.channel?.title}
-                  </span>
-                  {aside && (
-                    <span className="truncate text-[11px]" style={{ color: "rgba(26,25,23,.5)" }}>
-                      {aside}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          }
-
-          // ── Dashed: registered but spare ──
-          return (
-            <div
-              key={card.id}
-              className={`relative box-border flex flex-col items-center justify-center gap-3 rounded-[22px] px-[22px] py-5 text-center ${
-                missionMode ? "mission-target mission-lift" : ""
-              }`}
-              style={missionMode ? undefined : { border: "1px dashed rgba(var(--ink),.22)" }}
+      {cardsState === "empty" &&
+        (noChannelsYet ? (
+          /* A card needs a channel to open, so this archive is one step
+             further back than "no cards" — and pointing at Create card would
+             walk them into a dead end. */
+          <div className="mt-10 flex flex-col items-center gap-3 text-center">
+            <p className="label-caps">No channels yet</p>
+            <p className="text-[17px]">A card needs a channel to open.</p>
+            <p className="max-w-[52ch] text-[14px] text-fg-faint">
+              {who === "she" ? "She" : who} has no channels yet — make one first, then the card
+              takes everything from it.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/admin/create-channel")}
+              className="min-h-[44px] sm:min-h-0 mt-1 rounded-full px-5 py-2.5 text-[13px]"
+              style={{ border: "1px solid rgba(var(--ink),.16)" }}
             >
-              {/* A spare card can still be removed — the registry's row is
-                  the only thing holding it (F36's missing half). */}
-              <span className="absolute right-[18px] top-4">{cardMenu(card, false)}</span>
-              <span className={`${CAPS} tracking-[0.14em]`} style={{ color: "rgba(var(--ink-cream),.45)" }}>
-                {ordinal} — SPARE
-                {card.tag_code ? ` · #${card.tag_code}` : ""}
-              </span>
-              <span className="max-w-[260px] text-[15px] font-light italic leading-[1.4]" style={{ color: "var(--cream)" }}>
-                "{card.label}"
-              </span>
-              <span className="max-w-[260px] text-[13px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
-                Not linked yet. Pick a channel and {who} can open it by touch.
-              </span>
-              <button
-                type="button"
-                onClick={() => setLinking(card.id)}
-                className="pressable rounded-full px-[18px] py-[11px] text-[12px] font-medium leading-none"
-                style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
+              Create a channel
+            </button>
+          </div>
+        ) : (
+          <div className="mt-10 flex flex-col items-center gap-3 text-center">
+            <p className="label-caps">No cards yet</p>
+            {/* The empty state teaches the concept in one line. */}
+            <p className="text-[17px]">A card is a doorway into a channel.</p>
+            <p className="max-w-[52ch] text-[14px] text-fg-faint">
+              Pick one and the front and back are prepared for you — nothing to design.
+            </p>
+            <PrimaryPill onClick={() => navigate("/admin/cards/new")}>+ Create card</PrimaryPill>
+          </div>
+        ))}
+
+      {/*
+        18a draws a grid of equal tiles, and the fixed row keeps that true when
+        a short NFC card sits beside a postcard with four lines of detail —
+        ragged tile heights across three columns look like a rendering fault.
+
+        In ONE column there is nothing to line up with, and the same rule turns
+        into ~90px of empty tile above every "View" (18l). So the height is a
+        multi-column rule, applied where multiple columns exist.
+      */}
+      <div className="scroll-thin ring-room grid min-h-0 flex-1 auto-rows-max content-start grid-cols-1 gap-3.5 overflow-y-auto pb-2 pr-1 md:auto-rows-[262px] md:grid-cols-2 xl:grid-cols-3">
+        {rows.map((card: NfcCard) => {
+          const pill = cardPill(card);
+          const n = card.channel?.number;
+          const number = typeof n === "number" ? String(n).padStart(2, "0") : "--";
+          const unfinished = isUnfinished(card);
+          const kindWord = card.kind === "postcard" ? "Postcard" : "NFC card";
+          const when = card.sent_at ?? card.created_at;
+
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() =>
+                navigate(unfinished ? "/admin/cards/new" : `/admin/cards/${card.id}`)
+              }
+              className="pressable flex flex-col items-start rounded-[18px] p-5 text-left"
+              style={{ border: "1px solid rgba(var(--ink),.12)", background: "rgba(var(--ink),.03)" }}
+            >
+              {/*
+                The number is the biggest text on the tile — the brief's bridge
+                principle. It is what is printed on the card in her hand and
+                what she types on the keypad, so it is the one thing that has
+                to be the same size in both places.
+              */}
+              <div className="flex w-full items-baseline gap-3">
+                <span className="font-mono text-[34px] leading-none" style={{ color: "var(--fg)" }}>
+                  {number}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[17px]">
+                  {card.channel?.title ?? card.label}
+                </span>
+                <span
+                  className="flex-none rounded-full px-2.5 py-1 text-[11px] leading-none"
+                  style={PILL_STYLE[pill.tone]}
+                >
+                  {pill.label}
+                </span>
+              </div>
+
+              {/* Card and channel must never read as separate things (18a). */}
+              <p
+                className="mt-4 font-mono text-[10.5px] uppercase"
+                style={{ letterSpacing: ".12em", color: "var(--accent-soft)" }}
               >
-                Link to a channel
-              </button>
-            </div>
+                {card.channel
+                  ? `Opens channel ${number} · ${card.channel.title}`
+                  : "Not linked to a channel yet"}
+              </p>
+
+              <p className="mt-2 text-[13px] text-fg-muted">
+                {kindWord}
+                {card.recipient?.name ? ` · To ${card.recipient.name}` : ""}
+              </p>
+              <p className="mt-0.5 text-[13px] text-fg-faint">
+                {card.sender?.name ? `From ${card.sender.name} · ` : ""}
+                {new Date(when).toLocaleDateString("en-GB", { dateStyle: "long" })}
+              </p>
+
+              {/*
+                18k's DELIVERED: "the detail page keeps the timeline; the
+                overview just says it arrived." So this is one warm sentence
+                and no progress — a family scanning the list wants to know it
+                got there, and a five-stop timeline repeated on every tile
+                would bury that under machinery.
+              */}
+              {card.state === "delivered" && card.delivered_at && (
+                <p className="mt-2 text-[13px]" style={{ color: "var(--accent-soft)" }}>
+                  With {card.recipient?.name?.split(" ")[0] ?? "her"} since{" "}
+                  {arrivedWhen(card.delivered_at)}.
+                </p>
+              )}
+
+              {/*
+                18a's tile carries no menu — the actions live on the detail
+                page. The one exception is mission mode, where the whole point
+                of being here is to bind THIS card to the channel the mission
+                names, and completing the mission is what that binding does.
+              */}
+              {missionMode && mission && !card.channel_id ? (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    link.mutate({ id: card.id, channel_id: mission.channel_id });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.stopPropagation();
+                      link.mutate({ id: card.id, channel_id: mission.channel_id });
+                    }
+                  }}
+                  className="mt-auto pt-4 text-[13px] underline underline-offset-2"
+                  style={{ color: "var(--accent-soft)" }}
+                >
+                  {linking === card.id ? "Linking…" : "Link this card to the mission's channel"}
+                </span>
+              ) : (
+                <span className="mt-auto pt-4 text-[13px] underline underline-offset-2">
+                  {unfinished ? "Continue" : "View"}
+                </span>
+              )}
+            </button>
           );
         })}
       </div>

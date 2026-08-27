@@ -151,8 +151,16 @@ export async function toPublicPeople(people: PersonRow[]) {
  * `tag_code` is the only field a stranger could use: it is what an NFC tag
  * emits, and the card registry is already behind `CAN_WRITE_CONTENT`.
  */
+/*
+  `failure_reason` is absent on purpose. It is what the print house told us —
+  "printer error", "stock out" — and 18j's caption is explicit that the retry
+  and the reason both stop at the queue so the family never sees a printer
+  error. They are shown "preparing for delivery"; the operator sees why it is
+  not moving. One row, two readerships (the same split as `queued`).
+*/
 export const CARD_COLUMNS =
   "id, label, tag_code, channel_id, linked_object, linked_by, created_at, updated_at, " +
   "kind, state, media_file_id, from_person_id, to_person_id, " +
-  "recurrence, photo_mode, next_send_at, sent_at, delivered_at, shipping_reference";
+  "recurrence, photo_mode, next_send_at, sent_at, delivered_at, returned_at, failed_at, " +
+  "shipping_reference, shipping_carrier";
 

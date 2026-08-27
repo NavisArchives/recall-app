@@ -555,21 +555,36 @@ ownerRouter.get("/fulfilment", async (_req, res) => {
   const { data, error } = await supabase
     .from("nfc_cards")
     .select(
-      "id, archive_id, state, created_at, shipping_reference, " +
+      "id, archive_id, kind, state, created_at, shipping_reference, shipping_carrier, " +
+        "failure_reason, " +
         "channel:channels!nfc_cards_channel_id_fkey(number, title), " +
         "sender:people!nfc_cards_from_person_id_fkey(name), " +
         "recipient:people!nfc_cards_to_person_id_fkey(name)"
     )
-    .eq("kind", "postcard")
-    .in("state", ["queued"])
+    /*
+      Every state an operator still has work in. `queued` alone was the first
+      version, and it made the queue look empty while four cards sat stuck in
+      `printing` with nobody watching them — the queue's whole job is that the
+      "three or four days" promised in 18g has somebody keeping it, and a card
+      cannot be kept an eye on if it drops off the list the moment it moves.
+      `sent`, `delivered` and `returned` are finished as far as printing goes.
+    */
+    .in("state", ["queued", "printing", "shipped", "failed"])
     .is("archived_at", null)
-    .order("created_at");
+    .order("created_at", { ascending: true });
 
   if (error) return fail(res, 500, "The queue could not be read.", error);
 
-  const rows = (data ?? []) as unknown as { created_at: string }[];
-  const oldest = rows.length ? rows[rows.length - 1].created_at : null;
-  res.json({ queued: rows.length, oldest, cards: data ?? [] });
+  const rows = (data ?? []) as unknown as { created_at: string; state: string }[];
+  /*
+    Oldest-first, so the oldest card is the FIRST row. This read `rows.length - 1`
+    and reported the NEWEST card's age as "oldest 2 days" — a wrong number that
+    fails in the dangerous direction: a queue that has been sitting for a week
+    reads as fresh, which is exactly the condition this figure exists to catch.
+  */
+  const oldest = rows.length ? rows[0].created_at : null;
+  const waiting = rows.filter((r) => r.state === "queued").length;
+  res.json({ queued: waiting, inFlight: rows.length, oldest, cards: data ?? [] });
 });
 
 /**
@@ -593,14 +608,90 @@ ownerRouter.post("/fulfilment/:id/sent", async (req, res) => {
     })
     .eq("id", req.params.id)
     .eq("kind", "postcard")
-    .eq("state", "queued")
+    /*
+      Both states that come before the post. This was `queued` only, which was
+      right while `queued` was the whole queue — once an operator could mark a
+      card `printing`, that same card could never be marked sent, and the only
+      way out was back through the database. A card leaves for the post from
+      wherever it was waiting.
+    */
+    .in("state", ["queued", "printing"])
     .select("id, state, sent_at, shipping_reference")
     .maybeSingle();
 
   if (error) return fail(res, 500, "The card could not be updated.", error);
   if (!data) {
-    return res.status(409).json({ error: "That card is not waiting in the queue.", code: "not_queued" });
+    return res.status(409).json({
+      error: "That card is not waiting to be posted. Somebody may have moved it already.",
+      code: "not_queued",
+    });
   }
   res.json(data);
 });
+
+/**
+ * The other three things an operator does to a row (18j).
+ *
+ * Each one names the state it may be applied FROM, in the `.eq("state", …)`
+ * below rather than in a check the caller could skip. Two people working the
+ * same queue, or one person with a stale tab, would otherwise print a card
+ * twice or mark a shipped card as failed — and the guard has to live where the
+ * write happens, because a button can be clicked from a page rendered an hour
+ * ago.
+ *
+ * A 409 with a code is the answer to "somebody got there first". It is not an
+ * error the operator caused, and the queue simply needs re-reading.
+ */
+const TRANSITIONS: Record<string, { from: string; to: string; patch?: () => Record<string, unknown> }> = {
+  /* Sent to the print house. */
+  printing: { from: "queued", to: "printing" },
+  /* It came back unprinted. The reason is typed by whoever was told it. */
+  failed: {
+    from: "printing",
+    to: "failed",
+    patch: () => ({ failed_at: new Date().toISOString() }),
+  },
+  /*
+    Retry puts it back at the end of the queue and CLEARS the reason — a stale
+    "printer error" sitting on a card that is now printing fine would be read
+    next week as the current state of it.
+  */
+  retry: {
+    from: "failed",
+    to: "queued",
+    patch: () => ({ failed_at: null, failure_reason: null }),
+  },
+};
+
+ownerRouter.post("/fulfilment/:id/:action", async (req, res) => {
+  const move = TRANSITIONS[req.params.action];
+  if (!move) return res.status(404).json({ error: "No such action." });
+
+  const reason =
+    typeof req.body?.failure_reason === "string" ? req.body.failure_reason.trim() : "";
+
+  const { data, error } = await supabase
+    .from("nfc_cards")
+    .update({
+      state: move.to,
+      updated_at: new Date().toISOString(),
+      ...(move.patch ? move.patch() : {}),
+      ...(move.to === "failed" && reason ? { failure_reason: reason } : {}),
+    })
+    .eq("id", req.params.id)
+    .eq("kind", "postcard")
+    .eq("state", move.from)
+    .select("id, state, failure_reason, failed_at")
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The card could not be updated.", error);
+  if (!data) {
+    return res.status(409).json({
+      error: `That card is not ${move.from}. Somebody may have moved it already.`,
+      code: "wrong_state",
+    });
+  }
+  res.json(data);
+});
+
 

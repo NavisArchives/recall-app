@@ -48,7 +48,7 @@ function withPhotoUrl<T>(row: T): T {
 
 /** What a card may be, and where a postcard may be in its life (047). */
 const KINDS = ["nfc", "postcard"] as const;
-const STATES = ["draft", "ready", "queued", "sent", "delivered"] as const;
+const STATES = ["draft", "ready", "queued", "printing", "shipped", "sent", "delivered", "returned", "failed"] as const;
 const RECURRENCES = ["once", "weekly", "monthly"] as const;
 const PHOTO_MODES = ["chosen", "newest"] as const;
 
