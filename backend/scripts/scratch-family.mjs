@@ -766,6 +766,88 @@ const FAMILY_FACES = [
   { name: "Scratch Subject", face: "christine", description: null },
 ];
 
+/**
+ * A voice message to look at (24b).
+ *
+ * The channel goes through the same table the admin flow writes, the audio
+ * through the same bucket — but the audio bytes here are a generated tone,
+ * not a voice: a fixture that shipped a recorded human voice would be a
+ * person in the repo. A sine sweep proves the player, the waveform, the
+ * clock and the going-home; only listening tells you it is not Suzanne.
+ */
+async function story() {
+  const archiveId = await standingArchive();
+  const { data: people } = await supabase
+    .from("people").select("id, name, role").eq("archive_id", archiveId);
+  const author = people?.find((p) => p.name === "Marie Scratch") ?? people?.find((p) => p.role === "co_author");
+
+  const NUMBER = 9;
+  const { data: existing } = await supabase
+    .from("channels").select("id").eq("archive_id", archiveId).eq("number", NUMBER).maybeSingle();
+  let channelId = existing?.id;
+  if (!channelId) {
+    const { data, error } = await supabase.from("channels").insert({
+      archive_id: archiveId,
+      number: NUMBER,
+      title: "Un message de Marie",
+      description: "A little hello for Sunday morning.",
+      content_type: "stories",
+      date: "2026-08-01",
+      created_by: author?.id ?? null,
+      /* The CREDITED author — the display's chip and the amber "Marie is
+         talking to you." both read author_id, not created_by. */
+      author_id: author?.id ?? null,
+    }).select("id").single();
+    if (error) { console.error(error.message); process.exit(1); }
+    channelId = data.id;
+  } else {
+    await supabase.from("channels").update({ content_type: "stories" }).eq("id", channelId);
+  }
+
+  // Clear this seeder's own media and lay it down again.
+  await supabase.from("media_files").delete().eq("channel_id", channelId);
+
+  // The picture: Marie's portrait scene fits a message from her.
+  const photo = readFileSync(new URL("./lib/scenes/garden.jpg", import.meta.url).pathname);
+  const photoPath = `channels/${channelId}/${randomBytes(12).toString("hex")}.jpg`;
+  await supabase.storage.from("channel-media").upload(photoPath, photo, { contentType: "image/jpeg" });
+
+  /*
+    The audio: a 20-second WAV, three soft tones — generated right here so
+    the fixture is self-contained. 8kHz mono 16-bit; small, and every browser
+    plays it.
+  */
+  const RATE = 8000, SECONDS = 20;
+  const samples = RATE * SECONDS;
+  const pcm = Buffer.alloc(samples * 2);
+  for (let i = 0; i < samples; i++) {
+    const tSec = i / RATE;
+    const freq = 220 + 40 * Math.sin(tSec / 2.5);
+    const fade = Math.min(1, tSec / 0.5, (SECONDS - tSec) / 0.5);
+    const v = Math.sin(2 * Math.PI * freq * tSec) * 0.28 * fade
+            + Math.sin(2 * Math.PI * freq * 1.5 * tSec) * 0.1 * fade;
+    pcm.writeInt16LE(Math.round(v * 32767), i * 2);
+  }
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0); header.writeUInt32LE(36 + pcm.length, 4); header.write("WAVE", 8);
+  header.write("fmt ", 12); header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22); header.writeUInt32LE(RATE, 24); header.writeUInt32LE(RATE * 2, 28);
+  header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34);
+  header.write("data", 36); header.writeUInt32LE(pcm.length, 40);
+  const wav = Buffer.concat([header, pcm]);
+  const wavPath = `channels/${channelId}/${randomBytes(12).toString("hex")}.wav`;
+  await supabase.storage.from("channel-media").upload(wavPath, wav, { contentType: "audio/wav" });
+
+  const { error } = await supabase.from("media_files").insert([
+    { archive_id: archiveId, channel_id: channelId, storage_path: photoPath,
+      file_type: "image", caption: null, display_order: 0, created_by: author?.id ?? null },
+    { archive_id: archiveId, channel_id: channelId, storage_path: wavPath,
+      file_type: "audio", caption: null, display_order: 1, created_by: author?.id ?? null },
+  ]);
+  if (error) { console.error(error.message); process.exit(1); }
+  console.log(`Channel ${String(NUMBER).padStart(2, "0")} is a voice message from ${author?.name ?? "?"} — /channel/09`);
+}
+
 async function faces() {
   const archiveId = await standingArchive();
   const { data: people } = await supabase
@@ -825,7 +907,8 @@ else if (command === "create") await create({ fresh: process.argv.includes("--fr
 else if (command === "cards") await cards();
 else if (command === "photos") await photos();
 else if (command === "faces") await faces();
+else if (command === "story") await story();
 else {
-  console.error("Usage: node scripts/scratch-family.mjs create|remove|device|cards|photos|faces|live [channel]");
+  console.error("Usage: node scripts/scratch-family.mjs create|remove|device|cards|photos|faces|story|live [channel]");
   process.exit(1);
 }

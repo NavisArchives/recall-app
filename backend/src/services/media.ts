@@ -10,6 +10,20 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const ALLOWED_VIDEO_MIME = new Set(["video/mp4", "video/quicktime", "video/webm"]);
+/*
+  What a voice message arrives as. `audio/mpeg` is an mp3, `audio/mp4` an
+  m4a, and the ogg pair is what Firefox's recorder writes. Chrome's recorder
+  is the awkward one — see the container note in `verifyFile`.
+*/
+const ALLOWED_AUDIO_MIME = new Set([
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/ogg",
+  "audio/opus",
+  "audio/wav",
+  "audio/vnd.wave",
+]);
 
 /**
  * Formats that are accepted but cannot be stored as they arrive.
@@ -28,7 +42,7 @@ export interface VerifiedFile {
   buffer: Buffer;
   mime: string;
   extension: string;
-  kind: "image" | "video";
+  kind: "image" | "video" | "audio";
 }
 
 /**
@@ -42,7 +56,7 @@ export interface VerifiedFile {
  */
 export async function verifyFile(
   buffer: Buffer,
-  allow: "image" | "media"
+  allow: "image" | "media" | "voice"
 ): Promise<VerifiedFile | null> {
   const detected = await fileTypeFromBuffer(buffer);
   if (!detected) return null;
@@ -74,14 +88,33 @@ export async function verifyFile(
 
   const isImage = ALLOWED_IMAGE_MIME.has(detected.mime);
   const isVideo = allow === "media" && ALLOWED_VIDEO_MIME.has(detected.mime);
+  const isAudio = allow === "voice" && ALLOWED_AUDIO_MIME.has(detected.mime);
 
-  if (!isImage && !isVideo) return null;
+  /*
+    The container problem, stated rather than papered over. Chrome's
+    MediaRecorder writes audio-only recordings into a WebM container, and
+    WebM's magic bytes (EBML) are IDENTICAL whether the file holds a voice or
+    a film — the difference is in the track list, not the header. So in
+    "voice" mode the two container formats a recorder can produce are
+    accepted and classified as audio.
+
+    What this does NOT weaken: the magic bytes still decide the container
+    allowlist — a renamed executable is refused exactly as before. And
+    "voice" mode is only reachable for a channel whose content_type is
+    `stories`, which is authenticated admin input. The worst mislabel is a
+    video stored as `audio` on a voice channel, where the display's <audio>
+    element plays its soundtrack — degraded, not dangerous.
+  */
+  const isRecorderContainer =
+    allow === "voice" && (detected.mime === "video/webm" || detected.mime === "video/mp4");
+
+  if (!isImage && !isVideo && !isAudio && !isRecorderContainer) return null;
 
   return {
     buffer,
     mime: detected.mime,
     extension: detected.ext,
-    kind: isVideo ? "video" : "image",
+    kind: isAudio || isRecorderContainer ? "audio" : isVideo ? "video" : "image",
   };
 }
 

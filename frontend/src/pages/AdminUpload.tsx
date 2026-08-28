@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Camera, Check, ImageIcon, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,13 +38,22 @@ const TITLE_MAX = 80;
 const DESCRIPTION_MAX = 500;
 const CAPTION_MAX = 200;
 
-// The app's real content types, in the frame's order. There is no "Voice"
-// type — audio would be a product + backend decision (M104), not a segment.
+/*
+  The app's real content types, in the frame's order.
+
+  "Voice message" is `stories` in the database and on the display (spec 24b).
+  An earlier note here said there was no voice type because audio was a
+  product + backend decision (M104) — that decision has now been made, by the
+  owner, and migration 051 + the upload route's voice mode are the backend
+  half. The caveat would otherwise have kept guarding against a thing that
+  now exists.
+*/
 const TYPES = [
   ["album", "Album"],
   ["video", "Video"],
   ["instruction", "Instruction"],
   ["documentary", "Documentary"],
+  ["stories", "Voice message"],
 ] as const;
 type ChannelType = (typeof TYPES)[number][0];
 
@@ -206,6 +215,49 @@ export function AdminUpload() {
   const [privacy, setPrivacy] = useState<1 | 2 | 3>(3);
 
   const [items, setItems] = useState<PendingItem[]>([]);
+  /*
+    The voice (spec 24b). Recorded in this browser, or brought as a file —
+    the owner's brief says the recording is an OPTION, so a stories channel
+    can be created without one and the voice added later. Held as a blob
+    until Create; nothing is uploaded before the channel exists.
+  */
+  const [voice, setVoice] = useState<{ blob: Blob; url: string } | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [micProblem, setMicProblem] = useState<string | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const recordTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  async function startRecording() {
+    setMicProblem(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        setVoice({ blob, url: URL.createObjectURL(blob) });
+        setRecording(false);
+        if (recordTimer.current) clearInterval(recordTimer.current);
+      };
+      recorder.current = rec;
+      rec.start();
+      setRecording(true);
+      setRecordSeconds(0);
+      recordTimer.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000);
+    } catch {
+      /* The browser said no — usually permission. Said plainly, with the
+         upload path still standing right beside it. */
+      setMicProblem("The microphone could not be used. You can upload a recording instead.");
+    }
+  }
+
+  function stopRecording() {
+    recorder.current?.stop();
+  }
+
   const [dragOver, setDragOver] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
@@ -277,7 +329,7 @@ export function AdminUpload() {
 
   const isVideo = VIDEO_TYPES.includes(type);
   const number = nextNumber ? String(nextNumber).padStart(2, "0") : "—";
-  const mediaWord = isVideo ? "videos" : "photos";
+  const mediaWord = type === "stories" ? "one photo" : isVideo ? "videos" : "photos";
   const typeLabel = TYPES.find(([v]) => v === type)?.[1] ?? type;
 
   function acceptFiles(list: FileList | File[] | null) {
@@ -294,6 +346,13 @@ export function AdminUpload() {
         error: problem,
       };
     });
+    /* A voice message carries ONE picture (spec 24b) — it is the room her
+       screen shows while the voice plays, not a gallery. Choosing again
+       replaces it rather than queueing a second. */
+    if (type === "stories") {
+      setItems(incoming.slice(0, 1));
+      return;
+    }
     setItems((prev) => [...prev, ...incoming]);
   }
 
@@ -323,7 +382,7 @@ export function AdminUpload() {
         ...(isAdmin ? { privacy_level: privacy } : {}),
       });
 
-      if (items.length > 0) {
+      if (items.length > 0 || (type === "stories" && voice)) {
         const form = new FormData();
         form.set("channel_id", channel.id);
         items.forEach((item) => {
@@ -331,6 +390,18 @@ export function AdminUpload() {
           form.append("captions", item.caption);
           form.append("taken_on", type !== "instruction" && item.taken_on ? `${item.taken_on}-01` : "");
         });
+        /*
+          The voice rides in the same request as the picture, so a mid-way
+          failure cannot leave the channel half-made. The extension follows
+          the blob's own container; the server re-derives the truth from
+          magic bytes either way (voice mode, 051).
+        */
+        if (type === "stories" && voice) {
+          const ext = voice.blob.type.includes("ogg") ? "ogg" : voice.blob.type.includes("mp4") ? "m4a" : "webm";
+          form.append("files", new File([voice.blob], `voice-message.${ext}`, { type: voice.blob.type }));
+          form.append("captions", "");
+          form.append("taken_on", "");
+        }
         await api.upload("/media-files", form, setUploadPercent);
         setUploadPercent(null);
       }
@@ -908,7 +979,7 @@ export function AdminUpload() {
             </span>
             <input
               type="file"
-              multiple={!isVideo}
+              multiple={!isVideo && type !== "stories"}
               accept={isVideo ? VIDEO_ACCEPT : IMAGE_ACCEPT}
               className="hidden"
               onChange={(e) => {
@@ -917,6 +988,86 @@ export function AdminUpload() {
               }}
             />
           </label>
+
+          {/* ── The voice (spec 24b) ─────────────────────────────────────
+              Record here, or bring a file. The recording is an option — the
+              owner's word — so nothing below blocks Create; a channel made
+              without a voice simply waits for one. */}
+          {type === "stories" && (
+            <div
+              className="flex-none rounded-[16px] p-[18px]"
+              style={{ border: "1px solid rgba(var(--ink),.14)", background: "rgba(var(--ink),.04)" }}
+            >
+              <span className={CAPS} style={LABEL_COLOR}>
+                VOICE MESSAGE
+              </span>
+
+              {voice ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  {/* The proof is listening to it, not a filename. */}
+                  <audio controls src={voice.url} className="h-10 max-w-full" />
+                  <button
+                    type="button"
+                    onClick={() => setVoice(null)}
+                    className="pressable rounded-full px-4 py-2 text-[13px]"
+                    style={{ border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink-cream),.8)" }}
+                  >
+                    Record again
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={recording ? stopRecording : startRecording}
+                    className="pressable flex items-center gap-2.5 rounded-full px-5 py-2.5 text-[14px] font-medium"
+                    style={
+                      recording
+                        ? { background: "var(--destructive)", color: "#fff" }
+                        : { background: "var(--cream, #F2F1EE)", color: "#141311" }
+                    }
+                  >
+                    <span
+                      className="inline-block size-2.5 rounded-full"
+                      style={{
+                        background: recording ? "#fff" : "var(--destructive)",
+                        animation: recording ? "pulse 1.2s ease infinite" : undefined,
+                      }}
+                    />
+                    {recording
+                      ? `Stop — ${Math.floor(recordSeconds / 60)}:${String(recordSeconds % 60).padStart(2, "0")}`
+                      : "Record a voice message"}
+                  </button>
+
+                  <label className="pressable cursor-pointer rounded-full px-4 py-2.5 text-[13px]"
+                    style={{ border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink-cream),.8)" }}
+                  >
+                    or upload a recording
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) setVoice({ blob: file, url: URL.createObjectURL(file) });
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              )}
+
+              {micProblem && (
+                <p className="mt-2 text-[13px]" role="alert" style={{ color: "var(--destructive-soft)" }}>
+                  {micProblem}
+                </p>
+              )}
+              <p className="mt-2 text-[12px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
+                Her screen shows the photo while the voice plays. You can add or replace the
+                recording later.
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-none items-baseline justify-between">
             <span className={CAPS} style={LABEL_COLOR}>
@@ -1057,7 +1208,9 @@ export function AdminUpload() {
                     : "Almost there…"
                   : "Creating…"
                 : items.length > 0
-                  ? `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`
+                  ? type === "stories"
+                    ? `Create channel · photo${voice ? " + voice" : ""}`
+                    : `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`
                   : "Create channel"}
             </PrimaryPill>
           </div>

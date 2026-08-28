@@ -44,6 +44,7 @@ function typeLabel(contentType: string | null | undefined): string {
   const t = (contentType ?? "").toLowerCase();
   if (t === "video" || t === "documentary") return "a film";
   if (t === "instruction") return "step by step";
+  if (t === "stories") return "a voice message";
   return t || "album";
 }
 
