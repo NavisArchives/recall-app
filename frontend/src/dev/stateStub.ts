@@ -165,6 +165,9 @@ const EMPTY_ANSWERS: Record<string, unknown> = {
   // routes/settings.ts — the screens list. A family with nothing paired is a
   // real and common state, and the one the block must never invent.
   "/settings/screens": [],
+  // routes/settings.ts — device requests (052): a bare array, and a family
+  // that has never asked for hardware is the common state.
+  "/settings/device-requests": [],
   /*
     routes/settings.ts:56 — `if (!data) return res.json(null)`. An archive
     with no subject row yet answers a literal `null`, which is why this one

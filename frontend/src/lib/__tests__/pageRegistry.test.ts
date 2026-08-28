@@ -89,16 +89,16 @@ describe("every admin page can be looked at in every state", () => {
     first be shown to have found something of the size we expect.
   */
   /*
-    Twenty-two since 18h and 18i landed — the card detail page and the monthly
-    ritual. The number is a tripwire, not a target: it exists so the two
-    assertions below cannot pass by finding nothing on both sides. When a page
-    is genuinely added, this is the line that says so out loud — which is the
-    point of writing it down.
+    Twenty-four since Devices and Users landed (the hardware page and the
+    archive page behind the masthead chip). The number is a tripwire, not a
+    target: it exists so the two assertions below cannot pass by finding
+    nothing on both sides. When a page is genuinely added, this is the line
+    that says so out loud — which is the point of writing it down.
   */
-  it("found the twenty-two routes and the twenty-two registry entries", () => {
-    expect(routed.size).toBe(22);
-    // The 22 admin routes, plus the deliberate non-admin entries below.
-    expect(listed.size).toBe(22 + BEYOND_ADMIN.length);
+  it("found the twenty-four routes and the twenty-four registry entries", () => {
+    expect(routed.size).toBe(24);
+    // The 24 admin routes, plus the deliberate non-admin entries below.
+    expect(listed.size).toBe(24 + BEYOND_ADMIN.length);
   });
 
   it("has a gallery entry for every routed admin page", () => {
@@ -127,14 +127,18 @@ describe("every admin page can be looked at in every state", () => {
     expect(disagreements).toEqual([]);
   });
 
-  it("names the five the router restricts to an administrator", () => {
+  it("names the six the router restricts to an administrator", () => {
     // Written out so a change to the gate is visible in a diff, rather than
     // being absorbed by a rule that recomputes both sides and agrees.
+    // DevicesPage joined when hardware requests landed (052): asking Recall
+    // to send equipment commits the family to something arriving at the
+    // door, which is the same class of decision as Settings itself.
     const adminOnly = [...routed.entries()].filter(([, only]) => only).map(([name]) => name).sort();
     expect(adminOnly).toEqual([
       "ContributorEditPage",
       "CreateAuthor",
       "DeletedChannelsPage",
+      "DevicesPage",
       "InvitePage",
       "SettingsPage",
     ]);

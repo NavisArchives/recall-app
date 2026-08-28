@@ -299,6 +299,13 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "pages/admin/ShelfPage.tsx :: const all = channels ?? []": guarded(
     "Header figures render only when `!isLoading && !channelsFailed`; the grid and 'No channel matches that.' sit behind the same condition."
   ),
+  "pages/owner/OwnerDashboard.tsx :: const rows = data?.requests ?? []": guarded(
+    "The hardware-request queue (052). `rows.length` renders only inside " +
+      "`!isPending && !isError`, and the header sentence names the failed read in words " +
+      "('the requests could not be read') before the count is ever consulted — so a broken " +
+      "read can never say 'nobody waiting', which is the sentence that would stop the owner " +
+      "looking at the one list a family is waiting on."
+  ),
   "pages/owner/OwnerDashboard.tsx :: const cards = data?.cards ?? []": guarded(
     "18j's fulfilment queue. `cards.length` is only ever read inside " +
       "`!isPending && !isError`, and the header sentence branches on those two " +

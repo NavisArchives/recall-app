@@ -624,6 +624,105 @@ function QueueButton({
   );
 }
 
+/**
+ * Hardware the families asked for (052) — the Devices page's other end.
+ *
+ * The same shape of promise as the postcard queue: a family pressed a button
+ * that says something will arrive, and this is where somebody keeps that
+ * promise. Handled rows leave the list; there is no history view here
+ * because the owner's question is "who is waiting", not "what have I done".
+ */
+interface HardwareAsk {
+  id: string;
+  archive_id: string;
+  device_kind: "screen" | "reader_dock" | "hub";
+  note: string | null;
+  created_at: string;
+  requester: { name: string } | null;
+}
+
+const HARDWARE_NAME: Record<HardwareAsk["device_kind"], string> = {
+  screen: "screen",
+  reader_dock: "card reader & dock",
+  hub: "hub",
+};
+
+function DeviceRequests() {
+  const queryClient = useQueryClient();
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["owner", "device-requests"],
+    queryFn: () =>
+      api.get<{ waiting: number; requests: HardwareAsk[] }>("/owner/device-requests"),
+    staleTime: 0,
+  });
+
+  const handled = useMutation({
+    mutationFn: (id: string) => api.post(`/owner/device-requests/${id}/handled`, {}),
+    onSuccess: () =>
+      void queryClient.invalidateQueries({ queryKey: ["owner", "device-requests"] }),
+  });
+
+  const rows = data?.requests ?? [];
+
+  return (
+    <div className="mt-7">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
+          HARDWARE REQUESTS
+        </span>
+        <span className="text-sm text-fg-muted">
+          {isPending
+            ? "reading…"
+            : isError
+              ? "the requests could not be read"
+              : rows.length === 0
+                ? "nobody waiting"
+                : `${rows.length} waiting`}
+        </span>
+      </div>
+
+      {!isPending && !isError && rows.length > 0 && (
+        <div className="mt-3 rounded-[12px] border border-line-soft">
+          <table className="w-full border-collapse">
+            <thead className="sticky top-0" style={{ background: "#161311" }}>
+              <tr>
+                <th className={HEAD}>DEVICE</th>
+                <th className={HEAD}>ASKED BY</th>
+                <th className={HEAD}>WHEN</th>
+                <th className={HEAD}>NOTE</th>
+                <th className={HEAD}>ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-t border-line-soft">
+                  <td className={`${CELL} font-mono`}>{HARDWARE_NAME[r.device_kind]}</td>
+                  <td className={CELL}>{r.requester?.name ?? "—"}</td>
+                  <td className={CELL}>
+                    {new Date(r.created_at).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </td>
+                  <td className={`${CELL} text-fg-faint`}>{r.note ?? "—"}</td>
+                  <td className={CELL}>
+                    <QueueButton
+                      onClick={() => handled.mutate(r.id)}
+                      busy={handled.isPending}
+                    >
+                      Handled
+                    </QueueButton>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function OwnerDashboard() {
   const navigate = useNavigate();
 
@@ -820,6 +919,8 @@ export function OwnerDashboard() {
         <Doorstep />
 
         <Fulfilment />
+
+        <DeviceRequests />
 
         <div className="mt-7 rounded-[12px] border border-line-soft">
         <table className="w-full border-collapse">

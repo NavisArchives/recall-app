@@ -466,7 +466,10 @@ export function ContributorsPage() {
                             e.stopPropagation();
                             setMenuFor(menuFor === person.id ? null : person.id);
                           }}
-                          className="pressable flex h-6 w-6 items-center justify-center rounded-full"
+                          /* 24px is a mouse target; a thumb needs 44 (18l's rule,
+                             applied roster-wide). The glyph stays small — the
+                             padding is the target. */
+                          className="pressable flex size-11 items-center justify-center rounded-full sm:size-6"
                           style={{ color: "rgba(var(--ink-cream),.55)" }}
                         >
                           <MoreVertical size={15} aria-hidden />
@@ -581,7 +584,7 @@ export function ContributorsPage() {
                     <Link
                       to="/admin/activity"
                       onClick={(e) => e.stopPropagation()}
-                      className="flex-none text-[11px] font-medium"
+                      className="-my-3 flex-none py-3 text-[11px] font-medium sm:my-0 sm:py-0"
                       style={{ color: "rgba(var(--ink-cream),.85)" }}
                     >
                       View activity →

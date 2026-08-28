@@ -148,7 +148,7 @@ export function ScreensBlock({ subject }: { subject: string | null }) {
           <button
             type="button"
             onClick={() => navigate("/screen-setup")}
-            className="rounded-md px-5 py-2.5 text-sm transition-colors hover:border-accent"
+            className="min-h-[44px] sm:min-h-0 rounded-md px-5 py-2.5 text-sm transition-colors hover:border-accent"
             style={{ border: "1px solid var(--line)" }}
           >
             {hasBrowserScreen ? "Set up a different screen" : "Set up a screen"}
@@ -214,7 +214,7 @@ export function ScreenRow({
                 className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] border border-line-soft p-3.5"
               >
                 <span
-                  className="flex h-9 w-9 flex-none items-center justify-center rounded-full"
+                  className="min-h-[44px] sm:min-h-0 flex h-9 w-9 flex-none items-center justify-center rounded-full"
                   style={{ background: "var(--accent-tint)" }}
                 >
                   {screen.is_recall_device ? (
@@ -229,7 +229,7 @@ export function ScreenRow({
                     <span className="text-[15px]">{screen.name || "The family screen"}</span>
                     {screen.is_recall_device && (
                       <span
-                        className="rounded-full px-2.5 py-[5px] font-mono text-[9px] leading-none tracking-[0.08em]"
+                        className="min-h-[44px] sm:min-h-0 rounded-full px-2.5 py-[5px] font-mono text-[9px] leading-none tracking-[0.08em]"
                         style={{ background: "var(--accent-tint)", color: "var(--accent)" }}
                       >
                         RECALL DEVICE
@@ -270,7 +270,7 @@ export function ScreenRow({
                   <button
                     type="button"
                     onClick={onAsk}
-                    className="rounded-md px-4 py-2 text-sm transition-colors hover:border-accent"
+                    className="min-h-[44px] sm:min-h-0 rounded-md px-4 py-2 text-sm transition-colors hover:border-accent"
                     style={{ border: "1px solid var(--line)" }}
                   >
                     Retire

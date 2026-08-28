@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
-import { PageFrame } from "@/components/admin/kit";
+import { BackArrow, PageFrame } from "@/components/admin/kit";
 import { useAuth } from "@/context/AuthContext";
 import { PinRevealDialog } from "@/components/admin/PinRevealDialog";
 import { useDisplay } from "@/lib/DisplayContext";
@@ -198,6 +198,17 @@ export function ContributorProfilePage() {
   } = useActivity(100);
 
   const [copiedLink, setCopiedLink] = useState(false);
+  /*
+    The right column, divided (owner-directed): one unbroken scroll ran
+    Details → About → Activity → Access → Actions, and finding the third
+    group meant travelling through the first two every time. Three tabs, cut
+    where the READER's question changes — "who is this" (info), "what have
+    they done" (activity), "what can I change" (access & actions).
+
+    `hidden` rather than unmount, so the activity queries keep their state
+    and switching tabs is instant with nothing refetched.
+  */
+  const [section, setSection] = useState<"info" | "activity" | "actions">("info");
   const [noteFailed, setNoteFailed] = useState(false);
 
   const isSelf = person?.id === profile?.id;
@@ -402,11 +413,7 @@ export function ContributorProfilePage() {
     */
     <PageFrame
       type="roster"
-      header={
-        <Link to="/admin/contributors" className="font-mono text-xs text-fg-faint hover:text-fg">
-          ← All contributors
-        </Link>
-      }
+      header={<BackArrow to="/admin/contributors" label="All contributors" />}
     >
 
       {/*
@@ -534,6 +541,36 @@ export function ContributorProfilePage() {
 
         {/* Details and the admin's levers */}
         <div className="scroll-thin min-h-0 md:overflow-y-auto pr-2">
+          <div
+            className="mb-6 inline-flex gap-0.5 rounded-full p-[3px]"
+            style={{ background: "rgba(var(--ink),.05)", border: "1px solid var(--line-soft)" }}
+            role="tablist"
+            aria-label="Profile sections"
+          >
+            {([
+              ["info", "Info"],
+              ["activity", "Activity"],
+              ["actions", "Access & actions"],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={section === value}
+                onClick={() => setSection(value)}
+                className="min-h-[44px] rounded-full px-4 py-2 text-[12.5px] leading-none sm:min-h-0"
+                style={
+                  section === value
+                    ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                    : { color: "var(--fg-muted)" }
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div hidden={section !== "info"}>
           {/* 12a heads every block on this column; DETAILS was the one left
               unlabelled, so the page opened on bare field names. */}
           <p className="label-caps">Details</p>
@@ -588,6 +625,9 @@ export function ContributorProfilePage() {
             </p>
           </div>
 
+          </div>
+
+          <div hidden={section !== "activity"}>
           <ContributionBlock
             personId={person.id}
             stream={peopleStream}
@@ -599,6 +639,9 @@ export function ContributorProfilePage() {
             lastSeenAt={person.last_seen_at}
           />
 
+          </div>
+
+          <div hidden={section !== "actions"}>
           {/*
             ACCESS — 12b's "half the admin came for", and absent for a `user`
             (12j) because there is no sign-in to describe. The block below
@@ -1316,6 +1359,7 @@ export function ContributorProfilePage() {
               onSave={saveNote}
             />
           )}
+          </div>
         </div>
       </div>
 

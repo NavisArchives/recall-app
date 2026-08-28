@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Settings } from "lucide-react";
+import { MonitorSmartphone, Settings } from "lucide-react";
 import { MobileShell } from "@/mobile/MobileShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
 import { TopNav } from "@/components/admin/TopNav";
@@ -86,6 +86,19 @@ function AdminLayoutDesktop() {
           The frame's right cluster, exactly: Settings, the bell, the face.
         */}
         <div className="flex items-center justify-end gap-2">
+          {isAdmin && (
+            <NavLink
+              to="/admin/devices"
+              className="hidden items-center gap-2 rounded-full px-4 py-[10px] text-[13px] leading-none lg:flex"
+              style={({ isActive }) => ({
+                border: "1px solid rgba(var(--ink),.13)",
+                color: isActive ? "var(--cream)" : "rgba(var(--ink-cream),.75)",
+              })}
+            >
+              <MonitorSmartphone size={14} strokeWidth={1.7} aria-hidden />
+              Devices
+            </NavLink>
+          )}
           {isAdmin && (
             <NavLink
               to="/admin/settings"
