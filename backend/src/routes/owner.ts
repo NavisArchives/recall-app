@@ -9,6 +9,7 @@ import {
 } from "../services/inviteCodes.js";
 import { sendFoundingInviteEmail } from "../services/email.js";
 import { env } from "../config/env.js";
+import { CHANNEL_MEDIA_BUCKET, signUrl } from "../services/media.js";
 import {
   OWNER_ACTIVITY_COLUMNS,
   OWNER_CHANNEL_COLUMNS,
@@ -613,7 +614,38 @@ ownerRouter.get("/fulfilment", async (_req, res) => {
 
   if (error) return fail(res, 500, "The queue could not be read.", error);
 
-  const rows = (data ?? []) as unknown as { created_at: string; state: string }[];
+  /*
+    The delivery address, joined per archive (053, owner-directed).
+
+    This is a DELIBERATE exception to "no contact details on the owner
+    surface", and it is as narrow as the need: the first postcard wave is
+    fulfilled by hand off this queue, and whoever prints a card must address
+    its envelope. Only archives with a card currently in flight are read —
+    never the whole subscriber list — and the display DTOs are untouched.
+  */
+  const rows = (data ?? []) as unknown as {
+    archive_id: string;
+    created_at: string;
+    state: string;
+  }[];
+  const archives = [...new Set(rows.map((r) => r.archive_id))];
+  const addresses = new Map<string, { name: string | null; address: string | null }>();
+  if (archives.length) {
+    const { data: subjects } = await supabase
+      .from("settings")
+      .select("archive_id, full_name, display_name, delivery_address")
+      .in("archive_id", archives);
+    for (const s of subjects ?? []) {
+      addresses.set(s.archive_id as string, {
+        name: (s.full_name as string) || (s.display_name as string) || null,
+        address: (s.delivery_address as string) ?? null,
+      });
+    }
+  }
+  const cards = ((data ?? []) as unknown as Record<string, unknown>[]).map((c) => ({
+    ...c,
+    deliver_to: addresses.get(c.archive_id as string) ?? { name: null, address: null },
+  }));
   /*
     Oldest-first, so the oldest card is the FIRST row. This read `rows.length - 1`
     and reported the NEWEST card's age as "oldest 2 days" — a wrong number that
@@ -622,7 +654,7 @@ ownerRouter.get("/fulfilment", async (_req, res) => {
   */
   const oldest = rows.length ? rows[0].created_at : null;
   const waiting = rows.filter((r) => r.state === "queued").length;
-  res.json({ queued: waiting, inFlight: rows.length, oldest, cards: data ?? [] });
+  res.json({ queued: waiting, inFlight: rows.length, oldest, cards });
 });
 
 /**
@@ -631,9 +663,84 @@ ownerRouter.get("/fulfilment", async (_req, res) => {
  * `sent` is terminal, and the guard is on the state rather than the button:
  * processing the same card twice is a second card through somebody's door.
  */
+/**
+ * Everything needed to print ONE card (owner-directed, the manual wave).
+ *
+ * The second — and last — sanctioned exception to "the owner surface reads
+ * no family content", as narrow as the job: the card being printed carries a
+ * photograph, and a printed card without its photograph is not the product.
+ * The scope is one card, and only a card standing in the fulfilment queue —
+ * a family that queues a physical print has, by that act, handed these exact
+ * pixels to whoever prints it. There is no route that lists media, and a
+ * card outside the in-flight states is refused.
+ */
+ownerRouter.get("/fulfilment/:id/print", async (req, res) => {
+  const { data: card, error } = await supabase
+    .from("nfc_cards")
+    .select(
+      "id, kind, state, archive_id, media_file_id, created_at, " +
+        "channel:channels!nfc_cards_channel_id_fkey(number, title, description), " +
+        "sender:people!nfc_cards_from_person_id_fkey(name, relationship), " +
+        "recipient:people!nfc_cards_to_person_id_fkey(name)"
+    )
+    .eq("id", req.params.id)
+    .in("state", ["queued", "printing", "failed"])
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The card could not be read.", error);
+  if (!card) {
+    return res.status(404).json({ error: "That card is not waiting to be printed." });
+  }
+
+  const row = card as unknown as Record<string, unknown>;
+
+  const [{ data: subject }, media] = await Promise.all([
+    supabase
+      .from("settings")
+      .select("full_name, display_name, delivery_address")
+      .eq("archive_id", row.archive_id as string)
+      .maybeSingle(),
+    row.media_file_id
+      ? supabase
+          .from("media_files")
+          .select("storage_path")
+          .eq("id", row.media_file_id as string)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const { data: archiveRow } = await supabase
+    .from("archives")
+    .select("created_at")
+    .eq("id", row.archive_id as string)
+    .maybeSingle();
+
+  const photo_url = media.data
+    ? await signUrl(CHANNEL_MEDIA_BUCKET, media.data.storage_path as string)
+    : null;
+
+  res.json({
+    id: row.id,
+    kind: row.kind,
+    state: row.state,
+    channel: row.channel,
+    sender: row.sender,
+    recipient: row.recipient,
+    deliver_to: {
+      name: (subject?.full_name as string) || (subject?.display_name as string) || null,
+      address: (subject?.delivery_address as string) ?? null,
+    },
+    archive_since: (archiveRow?.created_at as string) ?? null,
+    photo_url,
+  });
+});
+
 ownerRouter.post("/fulfilment/:id/sent", async (req, res) => {
   const reference = typeof req.body?.shipping_reference === "string"
     ? req.body.shipping_reference.trim()
+    : null;
+  const carrier = typeof req.body?.shipping_carrier === "string"
+    ? req.body.shipping_carrier.trim()
     : null;
 
   const { data, error } = await supabase
@@ -642,6 +749,7 @@ ownerRouter.post("/fulfilment/:id/sent", async (req, res) => {
       state: "sent",
       sent_at: new Date().toISOString(),
       shipping_reference: reference || null,
+      shipping_carrier: carrier || null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", req.params.id)
@@ -659,7 +767,7 @@ ownerRouter.post("/fulfilment/:id/sent", async (req, res) => {
       wherever it was waiting.
     */
     .in("state", ["queued", "printing"])
-    .select("id, state, sent_at, shipping_reference")
+    .select("id, state, sent_at, shipping_reference, shipping_carrier")
     .maybeSingle();
 
   if (error) return fail(res, 500, "The card could not be updated.", error);
