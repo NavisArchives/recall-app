@@ -95,6 +95,12 @@ const CardDetailPage = lazy(() =>
 const SchedulePage = lazy(() =>
   import("@/pages/admin/SchedulePage").then((m) => ({ default: m.SchedulePage }))
 );
+const DevicesPage = lazy(() =>
+  import("@/pages/admin/DevicesPage").then((m) => ({ default: m.DevicesPage }))
+);
+const UsersPage = lazy(() =>
+  import("@/pages/admin/UsersPage").then((m) => ({ default: m.UsersPage }))
+);
 const AskPage = lazy(() =>
   import("@/pages/admin/AskPage").then((m) => ({ default: m.AskPage }))
 );
@@ -396,6 +402,8 @@ function App() {
             {/* 18b–18g: making a postcard is its own corridor, not a modal. */}
             <Route path="cards/new" element={<Admin><NewPostcardPage /></Admin>} />
             <Route path="cards/schedule" element={<Admin><SchedulePage /></Admin>} />
+            <Route path="devices" element={<Admin adminOnly><DevicesPage /></Admin>} />
+            <Route path="users" element={<Admin><UsersPage /></Admin>} />
             <Route path="cards/:id" element={<Admin><CardDetailPage /></Admin>} />
             <Route path="insights" element={<Admin><InsightsPage /></Admin>} />
             <Route path="my-info" element={<Admin><MyInfoPage /></Admin>} />

@@ -1,4 +1,5 @@
 import { Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 /**
  * The 20a kit.
@@ -382,5 +383,38 @@ export function PageFrame({
         {children}
       </div>
     </div>
+  );
+}
+
+
+/**
+ * The circled back arrow — the workspace's one way of saying "up a level"
+ * (owner-directed). The create flow drew it first; every detail page uses
+ * this now instead of a mono text link, so the eye learns one shape.
+ */
+export function BackArrow({ to, label }: { to: string; label: string }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => navigate(to)}
+      aria-label={label}
+      className="inline-flex size-11 flex-none items-center justify-center rounded-full sm:size-10"
+      style={{ border: "1px solid rgba(var(--ink),.22)" }}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M19 12H5" />
+        <path d="M12 19l-7-7 7-7" />
+      </svg>
+    </button>
   );
 }

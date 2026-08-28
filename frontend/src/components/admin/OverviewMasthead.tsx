@@ -125,7 +125,11 @@ export function OverviewMasthead() {
           <div className="mt-3 flex items-center gap-[9px] text-[13px]">
             <button
               type="button"
-              onClick={() => navigate("/profiles", { state: { from: "/admin" } })}
+              /* "Christine's archive ⌄" opens the archive, not the profile
+                 selector (owner-directed): pressing the archive's name was
+                 answering "who am I" when the question is "whose archive is
+                 this". Switching profiles is one explicit action on /users. */
+              onClick={() => navigate("/admin/users")}
               className="inline-flex items-center gap-[7px] font-medium"
               style={{ color: "var(--cream)" }}
             >

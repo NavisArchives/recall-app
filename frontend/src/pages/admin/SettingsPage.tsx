@@ -10,12 +10,15 @@ import type { SubjectProfile } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 import { useDisplay } from "@/lib/DisplayContext";
 import { getTheme, setTheme, type Theme } from "@/lib/theme";
-import { ScreensBlock } from "@/components/admin/ScreensBlock";
 
 const FIELD =
-  "mt-1.5 w-full rounded-md bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
+  "mt-1.5 w-full rounded-[12px] bg-white/[0.04] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 const BORDER = { border: "1px solid var(--input)" };
+/* The workspace's panel: every section is a card, not a slab between
+   hairlines — the same surface Contributors and Devices stand on. */
+const PANEL = "mt-4 rounded-[18px] p-6";
+const PANEL_STYLE = { border: "1px solid var(--line-soft)", background: "rgba(var(--ink),.03)" };
 
 /**
  * Everything about the installation itself: who the archive is for, and how
@@ -215,7 +218,7 @@ export function SettingsPage() {
       */}
       <div className="max-w-[980px]">
 
-      <section>
+      <section className={PANEL} style={PANEL_STYLE}>
         <p className={LABEL}>SUBJECT PROFILE</p>
 
         {!isAdmin && (
@@ -281,7 +284,7 @@ export function SettingsPage() {
               <InitialsAvatar name={form.full_name || form.display_name || "?"} size={128} />
             )}
             <label
-              className="cursor-pointer rounded-md px-4 py-2 text-sm transition-colors hover:border-accent"
+              className="cursor-pointer rounded-full px-4 py-2 text-sm transition-colors hover:border-accent"
               style={{ border: "1px solid var(--line)" }}
             >
               Change photo
@@ -347,8 +350,8 @@ export function SettingsPage() {
             <button
               type="submit"
               disabled={busy}
-              className="rounded-md px-7 py-2.5 font-medium disabled:opacity-50"
-              style={{ background: "var(--accent)", color: "#fff" }}
+              className="min-h-[44px] rounded-full px-7 py-2.5 text-[14px] font-medium disabled:opacity-50 sm:min-h-0"
+              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
             >
               {busy ? "Saving…" : "Save changes"}
             </button>
@@ -357,7 +360,7 @@ export function SettingsPage() {
         )}
       </section>
 
-      <section className="mt-8 border-t border-line-soft pt-6">
+      <section className={PANEL} style={PANEL_STYLE}>
         <p className={LABEL}>EMAIL</p>
         <p className="mt-2.5 text-[15px]">
           {mail?.configured ? (
@@ -381,7 +384,7 @@ export function SettingsPage() {
             type="button"
             onClick={sendTest}
             disabled={!mail?.configured}
-            className="rounded-md px-5 py-2.5 text-sm transition-colors hover:border-accent disabled:opacity-40"
+            className="min-h-[44px] rounded-full px-5 py-2.5 text-sm transition-colors hover:border-accent disabled:opacity-40 sm:min-h-0"
             style={{ border: "1px solid var(--line)" }}
           >
             Send test email
@@ -396,7 +399,7 @@ export function SettingsPage() {
           admin-gated: whoever is at this machine may set how it looks, and it
           reaches no other device. Christine's kiosk keeps its dark display
           unless light is chosen there. */}
-      <section className="mt-8 border-t border-line-soft pt-6">
+      <section className={PANEL} style={PANEL_STYLE}>
         <p className={LABEL}>APPEARANCE</p>
         <p className="mt-2.5 text-[15px] text-fg-muted">
           Light or dark, remembered on this device. It changes only the screen
@@ -416,7 +419,7 @@ export function SettingsPage() {
                 type="button"
                 onClick={() => chooseTheme(t)}
                 aria-pressed={active}
-                className="rounded-full px-6 py-2 text-[13px] capitalize transition-colors"
+                className="min-h-[44px] rounded-full px-6 py-2 text-[13px] capitalize transition-colors sm:min-h-0"
                 style={
                   active
                     ? { background: "var(--accent)", color: "var(--accent-foreground)" }
@@ -430,12 +433,29 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <ScreensBlock subject={subjectName?.trim() || null} />
+      {/* The machines moved to their own page (owner-directed): Devices is
+          where the family's screens live now, beside the equipment Recall
+          can send. Settings keeps the door, not the list. */}
+      <section className={PANEL} style={PANEL_STYLE}>
+        <p className={LABEL}>DEVICES</p>
+        <p className="mt-2.5 text-[15px] text-fg-muted">
+          {who === "she" ? "Her" : `${who}'s`} screens, the card reader and the hub have their
+          own page now.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate("/admin/devices")}
+          className="mt-3 min-h-[44px] rounded-full px-5 py-2.5 text-sm transition-colors hover:border-accent sm:min-h-0"
+          style={{ border: "1px solid var(--line)" }}
+        >
+          Open Devices
+        </button>
+      </section>
 
       {/* The one deliberate way to untrust this machine. The switcher never
           signs the installation out on her screen — decommissioning a device
           is a Settings decision, named for exactly what it does. */}
-      <section className="mt-8 border-t border-line-soft pt-6">
+      <section className={PANEL} style={PANEL_STYLE}>
         <p className={LABEL}>THIS SCREEN</p>
         {confirmingSignOut ? (
           <div className="mt-3 flex items-center gap-4 text-sm">
@@ -462,7 +482,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => setConfirmingSignOut(true)}
-            className="mt-3 rounded-md px-5 py-2.5 text-sm transition-colors hover:border-accent"
+            className="mt-3 min-h-[44px] rounded-full px-5 py-2.5 text-sm transition-colors hover:border-accent sm:min-h-0"
             style={{ border: "1px solid var(--line)" }}
           >
             Sign this screen out of the archive
