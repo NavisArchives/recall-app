@@ -6,6 +6,7 @@ import { ChannelNotFound } from "@/components/ChannelNotFound";
 import { Guide } from "@/components/Guide";
 import { VideoScreen } from "@/components/display/VideoScreen";
 import { ChannelIntro } from "@/components/display/ChannelIntro";
+import { px } from "@/lib/designSpace";
 import { ContributorChip } from "@/components/display/ContributorChip";
 import { rememberChannel } from "@/lib/lastChannel";
 import { api } from "@/lib/api";
@@ -188,8 +189,13 @@ export function Channel() {
       The words share `ChannelIntro` with the film screen and the chip sits in
       its one fixed place, so the two cannot drift into two designs again.
     */
-    <div className="relative flex h-full min-h-0 gap-[4vw] px-[4vw] pb-[3vh]">
-      <div className="flex w-[32.5%] flex-none flex-col pt-[3vh]">
+    <div
+      className="relative flex h-full min-h-0"
+      /* 56px margins and a 4vw gutter, from the spec — `px-[4vw]` was 57.6
+         and put the column 1.6px off every other screen's left edge. */
+      style={{ paddingLeft: px(56), paddingRight: px(56), gap: px(56), paddingBottom: px(24) }}
+    >
+      <div className="flex w-[29%] flex-none flex-col" style={{ paddingTop: px(100) }}>
         <ChannelIntro
           /*
             24e names who added it rather than when — the WHEN is the amber
