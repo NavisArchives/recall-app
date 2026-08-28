@@ -11,9 +11,8 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { roleLabel, subjectPossessive } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { AccessBlock, ago } from "@/components/admin/AccessBlock";
+import { ago } from "@/components/admin/AccessBlock";
 import { ContributionBlock } from "@/components/admin/ContributionBlock";
-import { AdminNote } from "@/components/admin/AdminNote";
 import { useActivity, usePeopleStream } from "@/hooks/useAdminData";
 import type { Author, Channel } from "@/types";
 
@@ -116,7 +115,7 @@ export function ContributorProfilePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { profile, isAdmin } = useAuth();
+  const { profile } = useAuth();
   const { setStatus, subjectName } = useDisplay();
 
   const [busy, setBusy] = useState<string | null>(null);
@@ -197,8 +196,7 @@ export function ContributorProfilePage() {
     isError: activityFailed,
   } = useActivity(100);
 
-  const [copiedLink, setCopiedLink] = useState(false);
-  /*
+    /*
     The right column, divided (owner-directed): one unbroken scroll ran
     Details → About → Activity → Access → Actions, and finding the third
     group meant travelling through the first two every time. Three tabs, cut
@@ -209,7 +207,6 @@ export function ContributorProfilePage() {
     and switching tabs is instant with nothing refetched.
   */
   const [section, setSection] = useState<"info" | "activity" | "actions">("info");
-  const [noteFailed, setNoteFailed] = useState(false);
 
   const isSelf = person?.id === profile?.id;
   // Paused and remembered admins cannot sign in, so they are not cover.
@@ -329,27 +326,6 @@ export function ContributorProfilePage() {
     ? Math.max(1, Math.round((lockedUntil!.getTime() - Date.now()) / 60000))
     : 0;
 
-  /*
-    The note is its own route and its own failure (044, frames 12c/12i/12l).
-
-    Deliberately NOT routed through `run`: that helper clears the page-level
-    error and drops the confirm row, which would make saving a note look like
-    an action on the person. A failed note has to say "not saved" beside the
-    box the words are still sitting in, so nobody walks away believing the
-    archive has something it does not.
-  */
-  const saveNote = async (next: string) => {
-    setBusy("note");
-    setNoteFailed(false);
-    try {
-      await api.patch(`/people/${id}/note`, { admin_note: next });
-      await queryClient.invalidateQueries({ queryKey: ["person", id] });
-    } catch {
-      setNoteFailed(true);
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const clearLockout = () =>
     run("lockout", async () => {
@@ -550,7 +526,7 @@ export function ContributorProfilePage() {
             {([
               ["info", "Info"],
               ["activity", "Activity"],
-              ["actions", "Access & actions"],
+              ["actions", "Settings"],
             ] as const).map(([value, label]) => (
               <button
                 key={value}
@@ -627,6 +603,18 @@ export function ContributorProfilePage() {
 
           </div>
 
+          <div hidden={section !== "info"}>
+            {/* Editing belongs beside what it edits (owner-directed): the
+                fields above are what this button changes. */}
+            <button
+              type="button"
+              onClick={() => navigate(`/admin/contributors/${person.id}/edit`)}
+              className="mt-6 min-h-[44px] rounded-full border border-line px-5 py-2.5 text-[14px] sm:min-h-0"
+            >
+              Edit profile
+            </button>
+          </div>
+
           <div hidden={section !== "activity"}>
           <ContributionBlock
             personId={person.id}
@@ -664,45 +652,14 @@ export function ContributorProfilePage() {
             PIN controls to grey out, and the actions here are all refused
             server-side anyway.
           */}
-          {isAdmin && person.role !== "user" && (
-            <AccessBlock
-              person={person}
-              locked={locked}
-              lockedUntil={lockedUntil}
-              busy={busy}
-              copiedLink={copiedLink}
-              failure={
-                failed?.action === "lockout" ? (
-                  <FailureRow
-                    what="We couldn't clear the lockout. Nothing changed."
-                    stillTrue={`It still clears itself on its own, and their PIN is untouched. ${failed.message}`}
-                    onDismiss={() => setFailed(null)}
-                    onRetry={clearLockout}
-                  />
-                ) : undefined
-              }
-              onResetPin={() => setConfirming("pin")}
-              onClearLockout={clearLockout}
-              onResend={() =>
-                navigate("/admin/contributors/invite", { state: { personId: person.id } })
-              }
-              onCopyLink={async () => {
-                /*
-                  The join address, not a token. Recall mints single-use
-                  invitation links server-side and never holds one here, so
-                  copying "the link" can only honestly mean the door they
-                  arrive at — the code itself travels in the email.
-                */
-                try {
-                  await navigator.clipboard.writeText(`${window.location.origin}/join`);
-                  setCopiedLink(true);
-                  setTimeout(() => setCopiedLink(false), 2400);
-                } catch {
-                  /* A clipboard a browser refuses is not worth an alert. */
-                }
-              }}
-            />
-          )}
+          {/*
+            No ACCESS status block any more (owner-directed). Its three rows
+            were each a second copy of something: "Last signed in" lives on
+            the Activity tab, the PIN's state is implied by the Reset PIN
+            control below, and the invitation row duplicated "Invite them by
+            email". A status block that repeats its own controls reads as
+            twice the page for the same facts.
+          */}
 
           <div className="mt-8 border-t border-line-soft pt-6">
             {/*
@@ -756,15 +713,23 @@ export function ContributorProfilePage() {
               the track to the container instead.
             */}
             <div className="mt-3 grid max-w-xl grid-cols-1 gap-3">
-              <button
-                type="button"
-                className={ACTION}
-                onClick={() => navigate(`/admin/contributors/${person.id}/edit`)}
-              >
-                Edit profile
-                <span className="block text-sm text-fg-faint">Name, photo, contact details</span>
-              </button>
-
+              {locked && (
+                failed?.action === "lockout" ? (
+                  <FailureRow
+                    what="We couldn't clear the lockout. Nothing changed."
+                    stillTrue={`It still clears itself on its own, and their PIN is untouched. ${failed.message}`}
+                    onDismiss={() => setFailed(null)}
+                    onRetry={clearLockout}
+                  />
+                ) : (
+                  <button type="button" className={ACTION} onClick={clearLockout} disabled={busy === "lockout"}>
+                    {busy === "lockout" ? "Clearing…" : "Clear the PIN lockout"}
+                    <span className="block text-sm text-fg-faint">
+                      Locked for another {lockMinutes} minute{lockMinutes === 1 ? "" : "s"} after wrong codes — their PIN is untouched
+                    </span>
+                  </button>
+                )
+              )}
               {/*
                * A face on the shelf who has never signed in. The invitation
                * claims this profile rather than making a second one (M41), so
@@ -1329,7 +1294,7 @@ export function ContributorProfilePage() {
                           ? "Not for your own profile"
                           : isLastAdmin
                             ? "This is the only admin — make someone else an admin first"
-                            : "For someone who has died — keeps everything they added"}
+                            : "For someone no longer part of the family — removes their access, keeps everything they made"}
                       </span>
                     </button>
                   )}
@@ -1351,14 +1316,6 @@ export function ContributorProfilePage() {
             Still admin-only, still last, and now the same width as the facts
             it sits under.
           */}
-          {isAdmin && (
-            <AdminNote
-              note={person.admin_note}
-              busy={busy === "note"}
-              failed={noteFailed}
-              onSave={saveNote}
-            />
-          )}
           </div>
         </div>
       </div>

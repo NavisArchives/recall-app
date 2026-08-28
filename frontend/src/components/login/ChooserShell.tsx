@@ -136,11 +136,18 @@ export function ChooserShell({
   children: ReactNode;
 }) {
   return (
-    <div className="force-dark flex h-dvh flex-col overflow-hidden px-5 pb-6 pt-6 sm:px-8 md:px-10" style={GROUND}>
+    /*
+      The kiosk never scrolls; a phone must (owner: "the profile selector on
+      mobile is not responsive"). The app's `main` is a fixed viewport, so a
+      taller-than-the-screen chooser cannot grow the page — below `md` this
+      column scrolls ITSELF inside that fixed box, and from `md` up the TV
+      rule returns.
+    */
+    <div className="force-dark flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
       <ChooserHeader onBack={onBack} screen={screen} />
 
       {/* the question and the profiles */}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+      <div className="flex flex-1 flex-col items-center justify-start py-6 md:min-h-0 md:justify-center md:py-0">
         <p
           className="text-[44px] font-light"
           style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em", lineHeight: 1.05 }}
@@ -178,7 +185,7 @@ export function ChooserShell({
           <button
             type="button"
             onClick={onSignOut}
-            className="flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition-colors hover:bg-white/[0.06]"
+            className="flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] transition-colors hover:bg-white/[0.06]"
             style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
           >
             <LogOut size={15} strokeWidth={1.8} aria-hidden />
@@ -280,7 +287,7 @@ export function SubjectCard({
          owner's ask: this card is the whole left column, and its sentence
          ("Back to her channels, just as she left them.") was wrapping to
          three lines inside 236px. */
-      className="flex w-[300px] flex-none flex-col items-center justify-center gap-4 rounded-[26px] px-7 py-9"
+      className="flex w-full max-w-[340px] flex-none flex-col items-center justify-center gap-4 rounded-[26px] px-7 py-9 sm:w-[300px]"
       style={{
         background: "rgba(200,121,65,.06)",
         border: held ? "1.5px solid rgba(200,121,65,.7)" : "1.5px solid rgba(200,121,65,.38)",
@@ -339,7 +346,7 @@ export function ProfileTile({
           ? `${person.name} — invited, not joined yet`
           : `${person.name}${person.relationship ? ` — ${person.relationship}` : ""}`
       }
-      className="flex w-[212px] flex-none flex-col items-center gap-3 rounded-[26px] px-5 py-6 disabled:opacity-40"
+      className="flex w-full min-w-0 flex-col items-center gap-3 rounded-[26px] px-4 py-6 disabled:opacity-40 sm:w-[212px] sm:flex-none sm:px-5"
       style={{
         background: "rgba(var(--ink),.045)",
         border: held ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(var(--ink),.09)",
@@ -384,7 +391,7 @@ export function FirstTimeTile({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex w-[212px] flex-none flex-col items-center justify-center gap-3 rounded-[26px] px-5 py-6"
+      className="flex w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[26px] px-4 py-6 sm:w-[212px] sm:flex-none sm:px-5"
       style={{ border: "1px dashed rgba(var(--ink),.22)" }}
     >
       <span
@@ -473,7 +480,7 @@ export function SeeMoreCard({
       type="button"
       onClick={onOpen}
       aria-label={`See ${hidden.length} more ${hidden.length === 1 ? "contributor" : "contributors"}`}
-      className="flex w-[212px] flex-none flex-col items-center gap-3 rounded-[26px] px-5 py-6"
+      className="flex w-full min-w-0 flex-col items-center gap-3 rounded-[26px] px-4 py-6 sm:w-[212px] sm:flex-none sm:px-5"
       style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
     >
       {/* The stack: 40px circles stepped 22px, each ringed in the ground

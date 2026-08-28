@@ -412,7 +412,8 @@ export function ProfilesPage() {
         )
       }
     >
-      <div className="flex items-stretch gap-7">
+      {/* Side by side is the TV's luxury; a phone stacks (owner-directed). */}
+      <div className="flex w-full flex-col items-stretch gap-6 md:flex-row md:gap-7">
         {/* Her hand-back card, left of the divider — device only. */}
         {subject && (
           <>
@@ -423,12 +424,12 @@ export function ProfilesPage() {
               onHold={() => setHeld(subject.id)}
               onPick={() => choose(subject)}
             />
-            <div className="w-px self-stretch" style={{ background: "rgba(var(--ink),.1)" }} />
+            <div className="h-px w-full md:h-auto md:w-px md:self-stretch" style={{ background: "rgba(var(--ink),.1)" }} />
           </>
         )}
 
         {/* The family grid — a fixed six cells, whatever the family's size (7f). */}
-        <div className="grid grid-cols-3 content-start gap-4">
+        <div className="grid min-w-0 flex-1 grid-cols-2 content-start gap-3 sm:grid-cols-3 sm:gap-4">
           {(seeingMore ? hidden : shown).map((profile) => (
             <ProfileTile
               key={profile.id}
