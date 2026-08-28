@@ -245,10 +245,22 @@ nfcRouter.post("/:id/send", requireRole(CAN_WRITE_CONTENT), async (req, res) => 
 nfcRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const { label, tag_code, channel_id, linked_object } = req.body;
+  const { label, tag_code, channel_id, linked_object, ordered } = req.body;
 
   if (typeof label !== "string" || !label.trim()) {
     return res.status(400).json({ error: "Give the card a name." });
+  }
+
+  /*
+    An NFC card the family does not hold yet (owner-directed): Recall ships
+    it, sticker and code already on it. `ordered: true` puts it in the same
+    fulfilment queue the postcards travel — `queued` is what the owner's
+    table reads — and its tag code is linked when it is in their hands, not
+    invented here. An ordered card carrying a tag code would be a claim
+    about a sticker nobody has chosen yet.
+  */
+  if (ordered && tag_code) {
+    return res.status(400).json({ error: "An ordered card gets its code when it arrives." });
   }
 
   const { data, error } = await supabase
@@ -260,6 +272,7 @@ nfcRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
       linked_object: linked_object || null,
       linked_by: channel_id ? req.profile!.personId : null,
       archive_id: archive,
+      ...(ordered ? { state: "queued" } : {}),
     })
     .select(CARD_SELECT)
     .single();

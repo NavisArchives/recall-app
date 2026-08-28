@@ -551,6 +551,44 @@ ownerRouter.post("/door/requests/:id/dismiss", async (req, res) => {
  * once, rather than copied into a queue that would then hold every
  * subscriber's home address in one list.
  */
+/**
+ * Hardware the families have asked for (052) — the other queue.
+ *
+ * Same shape of promise as fulfilment: a family pressed a button that says
+ * something will arrive, and this list is where somebody keeps that promise.
+ * Names only, never contact details — the address is read at dispatch time
+ * from the family's own row, not copied into a queue.
+ */
+ownerRouter.get("/device-requests", async (_req, res) => {
+  const { data, error } = await supabase
+    .from("device_requests")
+    .select(
+      "id, archive_id, device_kind, note, created_at, handled_at, " +
+        "requester:people!device_requests_requested_by_fkey(name)"
+    )
+    .is("handled_at", null)
+    .order("created_at", { ascending: true });
+
+  if (error) return fail(res, 500, "The requests could not be read.", error);
+  res.json({ waiting: (data ?? []).length, requests: data ?? [] });
+});
+
+ownerRouter.post("/device-requests/:id/handled", async (req, res) => {
+  const { data, error } = await supabase
+    .from("device_requests")
+    .update({ handled_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .is("handled_at", null)
+    .select("id, handled_at")
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The request could not be updated.", error);
+  if (!data) {
+    return res.status(409).json({ error: "That request is not waiting.", code: "not_waiting" });
+  }
+  res.json(data);
+});
+
 ownerRouter.get("/fulfilment", async (_req, res) => {
   const { data, error } = await supabase
     .from("nfc_cards")
@@ -607,7 +645,12 @@ ownerRouter.post("/fulfilment/:id/sent", async (req, res) => {
       updated_at: new Date().toISOString(),
     })
     .eq("id", req.params.id)
-    .eq("kind", "postcard")
+    /*
+      No kind filter (owner-directed): an ordered NFC card ships exactly like
+      a postcard — the kind column tells the operator whether to print a card
+      or pick a coded sticker. NFC cards the family already holds have state
+      NULL and never enter this list.
+    */
     /*
       Both states that come before the post. This was `queued` only, which was
       right while `queued` was the whole queue — once an operator could mark a
@@ -679,7 +722,9 @@ ownerRouter.post("/fulfilment/:id/:action", async (req, res) => {
       ...(move.to === "failed" && reason ? { failure_reason: reason } : {}),
     })
     .eq("id", req.params.id)
-    .eq("kind", "postcard")
+    /* No kind filter: ordered NFC cards ride the same rail (the state
+       machine is the guard — a held NFC card has state NULL and can never
+       match `move.from`). */
     .eq("state", move.from)
     .select("id, state, failure_reason, failed_at")
     .maybeSingle();

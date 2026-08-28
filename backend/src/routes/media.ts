@@ -17,6 +17,19 @@ const CONTENT_TYPES: Record<string, string> = {
   ".mp4": "video/mp4",
   ".mov": "video/quicktime",
   ".webm": "video/webm",
+  /*
+    The voice formats (051). Without these a recording served as
+    application/octet-stream — Chrome shrugs and plays it, Safari can refuse
+    to, and the difference would surface as "the voice message works on the
+    laptop and not on the iPad", which is the worst kind of bug report.
+    Found by the night sweep, not by a browser, which is the reason the
+    sweep exists.
+  */
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".ogg": "audio/ogg",
+  ".opus": "audio/opus",
+  ".wav": "audio/wav",
 };
 
 function contentTypeFor(storagePath: string): string {

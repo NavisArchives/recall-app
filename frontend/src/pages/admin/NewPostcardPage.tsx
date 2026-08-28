@@ -28,6 +28,8 @@ import type { Channel, MediaFile, SubjectProfile } from "@/types";
  */
 
 const STEPS = ["CHANNEL", "PHOTO", "CHECK", "SEND"] as const;
+/* The NFC path is shorter: the card exists, it only needs teaching. */
+const NFC_STEPS = ["CHANNEL", "LINK", "DONE"] as const;
 
 /**
  * The stepper — 18b's own measurements.
@@ -38,14 +40,22 @@ const STEPS = ["CHANNEL", "PHOTO", "CHECK", "SEND"] as const;
  * timeline: the family sees the whole cost of the flow up front, and then
  * sees the same shape again for the card's journey.
  */
-function StepRail({ step, onBack }: { step: number; onBack: () => void }) {
+function StepRail({
+  step,
+  onBack,
+  steps = STEPS,
+}: {
+  step: number;
+  onBack: () => void;
+  steps?: readonly string[];
+}) {
   return (
     <div className="relative flex h-10 flex-none items-center justify-center">
       <button
         type="button"
         onClick={onBack}
         aria-label="Back"
-        className="absolute left-0 inline-flex size-10 items-center justify-center rounded-full"
+        className="absolute left-0 inline-flex size-11 items-center justify-center rounded-full sm:size-10"
         style={{ border: "1px solid rgba(var(--ink),.22)" }}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -56,7 +66,7 @@ function StepRail({ step, onBack }: { step: number; onBack: () => void }) {
       </button>
 
       <div className="flex items-center">
-        {STEPS.map((label, i) => {
+        {steps.map((label, i) => {
           const done = i < step;
           const here = i === step;
           return (
@@ -191,6 +201,16 @@ export function NewPostcardPage() {
   const duplicating = !!(prefillChannel && prefillPhoto);
 
   const [step, setStep] = useState(duplicating ? 2 : 0);
+  /*
+    Which physical thing is being made (owner-directed): a postcard we print
+    and post, or an NFC card the family already holds that needs teaching its
+    channel. One flow, one first screen — the choice is a visible pair of
+    buttons now rather than a quiet link, because the link was invisible to
+    exactly the person standing there with a tap card in their hand.
+  */
+  const [kind, setKind] = useState<"postcard" | "nfc">("postcard");
+  const [tagCode, setTagCode] = useState("");
+  const [nfcDone, setNfcDone] = useState<NfcCard | null>(null);
   const [channelId, setChannelId] = useState<string | null>(prefillChannel);
   const [mediaId, setMediaId] = useState<string | null>(prefillPhoto);
   const [senderId, setSenderId] = useState<string | null>(null);
@@ -300,6 +320,7 @@ export function NewPostcardPage() {
       sent_at: null,
       delivered_at: null,
       shipping_reference: null,
+      archive_since: subject?.archive_since ?? null,
       channel: {
         id: channel.id,
         number: channel.number,
@@ -382,7 +403,11 @@ export function NewPostcardPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col px-8 pb-7 pt-5">
-      <StepRail step={step} onBack={() => (step === 0 ? navigate("/admin/cards") : setStep(step - 1))} />
+      <StepRail
+        step={step}
+        steps={kind === "nfc" ? NFC_STEPS : STEPS}
+        onBack={() => (step === 0 ? navigate("/admin/cards") : setStep(step - 1))}
+      />
 
       {/* ── 18b — the only real question, asked first ─────────────────── */}
       {step === 0 && (
@@ -395,18 +420,36 @@ export function NewPostcardPage() {
               Choose a channel. The card takes its number, title and description from it — you
               won&apos;t type them again.
             </p>
-            {/*
-              The other kind of card. 18a gives the overview one button, so
-              the choice lives here — quietly, because a postcard is the
-              common case and a tag is registered once.
-            */}
-            <button
-              type="button"
-              onClick={() => navigate("/admin/cards", { state: { register: true } })}
-              className="mt-3 text-[13px] text-fg-faint underline underline-offset-2 hover:text-fg"
+            {/* The two kinds, as buttons (owner-directed). A postcard is
+                printed and posted; an NFC card is a thing already in the
+                room that needs teaching which channel it opens. */}
+            <div
+              className="mx-auto mt-4 inline-flex gap-0.5 rounded-full p-[3px]"
+              style={{ background: "rgba(var(--ink),.05)", border: "1px solid var(--line-soft)" }}
+              role="radiogroup"
+              aria-label="Card kind"
             >
-              Registering a tap card instead?
-            </button>
+              {([
+                ["postcard", "Postcard — we print and post it"],
+                ["nfc", "NFC card — link one you have"],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === value}
+                  onClick={() => setKind(value)}
+                  className="min-h-[44px] rounded-full px-[15px] py-[8px] text-[12.5px] leading-none sm:min-h-0"
+                  style={
+                    kind === value
+                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                      : { color: "var(--fg-muted)" }
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {channelState !== "ready" ? (
@@ -509,14 +552,156 @@ export function NewPostcardPage() {
                 : "Choose a channel to continue."}
             </Note>
             <Pill tone="primary" disabled={!channelId} onClick={() => setStep(1)}>
-              Continue
+              {kind === "nfc" ? "Continue to the card" : "Continue"}
             </Pill>
           </div>
         </>
       )}
 
+      {/* ── NFC: teach the card its channel ───────────────────────────── */}
+      {step === 1 && kind === "nfc" && channel && !nfcDone && (
+        <div className="mx-auto mt-10 w-full max-w-[560px] text-center">
+          <h1 className="text-[26px] font-bold leading-[1.2]">Link the card</h1>
+          <p className="mt-2 text-[14px] leading-[1.6] text-fg-muted">
+            Tap the card on the reader now — it types its own code. Or copy the code printed on
+            the card into the box.
+          </p>
+          {/*
+            The reader is a keyboard: it TYPES digits wherever the cursor is.
+            So the input focuses itself, and a tap fills it with no further
+            ceremony — the same trick her display uses to hear cards at all.
+          */}
+          <input
+            autoFocus
+            value={tagCode}
+            onChange={(e) => setTagCode(e.target.value.trim())}
+            placeholder="Card code"
+            aria-label="Card code"
+            className="mx-auto mt-6 block w-full max-w-[320px] rounded-[12px] bg-transparent px-4 py-3 text-center font-mono text-[18px] tracking-[0.14em] outline-none focus:border-accent"
+            style={{ border: "1px solid rgba(var(--ink),.2)", color: "var(--fg)" }}
+          />
+          {error && (
+            <p className="mt-3 text-[13px]" role="alert" style={{ color: "var(--destructive-soft)" }}>
+              {error}
+            </p>
+          )}
+          <div className="mt-6 flex justify-center gap-3">
+            <Pill
+              big
+              tone="primary"
+              disabled={!tagCode || busy}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                try {
+                  const card = await api.post<NfcCard>("/nfc-cards", {
+                    label: channel.title,
+                    tag_code: tagCode,
+                    channel_id: channel.id,
+                  });
+                  await queryClient.invalidateQueries({ queryKey: ["nfc-cards"] });
+                  setNfcDone(card);
+                  setStep(2);
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "The card could not be linked.");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? "Linking…" : "Link this card"}
+            </Pill>
+          </div>
+          <Note className="mt-4">
+            From then on, tapping it opens channel {String(channel.number).padStart(2, "0")} ·{" "}
+            {channel.title}.
+          </Note>
+
+          {/*
+            The other half (owner-directed): the family may not hold a card at
+            all. Recall ships NFC cards too — the sticker and its code arrive
+            already on the card — so ordering one here files it into the same
+            queue the postcards travel, linked to this channel from birth. The
+            code is taught when it is physically in their hands, not invented
+            now: which stickers carry which codes is a fulfilment decision.
+          */}
+          <div className="mt-8 border-t pt-6" style={{ borderColor: "var(--line-soft)" }}>
+            <p className="text-[14px] text-fg-muted">Don&apos;t have a card yet?</p>
+            <div className="mt-3 flex justify-center">
+              <Pill
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const card = await api.post<NfcCard>("/nfc-cards", {
+                      label: channel.title,
+                      channel_id: channel.id,
+                      ordered: true,
+                    });
+                    await queryClient.invalidateQueries({ queryKey: ["nfc-cards"] });
+                    setNfcDone(card);
+                    setStep(2);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "The order could not be sent.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? "Ordering…" : "Send me one — it arrives with its code on it"}
+              </Pill>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── NFC: done ─────────────────────────────────────────────────── */}
+      {step === 2 && kind === "nfc" && nfcDone && (
+        <div className="mx-auto mt-14 w-full max-w-[560px] text-center">
+          <h1 className="text-[28px] font-bold leading-[1.2]">
+            {nfcDone.tag_code ? "That's the card taught." : "That's the card ordered."}
+          </h1>
+          <p className="mt-3 text-[15px] leading-[1.7] text-fg-muted">
+            {nfcDone.tag_code ? (
+              <>
+                Tapping it on {who}&apos;s reader now opens{" "}
+                <span style={{ color: "var(--fg)" }}>
+                  {String(channel?.number ?? 0).padStart(2, "0")} · {channel?.title}
+                </span>
+                . Nothing to print, nothing to post — it works already.
+              </>
+            ) : (
+              <>
+                It arrives with its code already on it, linked to{" "}
+                <span style={{ color: "var(--fg)" }}>
+                  {String(channel?.number ?? 0).padStart(2, "0")} · {channel?.title}
+                </span>
+                . When it is in your hands, open it under Cards and tap it once to finish.
+              </>
+            )}
+          </p>
+          <div className="mt-7 flex justify-center gap-3">
+            <Pill big tone="primary" onClick={() => navigate("/admin/cards")}>
+              Back to Cards
+            </Pill>
+            <Pill
+              big
+              onClick={() => {
+                setNfcDone(null);
+                setTagCode("");
+                setChannelId(null);
+                setStep(0);
+              }}
+            >
+              Link another
+            </Pill>
+          </div>
+        </div>
+      )}
+
       {/* ── 18c — the photograph, the channel's own first ─────────────── */}
-      {step === 1 && channel && (
+      {step === 1 && kind === "postcard" && channel && (
         <>
           <h1 className="mt-[18px] flex-none text-[24px] font-bold leading-[1.2]">
             Choose the photo for the front
@@ -555,7 +740,12 @@ export function NewPostcardPage() {
                        so it is numbered — "photo 3 of 8" beats eight buttons
                        that are all called nothing. */
                     aria-label={m.caption?.trim() || `Photo ${photos.indexOf(m) + 1} of ${photos.length}`}
-                    className="pressable relative box-border h-[128px] overflow-hidden rounded-[14px]"
+                    /* 4:3, not a fixed 128px strip (owner: "the cards of the
+                       pictures is so compressed"). The frame drew 128px rows
+                       for eight thumbnails; with three photos they read as
+                       squashed letterboxes. An aspect ratio keeps a
+                       photograph shaped like a photograph at every count. */
+                    className="pressable relative box-border aspect-[4/3] overflow-hidden rounded-[14px]"
                     style={{
                       border: chosen ? "1px solid var(--accent-soft)" : "1px solid transparent",
                     }}
@@ -600,7 +790,7 @@ export function NewPostcardPage() {
       )}
 
       {/* ── 18eb — the chosen review, with 18f's address inside it ────── */}
-      {step === 2 && draft && (
+      {step === 2 && kind === "postcard" && draft && (
         <div className="scroll-thin mt-4 grid min-h-0 flex-1 content-center justify-center gap-10 overflow-y-auto lg:grid-cols-[400px_560px] lg:gap-16">
           <div className="flex flex-col items-center gap-3.5">
             <span

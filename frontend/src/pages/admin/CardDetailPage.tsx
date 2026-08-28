@@ -174,6 +174,42 @@ function Pill({
   );
 }
 
+/** The arrived card's code, taught to its row (PATCH /nfc-cards/:id). */
+function TeachTag({ cardId }: { cardId: string }) {
+  const queryClient = useQueryClient();
+  const [code, setCode] = useState("");
+  const teach = useMutation({
+    mutationFn: () => api.patch(`/nfc-cards/${cardId}`, { tag_code: code.trim() }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["nfc-cards"] }),
+  });
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <input
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder="Card code"
+        aria-label="Card code"
+        className="min-h-[44px] rounded-[10px] bg-transparent px-3 py-2 font-mono text-[14px] outline-none focus:border-accent sm:min-h-0"
+        style={{ border: "1px solid rgba(var(--ink),.2)", color: "var(--fg)" }}
+      />
+      <button
+        type="button"
+        disabled={!code.trim() || teach.isPending}
+        onClick={() => teach.mutate()}
+        className="min-h-[44px] rounded-full px-4 py-2 text-[13px] font-medium disabled:opacity-50 sm:min-h-0"
+        style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+      >
+        {teach.isPending ? "Linking…" : "Link it"}
+      </button>
+      {teach.isError && (
+        <p className="text-[13px]" role="alert" style={{ color: "var(--destructive-soft)" }}>
+          It could not be linked. The card is unchanged.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function CardDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -267,7 +303,11 @@ export function CardDetailPage() {
               column once the frame's padding is taken off. Fitted, so the
               desktop keeps its size and the phone gets one that fits. */}
           <div className="mt-4 w-full lg:w-[384px]">
-            <FittedPostcard card={card} face={face} max={0.62} />
+            <FittedPostcard
+              card={{ ...card, archive_since: subject?.archive_since ?? null }}
+              face={face}
+              max={0.62}
+            />
           </div>
         </div>
 
@@ -364,6 +404,23 @@ export function CardDetailPage() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/*
+            An ordered NFC card that has arrived (owner-directed): it shipped
+            with a coded sticker, and this is where the code meets the row.
+            Only for kind nfc with no tag yet — a taught card has nothing to
+            finish, and a postcard never has a tag at all.
+          */}
+          {card.kind === "nfc" && !card.tag_code && (
+            <div className="mt-6 border-t pt-6" style={{ borderColor: "var(--line-soft)" }}>
+              <p className="label-caps">Has the card arrived?</p>
+              <p className="mt-2 max-w-[52ch] text-[13px] leading-[1.6] text-fg-faint">
+                Tap it on the reader now — it types its own code — or copy the code printed on
+                it. That finishes the card: from then on a tap opens the channel.
+              </p>
+              <TeachTag cardId={card.id} />
             </div>
           )}
 

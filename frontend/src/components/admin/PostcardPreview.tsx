@@ -45,32 +45,29 @@ const shell = (scale: number) => ({
   overflow: "hidden" as const,
 });
 
-/** 22a — the mat: the photograph sits high, the number and title beneath. */
 /**
- * 22a — the mat: the photograph inset on three sides, the number and title
- * centred in the band beneath it.
+ * 22h — the corners (the owner's pick, superseding 22a's band).
  *
- * Every measurement here is 18d's, in its own 620×440 units, so `scale` is
- * the only thing that ever changes. The band is a fixed 96px and the photo
- * is `bottom: 96` rather than a fixed height — the two cannot drift apart,
- * which is what happened when this was built as "photo 446×317, text at
- * top 368": the text block ended 2px from the bottom edge at scale 1, and
- * anything that rounded up clipped the title against the mat.
+ * The photograph fills the mat edge to edge inside an even ivory border; the
+ * title sits ON it, top-left, 30px/700 caps in aged ivory; the number stands
+ * alone bottom-right at 62px. No dot, no wordmark, no band — the photograph
+ * is the card, and the two pieces of type live in its quiet corners.
+ *
+ * Every measurement is the frame's, in its 620×440 units; `scale` is the
+ * only thing that ever changes.
  */
 export function PostcardFront({ card, scale = 1 }: { card: NfcCard; scale?: number }) {
   const n = card.channel?.number;
   const number = typeof n === "number" ? String(n).padStart(2, "0") : "--";
   const photo = card.photo?.url ?? null;
+  const IVORY = "rgba(239,232,214,.94)";
 
   return (
     <div style={shell(scale)}>
       <div
         style={{
           position: "absolute",
-          left: 18 * scale,
-          right: 18 * scale,
-          top: 18 * scale,
-          bottom: 96 * scale,
+          inset: 18 * scale,
           overflow: "hidden",
           background: "rgba(20,19,15,.06)",
         }}
@@ -88,48 +85,50 @@ export function PostcardFront({ card, scale = 1 }: { card: NfcCard; scale?: numb
             No photograph chosen yet
           </div>
         )}
-      </div>
 
-      <div
-        style={{
-          position: "absolute",
-          left: 18 * scale,
-          right: 18 * scale,
-          bottom: 0,
-          height: 96 * scale,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 18 * scale,
-        }}
-      >
-        <span
-          style={{
-            font: `700 ${46 * scale}px/1 Archivo, sans-serif`,
-            color: INK,
-            letterSpacing: "-.01em",
-            flex: "none",
-          }}
-        >
-          {number}
-        </span>
-        <span
-          style={{
-            font: `400 ${14 * scale}px/1 'Roboto Mono', monospace`,
-            letterSpacing: ".24em",
-            color: "rgba(20,19,15,0.75)",
-            textTransform: "uppercase",
-            /* A long channel title must not push the number off the mat, and
-               it must not wrap into the photograph either — the band is a
-               fixed 96px and the title is one line inside it. */
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            minWidth: 0,
-          }}
-        >
-          {card.channel?.title ?? "—"}
-        </span>
+        {photo && (
+          <>
+            {/* The type needs a whisper of ground on a bright photograph —
+                two soft corner scrims, nothing like a band. */}
+            <span
+              style={{
+                position: "absolute",
+                inset: 0,
+                background:
+                  "linear-gradient(160deg, rgba(20,19,15,.28), transparent 34%), " +
+                  "linear-gradient(320deg, rgba(20,19,15,.3), transparent 32%)",
+              }}
+            />
+            <span
+              style={{
+                position: "absolute",
+                left: 26 * scale,
+                top: 20 * scale,
+                right: 26 * scale,
+                font: `700 ${30 * scale}px/1.15 Archivo, sans-serif`,
+                letterSpacing: ".06em",
+                textTransform: "uppercase",
+                color: IVORY,
+                textShadow: "0 1px 8px rgba(20,19,15,.25)",
+              }}
+            >
+              {card.channel?.title ?? ""}
+            </span>
+            <span
+              style={{
+                position: "absolute",
+                right: 26 * scale,
+                bottom: 12 * scale,
+                font: `700 ${62 * scale}px/1 Archivo, sans-serif`,
+                letterSpacing: "-.01em",
+                color: IVORY,
+                textShadow: "0 1px 8px rgba(20,19,15,.25)",
+              }}
+            >
+              {number}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -244,24 +243,102 @@ export function PostcardBack({ card, scale = 1 }: { card: NfcCard; scale?: numbe
               width: 9 * scale,
               backgroundImage: `radial-gradient(circle ${3.2 * scale}px at center, ${STOCK} ${3 * scale}px, transparent ${3.4 * scale}px)`,
               backgroundSize: `${9 * scale}px ${9 * scale}px`,
+              backgroundRepeat: "repeat-y",
             }}
           />
         ))}
+        {(["top", "bottom"] as const).map((side) => (
+          <span
+            key={side}
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              [side]: -4.5 * scale,
+              height: 9 * scale,
+              backgroundImage: `radial-gradient(circle ${3.2 * scale}px at center, ${STOCK} ${3 * scale}px, transparent ${3.4 * scale}px)`,
+              backgroundSize: `${9 * scale}px ${9 * scale}px`,
+              backgroundRepeat: "repeat-x",
+            }}
+          />
+        ))}
+        {/* 23a's interior, exactly: the hairline frame, RECALL running up the
+            left edge, the postmark's big italic R, POST in the corner. */}
         <span
           style={{
             position: "absolute",
-            inset: 0,
+            inset: 6 * scale,
+            border: `1px solid rgba(239,232,214,.65)`,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            font: `600 ${11 * scale}px/1 Archivo, sans-serif`,
-            letterSpacing: ".18em",
-            color: STOCK,
           }}
         >
-          RECALL
+          <span
+            style={{
+              position: "absolute",
+              left: 5 * scale,
+              top: 7 * scale,
+              font: `400 ${6 * scale}px/1 'Roboto Mono', monospace`,
+              letterSpacing: ".24em",
+              color: "rgba(239,232,214,.9)",
+              writingMode: "vertical-rl",
+              transform: "rotate(180deg)",
+            }}
+          >
+            RECALL
+          </span>
+          <span
+            style={{
+              font: `600 ${46 * scale}px/1 'Cormorant Garamond', serif`,
+              fontStyle: "italic",
+              color: STOCK,
+              marginTop: -3 * scale,
+            }}
+          >
+            R
+          </span>
+          <span
+            style={{
+              position: "absolute",
+              right: 6 * scale,
+              bottom: 6 * scale,
+              font: `400 ${6 * scale}px/1 'Roboto Mono', monospace`,
+              letterSpacing: ".22em",
+              color: "rgba(239,232,214,.9)",
+            }}
+          >
+            POST
+          </span>
         </span>
       </div>
+
+      {/* 23a's provenance block: when this archive was opened. Real when the
+          caller knows it, absent when it does not — a printed card carrying
+          an invented month is worse than one carrying none. */}
+      {card.archive_since && (
+        <div
+          style={{
+            position: "absolute",
+            left: "61%",
+            right: 34 * scale,
+            top: 186 * scale,
+            font: `400 ${8.5 * scale}px/2.2 'Roboto Mono', monospace`,
+            letterSpacing: ".18em",
+            color: "rgba(20,19,15,0.55)",
+          }}
+        >
+          A NEW ARCHIVE,
+          <br />
+          OPENED FOR YOU
+          <br />
+          <span style={{ color: "rgba(20,19,15,0.4)" }}>
+            {new Date(card.archive_since)
+              .toLocaleDateString("en-GB", { month: "long", year: "numeric" })
+              .toUpperCase()}
+          </span>
+        </div>
+      )}
 
       {/*
         23a's instruction, bottom right — the reason the card works at all.

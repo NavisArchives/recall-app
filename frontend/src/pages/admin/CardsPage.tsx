@@ -607,7 +607,10 @@ export function CardsPage() {
                   {linking === card.id ? "Linking…" : "Link this card to the mission's channel"}
                 </span>
               ) : (
-                <span className="mt-auto pt-4 text-[13px] underline underline-offset-2">
+                /* Bottom-RIGHT (owner-directed): the reading eye finishes a
+                   tile at its lower right, so the action waits where the
+                   reading ends instead of making the eye travel back. */
+                <span className="ml-auto mt-auto pt-4 text-[13px] underline underline-offset-2">
                   {unfinished ? "Continue" : "View"}
                 </span>
               )}
