@@ -47,7 +47,16 @@ function typeLabel(contentType: string | null | undefined): string {
   return t || "album";
 }
 
-export function Overview() {
+/**
+ * Also the "nothing here yet" screen (24g). The owner's merge call, drawn in
+ * the frame: there is NO separate screen — typing 85 lands on this same
+ * shelf with one extra headline naming the number ("There is nothing on
+ * channel 85 yet." — no error language, and *yet* says it could be filled),
+ * a 12-second countdown home in quiet mono, and the ordinary route hints in
+ * the header. Any arrow press cancels the timer and starts browsing: the
+ * moment she engages, this is channel 00 in all but name.
+ */
+export function Overview({ missingNumber }: { missingNumber?: string } = {}) {
   const navigate = useNavigate();
   const { setBackdrop, setStatus } = useDisplay();
   /*
@@ -62,6 +71,9 @@ export function Overview() {
   const [focused, setFocused] = useState(0);
   const [sliding, setSliding] = useState(true);
   const wheelCooldown = useRef(false);
+  /* 24g's countdown. Null once cancelled — engagement, not time, is the only
+     thing that cancels it. */
+  const [remaining, setRemaining] = useState<number | null>(missingNumber ? 12 : null);
 
   const { data: channels, isPending: isLoading, isError } = useQuery({
     queryKey: ["channels"],
@@ -85,12 +97,32 @@ export function Overview() {
   */
   useEffect(() => {
     if (!count) return;
+    /* On the missing-channel screen the header keeps its default route hints
+       (24g draws `00 → every channel · 98 → home · 10 → family`): she typed a
+       number that led nowhere, so the honest help is where the numbers go —
+       not this screen's own controls. */
+    if (missingNumber) return;
     setStatus({ hint: "Arrows to browse · OK to open" });
     return () => setStatus(null);
-  }, [count, setStatus]);
+  }, [count, setStatus, missingNumber]);
+
+  /* The clock home (24g). One interval owns both the tick and the leaving. */
+  useEffect(() => {
+    if (remaining === null) return;
+    if (remaining <= 0) {
+      navigate("/", { replace: true });
+      return;
+    }
+    const tick = setTimeout(() => setRemaining((r) => (r === null ? null : r - 1)), 1000);
+    return () => clearTimeout(tick);
+  }, [remaining, navigate]);
 
   function go(delta: number) {
     if (count < 2) return;
+    /* An arrow press is engagement: the countdown stops and this becomes
+       browsing (24g). Pressing an arrow and being yanked home eleven seconds
+       later would teach her the screen cannot be trusted. */
+    setRemaining(null);
     setFocused((f) => f + delta);
   }
 
@@ -175,20 +207,26 @@ export function Overview() {
 
       {/* Heading block — spec y≈232 in a 810-tall frame, under a 20vh header. */}
       <div className="absolute" style={{ left: px(56), top: fromTop(232) }}>
-        <p
-          className="font-mono uppercase"
-          style={{ fontSize: px(12), letterSpacing: ".26em", color: "rgba(242,241,238,.55)" }}
-        >
-          {count ? "Every channel" : "Nothing here yet"}
-        </p>
+        {!missingNumber && (
+          <p
+            className="font-mono uppercase"
+            style={{ fontSize: px(12), letterSpacing: ".26em", color: "rgba(242,241,238,.55)" }}
+          >
+            {count ? "Every channel" : "Nothing here yet"}
+          </p>
+        )}
         <p
           style={{
             font: `300 ${px(42)}/1.15 Roboto, sans-serif`,
             color: "#F2F1EE",
-            marginTop: px(14),
+            marginTop: missingNumber ? 0 : px(14),
           }}
         >
-          {count ? "What would you like to see?" : "Your family will add some soon."}
+          {missingNumber
+            ? `There is nothing on channel ${missingNumber.padStart(2, "0")} yet.`
+            : count
+              ? "What would you like to see?"
+              : "Your family will add some soon."}
         </p>
         {count > 0 && (
           <p
@@ -198,7 +236,9 @@ export function Overview() {
               marginTop: px(10),
             }}
           >
-            Type a number, or use the arrows.
+            {missingNumber
+              ? "Here are your channels — type a number, or use the arrows."
+              : "Type a number, or use the arrows."}
           </p>
         )}
       </div>
@@ -233,8 +273,12 @@ export function Overview() {
                       style={{
                         height: px(CARD_H),
                         borderRadius: px(16),
-                        outline: selected ? `${px(3)} solid #C87941` : "none",
-                        outlineOffset: px(3),
+                        /* Literal pixels: px(3) is 0.208vw = 2.995px, and
+                           Chrome renders the outline at 2.5 — thinner than
+                           the spec on the one amber element (same fix as the
+                           family slider's ring). Hairlines do not scale. */
+                        outline: selected ? "3px solid #C87941" : "none",
+                        outlineOffset: "3px",
                         boxShadow: selected ? "0 18px 50px rgba(0,0,0,.55)" : "none",
                         // A channel that exists with nothing to show yet keeps
                         // the frame and says so with a dashed edge (24c).
@@ -257,11 +301,19 @@ export function Overview() {
                       {/* The number is ON the photograph — it reads like the
                           physical card she is holding. */}
                       <span
-                        className="absolute italic"
+                        className="absolute"
                         style={{
                           left: px(16),
                           bottom: px(12),
-                          font: `400 ${px(34)}/1 Roboto, sans-serif`,
+                          /*
+                          The `italic` in the CSS `font:` shorthand, not only
+                          in the class. The shorthand RESETS every property it
+                          does not name — font-style included — and an inline
+                          style beats a utility class, so `className="italic"`
+                          beside `font: 400 …` computes to upright. It looked
+                          right in the markup and was wrong on all 28 cards.
+                        */
+                        font: `italic 400 ${px(34)}/1 Roboto, sans-serif`,
                           color: selected ? "#E29A68" : "#F2F1EE",
                         }}
                       >
@@ -280,10 +332,10 @@ export function Overview() {
                       {channel.title}
                     </span>
                     <span
-                      className="block italic lowercase"
+                      className="block lowercase"
                       style={{
                         marginTop: px(4),
-                        font: `300 ${px(13)}/1.3 Roboto, sans-serif`,
+                        font: `italic 300 ${px(13)}/1.3 Roboto, sans-serif`,
                         color: "rgba(242,241,238,.5)",
                       }}
                     >
@@ -307,6 +359,23 @@ export function Overview() {
             }}
           />
         </>
+      )}
+
+      {/* 24g's countdown, quiet mono, centred near the floor. Gone the moment
+          she engages — see go(). */}
+      {remaining !== null && (
+        <p
+          aria-live="polite"
+          className="absolute left-0 right-0 text-center font-mono uppercase"
+          style={{
+            bottom: px(40),
+            fontSize: px(13),
+            letterSpacing: ".2em",
+            color: "rgba(242,241,238,.4)",
+          }}
+        >
+          Back home in {Math.max(remaining, 0)} seconds
+        </p>
       )}
     </div>
   );

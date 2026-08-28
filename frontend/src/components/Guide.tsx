@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useDisplay } from "@/lib/DisplayContext";
 import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
+import { px, fromTop } from "@/lib/designSpace";
 
 /**
  * One step of a guide: a picture of the thing, and a sentence about it.
@@ -14,25 +15,36 @@ export interface GuideStep {
   imageUrl: string | null;
 }
 
+const CREAM = "#F2F1EE";
+const MUTED = "rgba(242,241,238,.55)";
+const FAINT = "rgba(242,241,238,.4)";
+const ACCENT = "#C87941";
+const ACCENT_TEXT = "#E29A68";
+
 /**
- * One step at a time.
+ * A guide — frame 24h. One step fills the screen.
  *
- * These are instructions for someone who is confused, so the screen shows a
- * single instruction, large and calm, with the next one named quietly
- * underneath — enough to reassure without asking her to hold six things in
- * mind at once. Never a grid of thumbnails: a guide that shows you all nine
- * steps at once is asking you to choose, and choosing is the hard part.
+ * The order of the left column is the redesign: she knows what the guide IS
+ * first — "My breakfast" leads at 46px — then "Step 1" in amber, then the
+ * one-sentence instruction, and one photograph of this step only.
  *
- * Extracted from the legacy `Steps` page (M91) so a real instruction channel
- * can wear it. `Steps` fed it from the `steps` table; a channel feeds it its
- * own ordered media, each photograph and caption becoming one step.
+ * **No thumbnail strip, ever.** A guide must not show what is coming: a grid
+ * of nine steps asks her to choose, and choosing is the hard part. Progress
+ * is a numbered step line ABOVE the photograph — the workspace flow's own
+ * stepper language, so the family sees the same shape twice — plus STEP 1
+ * OF 6 in the header.
+ *
+ * **Arrows move one step and do not wrap.** The end of a guide is the end of
+ * the task; wrapping from "enjoy your coffee" back to "fill the kettle"
+ * would tell her the task never finishes. This is the one screen where the
+ * arrows deliberately hit an edge (the album and the family row both wrap).
  */
 export function Guide({
   label,
   steps,
   onStepChange,
 }: {
-  /** The eyebrow's second half — the guide's own name. */
+  /** The guide's own name — the title the column leads with. */
   label: string;
   steps: GuideStep[];
   /** Fires on every step the viewer arrives at, the first one included. */
@@ -43,19 +55,24 @@ export function Guide({
   const wheelCooldown = useRef(false);
 
   const current = steps[index];
-  const next = steps[index + 1];
 
   useEffect(() => {
     if (current?.imageUrl) setBackdrop(current.imageUrl);
     return () => setBackdrop(null);
   }, [current, setBackdrop]);
 
-  // The step count lives in the left column; the header keeps the hint.
+  /* 24h's header: the hint, and STEP 1 OF 6 in amber. `counterNoun` exists
+     for exactly this line. */
   useEffect(() => {
     if (!steps.length) return;
-    setStatus({ hint: "Press the arrows for the next step" });
+    setStatus({
+      hint: "Use the arrows for the next step",
+      current: index + 1,
+      total: steps.length,
+      counterNoun: "STEP",
+    });
     return () => setStatus(null);
-  }, [steps.length, setStatus]);
+  }, [steps.length, index, setStatus]);
 
   useEffect(() => {
     if (steps.length) onStepChange?.(index);
@@ -64,12 +81,12 @@ export function Guide({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, steps.length]);
 
+  /* Clamped, never wrapped — see the header comment. */
   function go(target: number) {
     if (!steps.length) return;
     setIndex(Math.min(Math.max(target, 0), steps.length - 1));
   }
 
-  // The remote: arrows walk the routine, one step at a time (M27).
   useRemoteKeys({
     onPrev: steps.length > 1 ? () => go(index - 1) : undefined,
     onNext: steps.length > 1 ? () => go(index + 1) : undefined,
@@ -79,7 +96,6 @@ export function Guide({
     if (wheelCooldown.current || steps.length < 2) return;
     const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     if (Math.abs(delta) < 15) return;
-
     go(index + (delta > 0 ? 1 : -1));
     wheelCooldown.current = true;
     setTimeout(() => {
@@ -95,55 +111,113 @@ export function Guide({
     );
   }
 
-  const circle = "clamp(38px, 5vh, 48px)";
-
   return (
-    <div className="flex h-full min-h-0 flex-col px-[4vw] pb-[3vh]" onWheel={handleWheel}>
-      {/*
-        Overhead tracker: done steps filled amber, the current one haloed with
-        NOW beneath it, steps ahead hollow. No big numeral — nothing should
-        compete with the channel number in the header.
-      */}
-      <div className="mx-auto flex w-[80%] flex-none items-center pb-[4vh] pt-[2.5vh]">
+    <div className="relative h-full min-h-0" onWheel={handleWheel}>
+      {/* ── The words, left (56px, in the frame's own order) ──────────── */}
+      <div className="absolute" style={{ left: px(56), top: fromTop(262), width: "31%" }}>
+        <p
+          className="font-mono uppercase"
+          style={{ fontSize: px(12), letterSpacing: ".26em", color: MUTED }}
+        >
+          A guide
+        </p>
+
+        <h1
+          style={{
+            font: `700 ${px(46)}/1.15 Roboto, sans-serif`,
+            color: CREAM,
+            marginTop: px(16),
+          }}
+        >
+          {label}
+        </h1>
+
+        <p style={{ marginTop: px(18) }}>
+          <span style={{ font: `300 ${px(54)}/1 Roboto, sans-serif`, color: ACCENT_TEXT }}>
+            Step {index + 1}
+          </span>
+          <span
+            style={{
+              font: `300 ${px(22)}/1 Roboto, sans-serif`,
+              color: MUTED,
+              marginLeft: px(12),
+            }}
+          >
+            of {steps.length}
+          </span>
+        </p>
+
+        <p
+          style={{
+            font: `300 ${px(25)}/1.45 Roboto, sans-serif`,
+            color: CREAM,
+            marginTop: px(20),
+            maxWidth: "22ch",
+            textWrap: "pretty",
+          }}
+        >
+          {current.text}
+        </p>
+
+        {/* The promise that makes one-at-a-time safe to trust. */}
+        <p
+          className="font-mono uppercase"
+          style={{
+            fontSize: px(12),
+            lineHeight: 1.9,
+            letterSpacing: ".2em",
+            color: FAINT,
+            marginTop: px(34),
+          }}
+        >
+          One step at a time —
+          <br />
+          the next one waits for you
+        </p>
+      </div>
+
+      {/* ── The step line, above the photograph ───────────────────────── */}
+      <div
+        className="absolute flex items-center"
+        style={{ left: "39%", right: px(56), top: fromTop(224) }}
+      >
         {steps.map((step, i) => {
           const done = i < index;
           const now = i === index;
           return (
             <Fragment key={step.id}>
-              <span className="relative flex-none">
-                <button
-                  type="button"
-                  aria-label={`Step ${i + 1}`}
-                  aria-current={now ? "step" : undefined}
-                  onClick={() => go(i)}
-                  className="flex items-center justify-center rounded-full font-medium transition-all"
-                  style={{
-                    width: circle,
-                    height: circle,
-                    background: done || now ? "var(--accent)" : "transparent",
-                    color: done || now ? "var(--accent-foreground)" : "var(--fg-faint)",
-                    border: done || now ? "none" : "1px solid var(--line)",
-                    transform: now ? "scale(1.18)" : undefined,
-                    boxShadow: now ? "0 0 0 7px oklch(0.68 0.13 55 / 0.35)" : undefined,
-                  }}
-                >
-                  {i + 1}
-                </button>
-                {now && (
-                  <span
-                    className="absolute left-1/2 top-full mt-4 -translate-x-1/2 whitespace-nowrap font-mono text-[0.65rem] tracking-[0.18em]"
-                    style={{ color: "var(--accent-soft)" }}
-                  >
-                    NOW
-                  </span>
-                )}
-              </span>
-
+              <button
+                type="button"
+                aria-label={`Step ${i + 1}`}
+                aria-current={now ? "step" : undefined}
+                onClick={() => go(i)}
+                className="box-border flex flex-none items-center justify-center rounded-full"
+                style={{
+                  width: px(30),
+                  height: px(30),
+                  font: `500 ${px(13)}/1 Roboto, sans-serif`,
+                  /* The current step is the amber ring; done steps keep a
+                     quiet tick of colour; ahead stays hollow — the same
+                     grammar as the send flow's stepper. */
+                  color: now ? ACCENT_TEXT : done ? ACCENT_TEXT : FAINT,
+                  border: now
+                    ? `2px solid ${ACCENT}`
+                    : done
+                      ? `1px solid ${ACCENT}`
+                      : "1px solid rgba(242,241,238,.28)",
+                  background: "transparent",
+                }}
+              >
+                {i + 1}
+              </button>
               {i < steps.length - 1 && (
                 <span
                   aria-hidden
                   className="h-px flex-1"
-                  style={{ background: i < index ? "var(--accent)" : "var(--line-soft)" }}
+                  style={{
+                    margin: `0 ${px(10)}`,
+                    background: i < index ? "rgba(200,121,65,.5)" : "rgba(242,241,238,.18)",
+                  }}
                 />
               )}
             </Fragment>
@@ -151,31 +225,35 @@ export function Guide({
         })}
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-[4vw]">
-        <div className="flex w-[38%] flex-none flex-col pt-[8vh]">
-          <p className="t-eyebrow">instruction · {label.toLowerCase()}</p>
-          <p className="t-position mt-[1.8vh] uppercase tracking-[0.18em]">
-            Step {index + 1} of {steps.length}
-          </p>
-
-          <p className="t-instruction mt-[2.5vh]">{current.text}</p>
-
-          {next?.text && <p className="t-body mt-[5vh] text-fg-faint">Next: {next.text}</p>}
-        </div>
-
-        <div className="flex h-full min-h-0 flex-1 items-center justify-center py-[3vh]">
-          {current.imageUrl ? (
-            <img
-              key={current.id}
-              src={current.imageUrl}
-              alt=""
-              className="max-h-full max-w-full rounded-xl object-contain"
-              style={{ boxShadow: "0 24px 70px rgba(0,0,0,.55)" }}
-            />
-          ) : (
-            <span className="text-fg-faint">No picture for this step.</span>
-          )}
-        </div>
+      {/* ── The photograph of this step only ──────────────────────────── */}
+      <div
+        className="absolute overflow-hidden"
+        style={{
+          left: "39%",
+          right: px(56),
+          top: fromTop(276),
+          bottom: px(56),
+          borderRadius: px(18),
+          boxShadow: "0 24px 70px rgba(0,0,0,.5)",
+          background: "rgba(242,241,238,.05)",
+        }}
+      >
+        {current.imageUrl ? (
+          <img
+            key={current.id}
+            src={current.imageUrl}
+            alt=""
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span
+            className="flex h-full w-full items-center justify-center"
+            style={{ font: `300 ${px(18)}/1 Roboto, sans-serif`, color: FAINT }}
+            data-placeholder="guide-step-photo"
+          >
+            No picture for this step
+          </span>
+        )}
       </div>
     </div>
   );

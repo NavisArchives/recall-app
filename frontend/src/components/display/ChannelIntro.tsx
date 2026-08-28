@@ -87,9 +87,10 @@ export function ChannelIntro({
           photograph — so it is never given to something that sits still. */}
       {accent && (
         <p
-          className="italic"
           style={{
-            font: `300 ${px(24)}/1.3 Roboto, sans-serif`,
+            /* italic lives in the shorthand — see Overview.tsx: `font:` resets
+               font-style, and an inline style outranks the utility class. */
+            font: `italic 300 ${px(24)}/1.3 Roboto, sans-serif`,
             color: ACCENT_TEXT,
             marginTop: px(14),
           }}
