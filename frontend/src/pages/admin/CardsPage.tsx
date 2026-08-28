@@ -309,7 +309,7 @@ export function CardsPage() {
             {([
               ["all", "All"],
               ["postcard", "Postcards"],
-              ["nfc", "NFC cards"],
+              ["nfc", "Connected cards"],
             ] as const).map(([value, label]) => {
               const on = kindFilter === value;
               return (
@@ -514,7 +514,7 @@ export function CardsPage() {
           const n = card.channel?.number;
           const number = typeof n === "number" ? String(n).padStart(2, "0") : "--";
           const unfinished = isUnfinished(card);
-          const kindWord = card.kind === "postcard" ? "Postcard" : "NFC card";
+          const kindWord = card.kind === "postcard" ? "Postcard" : "Connected card";
           const when = card.sent_at ?? card.created_at;
 
           return (

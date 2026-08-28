@@ -418,7 +418,7 @@ export function OverviewBento() {
             </span>
           </div>
         </Accordion>
-        <Accordion label="NFC cards" openSection={section} onOpen={setSection} last>
+        <Accordion label="Connected cards" openSection={section} onOpen={setSection} last>
           <div className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             {cardsUnread
               ? "Not known — the cards could not be read."

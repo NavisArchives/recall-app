@@ -521,7 +521,7 @@ function Fulfilment() {
                   <tr key={c.id} className="border-t border-line-soft align-top">
                     <td className={`${CELL} font-mono`}>
                       {number} — {c.channel?.title ?? "no channel"} ·{" "}
-                      {c.kind === "postcard" ? "postcard" : "NFC"}
+                      {c.kind === "postcard" ? "postcard" : "connected"}
                     </td>
                     <td className={CELL}>
                       <span className="block">{c.deliver_to?.name ?? c.recipient?.name ?? "—"}</span>

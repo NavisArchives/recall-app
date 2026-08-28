@@ -214,7 +214,7 @@ export function OverviewMasthead() {
           </div>
         </Pill>
 
-        <Pill label="NFC LINKED">
+        <Pill label="CARDS LINKED">
           <div
             className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
             style={{ background: "rgba(var(--ink),.09)", color: "var(--cream)" }}

@@ -356,7 +356,7 @@ export function CardDetailPage() {
             className="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 border-t pt-6 sm:grid-cols-3"
             style={{ borderColor: "var(--line-soft)" }}
           >
-            <Fact label="Card type" value={card.kind === "postcard" ? "Postcard" : "NFC card"} />
+            <Fact label="Card type" value={card.kind === "postcard" ? "Postcard" : "Connected card"} />
             <Fact label="To" value={card.recipient?.name} />
             <Fact
               label="From"

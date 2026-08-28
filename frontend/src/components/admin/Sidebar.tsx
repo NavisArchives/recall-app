@@ -102,7 +102,7 @@ export function Sidebar() {
         {isAdmin && (
           <Stat label="CONTRIBUTORS" value={contributors.length} to="/admin/contributors" />
         )}
-        <Stat label="NFC CARDS" value={cards?.length ?? 0} to={isAdmin ? "/admin/cards" : "/admin/shelf"} />
+        <Stat label="CARDS" value={cards?.length ?? 0} to={isAdmin ? "/admin/cards" : "/admin/shelf"} />
       </div>
 
       <Divider />
