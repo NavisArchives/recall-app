@@ -46,7 +46,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
 
   const { data: channel, error: channelError } = await supabase
     .from("channels")
-    .select("id, created_by")
+    .select("id, created_by, content_type")
     .eq("id", channel_id)
     .eq("archive_id", archive)
     .is("archived_at", null)
@@ -70,14 +70,28 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
    * file, so the upload pass below streams the bytes that will actually be
    * stored. Peak memory is one file and its decode, never the batch.
    */
-  const verified: { path: string; mime: string; extension: string; kind: "image" | "video" }[] =
-    [];
+  /*
+    A stories channel takes a voice as well as its picture (051, spec 24b) —
+    so its uploads verify in "voice" mode, which admits the audio formats and
+    classifies a recorder's ambiguous WebM container as audio. Every other
+    type keeps exactly the old allowlist: the channel's type is what widens
+    the gate, never anything the client claims about the file.
+  */
+  const mode = channel.content_type === "stories" ? ("voice" as const) : ("media" as const);
+  const verified: {
+    path: string;
+    mime: string;
+    extension: string;
+    kind: "image" | "video" | "audio";
+  }[] = [];
   for (const file of files) {
     const buffer = await readUpload(file);
-    const result = await verifyFile(buffer, "media");
+    const result = await verifyFile(buffer, mode);
     if (!result) {
       return res.status(400).json({
-        error: `Unsupported file: ${file.originalname}. Accepted formats: JPEG, PNG, WebP, GIF, MP4, MOV, WebM.`,
+        error:
+          `Unsupported file: ${file.originalname}. Accepted formats: JPEG, PNG, WebP, GIF, MP4, MOV, WebM` +
+          (mode === "voice" ? ", MP3, M4A, OGG, WAV." : "."),
       });
     }
     if (result.buffer !== buffer) await writeFile(file.path, result.buffer);

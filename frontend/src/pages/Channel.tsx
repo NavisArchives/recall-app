@@ -5,6 +5,7 @@ import { ImageGallery } from "@/components/ImageGallery";
 import { ChannelNotFound } from "@/components/ChannelNotFound";
 import { Guide } from "@/components/Guide";
 import { VideoScreen } from "@/components/display/VideoScreen";
+import { StoriesScreen } from "@/components/display/StoriesScreen";
 import { ChannelIntro } from "@/components/display/ChannelIntro";
 import { px } from "@/lib/designSpace";
 import { ContributorChip } from "@/components/display/ContributorChip";
@@ -160,6 +161,13 @@ export function Channel() {
   */
   if (channel.content_type === "video" || channel.content_type === "documentary") {
     return <VideoScreen channel={channel} />;
+  }
+
+  /* A voice message (spec 24b): the photograph is the room, the waveform is
+     the screen, OK is pause. Its own component for the same reason the film
+     has one — nothing about the album grammar survives contact with it. */
+  if (channel.content_type === "stories") {
+    return <StoriesScreen channel={channel} />;
   }
 
   const displayText = activePhoto?.caption ?? channel.description;

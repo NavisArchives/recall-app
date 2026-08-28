@@ -49,7 +49,7 @@ export interface Author {
   created_by?: string | null;
 }
 
-export type ChannelContentType = "album" | "video" | "documentary" | "instruction";
+export type ChannelContentType = "album" | "video" | "documentary" | "instruction" | "stories";
 
 export interface Channel {
   id: string;
@@ -87,7 +87,8 @@ export interface SubjectProfile {
   photo_url: string | null;
 }
 
-export type MediaFileType = "image" | "video";
+/** `audio` since 051 — a voice message is a media file like any other. */
+export type MediaFileType = "image" | "video" | "audio";
 
 export interface MediaFile {
   id: string;
