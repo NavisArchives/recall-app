@@ -142,6 +142,7 @@ export function Header() {
                 */}
                 {status.total != null && status.total > 1 && (
                   <p style={{ color: "#E29A68" }}>
+                    {status.counterNoun ? `${status.counterNoun} ` : ""}
                     {status.current} OF {status.total}
                   </p>
                 )}
@@ -204,6 +205,7 @@ export function Header() {
               */}
               {status.total != null && status.total > 1 && (
                 <p className="t-position">
+                  {status.counterNoun ? `${status.counterNoun} ` : ""}
                   {status.current} OF {status.total}
                 </p>
               )}

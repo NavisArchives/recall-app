@@ -495,14 +495,11 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
     sentence about the archive. That is a different verdict from "guarded",
     and writing it as guarded would have meant inventing a gate that is not
     there — so it is recorded as what it is.
+
+    (ChannelNotFound's own entry lived here until 24g folded that screen into
+    Overview — the census walks Overview's site now, and a verdict for code
+    that no longer exists is phantom coverage, so it went with the code.)
   */
-  "components/ChannelNotFound.tsx :: const available = (channels ?? []).slice": {
-    verdict: "not-query-data",
-    why:
-      "`available.length > 0 &&` gates the offer 'Here are your channels:'. A failed read omits the list; " +
-      "nothing on the screen claims the family has none. The headline above it is about the channel that was " +
-      "scanned, which comes from the URL, not from this read.",
-  },
   "mobile/MobileOverview.tsx :: const lines = (suggestions?.groups ?? []).slice": {
     verdict: "not-query-data",
     why:

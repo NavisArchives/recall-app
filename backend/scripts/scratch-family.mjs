@@ -21,7 +21,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import ws from "ws";
 import { config } from "dotenv";
-import { SCENES } from "./lib/scene.mjs";
+import { SCENES, SCENE_MIME, SCENE_EXT } from "./lib/scene.mjs";
 
 config({ path: ".env.local" });
 config();
@@ -646,6 +646,162 @@ async function cards() {
   console.log("  /admin/cards to see them · /owner for the fulfilment queue");
 }
 
+/**
+ * A photograph in every channel (spec 24).
+ *
+ * `create` seeded two channels and left the rest empty, which was fine while
+ * the display drew flat panels. Spec 24 puts the channel's current photograph
+ * behind every channel screen, blurred to 46px, and on every card in channel
+ * 00 — so an empty channel is now a screen that cannot be looked at, and nine
+ * empty channels are nine.
+ *
+ * Re-runnable: it clears what it seeded before and lays it down again, so
+ * regenerating the artwork is one command rather than a fresh family.
+ */
+const PHOTO_SETS = [
+  { number: 1, scenes: [
+      ["house", "The front of the house, the summer we moved in.", "1998-06-14"],
+      ["garden", "The apple tree at the bottom of the garden.", "1998-10-02"],
+      ["street", "Rue Verte, looking down towards the corner.", "1999-05-08"]] },
+  { number: 2, scenes: [
+      ["table", "Sunday lunch laid out, before anyone sat down.", "1999-03-21"]] },
+  { number: 3, scenes: [
+      ["kettle", "Fill the kettle and switch it on.", "1998-06-14"],
+      ["pouring", "Once it clicks off, pour the water over the coffee.", "1998-06-14"],
+      ["cup", "Let it stand a moment, then it is ready.", "1998-06-14"]] },
+  { number: 4, scenes: [
+      ["album", "The prints she kept loose, never in a book.", "1996-08-30"]] },
+  { number: 5, scenes: [
+      ["plants", "The sill in the front room. They want water on Sundays.", "2001-04-11"]] },
+  { number: 6, scenes: [
+      ["farm", "The farm in August, the year of the long summer.", "1994-08-02"]] },
+  { number: 7, scenes: [
+      ["drawer", "What was in the drawer, laid out on the good cloth.", "2003-01-19"]] },
+  { number: 12, scenes: [
+      ["wedding", "The tables after the speeches.", "1971-06-12"]] },
+  { number: 13, scenes: [
+      ["street", "The street she has lived on for fifty years.", "1975-09-01"]] },
+];
+
+async function photos() {
+  const archiveId = await standingArchive();
+
+  const { data: channels } = await supabase
+    .from("channels")
+    .select("id, number, title")
+    .eq("archive_id", archiveId)
+    .not("number", "is", null);
+
+  const { data: people } = await supabase
+    .from("people")
+    .select("id, role")
+    .eq("archive_id", archiveId);
+  const author = people?.find((p) => p.role === "admin")?.id ?? people?.[0]?.id ?? null;
+
+  /* Clear only what a previous run of THIS command put here. Captions are the
+     marker: they are written above and nowhere else, so a photograph somebody
+     uploaded by hand to look at something survives a re-seed. */
+  const mine = PHOTO_SETS.flatMap((s) => s.scenes.map(([, caption]) => caption));
+  await supabase.from("media_files").delete().eq("archive_id", archiveId).in("caption", mine);
+
+  let made = 0;
+  for (const set of PHOTO_SETS) {
+    const channel = channels?.find((c) => c.number === set.number);
+    if (!channel) continue;
+
+    const rows = [];
+    for (const [scene, caption, takenOn] of set.scenes) {
+      const storagePath = `channels/${channel.id}/${randomBytes(16).toString("hex")}.${SCENE_EXT}`;
+      const { error } = await supabase.storage
+        .from("channel-media")
+        .upload(storagePath, SCENES[scene](), { contentType: SCENE_MIME });
+      if (error) {
+        console.error(`  ${set.number}: could not upload ${scene} — ${error.message}`);
+        continue;
+      }
+      rows.push({
+        archive_id: archiveId,
+        channel_id: channel.id,
+        storage_path: storagePath,
+        file_type: "image",
+        caption,
+        taken_on: takenOn,
+        display_order: rows.length,
+        created_by: author,
+      });
+    }
+    if (rows.length) {
+      const { error } = await supabase.from("media_files").insert(rows);
+      if (error) console.error(`  ${set.number}: ${error.message}`);
+      else made += rows.length;
+    }
+  }
+
+  console.log(`Seeded ${made} photographs across ${PHOTO_SETS.length} channels.`);
+  console.log("  Re-run after regenerating the artwork; it replaces its own rows.");
+}
+
+/**
+ * Faces and a sentence for the family screen (24f).
+ *
+ * 24f is a slider of 350×460 portraits whose focused face also becomes the
+ * blurred room behind her, with one warm sentence from each person's profile
+ * in the left column. A family of dashed initials with empty descriptions
+ * renders every part of that as its fallback, so the screen could not be
+ * judged at all — and the owner judged the flat-colour stand-ins it did have
+ * as exactly what they were.
+ *
+ * The portraits are drawn in the same hand as the channel scenes and live
+ * beside them in scripts/lib/scenes/people/.
+ */
+const FAMILY_FACES = [
+  { name: "Marie Scratch", face: "marie",
+    description: "She lives in Brussels, and she comes on Sundays with the girls." },
+  { name: "Paul Scratch", face: "paul",
+    description: "He rings on Thursday evenings, always at seven." },
+  { name: "Sophie Scratch", face: "sophie",
+    description: "Your granddaughter — she is studying in Ghent this year." },
+  { name: "Scratch Admin", face: "andy",
+    description: "He looks after the archive and the little screen." },
+  { name: "Scratch Subject", face: "christine", description: null },
+];
+
+async function faces() {
+  const archiveId = await standingArchive();
+  const { data: people } = await supabase
+    .from("people")
+    .select("id, name")
+    .eq("archive_id", archiveId);
+
+  let done = 0;
+  for (const spec of FAMILY_FACES) {
+    const person = people?.find((p) => p.name === spec.name);
+    if (!person) continue;
+
+    const bytes = readFileSync(
+      new URL(`./lib/scenes/people/${spec.face}.jpg`, import.meta.url).pathname
+    );
+    const storagePath = `people/${person.id}/${randomBytes(12).toString("hex")}.jpg`;
+    const { error: up } = await supabase.storage
+      .from("profile-pictures")
+      .upload(storagePath, bytes, { contentType: "image/jpeg" });
+    if (up) {
+      console.error(`  ${spec.name}: upload failed — ${up.message}`);
+      continue;
+    }
+    const { error } = await supabase
+      .from("people")
+      .update({
+        profile_picture_path: storagePath,
+        ...(spec.description ? { description: spec.description } : {}),
+      })
+      .eq("id", person.id);
+    if (error) console.error(`  ${spec.name}: ${error.message}`);
+    else done++;
+  }
+  console.log(`Gave ${done} people a face${done ? " and a sentence" : ""}.`);
+}
+
 async function standingArchive() {
   const { data } = await supabase
     .from("families")
@@ -667,7 +823,9 @@ if (command === "live") {
 else if (command === "device") await device();
 else if (command === "create") await create({ fresh: process.argv.includes("--fresh") });
 else if (command === "cards") await cards();
+else if (command === "photos") await photos();
+else if (command === "faces") await faces();
 else {
-  console.error("Usage: node scripts/scratch-family.mjs create|remove|device|cards|live [channel]");
+  console.error("Usage: node scripts/scratch-family.mjs create|remove|device|cards|photos|faces|live [channel]");
   process.exit(1);
 }

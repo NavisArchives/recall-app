@@ -8,6 +8,11 @@ export interface DisplayStatus {
   hint?: string;
   current?: number;
   total?: number;
+  /**
+   * What the counter counts — `STEP 1 OF 6` on a guide, plain `1 OF 6`
+   * everywhere else (24h). A word, not a format string.
+   */
+  counterNoun?: string;
 }
 
 interface DisplayContextValue {
