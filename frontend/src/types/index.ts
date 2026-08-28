@@ -77,6 +77,8 @@ export interface Channel {
 export interface SubjectProfile {
   /** When the archive was opened — the postcard's provenance line (23a). */
   archive_since?: string | null;
+  /** The postal address postcards go to, as printed on the envelope (053). */
+  delivery_address?: string | null;
   display_name: string;
   full_name: string | null;
   birth_date: string | null;

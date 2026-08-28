@@ -16,8 +16,13 @@ import { logActivity, actorName } from "../services/activityLog.js";
 
 export const settingsRouter = Router();
 
+/*
+  `delivery_address` (053) rides with the rest: it is admin-gated the same
+  way — this route sits behind requireDevice for GET and CAN_MANAGE_PEOPLE
+  for PUT, and no display route selects from settings at all.
+*/
 const COLUMNS =
-  "display_name, full_name, birth_date, residence, note, photo_path";
+  "display_name, full_name, birth_date, residence, note, photo_path, delivery_address";
 
 /**
  * Whose archive this is, for the activity log (M120/F35).
@@ -83,6 +88,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
     full_name,
     birth_date,
     residence,
+    delivery_address,
     note,
   } = req.body;
 
@@ -97,6 +103,7 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
       ...(full_name !== undefined && { full_name: full_name || null }),
       ...(birth_date !== undefined && { birth_date: birth_date || null }),
       ...(residence !== undefined && { residence: residence || null }),
+      ...(delivery_address !== undefined && { delivery_address: delivery_address || null }),
       ...(note !== undefined && { note: note || null }),
       updated_at: new Date().toISOString(),
     })

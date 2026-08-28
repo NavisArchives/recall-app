@@ -44,6 +44,7 @@ export function SettingsPage() {
     full_name: "",
     birth_date: "",
     residence: "",
+    delivery_address: "",
     note: "",
   });
   const [photo, setPhoto] = useState<File | null>(null);
@@ -89,6 +90,7 @@ export function SettingsPage() {
         full_name: subject.full_name ?? "",
         birth_date: subject.birth_date ?? "",
         residence: subject.residence ?? "",
+        delivery_address: subject.delivery_address ?? "",
         note: subject.note ?? "",
       });
     }
@@ -254,6 +256,7 @@ export function SettingsPage() {
                       : "",
                   ],
                   ["LIVING PLACE", form.residence],
+                  ["POSTCARDS GO TO", form.delivery_address],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <span className={LABEL}>{label}</span>
@@ -323,6 +326,27 @@ export function SettingsPage() {
                 <input className={FIELD} style={BORDER} value={form.residence} onChange={set("residence")} />
               </label>
             </div>
+
+            {/*
+              The POSTAL address (053) — deliberately its own field, not the
+              living place. "Bruges" answers where she lives; an envelope
+              needs street, number, postcode, exactly as it should be
+              printed. Multi-line, because that is what an address is.
+            */}
+            <label className="mt-4 block">
+              <span className={LABEL}>POSTCARDS GO TO — POSTAL ADDRESS</span>
+              <textarea
+                rows={3}
+                className={`${FIELD} resize-none`}
+                style={BORDER}
+                placeholder={"Christine Degraeve\nKerkstraat 12\n8000 Brugge"}
+                value={form.delivery_address}
+                onChange={set("delivery_address")}
+              />
+              <span className="mt-1 block text-[12px] text-fg-faint">
+                As it should appear on the envelope. Change it once and every card follows.
+              </span>
+            </label>
 
             <label className="mt-4 block">
               <span className={LABEL}>NOTES FOR CONTRIBUTORS</span>

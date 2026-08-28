@@ -368,7 +368,7 @@ export function CardDetailPage() {
             />
             <Fact label="Created" value={longDate(card.created_at)} />
             <Fact label="Sent" value={longDate(card.sent_at)} />
-            <Fact label="Delivery" value={subject?.residence?.trim() || null} />
+            <Fact label="Delivery" value={subject?.delivery_address?.trim() || null} />
           </div>
 
           {/* ── Where it has got to ───────────────────────────────────── */}

@@ -236,7 +236,14 @@ export function NewPostcardPage() {
     queryKey: ["settings"],
     queryFn: () => api.get<SubjectProfile | null>("/settings"),
   });
-  const subjectAddress = subject?.residence?.trim() || null;
+  /*
+    The POSTAL address (053) — the field 18f always wanted. The old read fell
+    back to `residence`, disclosed at the time as "a town, not a label" —
+    that hedge closes now the real column exists: only a genuine postal
+    address counts, and its absence sends the admin to Settings to add one
+    rather than letting a card sail toward "Bruges".
+  */
+  const subjectAddress = subject?.delivery_address?.trim() || null;
 
   const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
   const channelState = listState({

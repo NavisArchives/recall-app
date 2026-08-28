@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
+import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
 
 /**
  * The platform owner's dashboard (M55) — information, never content.
@@ -412,6 +413,19 @@ interface QueueCard {
   channel: { number: number | null; title: string } | null;
   sender: { name: string } | null;
   recipient: { name: string } | null;
+  /* The envelope (053) — the sanctioned fulfilment read. */
+  deliver_to: { name: string | null; address: string | null };
+}
+
+/** The full payload for printing one card — GET /owner/fulfilment/:id/print. */
+interface PrintPayload {
+  id: string;
+  channel: { number: number | null; title: string; description: string | null } | null;
+  sender: { name: string; relationship: string | null } | null;
+  recipient: { name: string } | null;
+  deliver_to: { name: string | null; address: string | null };
+  archive_since: string | null;
+  photo_url: string | null;
 }
 
 /** How long a card has been sitting, in the words an operator would use. */
@@ -428,6 +442,12 @@ function Fulfilment() {
   const queryClient = useQueryClient();
   const [failing, setFailing] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  /* Which card's print sheet is open, if any. */
+  const [printing, setPrinting] = useState<string | null>(null);
+  /* The posted-capture: which card, and the two envelope facts. */
+  const [posting, setPosting] = useState<string | null>(null);
+  const [carrier, setCarrier] = useState("bpost");
+  const [reference, setReference] = useState("");
 
   const { data, isPending, isError } = useQuery({
     queryKey: ["owner", "fulfilment"],
@@ -479,7 +499,7 @@ function Fulfilment() {
             <thead className="sticky top-0" style={{ background: "#161311" }}>
               <tr>
                 <th className={HEAD}>CARD</th>
-                <th className={HEAD}>RECIPIENT</th>
+                <th className={HEAD}>DELIVER TO</th>
                 <th className={HEAD}>FROM</th>
                 <th className={HEAD}>CREATED</th>
                 <th className={HEAD}>STATUS</th>
@@ -503,7 +523,21 @@ function Fulfilment() {
                       {number} — {c.channel?.title ?? "no channel"} ·{" "}
                       {c.kind === "postcard" ? "postcard" : "NFC"}
                     </td>
-                    <td className={CELL}>{c.recipient?.name ?? "—"}</td>
+                    <td className={CELL}>
+                      <span className="block">{c.deliver_to?.name ?? c.recipient?.name ?? "—"}</span>
+                      {c.deliver_to?.address ? (
+                        <span className="mt-0.5 block whitespace-pre-line text-[12px] text-fg-faint">
+                          {c.deliver_to.address}
+                        </span>
+                      ) : (
+                        /* Loud, because this row cannot be posted: the family
+                           has not given a postal address yet. Saying "—"
+                           here would read as a formatting choice. */
+                        <span className="mt-0.5 block text-[12px]" style={{ color: "var(--warn, #D9A04E)" }}>
+                          no address on the archive
+                        </span>
+                      )}
+                    </td>
                     <td className={CELL}>{c.sender?.name ?? "—"}</td>
                     <td className={CELL}>
                       {new Date(c.created_at).toLocaleDateString("en-GB", {
@@ -519,6 +553,11 @@ function Fulfilment() {
                     <td className={`${CELL} font-mono text-fg-faint`}>{shipping || "—"}</td>
                     <td className={CELL}>
                       <div className="flex flex-wrap gap-1.5">
+                        {(c.state === "queued" || c.state === "printing" || c.state === "failed") && (
+                          <QueueButton onClick={() => setPrinting(c.id)} busy={false}>
+                            Print
+                          </QueueButton>
+                        )}
                         {c.state === "queued" && (
                           <QueueButton
                             onClick={() => act.mutate({ id: c.id, action: "printing" })}
@@ -529,10 +568,7 @@ function Fulfilment() {
                         )}
                         {c.state === "printing" && (
                           <>
-                            <QueueButton
-                              onClick={() => act.mutate({ id: c.id, action: "sent" })}
-                              busy={act.isPending}
-                            >
+                            <QueueButton onClick={() => setPosting(c.id)} busy={act.isPending}>
                               Posted
                             </QueueButton>
                             <QueueButton onClick={() => setFailing(c.id)} busy={act.isPending}>
@@ -552,6 +588,47 @@ function Fulfilment() {
                           <span className="text-[12px] text-fg-faint">tracking</span>
                         )}
                       </div>
+
+                      {posting === c.id && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <input
+                            value={carrier}
+                            onChange={(e) => setCarrier(e.target.value)}
+                            placeholder="carrier"
+                            aria-label="Carrier"
+                            className="w-[90px] rounded-[8px] border border-line-soft bg-transparent px-2 py-1 text-[12px]"
+                          />
+                          <input
+                            autoFocus
+                            value={reference}
+                            onChange={(e) => setReference(e.target.value)}
+                            placeholder="tracking no. (optional)"
+                            aria-label="Tracking number"
+                            className="w-[150px] rounded-[8px] border border-line-soft bg-transparent px-2 py-1 text-[12px]"
+                          />
+                          <QueueButton
+                            onClick={() =>
+                              act.mutate(
+                                {
+                                  id: c.id,
+                                  action: "sent",
+                                  body: {
+                                    shipping_carrier: carrier.trim(),
+                                    shipping_reference: reference.trim(),
+                                  },
+                                },
+                                { onSuccess: () => { setPosting(null); setReference(""); } }
+                              )
+                            }
+                            busy={act.isPending}
+                          >
+                            It's in the post
+                          </QueueButton>
+                          <QueueButton onClick={() => setPosting(null)} busy={false}>
+                            Cancel
+                          </QueueButton>
+                        </div>
+                      )}
 
                       {failing === c.id && (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -595,10 +672,123 @@ function Fulfilment() {
         </p>
       )}
 
+      {printing && <PrintSheet cardId={printing} onClose={() => setPrinting(null)} />}
+
       <p className="mt-2 max-w-[70ch] text-[12px] leading-[1.6] text-fg-faint">
         Family-facing status stays coarse — preparing, on its way, delivered. The internal states
         never leak into the workspace.
       </p>
+    </div>
+  );
+}
+
+/**
+ * The print sheet — one card, both faces, true postcard geometry.
+ *
+ * 620×440 units at A6's own ratio (148×105mm — the two differ by less than a
+ * millimetre across the card, absorbed by print scaling). The owner presses
+ * the browser's Print; `@media print` blanks everything but the two faces
+ * and the address block, one per page, so the physical output is exactly:
+ * front, back, envelope label.
+ */
+function PrintSheet({ cardId, onClose }: { cardId: string; onClose: () => void }) {
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["owner", "print", cardId],
+    queryFn: () => api.get<PrintPayload>(`/owner/fulfilment/${cardId}/print`),
+    staleTime: 0,
+  });
+
+  /*
+    The card components live in the admin bundle and speak NfcCard; the print
+    payload is reshaped into one rather than teaching those components a
+    second shape. `id` is only a React key downstream.
+  */
+  const card = data
+    ? ({
+        id: data.id,
+        label: data.channel?.title ?? "Postcard",
+        tag_code: null,
+        channel_id: null,
+        linked_object: null,
+        created_at: "",
+        kind: "postcard",
+        state: "queued",
+        media_file_id: null,
+        recurrence: "once",
+        photo_mode: "chosen",
+        next_send_at: null,
+        sent_at: null,
+        delivered_at: null,
+        returned_at: null,
+        failed_at: null,
+        shipping_carrier: null,
+        shipping_reference: null,
+        archive_since: data.archive_since,
+        channel: data.channel
+          ? { id: "print", number: data.channel.number ?? 0, title: data.channel.title, description: data.channel.description }
+          : null,
+        photo: data.photo_url ? { id: "print", url: data.photo_url, caption: null } : null,
+        sender: data.sender ? { id: "print", name: data.sender.name, relationship: data.sender.relationship } : null,
+        recipient: data.recipient ? { id: "print", name: data.recipient.name } : null,
+      } as unknown as import("@/hooks/useAdminData").NfcCard)
+    : null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto p-6 print:static print:overflow-visible print:p-0"
+      style={{ background: "rgba(11,11,12,.92)" }}
+      role="dialog"
+      aria-label="Print this card"
+    >
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          .print-sheet, .print-sheet * { visibility: visible; }
+          .print-sheet { position: absolute; inset: 0; background: white; }
+          .print-face { page-break-after: always; }
+        }
+      `}</style>
+
+      <div className="mx-auto flex max-w-[700px] flex-col items-center gap-6">
+        <div className="flex w-full items-center justify-between print:hidden">
+          <p className="font-mono text-[11px] tracking-[0.16em] text-fg-faint">
+            PRINT — FRONT, BACK, THEN THE LABEL
+          </p>
+          <div className="flex gap-2">
+            <QueueButton onClick={() => window.print()} busy={false}>
+              Print
+            </QueueButton>
+            <QueueButton onClick={onClose} busy={false}>
+              Close
+            </QueueButton>
+          </div>
+        </div>
+
+        {isPending && <p className="text-fg-muted">Preparing the card…</p>}
+        {isError && (
+          <p role="alert" style={{ color: "var(--destructive-soft)" }}>
+            The card could not be read — it may have left the queue.
+          </p>
+        )}
+
+        {card && (
+          <div className="print-sheet flex flex-col items-center gap-6">
+            <div className="print-face"><PostcardFront card={card} /></div>
+            <div className="print-face"><PostcardBack card={card} /></div>
+            {/* The envelope label: the one block that is not the card. */}
+            <div
+              className="print-face w-[620px] max-w-full bg-white p-10 text-black"
+              style={{ font: "400 22px/1.6 'Roboto Mono', monospace" }}
+            >
+              <p style={{ whiteSpace: "pre-line" }}>
+                {data?.deliver_to.name ?? data?.recipient?.name ?? ""}
+                {"\n"}
+                {data?.deliver_to.address ?? "NO ADDRESS ON THE ARCHIVE"}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
