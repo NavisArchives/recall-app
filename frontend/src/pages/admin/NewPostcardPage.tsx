@@ -438,7 +438,7 @@ export function NewPostcardPage() {
             >
               {([
                 ["postcard", "Postcard — we print and post it"],
-                ["nfc", "NFC card — link one you have"],
+                ["nfc", "Connected card — tap to link one"],
               ] as const).map(([value, label]) => (
                 <button
                   key={value}

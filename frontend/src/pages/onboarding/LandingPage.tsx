@@ -1,5 +1,7 @@
 import { Images, Nfc, Sprout } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useLang } from "@/lib/publicLang";
+import { LangToggle } from "@/components/login/LangToggle";
 
 /**
  * The front door, frame 15a.
@@ -31,56 +33,140 @@ const SECTION_LABEL = "font-mono text-[11px] leading-none tracking-[0.18em] text
  * panel, which was the privacy line doing double duty as a step; privacy is
  * a section now, not a stage of the work.
  */
-const STEPS = [
-  {
-    n: "01",
-    title: "Gather",
-    icon: Images,
-    body: "Family and friends add photographs, voice messages and films from wherever they are — a phone on the train, a laptop at the kitchen table.",
-    aside: "Nothing has to be scanned in one afternoon. The archive fills as people remember.",
-  },
-  {
-    n: "02",
-    title: "Access",
-    icon: Nfc,
-    body: "Everyday objects carry a small card. Touching one opens the memories that belong to it on the screen in the living room.",
-    aside: "No menus to learn and nothing to remember — the same object opens the same memories every time.",
-  },
-  {
-    n: "03",
-    title: "Grow",
-    icon: Sprout,
-    body: "An archive is never finished. New photographs join the rotation the next time the screen changes channels.",
-    aside: "The family keeps adding for as long as there is more to remember.",
-  },
-];
-
 /**
- * What the privacy promise actually rests on. Each line is a property of how
- * Recall is built, not a policy sentence somebody hopes is true — a family
- * deciding this deserves the structural answer.
+ * Both languages, side by side (backlog #7 — Dutch at launch, owner 28 Aug:
+ * public pages first, workspace after his native read). The Dutch leans
+ * Flemish — "toekomen", "klavier" — because that is who reads it first.
  */
-const PRIVACY = [
-  {
-    title: "Nothing is public",
-    body: "There is no public page, no shareable link and nothing for a search engine to find. Photographs are stored privately and only ever sent to someone who has signed in.",
+const COPY = {
+  en: {
+    nav: { how: "How it works", privacy: "Privacy", postcards: "Postcards", pricing: "Pricing", signIn: "Sign in" },
+    hero: {
+      eyebrow: "FOR ONE PERSON, BUILT BY THE PEOPLE WHO LOVE THEM",
+      title: "A shelf of memories that stays alive at home.",
+      lead:
+        "Recall gathers photos, voices and stories from a family into channels — shown on a screen in the living room, opened by touching everyday objects. Made for people living with memory loss.",
+      request: "Request an invitation",
+      invited:
+        "Recall is invitation only while it is small. Invited by a family member? Open the link in your email — it takes you straight to your seat, and you choose a PIN there.",
+      figure: "The Recall display screen in a living room",
+      caption: "CHANNEL 01 · THE ORCHARD IN JUNE — ON THE SCREEN AT THE MARTINS'",
+    },
+    how: {
+      label: "HOW IT WORKS",
+      title: "Three things, and the family does only the first one.",
+      lead:
+        "Recall is built so that the person it is for never has to learn anything. The work happens on the family's phones; what reaches her living room is a screen that already knows what to show.",
+    },
+    privacy: {
+      label: "PRIVACY",
+      title: "A family's memories are not content.",
+      lead:
+        "Putting a parent's life on a screen is a decision that deserves a straight answer, so here is what is actually true of how Recall is built.",
+    },
+    steps: [
+      {
+        n: "01", title: "Gather", icon: Images,
+        body: "Family and friends add photographs, voice messages and films from wherever they are — a phone on the train, a laptop at the kitchen table.",
+        aside: "Nothing has to be scanned in one afternoon. The archive fills as people remember.",
+      },
+      {
+        n: "02", title: "Access", icon: Nfc,
+        body: "Everyday objects carry a small card. Touching one opens the memories that belong to it on the screen in the living room.",
+        aside: "No menus to learn and nothing to remember — the same object opens the same memories every time.",
+      },
+      {
+        n: "03", title: "Grow", icon: Sprout,
+        body: "An archive is never finished. New photographs join the rotation the next time the screen changes channels.",
+        aside: "The family keeps adding for as long as there is more to remember.",
+      },
+    ],
+    trust: [
+      {
+        title: "Nothing is public",
+        body: "There is no public page, no shareable link and nothing for a search engine to find. Photographs are stored privately and only ever sent to someone who has signed in.",
+      },
+      {
+        title: "The family decides who sees what",
+        body: "Every channel is visible to everyone in the family, to chosen people, or to no one but its author. It is set when the memory is added and can be changed at any time.",
+      },
+      {
+        title: "One archive, one family",
+        body: "An archive belongs to a single family and is reachable only by the people they invite. Recall is invitation only.",
+      },
+      {
+        title: "Her screen is hers",
+        body: "The display in the living room is the one place her own profile exists, paired once by the family. Contact details reach the people managing the archive and never reach that screen.",
+      },
+    ],
   },
-  {
-    title: "The family decides who sees what",
-    body: "Every channel is visible to everyone in the family, to chosen people, or to no one but its author. It is set when the memory is added and can be changed at any time.",
+  nl: {
+    nav: { how: "Zo werkt het", privacy: "Privacy", postcards: "Postkaarten", pricing: "Prijzen", signIn: "Aanmelden" },
+    hero: {
+      eyebrow: "VOOR ÉÉN PERSOON, GEMAAKT DOOR WIE VAN HAAR HOUDT",
+      title: "Een kast vol herinneringen die thuis blijft leven.",
+      lead:
+        "Recall verzamelt foto's, stemmen en verhalen van een familie in kanalen — getoond op een scherm in de woonkamer, geopend door alledaagse voorwerpen aan te raken. Gemaakt voor mensen met geheugenverlies.",
+      request: "Vraag een uitnodiging aan",
+      invited:
+        "Recall is enkel op uitnodiging zolang het klein is. Uitgenodigd door familie? Open de link in je e-mail — die brengt je meteen naar je plek, en daar kies je een pincode.",
+      figure: "Het Recall-scherm in een woonkamer",
+      caption: "KANAAL 01 · DE BOOMGAARD IN JUNI — OP HET SCHERM BIJ DE MARTENS",
+    },
+    how: {
+      label: "ZO WERKT HET",
+      title: "Drie dingen, en de familie doet er maar één van.",
+      lead:
+        "Recall is zo gebouwd dat de persoon voor wie het is niets hoeft te leren. Het werk gebeurt op de telefoons van de familie; wat de woonkamer bereikt, is een scherm dat al weet wat het moet tonen.",
+    },
+    privacy: {
+      label: "PRIVACY",
+      title: "De herinneringen van een familie zijn geen content.",
+      lead:
+        "Het leven van een ouder op een scherm zetten is een beslissing die een eerlijk antwoord verdient. Dit is wat werkelijk waar is over hoe Recall gebouwd is.",
+    },
+    steps: [
+      {
+        n: "01", title: "Verzamelen", icon: Images,
+        body: "Familie en vrienden voegen foto's, spraakberichten en films toe vanwaar ze ook zijn — een telefoon op de trein, een laptop aan de keukentafel.",
+        aside: "Niets moet op één namiddag ingescand worden. Het archief vult zich terwijl mensen zich herinneren.",
+      },
+      {
+        n: "02", title: "Openen", icon: Nfc,
+        body: "Alledaagse voorwerpen dragen een kaartje. Eén aanraking opent de herinneringen die erbij horen, op het scherm in de woonkamer.",
+        aside: "Geen menu's te leren en niets te onthouden — hetzelfde voorwerp opent elke keer dezelfde herinneringen.",
+      },
+      {
+        n: "03", title: "Groeien", icon: Sprout,
+        body: "Een archief is nooit af. Nieuwe foto's draaien mee zodra het scherm van kanaal verandert.",
+        aside: "De familie blijft toevoegen zolang er meer te herinneren valt.",
+      },
+    ],
+    trust: [
+      {
+        title: "Niets is openbaar",
+        body: "Er is geen publieke pagina, geen deelbare link en niets wat een zoekmachine kan vinden. Foto's worden privé bewaard en enkel getoond aan wie is aangemeld.",
+      },
+      {
+        title: "De familie beslist wie wat ziet",
+        body: "Elk kanaal is zichtbaar voor de hele familie, voor gekozen mensen, of voor niemand behalve de maker. Dat wordt ingesteld bij het toevoegen en kan altijd worden aangepast.",
+      },
+      {
+        title: "Eén archief, één familie",
+        body: "Een archief is van één familie en enkel bereikbaar voor wie zij uitnodigen. Recall is enkel op uitnodiging.",
+      },
+      {
+        title: "Haar scherm is van haar",
+        body: "Het scherm in de woonkamer is de enige plek waar haar eigen profiel bestaat, één keer gekoppeld door de familie. Contactgegevens bereiken de mensen die het archief beheren en nooit dat scherm.",
+      },
+    ],
   },
-  {
-    title: "One archive, one family",
-    body: "An archive belongs to a single family and is reachable only by the people they invite. Recall is invitation only.",
-  },
-  {
-    title: "Her screen is hers",
-    body: "The display in the living room is the one place her own profile exists, paired once by the family. Contact details reach the people managing the archive and never reach that screen.",
-  },
-];
+} as const;
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const [lang] = useLang();
+  const t = COPY[lang];
 
   return (
     /*
@@ -116,15 +202,33 @@ export function LandingPage() {
             className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
             style={{ color: "rgba(var(--ink),.65)" }}
           >
-            How it works
+            {t.nav.how}
           </a>
           <a
             href="#privacy"
             className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
             style={{ color: "rgba(var(--ink),.65)" }}
           >
-            Privacy
+            {t.nav.privacy}
           </a>
+          {/* The two pages the launch adds (backlog #2, #3). */}
+          <button
+            type="button"
+            onClick={() => navigate("/postcards")}
+            className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
+            style={{ color: "rgba(var(--ink-cream),.75)" }}
+          >
+            {t.nav.postcards}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/pricing")}
+            className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
+            style={{ color: "rgba(var(--ink-cream),.75)" }}
+          >
+            {t.nav.pricing}
+          </button>
+          <LangToggle />
           {/*
             One door, and it is sign-in (M148).
 
@@ -141,7 +245,7 @@ export function LandingPage() {
             className="rounded-full px-5 py-2.5 text-[13px] leading-none transition-colors hover:border-fg"
             style={{ border: "1px solid rgba(var(--ink),.3)" }}
           >
-            Sign in
+            {t.nav.signIn}
           </button>
         </nav>
       </header>
@@ -161,22 +265,20 @@ export function LandingPage() {
        */}
       <div className="flex flex-col items-center gap-12 px-6 py-14 md:px-24 lg:min-h-[calc(100vh-84px)] lg:flex-row lg:gap-20 lg:py-0">
         <div className="flex w-full flex-none flex-col gap-[30px] lg:w-[560px]">
-          <p className={EYEBROW}>FOR ONE PERSON, BUILT BY THE PEOPLE WHO LOVE THEM</p>
+          <p className={EYEBROW}>{t.hero.eyebrow}</p>
 
           <h1
             className="text-[38px] font-bold leading-[1.12] md:text-[52px]"
             style={{ letterSpacing: "-.015em", textWrap: "balance" }}
           >
-            A shelf of memories that stays alive at home.
+            {t.hero.title}
           </h1>
 
           <p
             className="text-[17px] leading-[1.65] text-fg-muted"
             style={{ textWrap: "pretty" }}
           >
-            Recall gathers photos, voices and stories from a family into channels — shown on a
-            screen in the living room, opened by touching everyday objects. Made for people
-            living with memory loss.
+            {t.hero.lead}
           </p>
 
           {/*
@@ -193,7 +295,7 @@ export function LandingPage() {
               onClick={() => navigate("/request")}
               className="rounded-[12px] bg-accent px-8 py-[17px] text-[15px] font-medium leading-none text-accent-foreground transition-opacity hover:opacity-90"
             >
-              Request an invitation
+              {t.hero.request}
             </button>
             {/*
               "I have an invitation" also pointed at public code entry, so
@@ -220,9 +322,7 @@ export function LandingPage() {
               promise worth making, is that joining costs you a code and a
               PIN rather than a form.
             */}
-            Recall is invitation only while it is small. Invited by a family member? Open
-            the link in your email — it takes you straight to your seat, and you choose a
-            PIN there.
+            {t.hero.invited}
           </p>
         </div>
 
@@ -245,14 +345,14 @@ export function LandingPage() {
             style={{ border: RULE, background: "rgba(var(--ink),.03)" }}
           >
             <span className="px-8 text-center text-[13px] text-fg-faint">
-              The Recall display screen in a living room
+              {t.hero.figure}
             </span>
           </div>
           <figcaption
             className="text-center font-mono text-[12px] leading-[1.5]"
             style={{ color: "rgba(var(--ink),.35)" }}
           >
-            CHANNEL 01 · THE ORCHARD IN JUNE — ON THE SCREEN AT THE MARTINS'
+            {t.hero.caption}
           </figcaption>
         </figure>
       </div>
@@ -263,26 +363,24 @@ export function LandingPage() {
         className="flex-none px-6 py-16 md:px-14 md:py-24"
         style={{ borderTop: RULE }}
       >
-        <p className={SECTION_LABEL}>HOW IT WORKS</p>
+        <p className={SECTION_LABEL}>{t.how.label}</p>
         <h2
           className="mt-5 max-w-[720px] text-[30px] font-bold leading-[1.15] md:text-[40px]"
           style={{ letterSpacing: "-.015em", textWrap: "balance" }}
         >
-          Three things, and the family does only the first one.
+          {t.how.title}
         </h2>
         <p
           className="mt-4 max-w-[620px] text-[16px] leading-[1.65] text-fg-muted"
           style={{ textWrap: "pretty" }}
         >
-          Recall is built so that the person it is for never has to learn anything. The work
-          happens on the family's phones; what reaches her living room is a screen that already
-          knows what to show.
+          {t.how.lead}
         </p>
 
         <div className="mt-12 grid gap-px overflow-hidden rounded-[18px] md:mt-16 md:grid-cols-3"
           style={{ background: "rgba(var(--ink),.12)", border: RULE }}
         >
-          {STEPS.map((step) => {
+          {t.steps.map((step) => {
             const Icon = step.icon;
             return (
               <div
@@ -337,24 +435,23 @@ export function LandingPage() {
       >
         <div className="flex flex-col gap-12 lg:flex-row lg:gap-20">
           <div className="lg:w-[420px] lg:flex-none">
-            <p className={SECTION_LABEL}>PRIVACY</p>
+            <p className={SECTION_LABEL}>{t.privacy.label}</p>
             <h2
               className="mt-5 text-[30px] font-bold leading-[1.15] md:text-[40px]"
               style={{ letterSpacing: "-.015em", textWrap: "balance" }}
             >
-              A family's memories are not content.
+              {t.privacy.title}
             </h2>
             <p
               className="mt-4 text-[16px] leading-[1.65] text-fg-muted"
               style={{ textWrap: "pretty" }}
             >
-              Putting a parent's life on a screen is a decision that deserves a straight answer,
-              so here is what is actually true of how Recall is built.
+              {t.privacy.lead}
             </p>
           </div>
 
           <dl className="flex min-w-0 flex-1 flex-col">
-            {PRIVACY.map((item, i) => (
+            {t.trust.map((item, i) => (
               <div
                 key={item.title}
                 className="flex flex-col gap-2 py-6 first:pt-0 last:pb-0"

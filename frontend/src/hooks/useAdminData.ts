@@ -11,6 +11,13 @@ import type { Author, Channel } from "@/types";
  * every card that opens it. That is the brief's rule — "the channel is the
  * source of truth" — expressed as a type.
  */
+/*
+  The DATA word stays `nfc`; the PRODUCT word is "connected card" (naming
+  decision, 20-product-backlog.md, binding): postcards / Recall cards are
+  the product, NFC is never its name in the UI. Renaming the enum would
+  churn the database for a vocabulary choice — the boundary is the label
+  layer, and every visible string says "connected".
+*/
 export type CardKind = "nfc" | "postcard";
 /** Postcards only. A tag has no send lifecycle, so its state is null (047). */
 export type CardState =

@@ -62,6 +62,12 @@ const StatesGallery = import.meta.env.DEV
 const PageStates = import.meta.env.DEV
   ? lazy(() => import("@/dev/PageStates").then((m) => ({ default: m.PageStates })))
   : null;
+const PricingPage = lazy(() =>
+  import("@/pages/onboarding/PricingPage").then((m) => ({ default: m.PricingPage }))
+);
+const PostcardsPage = lazy(() =>
+  import("@/pages/onboarding/PostcardsPage").then((m) => ({ default: m.PostcardsPage }))
+);
 const RequestInvitePage = lazy(() =>
   import("@/pages/onboarding/RequestInvitePage").then((m) => ({ default: m.RequestInvitePage }))
 );
@@ -268,6 +274,9 @@ function App() {
     // Setup wears the sign-in corridor's nothing, like the doors around it.
     pathname === "/screen-setup" ||
     pathname === "/request" ||
+    // The two marketing pages wear their own header, like the landing.
+    pathname === "/pricing" ||
+    pathname === "/postcards" ||
     pathname.startsWith("/invite/") ||
     // The platform surface is not a family's screen and wears none of its
     // furniture — no subject's name in a header that is not about her.
@@ -366,6 +375,8 @@ function App() {
           {/* The front door, or her display — decided by the device session. */}
           <Route path="/" element={<FrontDoor />} />
           <Route path="/request" element={<RequestInvitePage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/postcards" element={<PostcardsPage />} />
           <Route path="/invite/:token" element={<FoundingInvitePage />} />
           <Route path="/channel/:number" element={<Display><Channel /></Display>} />
           <Route path="/overview" element={<Display><Overview /></Display>} />
