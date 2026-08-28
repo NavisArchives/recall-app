@@ -55,8 +55,24 @@ settingsRouter.get("/", requireDevice, async (req, res) => {
   if (error) return fail(res, 500, "The profile could not be loaded.", error);
   if (!data) return res.json(null);
 
+  /*
+    When this archive was opened — the provenance line the printed postcard
+    carries ("A NEW ARCHIVE, OPENED FOR YOU · JANUARY 2025", 23a). Read from
+    the archive's own row so the card never invents a month; a failed read
+    returns null and the card simply omits the block.
+  */
+  const { data: archiveRow } = await supabase
+    .from("archives")
+    .select("created_at")
+    .eq("id", archive)
+    .maybeSingle();
+
   const { photo_path, ...rest } = data;
-  res.json({ ...rest, photo_url: photo_path ? `${env.publicUrl}/api/media/subject/photo` : null });
+  res.json({
+    ...rest,
+    photo_url: photo_path ? `${env.publicUrl}/api/media/subject/photo` : null,
+    archive_since: archiveRow?.created_at ?? null,
+  });
 });
 
 settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
@@ -252,4 +268,72 @@ settingsRouter.post("/screens/:id/retire", requireRole(CAN_MANAGE_PEOPLE), async
   );
 
   res.json({ ok: true });
+});
+
+/**
+ * Device requests (052) — the Devices page's "order one" button.
+ *
+ * A request, not an order: no payment exists yet, so the row records that
+ * this family asked for this piece of hardware and the owner reads the list
+ * from /owner. Admin-gated like everything that commits the family to
+ * something arriving at the door.
+ */
+const DEVICE_KINDS = ["screen", "reader_dock", "hub"] as const;
+
+settingsRouter.get("/device-requests", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await supabase
+    .from("device_requests")
+    .select("id, device_kind, note, created_at, handled_at")
+    .eq("archive_id", archive)
+    .order("created_at", { ascending: false });
+
+  if (error) return fail(res, 500, "The requests could not be loaded.", error);
+  res.json(data ?? []);
+});
+
+settingsRouter.post("/device-requests", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { device_kind, note } = req.body ?? {};
+  if (!DEVICE_KINDS.includes(device_kind)) {
+    return res.status(400).json({ error: "That is not a device we send." });
+  }
+
+  /*
+    One OPEN request per kind per family. Pressing the button twice — a slow
+    network, an impatient thumb — must not read to the owner as a family
+    wanting two screens; a second ask while one is open is almost always the
+    first ask, repeated.
+  */
+  const { data: open } = await supabase
+    .from("device_requests")
+    .select("id")
+    .eq("archive_id", archive)
+    .eq("device_kind", device_kind)
+    .is("handled_at", null)
+    .maybeSingle();
+  if (open) {
+    return res.status(409).json({
+      error: "You have already asked for one — it is on its way to being handled.",
+      code: "already_requested",
+    });
+  }
+
+  const { data, error } = await supabase
+    .from("device_requests")
+    .insert({
+      archive_id: archive,
+      device_kind,
+      note: typeof note === "string" && note.trim() ? note.trim().slice(0, 500) : null,
+      requested_by: req.profile!.personId,
+    })
+    .select("id, device_kind, note, created_at, handled_at")
+    .single();
+
+  if (error) return fail(res, 500, "The request could not be saved.", error);
+  res.status(201).json(data);
 });

@@ -48,6 +48,13 @@ export interface NfcCard {
   failed_at: string | null;
   shipping_carrier: string | null;
   shipping_reference: string | null;
+  /**
+   * When the archive was opened — NOT a column on nfc_cards. The postcard
+   * back's provenance block reads it (23a); callers that hold the settings
+   * payload spread it in before handing a card to the preview. Optional so
+   * the API's own rows, which never carry it, still satisfy the type.
+   */
+  archive_since?: string | null;
   channel?: { id: string; number: number; title: string; description?: string | null } | null;
   linker?: { id: string; name: string } | null;
   photo?: { id: string; url: string; caption: string | null } | null;

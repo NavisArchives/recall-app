@@ -75,6 +75,8 @@ export interface Channel {
 
 /** The person the archive is for — the one row of `settings`. */
 export interface SubjectProfile {
+  /** When the archive was opened — the postcard's provenance line (23a). */
+  archive_since?: string | null;
   display_name: string;
   full_name: string | null;
   birth_date: string | null;
