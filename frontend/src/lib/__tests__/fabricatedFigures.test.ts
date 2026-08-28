@@ -299,6 +299,12 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "pages/admin/ShelfPage.tsx :: const all = channels ?? []": guarded(
     "Header figures render only when `!isLoading && !channelsFailed`; the grid and 'No channel matches that.' sit behind the same condition."
   ),
+  "pages/admin/UsersPage.tsx :: const members = (people ?? []).filter": guarded(
+    "The archive card's people count. `members.length` is only rendered inside " +
+      "`peopleState === \"ready\"`; the error branch says 'The people could not be loaded.' in " +
+      "words, and the face chips are gated on the same state — so a failed roster read can " +
+      "never describe the family as smaller than it is."
+  ),
   "pages/owner/OwnerDashboard.tsx :: const rows = data?.requests ?? []": guarded(
     "The hardware-request queue (052). `rows.length` renders only inside " +
       "`!isPending && !isError`, and the header sentence names the failed read in words " +

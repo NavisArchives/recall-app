@@ -10,7 +10,7 @@ import type { Author } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 
 const FIELD =
-  "w-full rounded-md border border-input bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent";
+  "w-full rounded-[12px] border border-input bg-white/[0.04] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
 
 /** Edits a contributor's own details — attribution and roles live elsewhere. */
 export function ContributorEditPage() {
@@ -241,7 +241,7 @@ export function ContributorEditPage() {
           ) : (
             <InitialsAvatar name={form.name || "?"} size={160} />
           )}
-          <label className="cursor-pointer rounded-md border border-line px-5 py-2.5 transition-colors hover:border-accent">
+          <label className="cursor-pointer rounded-full border border-line px-5 py-2.5 text-sm transition-colors hover:border-accent">
             Change photo
             <input
               type="file"
@@ -315,13 +315,14 @@ export function ContributorEditPage() {
             <button
               type="submit"
               disabled={busy}
-              className="rounded-md bg-accent px-8 py-3 font-medium text-accent-foreground disabled:opacity-50"
+              className="min-h-[44px] rounded-full px-8 py-3 text-[14px] font-medium disabled:opacity-50 sm:min-h-0"
+              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
             >
               {busy ? "Saving…" : "Save changes"}
             </button>
             <Link
               to={`/admin/contributors/${id}`}
-              className="rounded-md border border-line px-8 py-3 transition-colors hover:border-fg"
+              className="min-h-[44px] rounded-full border border-line px-8 py-3 text-[14px] transition-colors hover:border-fg sm:min-h-0"
             >
               Cancel
             </Link>
