@@ -253,30 +253,44 @@ export function SignInPage() {
               <button
                 type="button"
                 onClick={() => navigate("/forgot-password")}
-                className="-my-1 self-start py-1 text-[12.5px] underline underline-offset-2"
+                /* Right-aligned under the field it rescues — off the reading
+                   line of the labels, where a stray link read as clutter. */
+                className="-my-1 self-end py-1 text-[12.5px] underline underline-offset-2"
                 style={{ color: "rgba(var(--ink-cream),.5)" }}
               >
                 Forgotten it?
               </button>
             </div>
 
-            <p
-              role="alert"
-              className="min-h-5 text-sm leading-[1.45] text-destructive-soft"
-              style={{ visibility: error ? "visible" : "hidden" }}
-            >
-              {error || " "}
-            </p>
+            {/*
+              Only present when there is an error. The reserved always-there
+              line read as a stray gap between the password and the button —
+              the layout shift on failure is the smaller cost here, because
+              failure is the rare path and the resting page is what everyone
+              sees.
+            */}
+            {error && (
+              <p role="alert" className="text-sm leading-[1.45] text-destructive-soft">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-[12px] bg-accent px-8 py-[15px] text-[15px] font-medium leading-none text-accent-foreground disabled:opacity-40"
+              /* The one pressable thing on the page reads as one (owner:
+                 "edit how the sign in button looks"): the workspace's pill
+                 shape, a real height, and a press that answers the finger.
+                 Amber stays — it is the corridor's single call to action. */
+              className="pressable w-full rounded-full bg-accent px-8 py-[17px] text-[15.5px] font-medium leading-none text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {busy ? "Signing in…" : "Sign in"}
             </button>
 
-            <p className="text-[12.5px] leading-[1.6]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
+            <p
+              className="text-center text-[12px] leading-[1.6]"
+              style={{ color: "rgba(var(--ink-cream),.38)" }}
+            >
               Profiles and PINs come after this — the family key only opens the door.
             </p>
           </form>
