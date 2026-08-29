@@ -41,7 +41,12 @@ const CAPTION_MAX = 200;
 /*
   The app's real content types, in the frame's order.
 
-  "Voice message" is `stories` in the database and on the display (spec 24b).
+  The type's NAME is "Stories" (owner, 29 Aug — "it's not voice message,
+  it's stories"): a picture, a description and a recorded voice. And
+  documentary is retired from creation entirely — the display has rendered
+  it as a film since spec 24d, and offering a segment nobody should pick
+  taught a distinction the product no longer makes. Old documentary rows
+  keep working; they simply cannot be made any more.
   An earlier note here said there was no voice type because audio was a
   product + backend decision (M104) — that decision has now been made, by the
   owner, and migration 051 + the upload route's voice mode are the backend
@@ -52,12 +57,13 @@ const TYPES = [
   ["album", "Album"],
   ["video", "Video"],
   ["instruction", "Instruction"],
-  ["documentary", "Documentary"],
-  ["stories", "Voice message"],
+  ["stories", "Stories"],
 ] as const;
 type ChannelType = (typeof TYPES)[number][0];
 
-const VIDEO_TYPES: ChannelType[] = ["video", "documentary"];
+/* Only `video` now — documentary left the segment; existing documentary
+   channels are edited elsewhere and render as films either way. */
+const VIDEO_TYPES: ChannelType[] = ["video"];
 
 /**
  * Whether a typed month will actually be stored. Safari and Firefox fall

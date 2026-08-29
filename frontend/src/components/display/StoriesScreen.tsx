@@ -115,7 +115,7 @@ export function StoriesScreen({ channel }: { channel: ChannelWithMedia }) {
       {/* ── The words, left (56px, y≈262, 33%) ────────────────────────── */}
       <div className="absolute" style={{ left: px(56), top: fromTop(262), width: "33%" }}>
         <ChannelIntro
-          eyebrow={eyebrow("A voice message", channel.date)}
+          eyebrow={eyebrow("A story", channel.date)}
           title={channel.title}
           titleSize={54}
           accent={firstName ? `${firstName} is talking to you.` : null}
