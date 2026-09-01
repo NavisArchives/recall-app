@@ -27,8 +27,13 @@ const FIELD =
   "mt-2 w-full rounded-[12px] border bg-transparent px-4 text-[16px] outline-none focus:border-accent";
 const EDGE = { borderColor: "rgba(var(--ink),.22)" };
 
-const RESERVED = new Set([0, 10, 11, 98, 99]);
-const TYPES = ["album", "video", "instruction"] as const;
+/* 11 left this set with migration 045 — a guide is a channel like any
+   other now. The backend's channelNumbers.ts is the authority; this copy
+   only picks the next FREE number and must not skip a valid one. */
+const RESERVED = new Set([0, 10, 98, 99]);
+/* The owner's four (29 Aug): a story is one photo, a description, and a
+   recorded voice — and the phone is the natural place to record one. */
+const TYPES = ["album", "video", "instruction", "stories"] as const;
 type ChannelType = (typeof TYPES)[number];
 
 interface Pending {
@@ -81,6 +86,44 @@ export function AddFlow({
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
 
+  /*
+    The story's voice (24b, on the phone). Recorded here — a phone is a
+    microphone with a screen — or brought as a file. Optional, exactly as on
+    the desktop: the channel can be made first and the voice added later.
+    `voiceUploaded` mirrors the per-item `uploaded` flags so a failed save
+    retries only what has not landed.
+  */
+  const [voice, setVoice] = useState<{ blob: Blob; url: string; uploaded: boolean } | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [micProblem, setMicProblem] = useState<string | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const recordTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  async function startRecording() {
+    setMicProblem(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        setVoice({ blob, url: URL.createObjectURL(blob), uploaded: false });
+        setRecording(false);
+        if (recordTimer.current) clearInterval(recordTimer.current);
+      };
+      recorder.current = rec;
+      rec.start();
+      setRecording(true);
+      setRecordSeconds(0);
+      recordTimer.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000);
+    } catch {
+      setMicProblem("The microphone could not be used — you can upload a recording instead.");
+    }
+  }
+
   const editable = useMemo(
     () =>
       (channels ?? [])
@@ -111,6 +154,7 @@ export function AddFlow({
 
   const isVideo = type === "video";
   const isInstruction = type === "instruction";
+  const isStory = type === "stories";
   const described = items.filter((i) => i.caption.trim()).length;
 
   function accept(list: FileList | null) {
@@ -128,6 +172,12 @@ export function AddFlow({
         uploaded: false,
       }));
     if (incoming.length) setError(null);
+    /* A story carries ONE photograph — the room her screen shows while the
+       voice plays. Choosing again replaces it. */
+    if (isStory && !channel) {
+      setItems(incoming.slice(0, 1));
+      return;
+    }
     setItems((prev) => [...prev, ...incoming]);
   }
 
@@ -165,6 +215,19 @@ export function AddFlow({
         item.uploaded = true;
         done += 1;
         setProgress(done / items.length);
+      }
+
+      /* The story's voice, last, with its own uploaded flag so a retry
+         after a failure sends only what has not landed. */
+      if (isStory && voice && !voice.uploaded) {
+        const ext = voice.blob.type.includes("ogg") ? "ogg" : voice.blob.type.includes("mp4") ? "m4a" : "webm";
+        const form = new FormData();
+        form.set("channel_id", into.id);
+        form.append("files", new File([voice.blob], `voice-message.${ext}`, { type: voice.blob.type }));
+        form.append("captions", "");
+        form.append("taken_on", "");
+        await api.post("/media-files", form);
+        setVoice({ ...voice, uploaded: true });
       }
 
       items.forEach((i) => URL.revokeObjectURL(i.preview));
@@ -456,8 +519,9 @@ export function AddFlow({
   const heading = channel?.title ?? (title.trim() || "New channel");
   const number = channel?.number ?? nextNumber;
   const noun = isVideo && !channel ? "video" : "memor";
-  const saveLabel =
-    items.length === 0
+  const saveLabel = isStory && !channel
+    ? `Create the story${voice ? " · photo + voice" : ""}`
+    : items.length === 0
       ? channel
         ? "Choose photos to save"
         : "Create the channel"
@@ -586,6 +650,67 @@ export function AddFlow({
           </p>
         )}
       </div>
+
+      {isStory && !channel && (
+        <div className="mx-[22px] mb-3 flex-none rounded-[14px] border p-4" style={EDGE}>
+          <span className={LABEL}>THE VOICE</span>
+          {voice ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <audio controls src={voice.url} className="h-10 w-full max-w-[240px]" />
+              <button
+                type="button"
+                onClick={() => setVoice(null)}
+                className="min-h-[44px] rounded-full border px-4 text-[13px]"
+                style={EDGE}
+              >
+                Record again
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={recording ? () => recorder.current?.stop() : () => void startRecording()}
+                className="flex min-h-[48px] items-center gap-2.5 rounded-full px-5 text-[14px] font-medium"
+                style={
+                  recording
+                    ? { background: "var(--destructive)", color: "#fff" }
+                    : { background: "var(--accent)", color: "var(--accent-foreground)" }
+                }
+              >
+                <span
+                  className="inline-block size-2.5 rounded-full"
+                  style={{ background: recording ? "#fff" : "rgba(0,0,0,.4)" }}
+                />
+                {recording
+                  ? `Stop — ${Math.floor(recordSeconds / 60)}:${String(recordSeconds % 60).padStart(2, "0")}`
+                  : "Record the voice"}
+              </button>
+              <label className="min-h-[44px] cursor-pointer content-center rounded-full border px-4 text-[13px]" style={EDGE}>
+                or upload one
+                <input
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setVoice({ blob: file, url: URL.createObjectURL(file), uploaded: false });
+                    e.currentTarget.value = "";
+                  }}
+                />
+              </label>
+            </div>
+          )}
+          {micProblem && (
+            <p className="mt-2 text-[12.5px]" role="alert" style={{ color: "var(--destructive-soft)" }}>
+              {micProblem}
+            </p>
+          )}
+          <p className="mt-2 text-[12px] text-fg-faint">
+            Her screen shows the photo while the voice plays. You can add it later too.
+          </p>
+        </div>
+      )}
 
       <StickyButton
         disabled={saving || (channel != null && items.length === 0)}

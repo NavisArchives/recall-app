@@ -84,7 +84,10 @@ function monthLabel(value: string): string | null {
 }
 
 /** Channel numbers the display reserves for its own screens. */
-const RESERVED = new Set([0, 10, 11, 98, 99]);
+/* 11 left this set with migration 045 — a guide is a channel like any
+   other now. The backend's channelNumbers.ts is the authority; this copy
+   only picks the next FREE number and must not skip a valid one. */
+const RESERVED = new Set([0, 10, 98, 99]);
 
 const PRIVACY = [
   { value: 1, label: "Private" },
