@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { thumb } from "@/lib/thumb";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -289,7 +290,7 @@ export function Overview({ missingNumber }: { missingNumber?: string } = {}) {
                       }}
                     >
                       {channel.cover_url && (
-                        <img src={channel.cover_url} alt="" className="h-full w-full object-cover" />
+                        <img src={thumb(channel.cover_url, 640)} alt="" className="h-full w-full object-cover" />
                       )}
                       {/* The scrim the number sits on. */}
                       <span

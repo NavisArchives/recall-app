@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { thumb } from "@/lib/thumb";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -502,7 +503,7 @@ export function NewPostcardPage() {
                   >
                     <div className="relative h-[118px] overflow-hidden">
                       {c.cover_url ? (
-                        <img src={c.cover_url} alt="" className="h-full w-full object-cover" />
+                        <img src={thumb(c.cover_url, 640)} alt="" className="h-full w-full object-cover" />
                       ) : (
                         /* A channel with no picture yet says so, rather than
                            showing a grey rectangle that reads as a failed
@@ -757,7 +758,7 @@ export function NewPostcardPage() {
                       border: chosen ? "1px solid var(--accent-soft)" : "1px solid transparent",
                     }}
                   >
-                    <img src={m.url ?? ""} alt={m.caption ?? ""} className="h-full w-full object-cover" />
+                    <img src={thumb(m.url, 640)} alt={m.caption ?? ""} className="h-full w-full object-cover" />
                     {chosen && (
                       <span
                         className="absolute bottom-[9px] left-2.5 rounded-full px-[9px] py-1 font-mono text-[9.5px] leading-none"

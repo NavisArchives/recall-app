@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { thumb } from "@/lib/thumb";
 import type { MediaFile } from "@/types";
 import { useDisplay } from "@/lib/DisplayContext";
 import { useRemoteKeys } from "@/hooks/useGlobalKeyboardControls";
@@ -194,7 +195,7 @@ export function ImageGallery({ media, onActiveChange, onPositionChange }: ImageG
                 >
                   {item.url && item.file_type === "image" ? (
                     <img
-                      src={item.url}
+                      src={thumb(item.url, 320)}
                       alt=""
                       className="h-full w-full object-cover"
                     />

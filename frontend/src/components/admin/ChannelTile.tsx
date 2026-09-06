@@ -1,4 +1,5 @@
 import { CreditCard, ImageIcon } from "lucide-react";
+import { thumb } from "@/lib/thumb";
 import { Link } from "react-router-dom";
 import type { Channel } from "@/types";
 
@@ -86,7 +87,7 @@ export function ChannelTile({
       }}
     >
       {channel.cover_url ? (
-        <img src={channel.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={thumb(channel.cover_url, 640)} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center bg-white/[0.02]">
           <ImageIcon className="h-7 w-7" style={{ color: "rgba(var(--ink-cream),.28)" }} aria-hidden />
