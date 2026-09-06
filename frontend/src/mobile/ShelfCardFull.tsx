@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { thumb } from "@/lib/thumb";
 import type { Channel } from "@/types";
 
 /**
@@ -45,7 +46,7 @@ export function ShelfCardFull({
     >
       {channel.cover_url && (
         <img
-          src={channel.cover_url}
+          src={thumb(channel.cover_url, 640)}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
         />

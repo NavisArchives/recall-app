@@ -4,9 +4,13 @@ import { requireDevice, requireDeviceOrChooser, requireRole, archiveOf } from ".
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "../services/media.js";
 import { openMedia, cacheStats } from "../services/mediaCache.js";
+import { hotGet, hotPut, coalesce, resizeImage, THUMB_WIDTHS } from "../services/mediaHotCache.js";
 import { rememberMedia, lookupMedia } from "../services/mediaIndex.js";
 
 export const mediaRouter = Router();
+
+const RESOLVE_TTL_MS = 5 * 60 * 1000;
+const resolveMemo = new Map<string, { path: string; at: number }>();
 
 const CONTENT_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -64,6 +68,21 @@ async function resolve(
    */
   if (!archive) return null;
 
+  /*
+    The last ~150ms of every image request was this database round trip,
+    repeated for a path that cannot change (storage paths are written once;
+    replacing a photo is a new row). Memoized per (table, id, ARCHIVE) — the
+    archive is in the key, so a cached answer can never cross a tenancy
+    boundary — for five minutes, positives only: a deletion stops serving
+    within the memo window, which is already inside the hour the browser is
+    allowed to keep showing it.
+  */
+  const memoKey = `${table}:${id}:${archive}`;
+  const memoised = resolveMemo.get(memoKey);
+  if (memoised && Date.now() - memoised.at < RESOLVE_TTL_MS) {
+    return { bucket, path: memoised.path };
+  }
+
   const query = supabase.from(table).select(column).eq("id", id).eq("archive_id", archive);
 
   const { data, error } = await query.maybeSingle();
@@ -75,6 +94,15 @@ async function resolve(
     // archive there is nothing to record, and an unattributed entry is one the
     // fallback could hand to anybody.
     if (archive) void rememberMedia(id, bucket, path, archive);
+    resolveMemo.set(memoKey, { path, at: Date.now() });
+    if (resolveMemo.size > 5000) {
+      // Oldest-first sweep; 5000 entries of a string each is a few hundred KB.
+      const cutoff = Date.now() - RESOLVE_TTL_MS;
+      for (const [k, v] of resolveMemo) {
+        if (v.at >= cutoff && resolveMemo.size <= 4000) break;
+        resolveMemo.delete(k);
+      }
+    }
     return { bucket, path };
   }
 
@@ -102,14 +130,82 @@ async function resolve(
  */
 async function serve(
   res: import("express").Response,
-  found: { bucket: string; path: string } | null
+  found: { bucket: string; path: string } | null,
+  width?: number
 ) {
   if (!found) return res.status(404).json({ error: "Media not found." });
+
+  const type = contentTypeFor(found.path);
+
+  /*
+    The hot path (mediaHotCache.ts, measured 6 Sep: every request was a full
+    330–630ms Supabase round trip, second request as much as the first).
+    Small files and thumbnails answer from bounded RAM; concurrent requests
+    for the same object share one upstream fetch. Videos and anything over
+    the entry cap stream exactly as before.
+
+    `width` only means anything for an image, and only from the closed list —
+    an open pixel parameter would let one client mint unlimited cache keys.
+  */
+  const wantThumb = width !== undefined && type.startsWith("image/");
+  const key = `${found.bucket}:${found.path}${wantThumb ? `:w${width}` : ""}`;
+
+  const cached = hotGet(key);
+  if (cached) {
+    res.setHeader("Content-Type", wantThumb ? "image/jpeg" : type);
+    res.setHeader("Cache-Control", "private, max-age=3600, must-revalidate");
+    res.setHeader("X-Recall-Cache", "hot");
+    res.setHeader("Content-Length", String(cached.length));
+    return res.end(cached);
+  }
+
+  if (wantThumb) {
+    const bytes = await coalesce(key, async () => {
+      const original = await coalesce(`${found.bucket}:${found.path}`, async () => {
+        const f = await openMedia(found.bucket, found.path);
+        if (!f) return null;
+        const chunks: Buffer[] = [];
+        for await (const chunk of f.stream) chunks.push(chunk as Buffer);
+        const whole = Buffer.concat(chunks);
+        hotPut(`${found.bucket}:${found.path}`, whole);
+        return whole;
+      });
+      if (!original) return null;
+      try {
+        const resized = await resizeImage(original, width!);
+        hotPut(key, resized);
+        return resized;
+      } catch {
+        /* An image sharp cannot decode is served whole — degraded, never a
+           broken tile. */
+        return original;
+      }
+    });
+    if (!bytes) return res.status(503).json({ error: "Media unavailable." });
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "private, max-age=3600, must-revalidate");
+    res.setHeader("X-Recall-Cache", "resized");
+    res.setHeader("Content-Length", String(bytes.length));
+    return res.end(bytes);
+  }
 
   const file = await openMedia(found.bucket, found.path);
   if (!file) return res.status(503).json({ error: "Media unavailable." });
 
-  res.setHeader("Content-Type", contentTypeFor(found.path));
+  /*
+    Full-size images small enough for the entry cap are collected into RAM on
+    the way through, so the next viewer skips the round trip. The buffering
+    this route was rebuilt to avoid was UNBOUNDED buffering of videos; a
+    ≤2MB image held briefly in a 64MB LRU is a different animal, and anything
+    larger still streams chunk by chunk.
+  */
+  if (type.startsWith("image/") && file.size !== undefined && file.size <= 2 * 1024 * 1024 && !file.fromCache) {
+    const chunks: Buffer[] = [];
+    file.stream.on("data", (c) => chunks.push(c as Buffer));
+    file.stream.on("end", () => hotPut(key, Buffer.concat(chunks)));
+  }
+
+  res.setHeader("Content-Type", type);
   res.setHeader("Cache-Control", "private, max-age=3600, must-revalidate");
   res.setHeader("X-Recall-Cache", file.fromCache ? "hit" : "miss");
   if (file.size !== undefined) res.setHeader("Content-Length", String(file.size));
@@ -138,7 +234,9 @@ async function serve(
 // profile, so this is the guard that lets her screen work while still keeping
 // the archive off the open internet.
 mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
-  await serve(res, await resolve(req.params.id, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archiveOf(req)));
+  const w = Number(req.query.w);
+  const width = THUMB_WIDTHS.has(w) ? w : undefined;
+  await serve(res, await resolve(req.params.id, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archiveOf(req)), width);
 });
 
 /**
