@@ -106,7 +106,7 @@ export function RecoverPasswordPage() {
             A new password signs everyone out
           </p>
           <p role="status" className="mt-1.5 text-[13px] leading-[1.6] text-fg-muted">
-            Every phone and laptop is signed out. Christine's screen keeps playing, as
+            Every phone and laptop is signed out. The family screen keeps playing, as
             always. If the family screen itself was lost, you can replace it in
             Settings.
           </p>

@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,300;1,400&family=Roboto+Mono:wght@400;500&family=Archivo:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Type ships with the site (src/fonts.css); no font host is contacted. -->
+    <link rel="preload" href="/fonts/roboto-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>Recall</title>
+    <meta
+      name="description"
+      content="Recall is a memory archive for someone living with memory loss: their photographs, films and stories on their own screen at home, opened with a number or a card in the post. Built by their family, from any phone."
+    />
     <script>
       // Apply the saved theme before first paint, so a light device never
       // flashes dark. Mirrors src/lib/theme.ts (key + "light" ⇒ attribute).

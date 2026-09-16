@@ -2,6 +2,7 @@ import { Images, Nfc, Sprout } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import { LangToggle } from "@/components/login/LangToggle";
+import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
  * The front door, frame 15a.
@@ -196,7 +197,10 @@ export function LandingPage() {
           </span>
         </div>
 
-        <nav className="flex items-center gap-5 md:gap-[26px]">
+        {/* Postcards and Pricing stay visible at phone width (launch sweep): a
+              stranger arriving on a phone had no way to reach the price, and
+              every competitor puts it on the first screen. */}
+        <nav className="flex items-center gap-3.5 sm:gap-5 md:gap-[26px]">
           <a
             href="#how"
             className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
@@ -215,7 +219,7 @@ export function LandingPage() {
           <button
             type="button"
             onClick={() => navigate("/postcards")}
-            className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
+            className="text-[14px] leading-none transition-colors hover:text-fg"
             style={{ color: "rgba(var(--ink-cream),.75)" }}
           >
             {t.nav.postcards}
@@ -223,7 +227,7 @@ export function LandingPage() {
           <button
             type="button"
             onClick={() => navigate("/pricing")}
-            className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
+            className="text-[14px] leading-none transition-colors hover:text-fg"
             style={{ color: "rgba(var(--ink-cream),.75)" }}
           >
             {t.nav.pricing}
@@ -469,6 +473,8 @@ export function LandingPage() {
           </dl>
         </div>
       </section>
+
+      <PublicFooter />
     </div>
   );
 }

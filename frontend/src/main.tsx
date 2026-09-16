@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.tsx";
 import { DisplayProvider } from "./lib/DisplayContext";
 import { AuthProvider } from "./context/AuthContext";
+import "./fonts.css";
 import "./index.css";
 
 const queryClient = new QueryClient({

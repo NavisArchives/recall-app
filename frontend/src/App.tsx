@@ -145,8 +145,17 @@ const ContributorProfilePage = lazy(() =>
 const ContributorEditPage = lazy(() =>
   import("@/pages/admin/ContributorEditPage").then((m) => ({ default: m.ContributorEditPage }))
 );
-const ChristineProfilePage = lazy(() =>
-  import("@/pages/admin/ChristineProfilePage").then((m) => ({ default: m.ChristineProfilePage }))
+const SubjectProfilePage = lazy(() =>
+  import("@/pages/admin/SubjectProfilePage").then((m) => ({ default: m.SubjectProfilePage }))
+);
+const PrivacyPage = lazy(() =>
+  import("@/pages/legal/PrivacyPage").then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = lazy(() =>
+  import("@/pages/legal/TermsPage").then((m) => ({ default: m.TermsPage }))
+);
+const HelpPage = lazy(() =>
+  import("@/pages/legal/HelpPage").then((m) => ({ default: m.HelpPage }))
 );
 const CreateAuthor = lazy(() =>
   import("@/pages/CreateAuthor").then((m) => ({ default: m.CreateAuthor }))
@@ -274,9 +283,12 @@ function App() {
     // Setup wears the sign-in corridor's nothing, like the doors around it.
     pathname === "/screen-setup" ||
     pathname === "/request" ||
-    // The two marketing pages wear their own header, like the landing.
+    // The marketing and legal pages wear their own header, like the landing.
     pathname === "/pricing" ||
     pathname === "/postcards" ||
+    pathname === "/privacy" ||
+    pathname === "/terms" ||
+    pathname === "/help" ||
     pathname.startsWith("/invite/") ||
     // The platform surface is not a family's screen and wears none of its
     // furniture — no subject's name in a header that is not about her.
@@ -377,6 +389,11 @@ function App() {
           <Route path="/request" element={<RequestInvitePage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/postcards" element={<PostcardsPage />} />
+          {/* The three pages a stranger is owed before any money moves (launch
+              sweep): what we keep, what we promise, and who answers. */}
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/help" element={<HelpPage />} />
           <Route path="/invite/:token" element={<FoundingInvitePage />} />
           <Route path="/channel/:number" element={<Display><Channel /></Display>} />
           <Route path="/overview" element={<Display><Overview /></Display>} />
@@ -400,7 +417,7 @@ function App() {
                 page has always been generic — it renders whoever /settings
                 says the archive is for. "christine" survives as a redirect
                 so her family's bookmarks keep working. */}
-            <Route path="profile" element={<ChristineProfilePage />} />
+            <Route path="profile" element={<SubjectProfilePage />} />
             <Route path="christine" element={<Navigate to="/admin/profile" replace />} />
             <Route path="edit-channel/:id" element={<EditChannel />} />
             {/* Seeing a channel is not editing it (M147): a read-only

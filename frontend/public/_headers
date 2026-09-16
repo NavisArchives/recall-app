@@ -1,0 +1,15 @@
+# Cloudflare Pages response headers for recall.family (launch sweep, 16 Sep 2026).
+#
+# The API at api.recall.family has carried helmet's full set since M186; the
+# static site sent none of these. Sessions live in SameSite=Strict cookies on
+# the API origin, so a framed recall.family was never authenticated — what this
+# closes is the first-visit downgrade window and clickjacking hygiene on the
+# workspace. Fonts are self-hosted (src/fonts.css), so no font host is needed.
+
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), payment=(), usb=()

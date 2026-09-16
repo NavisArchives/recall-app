@@ -114,7 +114,7 @@ export function SignInPage() {
           words in the accessible name instead.
         */}
         <a
-          href="https://recall.family/help"
+          href="/help"
           aria-label="Need help?"
           title="Need help?"
           className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[color] hover:text-fg"

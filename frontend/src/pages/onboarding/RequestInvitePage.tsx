@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { OnboardingChrome, PrimaryButton, LABEL, INPUT, INPUT_BORDER } from "@/components/onboarding/bits";
 
@@ -124,6 +124,12 @@ export function RequestInvitePage() {
           <PrimaryButton type="submit" disabled={busy}>
             {busy ? "Sending…" : "Send"}
           </PrimaryButton>
+          {/* The form collects a stranger's email and a sentence about a person
+              with dementia; it owes them a word about what happens to it. */}
+          <p className="text-center text-[12px] leading-[1.6] text-fg-faint">
+            We keep what you send to answer it, and for nothing else. Read the{" "}
+            <Link to="/privacy" className="underline underline-offset-2 hover:text-fg">privacy policy</Link>.
+          </p>
         </form>
       </div>
     </OnboardingChrome>

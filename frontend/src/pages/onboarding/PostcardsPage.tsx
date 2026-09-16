@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import { LangToggle } from "@/components/login/LangToggle";
+import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
  * The postcard explainer (backlog #3) — the loop in family language.
@@ -165,6 +166,8 @@ export function PostcardsPage() {
           </button>
         </div>
       </div>
+
+      <PublicFooter />
     </div>
   );
 }

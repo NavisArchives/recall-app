@@ -81,7 +81,7 @@
     "pages/admin/CardsPage.tsx",
     "pages/admin/ChannelPreviewPage.tsx",
     "pages/admin/ChannelReadOnly.tsx",
-    "pages/admin/ChristineProfilePage.tsx",
+    "pages/admin/SubjectProfilePage.tsx",
     "pages/admin/ContributorEditPage.tsx",
     "pages/admin/ContributorProfilePage.tsx",
     "pages/admin/ContributorsPage.tsx",
