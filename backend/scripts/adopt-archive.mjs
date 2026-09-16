@@ -18,6 +18,7 @@
 import { createClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { config } from "dotenv";
+import { assertWriteTarget } from "./lib/target.mjs";
 
 config();
 
@@ -52,6 +53,7 @@ if (!url || !key) {
   process.exit(1);
 }
 
+assertWriteTarget();
 const supabase = createClient(url, key, {
   auth: { persistSession: false },
   realtime: { transport: ws },

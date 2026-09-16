@@ -23,12 +23,14 @@ import jwt from "jsonwebtoken";
 import { createClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { makeScene, makePortrait } from "./scenes.mjs";
+import { assertWriteTarget } from "../lib/target.mjs";
 
 const BASE = `http://localhost:${process.env.PORT ?? 4000}`;
 const SECRET = process.env.SESSION_SECRET;
 const EMAIL = "andysiku@gmail.com";
 const PIN = "111111";
 
+assertWriteTarget();
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
   realtime: { transport: ws },

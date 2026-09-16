@@ -22,6 +22,7 @@ import argon2 from "argon2";
 import ws from "ws";
 import { config } from "dotenv";
 import { SCENES, SCENE_MIME, SCENE_EXT } from "./lib/scene.mjs";
+import { assertWriteTarget } from "./lib/target.mjs";
 
 config({ path: ".env.local" });
 config();
@@ -43,6 +44,7 @@ const EMAIL = `${MARK}@example.invalid`;
  */
 const CREDENTIALS = new URL("../.scratch-family.json", import.meta.url).pathname;
 
+assertWriteTarget();
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
   realtime: { transport: ws },

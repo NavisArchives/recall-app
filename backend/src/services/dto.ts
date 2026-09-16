@@ -105,6 +105,25 @@ export const FAMILY_SCREEN_COLUMNS =
 export const OWNER_ACTIVITY_COLUMNS = "id, archive_id, action_type, created_at";
 export const OWNER_VISIT_COLUMNS = "id, archive_id, started_at";
 
+/**
+ * The subject's profile row, by who is asking (053's contract, kept).
+ *
+ * Her screen fetches /settings on every load and uses the display name — so
+ * that is what it is sent, with the photo path the header may show. The
+ * postal address exists so postcards can be printed and mailed; migration
+ * 053 promised it would be read "never by any display route", and until the
+ * launch sweep the route behind requireDevice handed it, her birth date,
+ * her residence and the free-text note to the 30-day device tier. A member
+ * (a family session without people-management) reads what the Settings
+ * page shows about her; only someone who can manage people reads where the
+ * cards go.
+ */
+export const SETTINGS_DISPLAY_COLUMNS = "display_name, full_name, photo_path";
+export const SETTINGS_MEMBER_COLUMNS =
+  "display_name, full_name, birth_date, residence, note, photo_path";
+export const SETTINGS_ADMIN_COLUMNS =
+  "display_name, full_name, birth_date, residence, note, photo_path, delivery_address";
+
 export const CHANNEL_COLUMNS =
   "id, number, title, description, content_type, date, author_id, created_by, privacy_level, created_at";
 export const MEDIA_FILE_COLUMNS =
