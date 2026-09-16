@@ -5,6 +5,7 @@ import { useIsMobile } from "@/mobile/useIsMobile";
 import { TopNav } from "@/components/admin/TopNav";
 import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
 import { HeaderBell } from "@/components/admin/HeaderBell";
+import { PaymentNotice } from "@/components/admin/PaymentNotice";
 import { useAuth } from "@/context/AuthContext";
 
 /**
@@ -126,6 +127,9 @@ function AdminLayoutDesktop() {
         screen. The pages that wanted the extra room — the shelf grid, the
         contributor cards, the NFC tiles — get it.
       */}
+      {/* What is owed, when something is (055). Silent for a paying family. */}
+      <PaymentNotice />
+
       <div className="flex min-h-0 flex-1">
         {/* A region inside the document's one `main` (App.tsx), not a second one (M70). */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-[34px]">

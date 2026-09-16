@@ -11,6 +11,8 @@ import {
   INPUT,
   INPUT_BORDER,
 } from "@/components/onboarding/bits";
+import { useLang } from "@/lib/publicLang";
+import { CONSENT_BASES, CONSENT_COPY, type ConsentBasis } from "@/lib/consent";
 
 /**
  * Sign up, frames 11a–11c. One toggle decides the path: the person the
@@ -129,6 +131,12 @@ export function SignUpPage() {
   // is spent once, by the sign-up call, and never written anywhere.
   const [receipt, setReceipt] = useState("");
   const [pin, setPin] = useState("");
+  // Her word (054): who agrees to her life on her screen, and that the
+  // signer has read what that means. Asked on the first screen, sent with
+  // the sign-up call, recorded with the archive.
+  const [consentBasis, setConsentBasis] = useState<ConsentBasis | null>(null);
+  const [consentAgreed, setConsentAgreed] = useState(false);
+  const [lang] = useLang();
 
   /*
    * One name field, one meaning: `subjectName` is always the person the
@@ -200,6 +208,11 @@ export function SignUpPage() {
           about === "someone"
             ? (RELATION_OPTIONS.find(([label]) => label === relationship)?.[1] ?? null)
             : null,
+        consent: {
+          basis: about === "me" ? "self" : consentBasis,
+          signer_name: signerName.trim(),
+          lang,
+        },
       });
       await refresh();
       setStep("invites");
@@ -383,6 +396,56 @@ export function SignUpPage() {
               </label>
             </div>
 
+            {/*
+              Her word (054). Showing a person's life on her screen rests on
+              her explicit agreement, or on that of whoever may lawfully
+              decide for her. In the "about me" branch that is one sentence
+              to tick; in the "for someone" branch it is a choice of three.
+              Nothing is created without it — the backend refuses too.
+            */}
+            <fieldset
+              className="flex flex-col gap-2.5 rounded-[12px] p-4"
+              style={{ border: "1px solid rgba(var(--ink),.14)", background: "rgba(var(--ink),.03)" }}
+            >
+              <legend className={`${LABEL} px-1`}>{CONSENT_COPY[lang].title.toUpperCase()}</legend>
+              {about === "someone" && (
+                <>
+                  <p className="text-[13px] leading-[1.55] text-fg-muted">{CONSENT_COPY[lang].lead}</p>
+                  {CONSENT_BASES.map((b) => (
+                    <label key={b} className="flex cursor-pointer items-start gap-3 text-left">
+                      <input
+                        type="radio"
+                        name="consent-basis"
+                        className="mt-1"
+                        checked={consentBasis === b}
+                        onChange={() => setConsentBasis(b)}
+                      />
+                      <span>
+                        <span className="block text-[14px]">{CONSENT_COPY[lang].bases[b].label}</span>
+                        <span className="block text-[12px] text-fg-faint">{CONSENT_COPY[lang].bases[b].hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </>
+              )}
+              <label className="flex cursor-pointer items-start gap-3 text-left text-[13px] leading-[1.55] text-fg-muted">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={consentAgreed}
+                  onChange={(e) => setConsentAgreed(e.target.checked)}
+                />
+                <span>
+                  {about === "me" || consentBasis === "self"
+                    ? CONSENT_COPY[lang].agreeSelf
+                    : CONSENT_COPY[lang].agree}{" "}
+                  <a href="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">
+                    Privacy
+                  </a>
+                </span>
+              </label>
+            </fieldset>
+
             <p
               role="alert"
               className="h-5 text-sm text-destructive-soft"
@@ -392,7 +455,10 @@ export function SignUpPage() {
             </p>
 
             <div className="flex flex-col gap-3.5">
-              <PrimaryButton type="submit" disabled={busy}>
+              <PrimaryButton
+                type="submit"
+                disabled={busy || !consentAgreed || (about === "someone" && !consentBasis)}
+              >
                 {busy ? "Sending code…" : "Continue"}
               </PrimaryButton>
               {/*
