@@ -145,7 +145,7 @@ export function ForgotPasswordPage() {
               {/* The same words as the recover screen's done state (M163) —
                   one wording for both, changed together or not at all. */}
               <p className="mt-1.5 text-[13px] leading-[1.55] text-fg-muted">
-                Every phone and laptop is signed out. Christine's screen keeps playing,
+                Every phone and laptop is signed out. The family screen keeps playing,
                 as always. If the family screen itself was lost, you can replace it in
                 Settings.
               </p>

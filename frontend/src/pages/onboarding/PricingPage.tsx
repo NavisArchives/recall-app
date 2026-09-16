@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import { LangToggle } from "@/components/login/LangToggle";
+import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
  * The four configurations (backlog #2, priced by 15-product-ladder.md).
@@ -19,12 +20,14 @@ const COPY = {
     title: "One archive, four ways to hold it.",
     lead:
       "Every configuration is the same archive and the same subscription loop — a card in the letterbox, memories on the screen. What changes is the hardware in the room and how often something arrives.",
-    once: "one-time · setup and your first memories",
-    monthly: (n: number) => `then from €${n}/month — confirmed at your invoice`,
+    once: "one-time · incl. 21% VAT · setup and your first memories",
+    monthly: (n: number) => `then from €${n}/month incl. VAT — confirmed at your invoice`,
+    askUs: "Ask us",
+    inDevelopment: "In development. The price is confirmed when it ships — not before.",
     arrives: "What arrives",
     includes: "Every configuration includes",
     included: [
-      "The personal archive — channels, photographs, films, voice messages",
+      "The personal archive — channels, photographs, films, stories",
       "The family workspace, from any phone or laptop",
       "A card in the post, addressed to them, opening a channel on their screen",
       "Storage, updates and a person to email",
@@ -36,11 +39,20 @@ const COPY = {
         arrives: "One printed card a month", hardware: "The Recall Control — one remote, made simple" },
       { name: "Recall Connect", price: 200, monthly: 29,
         arrives: "One card a week", hardware: "Control + the connected-card reader" },
-      { name: "Recall Dock", price: 390, monthly: 35,
+      { name: "Recall Dock", price: null, monthly: null,
         arrives: "One connected card a week", hardware: "Computer, reader and control in one dock" },
     ],
     cta: "Request an invitation",
     note: "Recall is invitation-only. Payment is by invoice after your invitation is approved — no card details on this site.",
+    smallPrint: "The small print, in full",
+    promises: [
+      "Every price is the total you pay, including 21% VAT. No hidden costs, no minimum term.",
+      "Fixed monthly price. Cancel any month by email; it ends at the end of the paid month.",
+      "30-day guarantee: stop within 30 days of your first payment and everything comes back, the one-time amount included.",
+      "On a death, billing stops the day you tell us. You receive the whole archive as a download within 14 days.",
+      "Setup is included. Recall works with the screen you already own; hardware arrives by post, from Flanders.",
+      "The legal 14-day right of withdrawal applies as well. Terms and the model form are on the terms page.",
+    ],
     back: "← Back",
   },
   nl: {
@@ -48,12 +60,14 @@ const COPY = {
     title: "Eén archief, vier manieren om het vast te houden.",
     lead:
       "Elke configuratie is hetzelfde archief en dezelfde kringloop — een kaart in de brievenbus, herinneringen op het scherm. Wat verschilt, is de apparatuur in de kamer en hoe vaak er iets toekomt.",
-    once: "eenmalig · opstart en de eerste herinneringen",
-    monthly: (n: number) => `daarna vanaf €${n}/maand — bevestigd op je factuur`,
+    once: "eenmalig · incl. 21% btw · opstart en de eerste herinneringen",
+    monthly: (n: number) => `daarna vanaf €${n}/maand incl. btw — bevestigd op je factuur`,
+    askUs: "Vraag ernaar",
+    inDevelopment: "In ontwikkeling. De prijs wordt bevestigd wanneer het verzendklaar is — niet eerder.",
     arrives: "Wat er toekomt",
     includes: "Elke configuratie omvat",
     included: [
-      "Het persoonlijke archief — kanalen, foto's, films, spraakberichten",
+      "Het persoonlijke archief — kanalen, foto's, films, verhalen",
       "De familieruimte, vanop elke telefoon of laptop",
       "Een kaart met de post, aan haar gericht, die een kanaal op haar scherm opent",
       "Opslag, updates en een mens die je kunt mailen",
@@ -65,14 +79,23 @@ const COPY = {
         arrives: "Eén gedrukte kaart per maand", hardware: "De Recall Control — één afstandsbediening, eenvoudig gemaakt" },
       { name: "Recall Connect", price: 200, monthly: 29,
         arrives: "Eén kaart per week", hardware: "Control + de lezer voor verbonden kaarten" },
-      { name: "Recall Dock", price: 390, monthly: 35,
+      { name: "Recall Dock", price: null, monthly: null,
         arrives: "Eén verbonden kaart per week", hardware: "Computer, lezer en bediening in één dock" },
     ],
     cta: "Vraag een uitnodiging aan",
     note: "Recall is enkel op uitnodiging. Betalen gaat per factuur nadat je uitnodiging is goedgekeurd — geen kaartgegevens op deze site.",
+    smallPrint: "De kleine lettertjes, voluit",
+    promises: [
+      "Elke prijs is het totaal dat je betaalt, inclusief 21% btw. Geen verborgen kosten, geen minimumduur.",
+      "Vaste maandprijs. Maandelijks opzegbaar per mail; het eindigt op het einde van de betaalde maand.",
+      "30 dagen garantie: stop binnen 30 dagen na je eerste betaling en je krijgt alles terug, ook het eenmalige bedrag.",
+      "Bij een overlijden stopt de facturatie de dag dat je het ons zegt. Binnen 14 dagen krijg je het volledige archief als download.",
+      "Installatie inbegrepen. Recall werkt op het scherm dat je al hebt; apparatuur komt met de post, vanuit Vlaanderen.",
+      "Het wettelijke herroepingsrecht van 14 dagen geldt daarbovenop. Voorwaarden en modelformulier staan op de voorwaardenpagina.",
+    ],
     back: "← Terug",
   },
-} as const;
+};
 
 export function PricingPage() {
   const navigate = useNavigate();
@@ -125,13 +148,25 @@ export function PricingPage() {
               style={{ border: "1px solid rgba(var(--ink),.14)", background: "rgba(var(--ink),.03)" }}
             >
               <h2 className="text-[17px] font-medium">{tier.name}</h2>
-              <p className="mt-4 text-[36px] font-light leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
-                €{tier.price}
-              </p>
-              <p className="mt-1.5 text-[12px] leading-[1.5] text-fg-faint">{t.once}</p>
-              <p className="mt-1 text-[12.5px] leading-[1.5]" style={{ color: "var(--accent-soft)" }}>
-                {t.monthly(tier.monthly)}
-              </p>
+              {/* A tier without a settled cost shows no number (15-product-ladder:
+                  "settle the real production cost before this number goes on a
+                  page"). The Dock lands above its old price at 1–10 units. */}
+              {tier.price === null ? (
+                <>
+                  <p className="mt-4 text-[28px] font-light leading-none">{t.askUs}</p>
+                  <p className="mt-1.5 text-[12px] leading-[1.5] text-fg-faint">{t.inDevelopment}</p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-4 text-[36px] font-light leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
+                    €{tier.price}
+                  </p>
+                  <p className="mt-1.5 text-[12px] leading-[1.5] text-fg-faint">{t.once}</p>
+                  <p className="mt-1 text-[12.5px] leading-[1.5]" style={{ color: "var(--accent-soft)" }}>
+                    {t.monthly(tier.monthly as number)}
+                  </p>
+                </>
+              )}
               <div className="mt-5 flex flex-col gap-2 border-t border-line-soft pt-5 text-[13.5px] leading-[1.55]">
                 <p>
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-faint">
@@ -157,6 +192,18 @@ export function PricingPage() {
           </ul>
         </div>
 
+        <div className="mt-6 rounded-[18px] p-6" style={{ border: "1px solid rgba(var(--ink),.14)" }}>
+          <p className="font-mono text-[11px] tracking-[0.18em] text-accent">{t.smallPrint}</p>
+          <ul className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {t.promises.map((line) => (
+              <li key={line} className="flex gap-2.5 text-[14px] leading-[1.6] text-fg-muted">
+                <span className="mt-[9px] size-1 flex-none rounded-full" style={{ background: "var(--accent-soft)" }} aria-hidden />
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <div className="mt-10 flex flex-col items-start gap-4">
           <button
             type="button"
@@ -168,6 +215,8 @@ export function PricingPage() {
           <p className="max-w-[62ch] text-[13px] leading-[1.6] text-fg-faint">{t.note}</p>
         </div>
       </div>
+
+      <PublicFooter />
     </div>
   );
 }

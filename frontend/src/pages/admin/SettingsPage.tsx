@@ -339,7 +339,7 @@ export function SettingsPage() {
                 rows={3}
                 className={`${FIELD} resize-none`}
                 style={BORDER}
-                placeholder={"Christine Degraeve\nKerkstraat 12\n8000 Brugge"}
+                placeholder={"Full name\nStreet and number\nPostcode and town"}
                 value={form.delivery_address}
                 onChange={set("delivery_address")}
               />

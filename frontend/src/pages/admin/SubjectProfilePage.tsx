@@ -21,7 +21,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
 }
 
 /** The person the whole archive is for. */
-export function ChristineProfilePage() {
+export function SubjectProfilePage() {
   const { isAdmin } = useAuth();
   const { setStatus } = useDisplay();
 

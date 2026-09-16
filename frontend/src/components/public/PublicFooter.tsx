@@ -1,0 +1,71 @@
+import { Link } from "react-router-dom";
+import { useLang } from "@/lib/publicLang";
+import { SELLER, sellerIsRegistered } from "@/lib/seller";
+
+const COPY = {
+  en: {
+    privacy: "Privacy",
+    terms: "Terms",
+    postcards: "Postcards",
+    pricing: "Pricing",
+    help: "Help",
+    runBy: "run by",
+    from: "from",
+    details: "Registered seller details appear here before the first invoice is issued.",
+  },
+  nl: {
+    privacy: "Privacy",
+    terms: "Voorwaarden",
+    postcards: "Kaarten",
+    pricing: "Prijzen",
+    help: "Hulp",
+    runBy: "gerund door",
+    from: "vanuit",
+    details: "De geregistreerde verkopersgegevens verschijnen hier vóór de eerste factuur.",
+  },
+} as const;
+
+/**
+ * The line every public page ends on (launch sweep, 16 Sep 2026).
+ *
+ * Before it existed the site had no link to a privacy policy or terms, and
+ * named no seller anywhere — for a distance sale to a Belgian family these
+ * are preconditions of the contract, not decoration. One component, so the
+ * identity is written once (lib/seller.ts) and read everywhere.
+ */
+export function PublicFooter() {
+  const [lang] = useLang();
+  const t = COPY[lang];
+  const region = lang === "nl" ? SELLER.regionNl : SELLER.region;
+  const link = "transition-colors hover:text-fg";
+  return (
+    <footer
+      className="flex-none px-6 py-8 text-[13px] leading-[1.7] md:px-14"
+      style={{ borderTop: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink),.55)" }}
+    >
+      <nav className="flex flex-wrap gap-x-5 gap-y-1" aria-label="Site">
+        <Link to="/privacy" className={link}>{t.privacy}</Link>
+        <Link to="/terms" className={link}>{t.terms}</Link>
+        <Link to="/postcards" className={link}>{t.postcards}</Link>
+        <Link to="/pricing" className={link}>{t.pricing}</Link>
+        <Link to="/help" className={link}>{t.help}</Link>
+      </nav>
+      <p className="mt-3 max-w-[70ch]">
+        {SELLER.tradeName} · {t.runBy} {SELLER.operator} {t.from} {region} ·{" "}
+        <a href={`mailto:${SELLER.email}`} className={link}>{SELLER.email}</a>
+        {SELLER.phone ? <> · {SELLER.phone}</> : null}
+      </p>
+      {sellerIsRegistered() ? (
+        <p className="mt-1 max-w-[70ch]">
+          {SELLER.legalName}
+          {SELLER.registration ? <> · {SELLER.registration}</> : null}
+          {SELLER.vat ? <> · {SELLER.vat}</> : null}
+          {" · "}
+          {SELLER.address}
+        </p>
+      ) : (
+        <p className="mt-1 max-w-[70ch] italic">{t.details}</p>
+      )}
+    </footer>
+  );
+}
