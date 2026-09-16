@@ -1,0 +1,103 @@
+# The Pitch Pack — script and Q&A for Deck V4
+
+*Written 16 Sept 2026, against Pitch_deck_V4.pptx slide by slide. For the imec.istart jury pitch and the Start it @KBC pitch day (14–15 Oct, Antwerp: 3 minutes + 12 minutes of questions). Speak at a walking pace: this script is ~430 words, which is 3 minutes with room to breathe. Practise it out loud five times, timed. Bring the Control and a printed card — a jury that holds the object remembers you.*
+
+**Before first use: the deck still needs the four fixes** — Saifi, Sandeep Singh Rayat, Víctor Díaz Tejeiro Ruiz labelled CO-FOUNDER, and 230K → 215K.
+
+---
+
+## The script
+
+**SLIDE 1 · Cover** *(say nothing for two seconds — let them read the name)*
+
+> My name is Andy. Three years ago my neighbour started losing her memory, and I watched her lose something else with it: access to her own life. Her photos, her music, her family's messages. All of it still existed. She just couldn't reach it anymore.
+
+**SLIDE 2 · Context**
+
+> That is not her problem alone. Everything we used to keep in albums, notebooks and drawers now lives behind screens, apps and passwords. Society is aging, and millions of older people are locked out — not because the information disappeared, but because reaching it became too complicated.
+
+**SLIDE 3 · Problem**
+
+> Every interface today assumes you remember how to navigate. What do I want, where is it, which device, which app, how do I get there. Cognitive decline removes exactly that ability. The information still exists. Access is what breaks.
+
+**SLIDE 4 · Solution** *(pick up the Control here)*
+
+> Recall is a personal life archive. The family fills it from anywhere — photos, stories, instructions, music. And the person opens it with one action: they type a channel number on this. *(hold it up)* Number two is the wedding. Number seven is how to make coffee. No app, no menu, nothing to learn. Or they lay a printed card on the dock — nothing to remember at all.
+
+**SLIDE 5 · Validation**
+
+> We didn't start with a pitch. We built it and lived with it. One woman with dementia used Recall at home for more than six months — fifteen channels, made for her and used by her. And we learned something the industry hasn't: voice assistants and AI failed her completely. A number on a familiar screen did not.
+
+**SLIDE 6 · Market**
+
+> Dementia is our first market: nine million people in Europe, two hundred fifteen thousand in Belgium. But the real challenge is bigger — a hundred million Europeans over sixty-five, and two out of three lack basic digital skills. We start where the pain is sharpest.
+
+**SLIDE 7 · Business**
+
+> The adult child buys it and curates it. The person uses it. Care organisations recommend it. One-time setup paid before we ship, then twenty to thirty-five euros a month — the range families here already pay for care subscriptions. Every home pays before we build. Growth without working capital, and without debt.
+
+**SLIDE 8 · Team**
+
+> Two co-founders: I build the product full-time, Víctor builds the hardware. Hajar spent eight years on dementia wards — she keeps us honest about what actually works. Sandeep carries the backend.
+
+**SLIDE 9 · Vision** *(slow down)*
+
+> We believe no one should lose access to their own life. Not their people, not their daily information, not the things they love.
+
+**SLIDE 10 · Next step**
+
+> The product works. Now we prove the business: production-ready hardware through VLAIO and imec, a living lab with ten to twenty families through LiCalab, then rollout through care organisations. We're raising one hundred thousand euros to get there — and we're looking for the partners who'll tell us where this breaks. Thank you.
+
+---
+
+## Delivery notes
+
+- **The one gesture that matters:** picking up the Control on slide 4. Rehearse it so it's casual, not theatrical. If they pass it around during Q&A, you've won five minutes of goodwill.
+- Slide 9 is deliberately short — the pause IS the slide. Do not fill it.
+- The ask (€100k) is spoken, not on a slide. That's intentional; say it clearly once.
+- If the timer shows 2:30 at slide 8, cut slide 9's line to "No one should lose access to their own life" and go straight to the close.
+- Eye contact across the whole jury, not the one who nods (their own coaching guide says this).
+
+---
+
+## The Q&A bank — 20 questions, your answers
+
+**The hard five**
+
+1. **"Your application says a year of testing / ten channels. Now you say six months / fifteen."** → "You're reading an error I corrected myself. The friendship and visits ran over a year; the product was in use six months. When I caught the conflation I corrected every document the same week. Six months, fifteen channels is the accurate claim."
+2. **"You're a Georgian company. Why should Flemish money support you?"** → "The company registration is where I was as a traveller. The product was built in Belgium, tested in a Belgian home, launches in Flanders, and the Belgian BV is being founded now — the operating company will be Belgian because the customers and care partners are."
+3. **"Enna exists and has 15,000 users. Why do you win?"** → "Enna proved the interaction — cards work for older people. But their cards open generic content: YouTube, weather, radio. Ours open the person's own life, built by their family. And their economics rest on a German care-insurance subsidy that doesn't exist here. We're built to be profitable per unit without any subsidy."
+4. **"No revenue, no launch. Why now?"** → "Because the risk left isn't 'does it work' — six months in a real home answered that. The risk is 'will strangers pay,' and that's precisely what this program and the pilot exist to answer. We'd rather test that with you than alone."
+5. **"Isn't this a medical device?"** → "No, and deliberately. Recall is a wellbeing product — we make no therapeutic claims. Care professionals can use it in their own reminiscence work; that's their practice, not our claim. We've budgeted a freedom-to-operate check and we keep MDR out of scope by design."
+
+**Product & tech**
+
+6. **"What stops Samsung or Google copying this?"** → "Nothing stops them copying a keypad. What can't be copied overnight is a family's archive: months of photos, stories and structure around one person, plus the postcard ritual that keeps it growing. The moat is the accumulated life, not the hardware."
+7. **"Why hardware at all? Why not an app?"** → "Because apps are the problem. Our first user couldn't open one. The hardware exists to delete navigation — and it's assembled from certified off-the-shelf parts, built to order, so it carries no factory risk."
+8. **"What about voice? Everyone's doing AI voice."** → "We tested it. Voice assistants failed our user completely — she couldn't hold the interaction model. A number on a familiar screen worked. We follow the evidence, not the trend."
+9. **"Person-facing search? AI features?"** → "On the roadmap, honestly labelled: not built yet. The research layer — an interface that adapts to decline without removing choice — is exactly what our VLAIO conversation covers."
+10. **"NFC — which patent risk?"** → "A competitor holds a pending patent on a card-depression design with operating elements. Our dock is a flat lay-on surface with no buttons — designed around it from day one, and the FTO check is budgeted."
+
+**Business**
+
+11. **"Unit economics?"** → "Setup fees from €49 software-only to €390 for the dock; landed dock cost €165–210 today. Every configuration is margin-positive on its own sale, and the customer pays before parts are ordered."
+12. **"€1M revenue in three years — how?"** → "Roughly three thousand paying families at a blended €28 a month, or fewer with care-organisation licences. Reached through referral channels — case managers, mutualiteiten — not paid ads. Our comparable, enna, reached fifteen thousand users in a smaller addressable market."
+13. **"Churn? Your users decline."** → "It's structural and we design for it: 18–30 month expected lifetime, monthly billing, an explicit bereavement policy — we stop billing immediately and export the archive. Honesty here is why families will trust us."
+14. **"Who pays — family or insurer?"** → "Family first: it's a proven €13–45/month corridor in Benelux. Institutions later, through equipment budgets plus licences. We never depend on one payer — that dependency is what nearly killed the biggest company in this space."
+15. **"Why won't you just get killed at retail by Doro?"** → "Doro sells €77M a year of simplified phones — that proves the category pays. But Doro sells hardware with no content and no family loop. We're not competing on shelf; we sell through the people families ask at diagnosis."
+
+**Team & money**
+
+16. **"Two co-founders, but Víctor is part-time?"** → "Yes — I'm full-time, Víctor is confirmed co-founder building the hardware part-time, with equity formalised at the BV's incorporation. That's the honest current state, and this program is part of what lets commitment grow."
+17. **"What do you want from us besides money?"** → "Three things: the health community and care validation partners, hardware and manufacturing depth for the dock, and someone who tells us where this breaks before the market does."
+18. **"Use of the €100k?"** → "Eighteen months of runway for me, industrial design partly recoverable through VLAIO, pilot and demo hardware, compliance and FTO, launch. Infrastructure is nearly free — cloud credits cover it."
+19. **"What happens if you don't get in?"** → "We launch anyway — the software release and first founding families don't wait for anyone. The program changes our speed and our ceiling, not our existence."
+20. **"Where is this in five years?"** → "The default: the thing a family sets up the week of a diagnosis, and a care home installs as standard. Dementia first, then every older person who hates menus — Europe, then beyond. The archive we build for someone at seventy is the context layer that serves them at ninety."
+
+---
+
+## Logistics for both pitch days
+
+- **imec:** pitch in Antwerp after screening; bring Víctor (in person or screen) — "we invest in teams."
+- **KBC (14–15 Oct):** 3 min + 12 min Q&A. Same script, swap slide 10's close: instead of the €100k line, end on "we're here for the network and the coaching to prove stranger adoption — the milestones are set, we need the room."
+- Print this pack. After the subscription ends this is the rehearsal partner.
