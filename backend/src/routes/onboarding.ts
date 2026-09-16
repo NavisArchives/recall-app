@@ -37,6 +37,7 @@ import {
 } from "../services/email.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { fail } from "../lib/errors.js";
+import { parseConsent, recordConsent } from "../services/consent.js";
 import argon2 from "argon2";
 import {
   openFamilySession,
@@ -383,6 +384,18 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   if (!presentedFounder) return refuseSignup(res);
 
   /*
+   * Her word (054). No archive is created without a declaration of who
+   * consents to her life being shown on her screen — herself, a guardian
+   * over her person, or a care-mandate holder. Checked before the household
+   * is written, so a form that forgot it is refused in words rather than
+   * producing an archive with no lawful basis.
+   */
+  const consent = parseConsent(req.body?.consent);
+  if (!consent) {
+    return res.status(400).json({ error: "The consent declaration is required." });
+  }
+
+  /*
    * One call, one transaction (M15).
    *
    * This used to be seven inserts with a hand-written rollback, which is not
@@ -424,6 +437,25 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   const household = Array.isArray(data) ? data[0] : data;
   if (!household?.archive_id || !household?.person_id || !household?.installation_id) {
     return fail(res, 500, "The archive could not be created.", { message: "empty rpc result" });
+  }
+
+  /*
+   * The declaration is written right after the household, by the admin the
+   * household just made. If this one write fails the household still
+   * exists — refusing here would leave a created archive with no cookies
+   * and a founder who cannot get back in — so the failure is logged loudly
+   * and the Settings page asks the admin to record it again (its "Her
+   * word" panel shows the gap).
+   */
+  const declared = await recordConsent({
+    archive_id: household.archive_id,
+    declared_by: household.person_id,
+    subject_name: subjectName,
+    signer_relationship: typeof relationship === "string" ? relationship : null,
+    consent,
+  });
+  if (declared.error) {
+    console.error("[onboarding] consent could not be recorded:", declared.error.message);
   }
 
   issueDeviceCookie(res, {

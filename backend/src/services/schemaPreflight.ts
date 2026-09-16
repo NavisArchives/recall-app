@@ -18,6 +18,8 @@ import {
   SETTINGS_DISPLAY_COLUMNS,
   SETTINGS_MEMBER_COLUMNS,
   SETTINGS_ADMIN_COLUMNS,
+  FAMILY_PAYMENT_COLUMNS,
+  CONSENT_COLUMNS,
 } from "./dto.js";
 
 /**
@@ -66,6 +68,8 @@ export const CHECKED_SELECTS: ReadonlyArray<{ table: string; columns: string; la
   { table: "settings", columns: SETTINGS_DISPLAY_COLUMNS, label: "SETTINGS_DISPLAY_COLUMNS" },
   { table: "settings", columns: SETTINGS_MEMBER_COLUMNS, label: "SETTINGS_MEMBER_COLUMNS" },
   { table: "settings", columns: SETTINGS_ADMIN_COLUMNS, label: "SETTINGS_ADMIN_COLUMNS" },
+  { table: "families", columns: FAMILY_PAYMENT_COLUMNS, label: "FAMILY_PAYMENT_COLUMNS" },
+  { table: "archive_consents", columns: CONSENT_COLUMNS, label: "CONSENT_COLUMNS" },
 ];
 
 export interface PreflightFailure {
