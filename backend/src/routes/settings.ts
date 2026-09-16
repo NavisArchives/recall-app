@@ -12,12 +12,14 @@ import {
 import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
 import {
+  CONSENT_COLUMNS,
   FAMILY_SCREEN_COLUMNS,
   SETTINGS_ADMIN_COLUMNS,
   SETTINGS_DISPLAY_COLUMNS,
   SETTINGS_MEMBER_COLUMNS,
 } from "../services/dto.js";
 import { logActivity, actorName } from "../services/activityLog.js";
+import { CONSENT_TEXT_VERSION, parseConsent, recordConsent } from "../services/consent.js";
 
 export const settingsRouter = Router();
 
@@ -142,6 +144,82 @@ settingsRouter.put("/", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
 
   const { photo_path, ...rest } = data;
   res.json({ ...rest, photo_url: photo_path ? `${env.publicUrl}/api/media/subject/photo` : null });
+});
+
+/*
+ * Her word (054) — the declaration the archive rests on, for the people who
+ * manage it. Admin-gated on purpose: the display has no use for it, and a
+ * co-author is not the person who signed.
+ */
+settingsRouter.get("/consent", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const [{ data: current, error }, { count }] = await Promise.all([
+    supabase
+      .from("archive_consents")
+      .select(CONSENT_COLUMNS)
+      .eq("archive_id", archive)
+      .is("withdrawn_at", null)
+      .order("declared_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("archive_consents")
+      .select("id", { count: "exact", head: true })
+      .eq("archive_id", archive),
+  ]);
+  if (error) return fail(res, 500, "The declaration could not be read.", error);
+  res.json({ current: current ?? null, declarations: count ?? 0, text_version: CONSENT_TEXT_VERSION });
+});
+
+/** Record it (again): a new row, the old one stays as history. */
+settingsRouter.post("/consent", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+  const consent = parseConsent(req.body);
+  if (!consent) return res.status(400).json({ error: "Say who agrees, and who signs." });
+
+  const { data: subject } = await supabase
+    .from("settings")
+    .select("display_name, full_name")
+    .eq("archive_id", archive)
+    .maybeSingle();
+  const subjectName = (subject?.full_name || subject?.display_name || "").trim() || "the subject";
+
+  const { error } = await recordConsent({
+    archive_id: archive,
+    declared_by: req.profile?.personId ?? null,
+    subject_name: subjectName,
+    signer_relationship:
+      typeof req.body?.signer_relationship === "string" ? req.body.signer_relationship.trim() || null : null,
+    consent,
+  });
+  if (error) return fail(res, 500, "The declaration could not be recorded.", error);
+
+  logActivity(
+    req.profile,
+    "consent_recorded",
+    `${actorName(req.profile)} recorded who agrees to ${subjectName}'s archive (${consent.basis})`
+  );
+  res.status(201).json({ ok: true });
+});
+
+/** Withdraw the standing declaration. The row stays; withdrawn_at says when. */
+settingsRouter.post("/consent/withdraw", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+  const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 500) || null : null;
+
+  const { error } = await supabase
+    .from("archive_consents")
+    .update({ withdrawn_at: new Date().toISOString(), withdrawn_reason: reason })
+    .eq("archive_id", archive)
+    .is("withdrawn_at", null);
+  if (error) return fail(res, 500, "The declaration could not be withdrawn.", error);
+
+  logActivity(req.profile, "consent_withdrawn", `${actorName(req.profile)} withdrew the consent declaration`);
+  res.json({ ok: true });
 });
 
 /**

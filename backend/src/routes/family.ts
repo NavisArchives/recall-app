@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import { supabase } from "../config/supabase.js";
+import { FAMILY_PAYMENT_COLUMNS } from "../services/dto.js";
 import { env } from "../config/env.js";
 import { fail } from "../lib/errors.js";
 import {
@@ -11,6 +12,7 @@ import {
   issueDeviceCookie,
   issueProfileCookie,
   readDevice,
+  actingProfile,
 } from "../middleware/auth.js";
 import { LANDING_PATH } from "../services/accessCodes.js";
 import { hashPin, isValidPinFormat, verifyPin, LOCKOUT_MINUTES, MAX_FAILED_ATTEMPTS } from "../services/pins.js";
@@ -776,6 +778,33 @@ familyRouter.get("/me", async (req, res) => {
     signed_in: true,
     chose_profile: true,
     person: person ? { id: person.id, name: person.name, role: person.role } : null,
+  });
+});
+
+/*
+ * What is owed, for the workspace (055). Any signed-in member of the family
+ * may read it — a phone with a family session, or the kiosk with a profile
+ * unlocked — because the notice it feeds sits in the shell every member
+ * sees. The display alone (device cookie, nobody at the keyboard) is
+ * refused: her screen has no use for an invoice.
+ */
+familyRouter.get("/payment", async (req, res) => {
+  const profile = await actingProfile(req);
+  if (!profile?.archiveId) return res.status(401).json({ error: "Authentication required." });
+
+  const { data, error } = await supabase
+    .from("families")
+    .select(FAMILY_PAYMENT_COLUMNS)
+    .eq("archive_id", profile.archiveId)
+    .maybeSingle();
+  if (error) return fail(res, 500, "The account could not be read.", error);
+  if (!data) return res.json(null);
+
+  const row = data as unknown as { invoiced_at: string | null } & Record<string, unknown>;
+  res.json({
+    ...row,
+    // 14 days to pay (terms §04); the workspace counts down from this.
+    due_at: row.invoiced_at ? new Date(Date.parse(row.invoiced_at) + 14 * 86_400_000).toISOString() : null,
   });
 });
 

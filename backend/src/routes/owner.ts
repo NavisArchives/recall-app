@@ -18,6 +18,7 @@ import {
   OWNER_MEDIA_COLUMNS,
   OWNER_PERSON_COLUMNS,
   OWNER_VISIT_COLUMNS,
+  FAMILY_PAYMENT_COLUMNS,
 } from "../services/dto.js";
 
 /**
@@ -206,6 +207,7 @@ ownerRouter.get("/families", async (_req, res) => {
     const trusted = screens.find((i) => i.is_trusted);
 
     return {
+      family_id: family.id,
       archive_id: archive,
       family_name: family.display_name,
       email: family.email,
@@ -235,9 +237,18 @@ ownerRouter.get("/families", async (_req, res) => {
       */
       screen_paired: counted.screens ? !!trusted : null,
       screen_last_seen: counted.screens ? (trusted?.last_used_at ?? null) : null,
-      // The billing seam. The column exists so the page needs no redesign
-      // when pricing lands.
-      subscription: "—",
+      subscription: family.subscription ?? "—",
+      // The manual-invoice state machine (055), moved by the routes below.
+      payment: {
+        state: family.payment_state ?? "none",
+        tier: family.tier ?? null,
+        invoice_number: family.invoice_number ?? null,
+        invoice_amount_cents: family.invoice_amount_cents ?? null,
+        invoiced_at: family.invoiced_at ?? null,
+        paid_at: family.paid_at ?? null,
+        activated_at: family.activated_at ?? null,
+        paused_at: family.paused_at ?? null,
+      },
     };
   });
 
@@ -813,6 +824,195 @@ const TRANSITIONS: Record<string, { from: string; to: string; patch?: () => Reco
     patch: () => ({ failed_at: null, failure_reason: null }),
   },
 };
+
+/*
+ * ───────────────────────────────────────────── the first euro (055)
+ *
+ * Manual invoices, as decided 27 Aug: the owner invoices, the family pays by
+ * transfer, the owner marks it paid. Five moves, each a conditional update
+ * keyed on the state it leaves — two tabs pressing the same button produce
+ * one transition and one 409, never two invoices. Prices are the pricing
+ * page's, in cents, incl. 21% VAT; a tier with no settled price (the Dock)
+ * must be given an amount by hand.
+ */
+const TIERS = ["archive", "control", "connect", "dock"] as const;
+type Tier = (typeof TIERS)[number];
+export const TIER_PRICES: Record<Tier, { once: number | null; monthly: number | null; label: string }> = {
+  archive: { once: 4900, monthly: 2000, label: "Recall Archive" },
+  control: { once: 16000, monthly: 2000, label: "Recall Control" },
+  connect: { once: 20000, monthly: 2900, label: "Recall Connect" },
+  dock: { once: null, monthly: null, label: "Recall Dock" },
+};
+
+const PAYMENT_MOVES: Record<
+  string,
+  { from: string[]; patch: (row: Record<string, unknown>) => Record<string, unknown> }
+> = {
+  paid: {
+    from: ["invoiced", "paused"],
+    patch: (row) => ({
+      payment_state: "active",
+      paid_at: new Date().toISOString(),
+      activated_at: (row.activated_at as string | null) ?? new Date().toISOString(),
+      paused_at: null,
+      subscription: (row.tier as string | null) ?? null,
+    }),
+  },
+  pause: {
+    from: ["invoiced", "active"],
+    patch: () => ({ payment_state: "paused", paused_at: new Date().toISOString() }),
+  },
+  resume: {
+    from: ["paused"],
+    patch: (row) => ({
+      payment_state: row.paid_at ? "active" : "invoiced",
+      paused_at: null,
+    }),
+  },
+  close: {
+    from: ["none", "invoiced", "active", "paused"],
+    patch: () => ({ payment_state: "closed", closed_at: new Date().toISOString(), subscription: null }),
+  },
+};
+
+ownerRouter.post("/families/:id/invoice", async (req, res) => {
+  const tier = req.body?.tier;
+  if (typeof tier !== "string" || !(TIERS as readonly string[]).includes(tier)) {
+    return res.status(400).json({ error: "Which configuration is being invoiced?" });
+  }
+  const price = TIER_PRICES[tier as Tier];
+  const amount = Number.isInteger(req.body?.amount_cents) ? (req.body.amount_cents as number) : price.once;
+  if (amount === null || amount < 0) {
+    return res.status(400).json({ error: "This configuration has no settled price. Give the amount." });
+  }
+
+  const { data: before, error: readError } = await supabase
+    .from("families")
+    .select(FAMILY_PAYMENT_COLUMNS)
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (readError) return fail(res, 500, "The family could not be read.", readError);
+  const state = (before as Record<string, unknown> | null)?.payment_state;
+  if (!before || !["none", "closed"].includes(state as string)) {
+    return res.status(409).json({ error: "That family already has an invoice or a running plan.", code: "wrong_state" });
+  }
+
+  const minted = await supabase.rpc("next_invoice_number");
+  const number = Array.isArray(minted.data) ? minted.data[0] : minted.data;
+  if (minted.error || typeof number !== "string") {
+    return fail(res, 500, "An invoice number could not be issued.", minted.error);
+  }
+
+  const { data, error } = await supabase
+    .from("families")
+    .update({
+      payment_state: "invoiced",
+      tier,
+      invoice_number: number,
+      invoice_amount_cents: amount,
+      invoiced_at: new Date().toISOString(),
+      paused_at: null,
+      ...(typeof req.body?.note === "string" ? { payment_note: req.body.note.trim().slice(0, 500) || null } : {}),
+    })
+    .eq("id", req.params.id)
+    .in("payment_state", ["none", "closed"])
+    .select(FAMILY_PAYMENT_COLUMNS)
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The invoice could not be recorded.", error);
+  if (!data) {
+    return res.status(409).json({ error: "That family already has an invoice or a running plan.", code: "wrong_state" });
+  }
+  res.status(201).json(data);
+});
+
+ownerRouter.post("/families/:id/:action", async (req, res) => {
+  const move = PAYMENT_MOVES[req.params.action];
+  if (!move) return res.status(404).json({ error: "No such action." });
+
+  const { data: before, error: readError } = await supabase
+    .from("families")
+    .select(FAMILY_PAYMENT_COLUMNS)
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (readError) return fail(res, 500, "The family could not be read.", readError);
+  if (!before || !move.from.includes((before as Record<string, unknown>).payment_state as string)) {
+    return res.status(409).json({
+      error: `That family is not ${move.from.join(" or ")}. Somebody may have moved it already.`,
+      code: "wrong_state",
+    });
+  }
+
+  const { data, error } = await supabase
+    .from("families")
+    .update(move.patch(before as Record<string, unknown>))
+    .eq("id", req.params.id)
+    .in("payment_state", move.from)
+    .select(FAMILY_PAYMENT_COLUMNS)
+    .maybeSingle();
+  if (error) return fail(res, 500, "The family could not be updated.", error);
+  if (!data) return res.status(409).json({ error: "Somebody moved it first.", code: "wrong_state" });
+  res.json(data);
+});
+
+/**
+ * Everything the printed invoice says, in one payload. The seller block is
+ * the frontend's (lib/seller.ts) — one place, read by the footer, the terms
+ * and this sheet alike. The buyer is the family's admin: name, and address
+ * when they gave one (people.address exists for the postcards, and an
+ * invoice is the other thing a postal address is for).
+ */
+ownerRouter.get("/families/:id/invoice", async (req, res) => {
+  const { data: family, error } = await supabase
+    .from("families")
+    .select(OWNER_FAMILY_COLUMNS)
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (error) return fail(res, 500, "The family could not be read.", error);
+  if (!family || !family.invoice_number) {
+    return res.status(404).json({ error: "No invoice has been issued to that family." });
+  }
+
+  const archive = family.archive_id as string | null;
+  const [{ data: admin }, { data: subject }] = await Promise.all([
+    archive
+      ? supabase
+          .from("people")
+          .select("name, address")
+          .eq("archive_id", archive)
+          .eq("role", "admin")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    archive
+      ? supabase.from("settings").select("display_name").eq("archive_id", archive).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const tier = (family.tier as Tier | null) ?? null;
+  const price = tier ? TIER_PRICES[tier] : null;
+  res.json({
+    invoice_number: family.invoice_number,
+    invoiced_at: family.invoiced_at,
+    due_at: family.invoiced_at
+      ? new Date(Date.parse(family.invoiced_at as string) + 14 * 86_400_000).toISOString()
+      : null,
+    state: family.payment_state,
+    paid_at: family.paid_at ?? null,
+    tier,
+    tier_label: price?.label ?? null,
+    amount_cents: family.invoice_amount_cents,
+    monthly_cents: price?.monthly ?? null,
+    buyer: {
+      family_name: family.display_name,
+      email: family.email,
+      admin_name: (admin as { name?: string } | null)?.name ?? null,
+      address: (admin as { address?: string | null } | null)?.address ?? null,
+    },
+    for_whom: (subject as { display_name?: string } | null)?.display_name ?? null,
+  });
+});
 
 ownerRouter.post("/fulfilment/:id/:action", async (req, res) => {
   const move = TRANSITIONS[req.params.action];

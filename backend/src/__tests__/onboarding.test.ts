@@ -58,6 +58,8 @@ function signupBody(over: Record<string, unknown> = {}) {
     founder_token: FOUNDER,
     subject: { full_name: "Christine de Graeve", birth_date: "1955-11-23" },
     relationship: "Son",
+    // Her word (054): no archive without a declaration of who agrees.
+    consent: { basis: "care_mandate", signer_name: "Andy Huizenga", lang: "en" },
     ...over,
   };
 }

@@ -19,7 +19,10 @@ export type ActionType =
   // 047 — a screen the family retired from Settings. No DB constraint backs
   // this column, so the union is the whole rule; adding one here is the
   // entire change.
-  | "screen_retired";
+  | "screen_retired"
+  // Her word (054): who agrees to the archive, recorded or withdrawn.
+  | "consent_recorded"
+  | "consent_withdrawn";
 
 /**
  * How close together two identical entries have to be to count as one event.
