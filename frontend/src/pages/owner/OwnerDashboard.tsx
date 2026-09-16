@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
+import { PaymentCell, type FamilyPayment } from "./PaymentCell";
 
 /**
  * The platform owner's dashboard (M55) — information, never content.
@@ -57,6 +58,10 @@ interface FamilyRow {
   screen_paired: boolean | null;
   screen_last_seen: string | null;
   subscription: string;
+  /** The family row's id — the payment routes are keyed on it (055). */
+  family_id: string;
+  /** The manual-invoice state machine (055); absent from an older API. */
+  payment?: FamilyPayment;
 }
 
 interface Health {
@@ -1169,7 +1174,24 @@ export function OwnerDashboard() {
                   )}
                 </td>
                 <td className={CELL}>{when(f.last_activity)}</td>
-                <td className={`${CELL} text-fg-faint`}>{f.subscription}</td>
+                <td className={`${CELL} min-w-[260px]`}>
+                  <PaymentCell
+                    familyId={f.family_id}
+                    isPlatformRow={f.is_platform_owner}
+                    payment={
+                      f.payment ?? {
+                        state: "none",
+                        tier: null,
+                        invoice_number: null,
+                        invoice_amount_cents: null,
+                        invoiced_at: null,
+                        paid_at: null,
+                        activated_at: null,
+                        paused_at: null,
+                      }
+                    }
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -1187,8 +1209,9 @@ export function OwnerDashboard() {
       </div>
 
       <p className="flex-none py-4 text-xs text-fg-faint">
-        Storage size and plan are not recorded yet — the columns are here so the page needs no
-        redesign when they are.
+        Storage size is not recorded yet — the column is here so the page needs no redesign when it
+        is. Plans are manual invoices (055): issue, mark paid, pause, close — each move refuses if
+        another tab moved the family first.
       </p>
     </div>
   );

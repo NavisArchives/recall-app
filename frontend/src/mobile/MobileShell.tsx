@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Home, LayoutGrid, Plus, Target, MoreHorizontal } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { MobileProfileChip } from "./MobileProfileChip";
+import { PaymentNotice } from "@/components/admin/PaymentNotice";
 import { TABS } from "@/components/admin/TabNav";
 import { Sheet, SheetCancel } from "./Sheet";
 import { AddFlow, type AddTarget } from "./AddFlow";
@@ -139,6 +140,9 @@ export function MobileShell() {
           A page that wants the edge takes it deliberately, with the
           `-mx-[22px]` breakout idiom. Bleeding is a choice; framing is not.
         */}
+        {/* What is owed, when something is (055). Silent for a paying family. */}
+        <PaymentNotice />
+
         <div
           className="scroll-thin min-h-0 flex-1 overflow-y-auto px-[22px] pt-2.5"
           style={{ paddingBottom: NAV_CLEARANCE }}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { LockedNotice } from "@/components/admin/LockedNotice";
+import { ConsentPanel } from "@/components/admin/ConsentPanel";
 import { PageFrame, PageHeader } from "@/components/admin/kit";
 import { useNavigate } from "react-router-dom";
 import { useAuth, isSubjectDevice } from "@/context/AuthContext";
@@ -517,6 +518,9 @@ export function SettingsPage() {
           uses it.
         </p>
       </section>
+
+      {/* Her word (054): who agreed to this archive, printable, withdrawable. */}
+      <ConsentPanel isAdmin={isAdmin} subjectName={form.full_name || form.display_name} />
       </div>
     </PageFrame>
   );
