@@ -15,6 +15,7 @@
 import { createClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { config } from "dotenv";
+import { assertWriteTarget } from "./lib/target.mjs";
 
 config();
 
@@ -40,6 +41,7 @@ if (!url || !key) {
 
 // Node < 22 has no native WebSocket, so the realtime client needs the `ws`
 // polyfill — the same one src/config/supabase.ts uses.
+assertWriteTarget();
 const supabase = createClient(url, key, {
   auth: { persistSession: false },
   realtime: { transport: ws },

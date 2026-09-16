@@ -15,6 +15,9 @@ import {
   FAMILY_SCREEN_COLUMNS,
   OWNER_ACTIVITY_COLUMNS,
   OWNER_VISIT_COLUMNS,
+  SETTINGS_DISPLAY_COLUMNS,
+  SETTINGS_MEMBER_COLUMNS,
+  SETTINGS_ADMIN_COLUMNS,
 } from "./dto.js";
 
 /**
@@ -60,6 +63,9 @@ export const CHECKED_SELECTS: ReadonlyArray<{ table: string; columns: string; la
   { table: "installations", columns: FAMILY_SCREEN_COLUMNS, label: "FAMILY_SCREEN_COLUMNS" },
   { table: "activity_log", columns: OWNER_ACTIVITY_COLUMNS, label: "OWNER_ACTIVITY_COLUMNS" },
   { table: "channel_visits", columns: OWNER_VISIT_COLUMNS, label: "OWNER_VISIT_COLUMNS" },
+  { table: "settings", columns: SETTINGS_DISPLAY_COLUMNS, label: "SETTINGS_DISPLAY_COLUMNS" },
+  { table: "settings", columns: SETTINGS_MEMBER_COLUMNS, label: "SETTINGS_MEMBER_COLUMNS" },
+  { table: "settings", columns: SETTINGS_ADMIN_COLUMNS, label: "SETTINGS_ADMIN_COLUMNS" },
 ];
 
 export interface PreflightFailure {

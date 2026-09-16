@@ -14,6 +14,8 @@ vi.mock("../services/email.js", () => ({
   sendWelcomeEmail: vi.fn(async () => ({ success: true })),
   sendPinResetEmail: vi.fn(async () => ({ success: true })),
   sendTestEmail: vi.fn(async () => ({ success: true })),
+  sendInvitationRequestReceipt: vi.fn(async () => ({ success: true })),
+  sendInvitationRequestNotice: vi.fn(async () => ({ success: true })),
 }));
 
 const { createApp } = await import("../app.js");
@@ -339,6 +341,31 @@ describe("M44 — a family cannot be created without an invitation", () => {
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ ok: true });
     }
+  });
+
+  it("tells both ends about a request — the stranger and the platform owner (checklist 19 §B)", async () => {
+    recorder.reset({
+      families: [{ id: "own1", email: "owner@recall.family", platform_owner: true }],
+    });
+    const receipt = vi.mocked(email.sendInvitationRequestReceipt);
+    const notice = vi.mocked(email.sendInvitationRequestNotice);
+    receipt.mockClear();
+    notice.mockClear();
+
+    const res = await request(app)
+      .post("/api/onboarding/founding/request")
+      .send({ email: "Asker@Example.com", name: "Someone", note: "For my mother." });
+    expect(res.body).toEqual({ ok: true });
+
+    // The sends ride behind the answer, never in front of it — the owner's
+    // address is looked up first, so the notice lands a few ticks later.
+    await vi.waitFor(() => expect(notice).toHaveBeenCalled());
+    expect(receipt).toHaveBeenCalledWith("asker@example.com");
+    expect(notice).toHaveBeenCalledWith("owner@recall.family", {
+      email: "asker@example.com",
+      name: "Someone",
+      note: "For my mother.",
+    });
   });
 
   it("gives a dead founding link the same gentle end as a fabricated one", async () => {

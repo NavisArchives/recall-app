@@ -235,6 +235,58 @@ The Recall Team`
  * first, so it names nothing and nobody: no family, no subject, no other
  * member. Just what this is and the one link.
  */
+/**
+ * The two ends of the request-invite form (checklist 19 §B, launch sweep).
+ *
+ * Until now the form wrote a row and told nobody: the stranger got a "thank
+ * you" page and the owner learned of the request only by opening /owner.
+ * The receipt goes to the address the stranger typed — they asked, so they
+ * are told it arrived and what happens next. The notice goes to the platform
+ * owner's own account address. The stranger's note is untrusted text and
+ * travels as plain text, quoted, never as a link.
+ */
+export function sendInvitationRequestReceipt(email: string): Promise<EmailResult> {
+  return send(
+    email,
+    "Your request to Recall has arrived",
+    `Thank you for writing to Recall.
+
+Your request has arrived and a person will read it. Recall is small on
+purpose and invitations go out slowly — if one is right for you, it will come
+to this address, usually within a few days.
+
+Until then, two pages say what Recall is and what it costs:
+https://recall.family/postcards
+https://recall.family/pricing
+
+If you did not send this, nothing has been created and you can ignore it.
+
+The Recall Team`
+  );
+}
+
+export function sendInvitationRequestNotice(
+  ownerEmail: string,
+  request: { email: string; name: string | null; note: string | null }
+): Promise<EmailResult> {
+  const who = request.name ? `${request.name} <${request.email}>` : request.email;
+  const note = request.note ? request.note.split("\n").map((l) => `> ${l}`).join("\n") : "> (no note)";
+  return send(
+    ownerEmail,
+    `Invitation request: ${who}`,
+    `Somebody asked for an invitation to Recall.
+
+From: ${who}
+
+${note}
+
+Approve or decline it on the owner dashboard:
+https://recall.family/owner
+
+(This is the only place the request is recorded.)`
+  );
+}
+
 export function sendFoundingInviteEmail(email: string, link: string): Promise<EmailResult> {
   return send(
     email,

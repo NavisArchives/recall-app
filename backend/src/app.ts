@@ -144,5 +144,10 @@ export function createApp() {
 
   app.use(uploadErrorHandler);
 
+  // An unknown path answers the way every guarded route does: one generic
+  // JSON sentence. Express's default HTML "Cannot GET /…" page named the
+  // framework and made the API's only non-JSON response an unknown path.
+  app.use((_req, res) => res.status(404).json({ error: "Not found." }));
+
   return app;
 }

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
-import { requireRole, requireDevice, requireArchive } from "../middleware/auth.js";
+import { actingProfile, requireRole, requireDevice, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import {
   PROFILE_PICTURES_BUCKET,
@@ -11,18 +11,24 @@ import {
 } from "../services/media.js";
 import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
-import { FAMILY_SCREEN_COLUMNS } from "../services/dto.js";
+import {
+  FAMILY_SCREEN_COLUMNS,
+  SETTINGS_ADMIN_COLUMNS,
+  SETTINGS_DISPLAY_COLUMNS,
+  SETTINGS_MEMBER_COLUMNS,
+} from "../services/dto.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 
 export const settingsRouter = Router();
 
 /*
-  `delivery_address` (053) rides with the rest: it is admin-gated the same
-  way — this route sits behind requireDevice for GET and CAN_MANAGE_PEOPLE
-  for PUT, and no display route selects from settings at all.
+  What the PUT below may write. What the GET returns is decided per request
+  by who is asking (SETTINGS_*_COLUMNS in dto.ts): the comment that used to
+  sit here said this GET was "admin-gated", and it was not — it sits behind
+  requireDevice, and her screen was being sent the postal address (053), her
+  birth date and the note on every load. Found by the launch sweep.
 */
-const COLUMNS =
-  "display_name, full_name, birth_date, residence, note, photo_path, delivery_address";
+const COLUMNS = SETTINGS_ADMIN_COLUMNS;
 
 /**
  * Whose archive this is, for the activity log (M120/F35).
@@ -51,11 +57,24 @@ settingsRouter.get("/", requireDevice, async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
 
+  // Same shape as /people: the display, a member, or someone who manages
+  // people — three column sets, chosen before the query is issued so the
+  // address never leaves the database for a screen that has no use for it.
+  const profile = await actingProfile(req);
+  const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
+  // Typed as a plain string on purpose: supabase-js parses a literal column
+  // list into a row type, and a union of three lists parses into an error.
+  const columns: string = canManage
+    ? SETTINGS_ADMIN_COLUMNS
+    : profile
+      ? SETTINGS_MEMBER_COLUMNS
+      : SETTINGS_DISPLAY_COLUMNS;
+
   const { data, error } = await supabase
     .from("settings")
-    .select(COLUMNS)
+    .select(columns)
     .eq("archive_id", archive)
-    .maybeSingle();
+    .maybeSingle<Record<string, unknown> & { photo_path?: string | null }>();
 
   if (error) return fail(res, 500, "The profile could not be loaded.", error);
   if (!data) return res.json(null);

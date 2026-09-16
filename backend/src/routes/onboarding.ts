@@ -32,6 +32,8 @@ import {
   sendAccountExistsEmail,
   sendInviteEmail,
   sendVerificationEmail,
+  sendInvitationRequestReceipt,
+  sendInvitationRequestNotice,
 } from "../services/email.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { fail } from "../lib/errors.js";
@@ -178,20 +180,47 @@ onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
     return res.status(400).json({ error: "A valid email address is required." });
   }
 
-  await supabase.from("invitation_requests").upsert(
-    {
-      email: email.trim().toLowerCase(),
-      name: typeof name === "string" ? name.trim().slice(0, 120) || null : null,
-      note: typeof note === "string" ? note.trim().slice(0, 1000) || null : null,
-      status: "pending",
-    },
-    { onConflict: "email" }
-  );
+  const row = {
+    email: email.trim().toLowerCase(),
+    name: typeof name === "string" ? name.trim().slice(0, 120) || null : null,
+    note: typeof note === "string" ? note.trim().slice(0, 1000) || null : null,
+    status: "pending",
+  };
+  const { error } = await supabase
+    .from("invitation_requests")
+    .upsert(row, { onConflict: "email" });
 
   // The same answer either way, including when the write failed: a stranger
-  // learns nothing about this platform's internals from a form.
+  // learns nothing about this platform's internals from a form. The failure
+  // is not swallowed, though — it is logged where the operator reads, and
+  // no mail goes out for a request that was never recorded (M221).
+  if (error) {
+    console.error("[onboarding] invitation request could not be recorded:", error.message);
+    return res.json(ALWAYS);
+  }
+
+  // Both ends hear about it (checklist 19 §B). Neither send may delay or
+  // change the answer: the request is recorded, and mail is a courtesy that
+  // is simply skipped when no transport is configured.
+  void Promise.all([
+    sendInvitationRequestReceipt(row.email),
+    notifyPlatformOwner({ email: row.email, name: row.name, note: row.note }),
+  ]).catch((err) => console.error("[onboarding] request mail failed:", err));
+
   res.json(ALWAYS);
 });
+
+/** The owner's own account address — the one place a request is announced. */
+async function notifyPlatformOwner(request: { email: string; name: string | null; note: string | null }) {
+  const { data } = await supabase
+    .from("families")
+    .select("email")
+    .eq("platform_owner", true)
+    .limit(1)
+    .maybeSingle();
+  if (!data?.email) return;
+  await sendInvitationRequestNotice(data.email, request);
+}
 
 /*
  * Email verification — the founder proves their address the same way an

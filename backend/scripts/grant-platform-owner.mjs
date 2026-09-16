@@ -22,6 +22,7 @@ import { createClient } from "@supabase/supabase-js";
 import argon2 from "argon2";
 import ws from "ws";
 import { config } from "dotenv";
+import { assertWriteTarget } from "./lib/target.mjs";
 
 config({ path: ".env.local" });
 config();
@@ -41,6 +42,7 @@ if (password.length < 10) {
 
 // Node 20 has no native WebSocket; the realtime client insists on one even
 // though nothing here subscribes to anything.
+assertWriteTarget();
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
   realtime: { transport: ws },

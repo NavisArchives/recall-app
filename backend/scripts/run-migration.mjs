@@ -9,6 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { config } from "dotenv";
+import { assertWriteTarget } from "./lib/target.mjs";
 
 config({ path: ".env.local" });
 config();
@@ -25,6 +26,7 @@ if (!file) {
   process.exit(1);
 }
 
+assertWriteTarget();
 const projectRef = new URL(process.env.SUPABASE_URL).hostname.split(".")[0];
 const query = readFileSync(file, "utf8");
 
