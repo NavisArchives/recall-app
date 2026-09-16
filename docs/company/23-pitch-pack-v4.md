@@ -6,56 +6,54 @@
 
 ---
 
-## The script
+## The script (re-mapped 16 Sept to Pitch_deck_F — the final deck, 10 slides)
 
-**SLIDE 1 · Cover** *(say nothing for two seconds — let them read the name)*
+**SLIDE 1 · Cover** *(two seconds of silence — let them read the name)*
 
-> My name is Andy. Three years ago my neighbour started losing her memory, and I watched her lose something else with it: access to her own life. Her photos, her music, her family's messages. All of it still existed. She just couldn't reach it anymore.
+> My name is Andy. Three years ago my neighbour started losing her memory, and I watched her lose something else with it: access to her own life. Her photos, her music, her family's messages. Everything we used to keep in albums and drawers now lives behind screens and passwords. All of it still existed. She just couldn't reach it anymore.
 
-**SLIDE 2 · Context**
+**SLIDE 2 · Problem**
 
-> That is not her problem alone. Everything we used to keep in albums, notebooks and drawers now lives behind screens, apps and passwords. Society is aging, and millions of older people are locked out — not because the information disappeared, but because reaching it became too complicated.
+> Every interface assumes you remember how to navigate. What do I want, where is it, which device, which app, how do I get there. Cognitive decline removes exactly that ability. The information still exists. Access is what breaks.
 
-**SLIDE 3 · Problem**
+**SLIDE 3 · Solution** *(pick up the Control here)*
 
-> Every interface today assumes you remember how to navigate. What do I want, where is it, which device, which app, how do I get there. Cognitive decline removes exactly that ability. The information still exists. Access is what breaks.
+> Recall is a personal life archive. The family fills it from anywhere — photos, stories, instructions, music — and Recall organises it into channels. The person opens a channel with one action: they type its number on this. *(hold it up)* Number two is the wedding. Number seven is how to make coffee. No phone, no app, no menu. Or they lay a printed card on the dock — nothing to remember at all.
 
-**SLIDE 4 · Solution** *(pick up the Control here)*
+**SLIDE 4 · Validation**
 
-> Recall is a personal life archive. The family fills it from anywhere — photos, stories, instructions, music. And the person opens it with one action: they type a channel number on this. *(hold it up)* Number two is the wedding. Number seven is how to make coffee. No app, no menu, nothing to learn. Or they lay a printed card on the dock — nothing to remember at all.
+> We didn't start with a pitch. We built it and lived with it. One woman with dementia used Recall at home for six months — fifteen channels, made for her and used by her. Her words: "It feels just like using my own television." And we learned something the industry hasn't: voice assistants and AI failed her completely. A number on a familiar screen did not.
 
-**SLIDE 5 · Validation**
-
-> We didn't start with a pitch. We built it and lived with it. One woman with dementia used Recall at home for more than six months — fifteen channels, made for her and used by her. And we learned something the industry hasn't: voice assistants and AI failed her completely. A number on a familiar screen did not.
-
-**SLIDE 6 · Market**
+**SLIDE 5 · Market**
 
 > Dementia is our first market: nine million people in Europe, two hundred fifteen thousand in Belgium. But the real challenge is bigger — a hundred million Europeans over sixty-five, and two out of three lack basic digital skills. We start where the pain is sharpest.
 
-**SLIDE 7 · Business**
+**SLIDE 6 · Business**
 
-> The adult child buys it and curates it. The person uses it. Care organisations recommend it. One-time setup paid before we ship, then twenty to thirty-five euros a month — the range families here already pay for care subscriptions. Every home pays before we build. Growth without working capital, and without debt.
+> The adult child buys it and curates it. The person uses it. Care organisations recommend it. A one-time setup, paid before we build, then twenty to thirty-five euros a month — the range families here already pay for care subscriptions. Growth without working capital, and without debt.
 
-**SLIDE 8 · Team**
+**SLIDE 7 · Team**
 
 > Two co-founders: I build the product full-time, Víctor builds the hardware. Hajar spent eight years on dementia wards — she keeps us honest about what actually works. Sandeep carries the backend.
 
-**SLIDE 9 · Vision** *(slow down)*
+**SLIDE 8 · Roadmap**
 
-> We believe no one should lose access to their own life. Not their people, not their daily information, not the things they love.
+> The software is launching now; the hardware is a working demo. Next we prove it: a living lab with ten to twenty families through LiCalab, and the dock made production-ready. Then Benelux, then beyond.
 
-**SLIDE 10 · Next step**
+**SLIDE 9 · The ask**
 
-> The product works. Now we prove the business: production-ready hardware through VLAIO and imec, a living lab with ten to twenty families through LiCalab, then rollout through care organisations. We're raising one hundred thousand euros to get there — and we're looking for the partners who'll tell us where this breaks. Thank you.
+> We're raising one hundred thousand euros — for production-ready hardware, compliance, the release, and real-world validation with families. Not to build the idea. To make the working product trustworthy, compliant and proven in real homes.
 
----
+**SLIDE 10 · Close** *(slow down; the slide is dark for a reason)*
+
+> No one should lose access to their own life. We're looking for the partners who'll tell us where this breaks. Thank you.
 
 ## Delivery notes
 
 - **The one gesture that matters:** picking up the Control on slide 4. Rehearse it so it's casual, not theatrical. If they pass it around during Q&A, you've won five minutes of goodwill.
-- Slide 9 is deliberately short — the pause IS the slide. Do not fill it.
-- The ask (€100k) is spoken, not on a slide. That's intentional; say it clearly once.
-- If the timer shows 2:30 at slide 8, cut slide 9's line to "No one should lose access to their own life" and go straight to the close.
+- Slide 10 is deliberately short — the pause IS the slide. Do not fill it.
+- The ask (€100k) is on slide 9 in the final deck — say the number out loud anyway; don't let the slide say it for you.
+- If the timer shows 2:30 at slide 8, drop the roadmap detail and go straight to the ask to "No one should lose access to their own life" and go straight to the close.
 - Eye contact across the whole jury, not the one who nods (their own coaching guide says this).
 
 ---
