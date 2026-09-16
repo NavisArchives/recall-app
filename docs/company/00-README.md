@@ -16,12 +16,18 @@
 | [09-vision-and-roadmap.md](09-vision-and-roadmap.md) | Levels 1–3 (archive → context layer → LifeOS), narrative discipline, EIC timing, claims guardrail |
 | [10-thesis-history.md](10-thesis-history.md) | The 2024 origin: Christine, the tests, the jury, the numbers, the deck images |
 | [11-pitch-thesis.md](11-pitch-thesis.md) | One-page investment thesis, facts-vs-hypotheses, five vertebrae, deck skeleton |
+| [12-action-checklist.md](12-action-checklist.md) | Deadlines, emails, VLAIO call prep, free signups, company setup, build order |
+| [13-application-answers.md](13-application-answers.md) | Answer bank for Start it @KBC and imec.istart |
+| [14-strategy-status-and-options.md](14-strategy-status-and-options.md) | Status, economics, revenue options, decisions, traps, compliance, open questions |
+| [15-product-ladder.md](15-product-ladder.md) | **The current product plan.** Archive → Home → Dock → Care, what ships first, the postcard economics, the gates |
 
-## Tomorrow's review checklist (Andy)
+**Where the plan actually lives:** 15 is the product decision, 12 is what to do this week, 14 is the evidence behind both. Anything in 01–11 that contradicts 15 is older.
 
-1. Read 11-pitch-thesis.md first — is the one-pager true? Fix anything that isn't.
-2. Send the emails + make the calls in 05-contact-action-sheet.md (deadlines: Start it @KBC 14 Sept; imec.istart window 1–30 Sept).
+## Review checklist (Andy)
+
+1. Read 15-product-ladder.md. It is the plan as of 26 Aug: finish the software, one keypad, ten posted cards, no dock, no NFC yet.
+2. Work 12-action-checklist.md top to bottom (VLAIO call, then imec.istart 1–30 Sept, Start it @KBC by 14 Sept).
 3. Create the 500 Eurasia account; paste from 06.
-4. Decide: BV formation meeting with an accountant (08).
-5. Answer the two pitch blockers: Christine consent, and the Ask (amount + milestones).
-6. Flag anything in 01–09 that is out of date or that you've changed your mind about.
+4. Book the accountant for the BV (08) — the 2-year clock matters for two subsidies.
+5. Christine's consent on one signed page.
+6. Note that 03 and 11 still quote the older €399 kit as the lead offer. They need a pass before the September applications go out.

@@ -3,7 +3,7 @@
 
 ## The market in five facts
 
-1. **~369,000 people with dementia in Belgium, ~313,000 in the Netherlands** — about 680,000 in the launch markets. EU27: 9.07 million, rising 58% by 2050. (Alzheimer Europe Dementia Prevalence Report 2025.)
+1. **~215,000 people with dementia in Belgium (Expertisecentra Dementie / Alzheimer Europe, 2025), ~300,000 in the Netherlands** — about 515,000 in the launch markets, rising to ~353,000 in Belgium alone by 2050 (+65%). ⚠️ *Corrected 27 Aug 2026: this file previously said 369,000 for Belgium — that figure is near the 2050 projection, not today's prevalence. Every outward document has been corrected; do not reintroduce it.*
 2. **Most live at home**, not in institutions — and the home market has no personal-archive product. Benelux incumbents (Tovertafel, Memoride, Kodak Memory Shots) sell to institutions only.
 3. **The buyer is the adult child**, not the person with dementia and not the insurer. Families already pay €20–35/month for personal alarm services in BE/NL — the proven "monthly money for a parent's safety" category.
 4. **Willingness to pay:** measured median ~€17/month for dementia-support apps; caregiver ceiling ~$70/month. Recall's €15–20 sits on the median.

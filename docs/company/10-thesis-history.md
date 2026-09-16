@@ -25,8 +25,8 @@ A second documented moment: after music was added, Christine **danced for the fi
 
 ## What was validated (honest numbers for any deck)
 
-- **1 real user**, observed every 2–3 days for **over a year**; product designed around her, not a hypothetical.
-- **2 expert interviews**: Ramon (neuropsychology + caretaker) — endorsed the low-learning-curve approach; Hajar (care-home nurse) — *"I love it… it would fill a void in dementia care."*
+- **1 real user**; the product itself was **used by her for six months, with 15 personalised channels** (owner-corrected 27 Aug 2026 — the friendship and visits ran longer than the product use; do not conflate the two into "a year of testing").
+- **2 expert interviews**: Ramon (neuropsychology + caretaker) — endorsed the low-learning-curve approach; Hajar Lamri Saifi (certified care assistant, Dutch *zorgkundige*, eight years in a Belgian care home including dementia wards — **not** a nurse; do not translate the title that way) — *"I love it… it would fill a void in dementia care."*
 - **4 input-method test sessions** with the real user; voice/AI interfaces demonstrably failed with a real dementia patient in 2024.
 - **10 real content channels** built for Christine (Geraldine, MaGallery, MonParcours, MonArt, Suzanne, JulienClerq, François, MonEntourage, MonPetitDej…).
 - Working end-to-end prototype 2024: NFC (ACR122U + suction-cup tags on household objects), React, Node/Express/Socket.IO/SQLite, Contentful CMS for remote family uploads, Heroku; memory films shot on Sony Alpha 6700.

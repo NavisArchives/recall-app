@@ -38,7 +38,7 @@ Convergence: NFC makes physical objects entry points; connected screens give a l
 Hardware + recurring family subscription. Starter kit ≈ €399 (a dedicated Recall setup, supplied on demand). Family subscription ≈ €15–20/month (archive, storage, family curation, search, continued service). Hypothesis to validate: an all-inclusive rental model around €29–35/month may reduce the upfront-purchase barrier. Current pricing is a research-based hypothesis, not a proven model. The immediate test is simple: will families actually pay for Recall?
 
 **9. What evidence do we have?**
-A year of real-world testing and use at home with a person living with dementia — it worked for her. A working product far beyond the original prototype. 10 real channels built for her and used by her, demonstrating the archive/channel model in real life. (Precision rule: say "proven at home with its first user," never "a family uses it daily" — no family is on the workspace yet; the founder curated.) Documented comparative interaction testing (conventional interfaces vs. the simplified Recall model). Two independent expert endorsements identifying a gap in dementia care. Market research into comparable products, pricing, channels and the Benelux opportunity. Stated explicitly: **we have validated the problem and the core interaction; we have not yet validated stranger adoption at scale.** That honesty strengthens the pitch.
+Six months of real-world use at home by a person living with dementia — it worked for her. A working product far beyond the original prototype. 15 personalised channels created and used by her, demonstrating the archive/channel model in real life. (Precision rule: say "proven at home with its first user," never "a family uses it daily" — no family is on the workspace yet; the founder curated.) Documented comparative interaction testing (conventional interfaces vs. the simplified Recall model). Two independent expert endorsements identifying a gap in dementia care. Market research into comparable products, pricing, channels and the Benelux opportunity. Stated explicitly: **we have validated the problem and the core interaction; we have not yet validated stranger adoption at scale.** That honesty strengthens the pitch.
 
 **10. What must we prove next?**
 That people who don't know us will pay: 5–10 founding families at ≈ €399 + €17.50/month, followed by a 10–20 household living-lab pilot measuring adoption, frequency of use, preferred access method, engagement, family workload, retention, and willingness to continue paying. The critical question isn't "do people like Recall?" It is: **does Recall become useful enough that families pay to keep it in their home?**
@@ -59,7 +59,7 @@ Closing line: **Technology should remember for us when we can't.**
 |---|---|---|
 | Core interaction works for a real person with dementia (2024 tests, daily use since) | Strangers adopt it | €15–20/month is right |
 | Voice/AI interfaces fail this population (documented) | Families complete the archiving period | Care orgs refer (casemanagers, mutualiteiten) |
-| Remote family curation works end-to-end (10 live channels) | Kitchen-table willingness to pay | Rental framing beats upfront |
+| Remote family curation works end-to-end (15 personalised channels) | Kitchen-table willingness to pay | Rental framing beats upfront |
 | Kit buildable ~€360–430 on demand, no factory | Screen/CEC integration across TV brands | AI context layer increases engagement (level 2) |
 | Curator→simple-user mechanic scales (Tonies/Yoto/enna) | Churn matches the 18–30 month model | Bridge ID/LifeOS demand (level 3) |
 
@@ -115,6 +115,18 @@ The €100k matches imec.istart's ticket exactly — deck and September applicat
 4. **Person-facing search:** will be built before any pitch that shows it (next builder mission, to be written on Andy's go).
 
 ---
+
+## Canonical English one-liner (Andy's wording, 26 Aug 2026 — use verbatim)
+
+> Recall is a personal life archive designed for people living with dementia. It gives them simple, direct access to the people, memories, knowledge, routines and information that matter to them — without apps, menus or navigation.
+
+This replaces every earlier one-liner. Note what it deliberately does **not** say: no NFC, no card, no dock, no television. The access method is not the product, and since 26 August NFC is not locked in at all (`15-product-ladder.md`). When there is room for a second sentence, add: *Families build and manage that archive remotely; the person reaches any part of it by entering a single number on a familiar screen.*
+
+## Canonical validation sentence (owner-corrected 27 Aug 2026 — use verbatim, everywhere)
+
+> Recall has been used for six months in a real home by a person living with dementia, with 15 personalised channels created and used by her.
+
+**Never again:** "a year of testing", "over a year of visits", "10 channels". Those numbers were wrong and travelled into the SUBMITTED Start it @KBC and 500 Eurasia applications (both say a year / ten channels; both are locked). If either program asks, the honest answer is: the corrected figure is six months and 15 channels; the application overstated the duration and understated the channels — a documentation error, corrected the week it was found. Do not volunteer it unprompted; do not repeat the old numbers anywhere new.
 
 ## Canonical Dutch description (Andy's wording, 20 Aug 2026 — use verbatim)
 
