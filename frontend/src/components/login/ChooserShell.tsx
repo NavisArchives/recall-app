@@ -1,3 +1,4 @@
+import "@/pages/onboarding/site.css";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, LogOut } from "lucide-react";
 
@@ -12,12 +13,14 @@ import { ArrowLeft, LogOut } from "lucide-react";
  * show (her card lives on her device alone), never the design.
  */
 
-/** The 20a ground, brought along because the chooser renders outside the layout. */
-export const GROUND = {
-  background: "#0B0B0C",
-  backgroundImage:
-    "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%), radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
-} as const;
+/**
+ * The door's ground, brought along because the chooser renders outside the
+ * layout. Light since 17 Sep 2026 (owner) and hard-coded rather than themed —
+ * the `.door` class beside it restates the whole token set for a light
+ * surface, so ink and ground agree whatever the device says. The amber bloom
+ * belonged to the dark room and does not survive the move.
+ */
+export const GROUND = { background: "#F7F3EB" } as const;
 
 /** The way back — an arrow in a soft grey disc (owner-directed), never a word. */
 export function BackButton({ onClick }: { onClick: () => void }) {
@@ -143,7 +146,7 @@ export function ChooserShell({
       column scrolls ITSELF inside that fixed box, and from `md` up the TV
       rule returns.
     */
-    <div className="force-dark flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
+    <div className="door flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
       <ChooserHeader onBack={onBack} screen={screen} />
 
       {/* the question and the profiles */}
