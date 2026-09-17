@@ -18,6 +18,7 @@ import {
   SeeMoreCard,
   splitForDensity,
 } from "@/components/login/ChooserShell";
+import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 
 interface Profile {
   id: string;
@@ -79,6 +80,10 @@ function Avatar({
  */
 export function ProfilesPage() {
   const navigate = useNavigate();
+  /* The chooser keeps the person's colour on every one of its states —
+     loading and PIN entry included, or the ground would change under them
+     mid-sign-in. */
+  const { attrs: themeAttrs } = useWorkspaceTheme();
   const location = useLocation();
   const { unlockProfile, profile: signedIn, signOut } = useAuth();
   const signedInId = signedIn?.id ?? null;
@@ -231,7 +236,7 @@ export function ProfilesPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-dvh items-center justify-center text-fg-muted" style={GROUND}>
+      <div {...themeAttrs} className="flex h-dvh items-center justify-center text-fg-muted" style={GROUND}>
         Loading…
       </div>
     );
@@ -252,7 +257,7 @@ export function ProfilesPage() {
   // ------------------------------------------------------------ PIN entry
   if (selected) {
     return (
-      <div className="flex h-dvh flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9" style={GROUND}>
+      <div {...themeAttrs} className="flex h-dvh flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9" style={GROUND}>
         <ChooserHeader
           onBack={() => {
             setSelected(null);
