@@ -8,6 +8,7 @@ import { HeaderBell } from "@/components/admin/HeaderBell";
 import { PaymentNotice } from "@/components/admin/PaymentNotice";
 import { useAuth } from "@/context/AuthContext";
 import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
+import { Wordmark } from "@/components/Wordmark";
 
 /**
  * The frame every management screen sits in: a thin bar naming the app, a
@@ -83,9 +84,7 @@ function AdminLayoutDesktop() {
           className="flex w-fit items-baseline gap-[9px] rounded-full px-5 py-[11px]"
           style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
-          <span className="text-[16px] font-medium leading-none" style={{ color: "var(--cream)" }}>
-            Recall
-          </span>
+          <Wordmark size={16} style={{ color: "var(--cream)" }} />
           <span
             className="hidden text-[11px] font-light italic leading-none xl:inline"
             style={{ color: "rgba(var(--ink-cream),.6)" }}

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import "./onboarding/site.css";
 import { HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { Wordmark } from "@/components/Wordmark";
 
 /**
  * One door, one credential, one form (M136, frame P1).
@@ -90,18 +91,22 @@ export function SignInPage() {
          device or the person's workspace colour says. */
       className="door flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
     >
-      <div className="flex flex-none items-center justify-between">
-        <span
-          className="flex items-baseline gap-[9px] rounded-full px-5 py-[11px]"
-          style={{ border: "1px solid rgba(var(--ink),.13)" }}
-        >
-          <span className="text-[16px] font-medium" style={{ color: "#14130F" }}>
-            Recall
-          </span>
-          <span className="text-[11px] font-light italic" style={{ color: "rgba(var(--ink-cream),.6)" }}>
-            A living archive
-          </span>
-        </span>
+      {/*
+        The mark sits centred at the top of the door, with help in the
+        corner beside it — three columns, so the wordmark is centred on the
+        page rather than on whatever is left over after the help icon.
+
+        It is the real wordmark now (design 16a–16f): RECALL in Roboto Bold
+        with the dot after the last L. The dot is `--accent`, which on this
+        light door resolves to the website's vermillion and in the dark
+        workspace to amber — one component, the right colour in each place.
+        The italic "A living archive" line that used to sit beside it is
+        gone from here: 16f is explicit that beside the mark, the dot and
+        the tagline compete for the same spot.
+      */}
+      <div className="grid flex-none grid-cols-[1fr_auto_1fr] items-center">
+        <span aria-hidden />
+        <Wordmark size={20} style={{ color: "var(--fg)" }} />
         {/*
           Help stays top right, out of the one action's way — as a mark, not
           a sentence.
@@ -117,7 +122,7 @@ export function SignInPage() {
           href="/help"
           aria-label="Need help?"
           title="Need help?"
-          className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[color] hover:text-fg"
+          className="-mr-2 flex h-11 w-11 flex-none items-center justify-center justify-self-end rounded-full transition-[color] hover:text-fg"
           style={{ color: "rgba(var(--ink-cream),.55)" }}
         >
           <HelpCircle className="h-[22px] w-[22px]" strokeWidth={1.8} aria-hidden />

@@ -24,6 +24,12 @@
   --s-paper: #f2f1ee;
   --s-slot: #e8e2d2;
   --s-max: 1220px;
+
+  /* The shared wordmark paints its dot with --accent so one component is
+     right in every place it appears. Inside .site that is the red dot the
+     design draws. Nothing else here reads --accent, so this only feeds the
+     mark. */
+  --accent: var(--s-red);
   --s-gutter: clamp(20px, 5vw, 64px);
 
   background: var(--s-ground);

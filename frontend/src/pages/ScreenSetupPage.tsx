@@ -5,6 +5,7 @@ import { Monitor } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { BackButton, GROUND } from "@/components/login/ChooserShell";
+import { Wordmark } from "@/components/Wordmark";
 
 /**
  * Handing this machine the family's screen.
@@ -86,9 +87,7 @@ export function ScreenSetupPage() {
           className="flex items-baseline gap-[9px] rounded-full px-5 py-[11px]"
           style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
-          <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
-            Recall
-          </span>
+          <Wordmark size={16} style={{ color: "var(--cream)" }} />
           <span className="text-[11px] font-light italic" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             A living archive
           </span>
