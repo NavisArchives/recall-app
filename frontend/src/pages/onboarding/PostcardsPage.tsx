@@ -12,6 +12,38 @@ import { PublicFooter } from "@/components/public/PublicFooter";
  */
 
 const COPY = {
+  fr: {
+    eyebrow: "LA CARTE POSTALE",
+    title: "Un souvenir que vous postez, un monde qu'elle ouvre.",
+    lead:
+      "Chaque archive Recall a un battement de cœur : une vraie carte, imprimée et postée, qui arrive dans sa boîte aux lettres comme le courrier l'a toujours fait. Au dos, un nombre à deux chiffres. Ce nombre ouvre les souvenirs sur son écran.",
+    steps: [
+      {
+        n: "01",
+        title: "Vous envoyez un souvenir",
+        body:
+          "Depuis votre téléphone : choisissez une photographie, et la carte reprend ses mots de la chaîne qu'elle ouvre. Rien à mettre en page, rien à taper deux fois.",
+      },
+      {
+        n: "02",
+        title: "Elle arrive dans sa boîte aux lettres",
+        body:
+          "Une carte imprimée, à son nom, avec la photographie au recto et un court message au verso — le genre de courrier qu'on garde sur la cheminée.",
+      },
+      {
+        n: "03",
+        title: "Elle l'ouvre avec un nombre",
+        body:
+          "Sur la carte, il est écrit : pour ouvrir, tapez 02. Elle le tape sur le grand clavier — ou pose une carte reliée sur le lecteur — et toute la chaîne est là, sur son écran.",
+      },
+    ],
+    why: "Pourquoi une carte, et pas une notification ?",
+    whyBody:
+      "Parce que le courrier, ses mains le connaissent déjà. Une carte, on la tient dans la main, on la pose debout, on la retrouve le dimanche. Elle ne lui demande rien de neuf à apprendre — elle lui demande ce qu'elle fait depuis toujours : lire le nombre, et regarder.",
+    cta: "Voir ce que coûte Recall",
+    request: "Demander une invitation",
+    back: "← Retour",
+  },
   en: {
     eyebrow: "THE POSTCARD",
     title: "A memory you post, a world she opens.",

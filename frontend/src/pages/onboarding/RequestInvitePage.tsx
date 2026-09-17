@@ -26,6 +26,33 @@ type Tier = "digital" | "dock";
 type Period = "monthly" | "yearly";
 
 const COPY = {
+  fr: {
+    title: "Demander une invitation",
+    lead: "Quatre choses, et une personne les lit. Rien n’est facturé sur cette page.",
+    yourEmail: "VOTRE E-MAIL",
+    yourName: "VOTRE NOM",
+    forWhom: "POUR QUI EST-CE",
+    forWhomHint: "Une phrase suffit — de qui il s’agit, et où vous habitez.",
+    which: "QUEL RECALL",
+    tiers: {
+      digital: { name: "Recall", line: "Sur l’écran qu’ils ont déjà. Rien à installer." },
+      dock: { name: "Recall Dock — précommander l’appareil", line: "Un média-hub avec un clavier et un lecteur de cartes connectées. Facturé séparément quand il sera prêt à être expédié." },
+    },
+    how: "COMMENT VOUS SOUHAITEZ PAYER",
+    periods: {
+      monthly: { name: "Mensuel", line: "€25 par mois, TVA comprise" },
+      setup: "Plus des frais d’installation uniques — €75 pour Recall, €490 pour le Recall Dock.",
+      yearly: { name: "Annuel", line: "€275 par an — un mois gratuit" },
+    },
+    send: "Envoyer",
+    sending: "Envoi…",
+    privacy: "Nous gardons ce que vous envoyez pour y répondre, et pour rien d’autre. Lisez la",
+    privacyLink: "politique de confidentialité",
+    thanks: "Merci",
+    arrived: "Votre demande est bien arrivée. Recall est volontairement petit et les invitations partent lentement — une personne lira ceci et vous répondra à cette adresse, avec une facture si cela vous convient.",
+    back: "Retour",
+    failed: "Cela n’a pas pu être envoyé.",
+  },
   en: {
     title: "Ask for an invitation",
     lead: "Four things, and a person reads them. Nothing is charged on this page.",

@@ -3,6 +3,20 @@ import { SELLER } from "@/lib/seller";
 import { PublicPage, Clause } from "@/components/public/PublicPage";
 
 const COPY = {
+  fr: {
+    eyebrow: "AIDE",
+    title: "Une personne lit cette boîte mail.",
+    lead: "Recall est volontairement petit. Il n’y a pas de système de tickets ni de chatbot — vous écrivez, et quelqu’un qui a construit Recall vous répond, en un jour ouvrable.",
+    back: "← Retour",
+    write: "Écrivez-nous",
+    writeBody: "Pour tout : un écran qui est devenu noir, une carte qui n’est pas arrivée, un mot de passe que vous avez perdu, une question avant de vous inscrire.",
+    signin: "Se connecter",
+    signinBody: "Vous vous connectez avec l’e-mail et le mot de passe de la famille sur recall.family/login. Si le mot de passe est perdu, utilisez « Oublié ? » sur cette page — un lien arrive à l’adresse e-mail de la famille et fonctionne une seule fois, pendant 30 minutes.",
+    screen: "Son écran",
+    screenBody: "L’écran continue de défiler tout seul. S’il affiche une page de connexion après une coupure de courant ou un déménagement, un administrateur le réassocie depuis Paramètres → Écrans dans l’espace famille.",
+    cards: "Cartes postales et cartes",
+    cardsBody: "Chaque carte est imprimée et postée à la main. Cartes → la carte → sa chronologie montre où elle se trouve. Une carte qui n’est pas arrivée après dix jours ouvrables : écrivez-nous, et elle est réimprimée sans frais.",
+  },
   en: {
     eyebrow: "HELP",
     title: "A person reads this inbox.",

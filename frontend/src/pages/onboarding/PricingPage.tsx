@@ -22,6 +22,55 @@ import { PublicFooter } from "@/components/public/PublicFooter";
  */
 
 const COPY = {
+  fr: {
+    eyebrow: "CE QUE RECALL COÛTE",
+    title: "Les mêmes archives, deux façons de les avoir chez soi.",
+    lead:
+      "Dans les deux cas, ce sont les mêmes archives et le même cycle — une carte dans la boîte aux lettres, des souvenirs sur l'écran. La différence : Recall tourne sur l'écran que vous avez déjà, ou il arrive avec son propre dock.",
+    setupLabel: "frais d'installation uniques",
+    monthly: "Ensuite €25 par mois pour l'un comme pour l'autre, TVA de 21% comprise — ou €275 par an, avec un mois gratuit.",
+    arrives: "Ce qui arrive",
+    tiers: [
+      {
+        key: "digital",
+        name: "Recall",
+        who: "Pour l'écran que vous avez déjà",
+        arrives: "Chaque mois, une carte imprimée par la poste, à son nom",
+        hardware: "Rien à installer. Recall tourne sur sa télévision ou sur un écran dans la pièce, et s'ouvre avec un numéro.",
+        setup: "€75",
+        device: "Installé sur un écran que vous avez déjà" as string | null,
+      },
+      {
+        key: "dock",
+        name: "Recall Dock",
+        who: "L'expérience physique complète",
+        arrives: "Le dock, livré à la porte — et la même carte chaque mois",
+        hardware: "Un hub média avec un clavier et un lecteur de cartes connectées. Une carte posée dessus ouvre son canal.",
+        setup: "€490",
+        device: "Le Dock inclus, il vous appartient" as string | null,
+      },
+    ],
+    includes: "Les deux comprennent",
+    included: [
+      "Les archives personnelles — canaux, photos, films, récits",
+      "L'espace de la famille, depuis n'importe quel téléphone ou ordinateur portable",
+      "Une carte par la poste, à son nom, qui ouvre un canal sur son écran",
+      "Le stockage, les mises à jour et une personne à qui envoyer un e-mail",
+    ],
+    smallPrint: "Les petits caractères, en entier",
+    promises: [
+      "Chaque prix est le total que vous payez, TVA de 21% comprise. Pas de frais cachés, pas de durée minimale.",
+      "Des frais d'installation uniques de €75 pour Recall, ou €490 pour le Recall Dock, facturés une seule fois au début.",
+      "Ensuite €25 par mois, ou €275 par an avec un mois gratuit. Vous pouvez arrêter chaque mois par e-mail ; cela se termine à la fin de la période payée.",
+      "Garantie de 30 jours : arrêtez dans les 30 jours après votre premier paiement et tout vous est remboursé.",
+      "En cas de décès, la facturation s'arrête le jour où vous nous le dites. Vous recevez l'ensemble des archives en téléchargement dans les 14 jours.",
+      "Le paiement se fait par facture une fois votre demande acceptée — aucune donnée de carte bancaire sur ce site. Le Dock n'est facturé que lorsqu'il est prêt à partir, avec une date.",
+      "Le droit légal de rétractation de 14 jours s'applique en plus. Les conditions et le formulaire type se trouvent sur la page des conditions.",
+    ],
+    cta: "Demander une invitation",
+    note: "Recall est uniquement sur invitation. Faites la demande, dites laquelle des deux vous voulez et comment vous souhaitez payer, et une personne vous répond.",
+    back: "← Retour",
+  },
   en: {
     eyebrow: "WHAT RECALL COSTS",
     title: "One archive, two ways to hold it.",

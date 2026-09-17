@@ -1,8 +1,18 @@
 import { Link } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
-import { SELLER, sellerIsRegistered } from "@/lib/seller";
+import { SELLER, sellerIsRegistered, sellerRegion } from "@/lib/seller";
 
 const COPY = {
+  fr: {
+    privacy: "Confidentialité",
+    terms: "Conditions",
+    postcards: "Cartes",
+    pricing: "Prix",
+    help: "Aide",
+    runBy: "géré par",
+    from: "depuis",
+    details: "Les coordonnées du vendeur enregistré apparaissent ici avant la première facture.",
+  },
   en: {
     privacy: "Privacy",
     terms: "Terms",
@@ -36,7 +46,7 @@ const COPY = {
 export function PublicFooter() {
   const [lang] = useLang();
   const t = COPY[lang];
-  const region = lang === "nl" ? SELLER.regionNl : SELLER.region;
+  const region = sellerRegion(lang);
   const link = "transition-colors hover:text-fg";
   return (
     <footer

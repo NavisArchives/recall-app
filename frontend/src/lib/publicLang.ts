@@ -1,31 +1,40 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 /**
- * The public pages' two languages (backlog #7 — Dutch at launch).
+ * The public pages' three languages: French, Dutch and English (owner,
+ * 17 Sep 2026).
  *
- * Deliberately NOT an i18n framework: the bilingual surface is the handful
- * of public pages, each of which keeps its own copy table next to its own
- * layout. A keyed catalogue with interpolation would be machinery for a
- * problem this product does not have — and the workspace stays English until
- * the owner has read the Dutch as a Fleming (his call, 28 Aug).
+ * Deliberately NOT an i18n framework: each public page keeps its own copy
+ * table next to its own layout, so the words and the thing they sit in are
+ * read together. A keyed catalogue with interpolation would be machinery for
+ * a surface this size — the workspace is the one that will eventually need
+ * it, and that is a separate piece of work.
  *
- * The choice is per-browser, remembered, and defaults to Dutch only when the
- * browser itself says Dutch — a Flemish family sees their language first, and
- * nobody else is guessed at.
+ * The choice is per-browser and remembered. An unset browser is guessed at
+ * once, from its own language, and only for the two languages Belgium
+ * actually speaks; everyone else opens in English.
  */
-export type Lang = "en" | "nl";
+export const LANGS = ["fr", "nl", "en"] as const;
+export type Lang = (typeof LANGS)[number];
 
 const KEY = "recall-lang";
 const listeners = new Set<() => void>();
 
+function isLang(value: unknown): value is Lang {
+  return typeof value === "string" && (LANGS as readonly string[]).includes(value);
+}
+
 function read(): Lang {
   try {
     const stored = localStorage.getItem(KEY);
-    if (stored === "en" || stored === "nl") return stored;
+    if (isLang(stored)) return stored;
   } catch {
     /* storage can be unavailable; the default below covers it */
   }
-  return navigator.language?.toLowerCase().startsWith("nl") ? "nl" : "en";
+  const browser = navigator.language?.toLowerCase() ?? "";
+  if (browser.startsWith("nl")) return "nl";
+  if (browser.startsWith("fr")) return "fr";
+  return "en";
 }
 
 export function setLang(next: Lang): void {
@@ -49,7 +58,12 @@ export function useLang(): [Lang, (next: Lang) => void] {
   return [lang, setLang];
 }
 
-/** The little EN·NL switch every public page wears in its nav. */
+/** The FR·NL·EN switch every public page wears in its nav. */
 export function langLabel(l: Lang): string {
   return l.toUpperCase();
+}
+
+/** The next language in the ring, for a switch that is one control. */
+export function nextLang(l: Lang): Lang {
+  return LANGS[(LANGS.indexOf(l) + 1) % LANGS.length];
 }
