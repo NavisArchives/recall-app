@@ -1,46 +1,75 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
-import { BackCircle } from "@/components/BackCircle";
-import { PublicHeader } from "@/components/public/PublicHeader";
+import { LangToggle } from "@/components/login/LangToggle";
+import { Wordmark } from "@/components/Wordmark";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import "./site.css";
 
 /**
- * The Archive Service — the one thing Recall does with its hands.
+ * The Archive Service — "Recall Archive Service v2.dc.html" (Claude Design
+ * project 6d67cd0d, 18 Sep 2026), rebuilt screen for screen.
  *
- * Everything else the product sells is software a family runs themselves.
- * This is the opposite: somebody comes to the house for half a day, digitises
- * the photographs, and — this is the part that is actually being sold — writes
- * down what the person in the room still remembers about them.
+ * Six screens: a dark hero, the session, what we do, what you get, the price,
+ * the footer. The argument is the same one the owner wrote out by hand a day
+ * earlier — a photograph outlives the memory of it, so scanning alone
+ * preserves half of what a family thinks it is preserving — but the design
+ * tells it with pictures rather than paragraphs, and that is the change. The
+ * long prose version of this page is gone; every section now shows the thing
+ * it is describing.
  *
- * THE ARGUMENT IS THE OWNER'S, given as finished copy on 17 Sep 2026, and the
- * page is built around its shape rather than around a feature list: a
- * photograph outlives the memory of it, so scanning alone preserves half of
- * what a family thinks it is preserving. "A photograph can tell someone what
- * happened. A story can let them understand it."
+ * THE DARK BANDS ARE THE LANDING PAGE'S OWN DEVICE, not a theme. Three
+ * screens sit on near-black with a heavily blurred photograph and two angled
+ * gradients over it, exactly as the landing hero and the sign-in door do. The
+ * owner's rule that no public page carries a dark *theme* is about family
+ * colour schemes following you around the public site; it has never meant the
+ * site cannot have a dark band, and this design has three.
  *
- * THE PRICE SITS IN THE MIDDLE, not at the top. The first draft of this page
- * opened with €450 on the grounds that burying a price reads as evasion —
- * true of a subscription page, wrong here, where the figure answers a question
- * the reader has not asked yet. It comes after the argument for why a person
- * has to be in the room, which is what the €450 actually buys.
+ * WHAT IS DRAWN, NOT LIVE. The scan card with its tagged hotspots, the
+ * workstation window, the pile of loose photographs and the finished archive
+ * are all pictures of the product, built from the same photographs the rest of
+ * the site uses. Nothing here reads a database — this is a page a stranger
+ * sees before they have an archive at all.
  *
- * THE FIGURES: €450 one time, a half-day at home, up to 500 photographs. A
- * bigger collection is no longer "quoted" — it has its own answer near the
- * foot, the studio workflow, which is a real alternative rather than a number
- * nobody can stand behind.
+ * TWO PLACES WHERE THE DESIGN AND THE PRODUCT DISAGREE, and the product wins:
  *
- * WHAT "FOR LIFE" MEANS IS WRITTEN DOWN, because it is the sentence a family
- * will remember and the one most easily overpromised. The FILES are theirs
- * permanently — the export already builds exactly that, a folder of
- * photographs and a page that opens without internet or an account. Using
- * Recall on her screen stays the monthly service. Those are two different
- * promises and the page gives them their own section rather than small print.
+ *   - The design's footer hard-codes ADMIN@RECALL.BE and "EN / NL". The real
+ *     footer is the shared `PublicFooter`, which reads lib/seller.ts — the
+ *     address there is admin@recall.family — and the site speaks three
+ *     languages, not two. Shipping a contact address the company does not own
+ *     onto a live commercial page is not a design decision to honour.
+ *   - The design's nav links to other .dc.html files. Here they are routes.
+ *
+ * The design also drops two lines the owner's own copy carried in its included
+ * list — one month of Recall, and no setup fee on the digital configuration.
+ * They are not re-added here: this is the design, and those are money
+ * promises, so putting them back is the owner's call and not a builder's.
  */
+
+/* The design's own palette. `#FBF8F1` is the one value site.css has no token
+   for — the near-white a printed photograph is mounted on. */
+const INK = "#131110";
+const CARD = "#FBF8F1";
+const SLOT = "#E8E2D2";
+const RED = "#C13B22";
+const AMBER = "#E29A68";
+const CREAM = "#F2F1EE";
+
+const PHOTO = {
+  hero: "/site/geraldine-11.jpg",
+  work: "/site/geraldine-7.jpg",
+  scan: "/site/geraldine-8.jpg",
+  window: "/site/christine-window.jpg",
+  holiday: "/site/sicily.jpg",
+} as const;
 
 const COPY = {
   fr: {
-    back: "Retour",
+    navHow: "Comment ça marche",
+    navService: "Service d’archivage",
+    navPricing: "Prix",
+    navSignIn: "Se connecter",
+    tagline: "Une archive vivante",
+
     eyebrow: "SERVICE D’ARCHIVAGE",
     title: "Les photographies ne sont que la moitié de l’histoire",
     survives: "Une photographie peut traverser cent ans.",
@@ -51,137 +80,94 @@ const COPY = {
       "Qui est le petit garçon dans le coin ?",
     ],
     disappear: "Ce sont ces choses-là qui disparaissent en premier.",
-    both: "Recall aide les familles à préserver les deux.",
-    bothBody:
-      "Nous venons chez vous avec tout le matériel nécessaire pour numériser les photographies qui comptent, et nous prenons le temps de recueillir les histoires, les noms, les lieux et les moments qui les entourent.",
-    soThat: "Ainsi, dans des années, votre famille n’aura pas seulement la photographie.",
-    stillKnow: "Elle saura encore ce qu’elle voulait dire.",
-    cta: "Demander une séance d’archivage",
+    forever: "Nous vous aiderons à les faire durer pour toujours.",
+    book: "Réserver une séance",
+    whoIsShe: "qui est-elle ?",
+    unknown: "INCONNUE",
 
-    sessionLabel: "UNE SÉANCE D’ARCHIVAGE PERSONNELLE",
-    sessionTitle: "Nous venons à vous",
-    sessionLead:
-      "Vous n’avez rien à trier au préalable. Vous n’avez nulle part où vous déplacer. Et vous ne confiez vos photographies à personne.",
-    sessionBody:
-      "Nous apportons le matériel chez vous et nous passons une demi-journée avec vous, à parcourir les photographies à votre rythme.",
-    sessionDoes: [
-      "Nous les numérisons.",
-      "Nous les organisons.",
-      "Et, quand cela vous revient, nous recueillons l’histoire aussi.",
-    ],
-    quotes: [
-      "« Ça, c’est ma sœur. »",
-      "« C’était l’été où nous sommes allés en Espagne. »",
-      "« C’était notre premier appartement. »",
-      "« C’était le dernier Noël avant que papa tombe malade. »",
-    ],
-    quotesAfter: "Ces détails font partie de l’archive.",
-    quotesWhy:
-      "Parce que préserver une photographie sans préserver la mémoire qui l’entoure, ce n’est faire que la moitié du travail.",
+    s1Label: "01 · UNE SÉANCE D’ARCHIVAGE PERSONNELLE",
+    s1Title: "Nous venons à vous.",
+    s1Body:
+      "Vous n’avez rien à trier, nulle part où aller, et personne à qui confier vos photographies. Nous apportons le matériel et passons une demi-journée à votre table, à votre rythme.",
+    s1Steps: ["NOUS VENONS CHEZ VOUS.", "NOUS PARLONS ET NOUS NOTONS.", "ET NOUS PRÉSERVONS CE DONT VOUS VOUS SOUVENEZ."],
 
-    stepsLabel: "DE LA PHOTOGRAPHIE À L’ARCHIVE VIVANTE",
-    steps: [
-      {
-        n: "01",
-        name: "Nous numérisons",
-        body: "Nous numérisons avec soin les photographies qui comptent le plus, chez vous.",
-        note: "Vos originaux restent chez vous.",
-      },
-      {
-        n: "02",
-        name: "Nous préservons le contexte",
-        body: "En les parcourant, nous recueillons ce dont vous vous souvenez — les noms, les dates, les lieux, les liens et les histoires.",
-        note: "Ce qui donne son sens à une photographie.",
-      },
-      {
-        n: "03",
-        name: "Nous construisons l’archive",
-        body: "Tout est organisé en une archive Recall personnelle, prête à être enrichie par la famille et à être rouverte sur son écran par celle à qui elle appartient.",
-        note: null,
-      },
+    scan: "SCAN 041",
+    tagged4: "4 DÉTAILS NOTÉS",
+    tagged3: "3 DÉTAILS NOTÉS",
+    kPerson: "PERSONNE",
+    kPlace: "LIEU",
+    kDate: "DATE",
+    kStory: "HISTOIRE",
+    qSister: "« C’est ma sœur. »",
+    qSeafront: "« Sur la digue à Ostende. »",
+    qSummer82: "« L’été 1982. »",
+    qCousin: "« Le garçon au ballon, c’est son cousin Thomas. »",
+    qSpain: "« L’été où nous sommes allés en Espagne. »",
+
+    s2Label: "02 · CE QUE NOUS FAISONS",
+    s2Title: "Nous transformons vos souvenirs en archive.",
+    flowA: ["NUMÉRISER", "PRÉSERVER", "CONSTRUIRE"],
+    workstation: "recall · poste d’archivage",
+    recording: "ENREGISTREMENT",
+    tagging: "SCAN 041 · ANNOTATION",
+    count: "041 / 412",
+    vPerson: "Rosa — sa sœur",
+    vPlace: "Ostende, la digue",
+    vDate: "Juillet 1982",
+    listening: "à l’écoute…",
+    elapsed: "0:42",
+    heard: "« Le garçon au ballon, c’est son cousin Thomas… »",
+    does: [
+      ["NUMÉRISER —", "les photographies qui comptent, chez vous"],
+      ["PRÉSERVER —", "les noms, les dates, les lieux et les histoires"],
+      ["CONSTRUIRE —", "une seule archive Recall personnelle"],
     ],
 
-    preserveLabel: "CE QUE NOUS PRÉSERVONS",
-    preserve: [
-      { name: "PHOTOGRAPHIES", body: "Les images elles-mêmes, numérisées avec soin." },
-      { name: "PERSONNES", body: "Les noms, les liens et les personnes qui y apparaissent." },
-      { name: "LIEUX", body: "Les maisons, les villes, les vacances et les endroits où la vie s’est passée." },
-      { name: "DATES", body: "Les moments et les années qui donnent à une photographie sa place dans le temps." },
-      { name: "HISTOIRES", body: "Les détails que seule une personne qui était là peut raconter." },
-      {
-        name: "SOUVENIRS",
-        body: "Le sens derrière la photographie — pourquoi elle comptait, et pourquoi elle devrait compter encore.",
-      },
-    ],
-    preserveClose: [
-      "Une photographie peut dire à quelqu’un ce qui s’est passé.",
-      "Une histoire lui permet de le comprendre.",
+    s3Label: "03 · CE QUE VOUS RECEVEZ",
+    s3TitleA: "Une seule archive,",
+    s3TitleB: "à vous pour toujours.",
+    s3Body:
+      "Tout ce qui était éparpillé sur une vie devient une archive que vous gardez sous forme de fichiers ordinaires. Pas d’application, pas de compte, rien à renouveler.",
+    comesIn: "CE QUI ENTRE",
+    youReceive: "CE QUE VOUS RECEVEZ",
+    piles: ["PERSONNES", "LIEUX", "DATES", "SOUVENIRS"],
+    flowB: ["NUMÉRISÉ", "ANNOTÉ", "PRÉSERVÉ"],
+    driveName: "archive-peeters-2026 / accueil",
+    month: "SEPTEMBRE 2026",
+    archiveTitle: "L’archive de votre famille",
+    archiveSub: "huit canaux · s’ouvre dans n’importe quel navigateur",
+    channels: ["Famille", "Vacances", "La maison", "Voix"],
+    counts: "412 PHOTOGRAPHIES · 14 ENREGISTREMENTS",
+    noInternet: "AUCUNE CONNEXION NÉCESSAIRE",
+    driveNote: [
+      "UN PETIT SITE HORS LIGNE SUR UN DISQUE — ET LES FICHIERS BRUTS",
+      "À VOUS DÉFINITIVEMENT · RIEN À RENOUVELER",
     ],
 
-    priceLabel: "TOUT COMPRIS",
+    s4Label: "COMMENÇONS",
+    s4Title: "Que l’histoire continue",
+    pricing: "PRIX",
     price: "€450",
-    priceUnit: "une seule fois",
-    priceNote: "Une demi-journée d’archivage personnel à domicile, jusqu’à 500 photographies comprises.",
+    once: "UNE SEULE FOIS",
+    priceNote: "Une demi-journée à domicile · jusqu’à 500 photographies",
+    included: "CE QUI EST COMPRIS",
     includes: [
-      { name: "VISITE À DOMICILE", body: "Nous venons chez vous avec tout le nécessaire." },
-      { name: "JUSQU’À 500 PHOTOGRAPHIES", body: "Numérisées et organisées pendant la séance." },
-      { name: "PRÉSERVATION DES HISTOIRES", body: "Noms, lieux, dates et souvenirs recueillis en chemin." },
-      {
-        name: "MISE EN FORME PERSONNELLE",
-        body: "Nous vous aidons à transformer une collection de photographies en une archive qui a du sens.",
-      },
-      { name: "VOS ORIGINAUX RESTENT CHEZ VOUS", body: "Rien ne doit quitter votre maison." },
-      {
-        name: "VOS FICHIERS, À VIE",
-        body: "Vous recevez vos photographies sous forme de fichiers ordinaires, à garder, copier et déplacer où vous voulez.",
-      },
-      { name: "UN MOIS DE RECALL", body: "Votre premier mois d’archive vivante est compris." },
-      {
-        name: "PAS DE FRAIS D’INSTALLATION",
-        body: "Poursuivez avec Recall sur un écran que vous avez déjà, sans frais d’installation supplémentaires.",
-      },
+      ["VISITE À DOMICILE", "Nous venons chez vous."],
+      ["JUSQU’À 500 PHOTOGRAPHIES", "Numérisées et organisées."],
+      ["PRÉSERVATION DES HISTOIRES", "Noms, lieux, dates et souvenirs recueillis."],
+      ["MISE EN FORME PERSONNELLE", "Nous transformons la matière en archive structurée."],
+      ["VOS ORIGINAUX RESTENT CHEZ VOUS", "Rien ne doit quitter la maison — nous apportons le matériel."],
+      ["VOTRE ARCHIVE, À VOUS", "Vous recevez un export complet de l’archive."],
     ],
-
-    ownLabel: "VOS PHOTOGRAPHIES SONT LES VÔTRES. TOUJOURS.",
-    own: ["Recall est un service.", "Votre archive familiale, non."],
-    ownBody:
-      "À la fin de la séance, vous recevez vos photographies numérisées sous forme de fichiers ordinaires, à garder définitivement. Vous pouvez les copier, les déplacer, les sauvegarder ou les utiliser ailleurs. Si vous arrêtez Recall un jour, vos fichiers restent les vôtres.",
-    ownClose: "Nous préservons l’archive. Vous gardez les souvenirs.",
-
-    memoryLabel: "CELUI QUI S’EN SOUVIENT FAIT PARTIE DE L’ARCHIVE",
-    memory: [
-      "Certaines des informations les plus importantes sur une photographie ne pourront jamais être retrouvées à partir de l’image elle-même.",
-      "Elles vivent dans la mémoire de quelqu’un.",
-      "C’est pourquoi nous ne nous contentons pas de scanner des photographies et de vous laisser un dossier de fichiers.",
-    ],
-    memoryDoes: [
-      "Nous nous asseyons avec vous.",
-      "Nous écoutons.",
-      "Et nous préservons ce dont vous vous souvenez encore.",
-    ],
-    memoryBecause: "Parce qu’un jour, quelqu’un regardera cette photographie et demandera :",
-    memoryQuestion: "« Qui sont-ils ? »",
-    memoryAnswer: "Et la réponse devrait encore être là.",
-
-    bannerA: "LA PHOTOGRAPHIE NOUS SURVIVRA PEUT-ÊTRE.",
-    bannerB: "L’HISTOIRE N’EST PAS OBLIGÉE DE DISPARAÎTRE AVEC NOUS.",
-
-    studioLabel: "VOUS PRÉFÉREZ TOUT NOUS CONFIER ?",
-    studioBody:
-      "Pour les archives plus importantes, nous pouvons aussi organiser un enlèvement et un travail en atelier. Vous nous apportez les photographies, ou nous venons les chercher ; nous les numérisons séparément et nous vous rendons les originaux une fois l’archive terminée.",
-
-    finalTitle: "Prêt à préserver ce qui compte ?",
-    finalLines: [
-      "Donnez-nous un après-midi.",
-      "Sortez les photographies.",
-      "Nous vous aiderons à en faire quelque chose que votre famille pourra garder, comprendre et retrouver.",
-    ],
-    finalNote:
-      "Rien n’est facturé lorsque vous envoyez une demande. Une personne vous contacte, répond à vos questions et convient d’une date avec vous.",
   },
 
   nl: {
-    back: "Terug",
+    navHow: "Zo werkt het",
+    navService: "Archiefdienst",
+    navPricing: "Prijzen",
+    navSignIn: "Inloggen",
+    tagline: "Een levend archief",
+
     eyebrow: "ARCHIEFDIENST",
     title: "De foto’s zijn maar de helft van het verhaal",
     survives: "Een foto kan honderd jaar meegaan.",
@@ -192,132 +178,94 @@ const COPY = {
       "Wie is dat jongetje in de hoek?",
     ],
     disappear: "Dat zijn de dingen die het eerst verdwijnen.",
-    both: "Recall helpt families om allebei te bewaren.",
-    bothBody:
-      "Wij komen bij je thuis met alles wat nodig is om de foto’s te digitaliseren die ertoe doen, en we nemen de tijd om de verhalen, namen, plaatsen en momenten erachter vast te leggen.",
-    soThat: "Zo heeft je familie over jaren niet alleen de foto.",
-    stillKnow: "Ze weten dan nog altijd wat ze betekende.",
-    cta: "Vraag een archiefsessie aan",
+    forever: "Wij helpen je ze voorgoed te bewaren.",
+    book: "Boek een sessie",
+    whoIsShe: "wie is zij?",
+    unknown: "ONBEKEND",
 
-    sessionLabel: "EEN PERSOONLIJKE ARCHIEFSESSIE",
-    sessionTitle: "Wij komen naar jou",
-    sessionLead:
-      "Je hoeft vooraf niets uit te zoeken. Je hoeft nergens naartoe. En je hoeft je foto’s aan niemand af te geven.",
-    sessionBody:
-      "Wij brengen de apparatuur mee naar je huis en nemen een halve dag de tijd met jou, om de foto’s op jouw tempo door te nemen.",
-    sessionDoes: [
-      "Wij digitaliseren ze.",
-      "Wij ordenen ze.",
-      "En als het je te binnen schiet, leggen we ook het verhaal vast.",
-    ],
-    quotes: [
-      "“Dat is mijn zus.”",
-      "“Dat was de zomer dat we naar Spanje gingen.”",
-      "“Dit was ons eerste appartement.”",
-      "“Dat was de laatste kerst voor papa ziek werd.”",
-    ],
-    quotesAfter: "Die details worden deel van het archief.",
-    quotesWhy: "Want een foto bewaren zonder de herinnering eromheen te bewaren, is maar het halve werk.",
+    s1Label: "01 · EEN PERSOONLIJKE ARCHIEFSESSIE",
+    s1Title: "Wij komen naar jou.",
+    s1Body:
+      "Je hoeft niets uit te zoeken, nergens naartoe, en je foto’s aan niemand af te geven. Wij brengen de apparatuur mee en nemen een halve dag aan jouw tafel, op jouw tempo.",
+    s1Steps: ["WIJ KOMEN LANGS.", "WIJ PRATEN EN NOTEREN.", "EN WIJ BEWAREN WAT JIJ JE NOG HERINNERT."],
 
-    stepsLabel: "VAN FOTO NAAR LEVEND ARCHIEF",
-    steps: [
-      {
-        n: "01",
-        name: "Wij digitaliseren",
-        body: "We digitaliseren zorgvuldig de foto’s die het meest betekenen, bij jou thuis.",
-        note: "Je originelen blijven bij jou.",
-      },
-      {
-        n: "02",
-        name: "Wij bewaren de context",
-        body: "Terwijl we ze doornemen, leggen we vast wat jij je herinnert — namen, data, plaatsen, banden en verhalen.",
-        note: "De dingen die een foto betekenis geven.",
-      },
-      {
-        n: "03",
-        name: "Wij bouwen het archief",
-        body: "Alles wordt geordend tot een persoonlijk Recall-archief, klaar voor de familie om verder aan te bouwen en voor degene van wie het is om weer te openen op haar scherm.",
-        note: null,
-      },
+    scan: "SCAN 041",
+    tagged4: "4 DETAILS GENOTEERD",
+    tagged3: "3 DETAILS GENOTEERD",
+    kPerson: "PERSOON",
+    kPlace: "PLAATS",
+    kDate: "DATUM",
+    kStory: "VERHAAL",
+    qSister: "“Dat is mijn zus.”",
+    qSeafront: "“Op de zeedijk in Oostende.”",
+    qSummer82: "“De zomer van 1982.”",
+    qCousin: "“De jongen met de bal is haar neef Thomas.”",
+    qSpain: "“De zomer dat we naar Spanje gingen.”",
+
+    s2Label: "02 · WAT WIJ DOEN",
+    s2Title: "Wij maken van wat jij je herinnert een archief.",
+    flowA: ["DIGITALISEREN", "BEWAREN", "BOUWEN"],
+    workstation: "recall · archiefwerkplek",
+    recording: "OPNAME",
+    tagging: "SCAN 041 · NOTEREN",
+    count: "041 / 412",
+    vPerson: "Rosa — haar zus",
+    vPlace: "Oostende, de zeedijk",
+    vDate: "Juli 1982",
+    listening: "luistert…",
+    elapsed: "0:42",
+    heard: "“De jongen met de bal is haar neef Thomas…”",
+    does: [
+      ["DIGITALISEREN —", "de foto’s die ertoe doen, bij jou thuis"],
+      ["BEWAREN —", "namen, data, plaatsen en verhalen"],
+      ["BOUWEN —", "één persoonlijk Recall-archief"],
     ],
 
-    preserveLabel: "WAT WIJ BEWAREN",
-    preserve: [
-      { name: "FOTO’S", body: "De beelden zelf, zorgvuldig gedigitaliseerd." },
-      { name: "MENSEN", body: "Namen, banden en de mensen die erop staan." },
-      { name: "PLAATSEN", body: "De huizen, steden, vakanties en plekken waar het leven gebeurde." },
-      { name: "DATA", body: "De momenten en jaren die een foto haar plaats in de tijd geven." },
-      { name: "VERHALEN", body: "De details die alleen iemand die erbij was kan vertellen." },
-      {
-        name: "HERINNERINGEN",
-        body: "De betekenis achter de foto — waarom ze ertoe deed, en waarom ze dat moet blijven doen.",
-      },
-    ],
-    preserveClose: [
-      "Een foto kan iemand vertellen wat er gebeurd is.",
-      "Een verhaal laat het hem begrijpen.",
+    s3Label: "03 · WAT JE KRIJGT",
+    s3TitleA: "Eén archief,",
+    s3TitleB: "en voorgoed van jou.",
+    s3Body:
+      "Alles wat over een heel leven verspreid raakte wordt één archief dat je als gewone bestanden houdt. Geen app, geen account, niets te verlengen.",
+    comesIn: "WAT ERIN GAAT",
+    youReceive: "WAT JE KRIJGT",
+    piles: ["MENSEN", "PLAATSEN", "DATA", "HERINNERINGEN"],
+    flowB: ["GEDIGITALISEERD", "GENOTEERD", "BEWAARD"],
+    driveName: "archief-peeters-2026 / start",
+    month: "SEPTEMBER 2026",
+    archiveTitle: "Het archief van je familie",
+    archiveSub: "acht kanalen · opent in elke browser",
+    channels: ["Familie", "Vakanties", "Het huis", "Stemmen"],
+    counts: "412 FOTO’S · 14 OPNAMES",
+    noInternet: "GEEN INTERNET NODIG",
+    driveNote: [
+      "EEN KLEINE OFFLINE WEBSITE OP EEN SCHIJF — PLUS DE GEWONE BESTANDEN",
+      "VOORGOED VAN JOU · NIETS TE VERLENGEN",
     ],
 
-    priceLabel: "ALLES INBEGREPEN",
+    s4Label: "LATEN WE BEGINNEN",
+    s4Title: "Laat het verhaal verdergaan",
+    pricing: "PRIJS",
     price: "€450",
-    priceUnit: "eenmalig",
-    priceNote: "Een halve dag persoonlijke archiefsessie bij jou thuis, tot 500 foto’s inbegrepen.",
+    once: "EENMALIG",
+    priceNote: "Een halve dag bij jou thuis · tot 500 foto’s",
+    included: "WAT INBEGREPEN IS",
     includes: [
-      { name: "HUISBEZOEK", body: "Wij komen naar jou met alles wat nodig is." },
-      { name: "TOT 500 FOTO’S", body: "Gedigitaliseerd en geordend tijdens de sessie." },
-      { name: "VERHALEN BEWAARD", body: "Namen, plaatsen, data en herinneringen die onderweg worden vastgelegd." },
-      {
-        name: "PERSOONLIJKE ORDENING",
-        body: "Wij helpen van een stapel foto’s een archief met betekenis te maken.",
-      },
-      { name: "JE ORIGINELEN BLIJVEN BIJ JOU", body: "Niets hoeft je huis te verlaten." },
-      {
-        name: "JE BESTANDEN, LEVENSLANG",
-        body: "Je krijgt je foto’s als gewone digitale bestanden die je kunt bewaren, kopiëren en meenemen waarheen je wilt.",
-      },
-      { name: "ÉÉN MAAND RECALL", body: "Je eerste maand levend archief is inbegrepen." },
-      {
-        name: "GEEN INSTALLATIEKOST",
-        body: "Ga verder met Recall op een scherm dat je al hebt, zonder extra installatiekost.",
-      },
+      ["HUISBEZOEK", "Wij komen naar jou."],
+      ["TOT 500 FOTO’S", "Gedigitaliseerd en geordend."],
+      ["VERHALEN BEWAARD", "Namen, plaatsen, data en herinneringen vastgelegd."],
+      ["PERSOONLIJKE ORDENING", "Wij maken van het materiaal een gestructureerd archief."],
+      ["JE ORIGINELEN BLIJVEN BIJ JOU", "Niets hoeft het huis te verlaten — wij brengen de apparatuur."],
+      ["JE ARCHIEF, VAN JOU", "Je krijgt een volledige export van het archief."],
     ],
-
-    ownLabel: "JE FOTO’S ZIJN VAN JOU. ALTIJD.",
-    own: ["Recall is een dienst.", "Je familiearchief niet."],
-    ownBody:
-      "Als de sessie klaar is, krijg je je gescande foto’s als gewone bestanden die je voorgoed houdt. Je kunt ze kopiëren, verplaatsen, back-uppen of elders gebruiken. Stop je ooit met Recall, dan blijven je bestanden van jou.",
-    ownClose: "Wij bewaren het archief. Jij houdt de herinneringen.",
-
-    memoryLabel: "WIE HET ZICH HERINNERT, HOORT BIJ HET ARCHIEF",
-    memory: [
-      "Sommige van de belangrijkste dingen over een foto kun je nooit uit het beeld zelf terughalen.",
-      "Ze leven in iemands geheugen.",
-      "Daarom scannen we niet zomaar foto’s en laten we je niet achter met een map vol bestanden.",
-    ],
-    memoryDoes: ["Wij gaan bij je zitten.", "Wij luisteren.", "En wij bewaren wat jij je nog herinnert."],
-    memoryBecause: "Want op een dag kijkt iemand naar die foto en vraagt:",
-    memoryQuestion: "“Wie zijn dat?”",
-    memoryAnswer: "En het antwoord zou er nog moeten zijn.",
-
-    bannerA: "DE FOTO OVERLEEFT ONS MISSCHIEN.",
-    bannerB: "HET VERHAAL HOEFT NIET MET ONS TE VERDWIJNEN.",
-
-    studioLabel: "LIEVER ALLES AAN ONS OVERLATEN?",
-    studioBody:
-      "Voor grotere archieven kunnen we ook ophalen en in ons atelier werken. Je brengt de foto’s naar ons of wij halen ze op; we digitaliseren ze apart en bezorgen de originelen terug zodra het archief klaar is.",
-
-    finalTitle: "Klaar om te bewaren wat telt?",
-    finalLines: [
-      "Geef ons een namiddag.",
-      "Haal de foto’s boven.",
-      "Wij helpen er iets van maken dat je familie kan houden, begrijpen en terugvinden.",
-    ],
-    finalNote:
-      "Er wordt niets aangerekend wanneer je een aanvraag stuurt. Een mens neemt contact op, beantwoordt je vragen en spreekt een datum met je af.",
   },
 
   en: {
-    back: "Back",
+    navHow: "How it works",
+    navService: "Archive service",
+    navPricing: "Pricing",
+    navSignIn: "Sign in",
+    tagline: "A living archive",
+
     eyebrow: "ARCHIVE SERVICE",
     title: "The photographs are only half the story",
     survives: "A photograph can survive for a hundred years.",
@@ -328,614 +276,1036 @@ const COPY = {
       "Who is the little boy standing in the corner?",
     ],
     disappear: "Those are the things that disappear first.",
-    both: "Recall helps families preserve both.",
-    bothBody:
-      "We come to your home with everything needed to digitise the photographs that matter, and we spend the time to capture the stories, names, places and moments behind them.",
-    soThat: "So years from now, your family doesn’t just have the photograph.",
-    stillKnow: "They still know what it meant.",
-    cta: "Request an archive session",
+    forever: "We will help you make them last forever.",
+    book: "Book a session",
+    whoIsShe: "who is she?",
+    unknown: "UNKNOWN",
 
-    sessionLabel: "A PERSONAL ARCHIVE SESSION",
-    sessionTitle: "We come to you",
-    sessionLead:
-      "You don’t need to sort everything first. You don’t need to travel anywhere. And you don’t need to hand your photographs over to a stranger.",
-    sessionBody:
-      "We bring the equipment to your home and spend a half-day with you, working through the photographs at your own pace.",
-    sessionDoes: [
-      "We digitise them.",
-      "We organise them.",
-      "And, when you remember, we capture the story too.",
-    ],
-    quotes: [
-      "“That’s my sister.”",
-      "“This was the summer we went to Spain.”",
-      "“This was our first apartment.”",
-      "“That was the last Christmas before Dad got sick.”",
-    ],
-    quotesAfter: "Those details become part of the archive.",
-    quotesWhy:
-      "Because preserving a photograph without preserving the memory around it is only half the job.",
+    s1Label: "01 · A PERSONAL ARCHIVE SESSION",
+    s1Title: "We come to you.",
+    s1Body:
+      "You don’t need to sort anything first, travel anywhere, or hand your photographs to a stranger. We bring the equipment and spend a half-day at your table, at your pace.",
+    s1Steps: ["WE COME OVER.", "WE TALK AND TAG.", "AND WE PRESERVE WHAT YOU STILL REMEMBER."],
 
-    stepsLabel: "FROM PHOTOGRAPH TO LIVING ARCHIVE",
-    steps: [
-      {
-        n: "01",
-        name: "We digitise",
-        body: "We carefully digitise the photographs that matter most, right there in your home.",
-        note: "Your original photographs stay with you.",
-      },
-      {
-        n: "02",
-        name: "We preserve the context",
-        body: "As we work through them, we capture the details you remember — names, dates, places, relationships and stories.",
-        note: "The things that make a photograph mean something.",
-      },
-      {
-        n: "03",
-        name: "We build the archive",
-        body: "Everything is organised into a personal Recall archive, ready for your family to keep building and for the person it belongs to to reach again on their screen.",
-        note: null,
-      },
+    scan: "SCAN 041",
+    tagged4: "4 DETAILS TAGGED",
+    tagged3: "3 DETAILS TAGGED",
+    kPerson: "PERSON",
+    kPlace: "PLACE",
+    kDate: "DATE",
+    kStory: "STORY",
+    qSister: "“That’s my sister.”",
+    qSeafront: "“On the seafront in Ostend.”",
+    qSummer82: "“The summer of 1982.”",
+    qCousin: "“The boy with the ball is her cousin Thomas.”",
+    qSpain: "“The summer we went to Spain.”",
+
+    s2Label: "02 · WHAT WE DO",
+    s2Title: "We turn what you remember into an archive.",
+    flowA: ["DIGITISE", "PRESERVE", "BUILD"],
+    workstation: "recall · archive workstation",
+    recording: "RECORDING",
+    tagging: "SCAN 041 · TAGGING",
+    count: "041 / 412",
+    vPerson: "Rosa — her sister",
+    vPlace: "Ostend, the seafront",
+    vDate: "July 1982",
+    listening: "listening…",
+    elapsed: "0:42",
+    heard: "“The boy with the ball is her cousin Thomas…”",
+    does: [
+      ["DIGITISE —", "the photographs that matter, in your home"],
+      ["PRESERVE —", "names, dates, places and stories"],
+      ["BUILD —", "one personal Recall archive"],
     ],
 
-    preserveLabel: "WHAT WE PRESERVE",
-    preserve: [
-      { name: "PHOTOGRAPHS", body: "The images themselves, carefully digitised." },
-      { name: "PEOPLE", body: "Names, relationships and the people who appear in them." },
-      { name: "PLACES", body: "The homes, cities, holidays and places where life happened." },
-      { name: "DATES", body: "The moments and years that give a photograph its place in time." },
-      { name: "STORIES", body: "The details that only someone who was there can tell." },
-      {
-        name: "MEMORIES",
-        body: "The meaning behind the photograph — why it mattered, and why it should still matter later.",
-      },
-    ],
-    preserveClose: [
-      "A photograph can tell someone what happened.",
-      "A story can let them understand it.",
+    s3Label: "03 · WHAT YOU GET",
+    s3TitleA: "One archive build,",
+    s3TitleB: "and yours forever.",
+    s3Body:
+      "Everything scattered across a lifetime becomes one archive you keep as ordinary files. No app, no account, nothing to renew.",
+    comesIn: "WHAT COMES IN",
+    youReceive: "WHAT YOU RECEIVE",
+    piles: ["PEOPLE", "PLACES", "DATES", "MEMORIES"],
+    flowB: ["DIGITISED", "TAGGED", "PRESERVED"],
+    driveName: "archief-peeters-2026 / home",
+    month: "SEPTEMBER 2026",
+    archiveTitle: "The archive of your family",
+    archiveSub: "eight channels · opens in any browser",
+    channels: ["Family", "Holidays", "The house", "Voices"],
+    counts: "412 PHOTOGRAPHS · 14 RECORDINGS",
+    noInternet: "NO INTERNET NEEDED",
+    driveNote: [
+      "A SMALL OFFLINE WEBSITE ON A DRIVE — PLUS THE PLAIN FILES",
+      "YOURS PERMANENTLY · NOTHING TO RENEW",
     ],
 
-    priceLabel: "EVERYTHING INCLUDED",
+    s4Label: "LET’S GET STARTED",
+    s4Title: "Let the story live on",
+    pricing: "PRICING",
     price: "€450",
-    priceUnit: "one time",
-    priceNote: "A half-day personal archive session at home, including up to 500 photographs.",
+    once: "ONE TIME",
+    priceNote: "A half-day at home · up to 500 photographs",
+    included: "WHAT’S INCLUDED",
     includes: [
-      { name: "HOME VISIT", body: "We come to you with everything needed." },
-      { name: "UP TO 500 PHOTOGRAPHS", body: "Digitised and organised during the session." },
-      { name: "STORY PRESERVATION", body: "Names, places, dates and memories captured along the way." },
-      {
-        name: "PERSONAL CURATION",
-        body: "We help turn a collection of photographs into a meaningful archive.",
-      },
-      { name: "YOUR ORIGINALS STAY WITH YOU", body: "Nothing needs to leave your home." },
-      {
-        name: "YOUR DIGITAL FILES, FOR LIFE",
-        body: "You receive your photographs as ordinary digital files you can keep, copy and move wherever you want.",
-      },
-      { name: "ONE MONTH OF RECALL", body: "Your first month of the living archive is included." },
-      {
-        name: "NO DIGITAL SETUP FEE",
-        body: "Continue Recall on a screen you already have without an additional setup fee.",
-      },
+      ["HOME VISIT", "We come to you."],
+      ["UP TO 500 PHOTOGRAPHS", "Digitised and organised."],
+      ["STORY PRESERVATION", "Names, places, dates and memories captured."],
+      ["PERSONAL CURATION", "We turn the material into a structured archive."],
+      ["YOUR ORIGINALS STAY WITH YOU", "Nothing needs to leave the home — we bring the equipment to you."],
+      ["YOUR ARCHIVE, YOURS TO KEEP", "You receive an export of the complete archive."],
     ],
-
-    ownLabel: "YOUR PHOTOGRAPHS ARE YOURS. ALWAYS.",
-    own: ["Recall is a service.", "Your family archive is not."],
-    ownBody:
-      "When the session is finished, you receive your scanned photographs as ordinary files you can keep permanently. You can copy them, move them, back them up or use them elsewhere. If you stop using Recall one day, your files remain yours.",
-    ownClose: "We preserve the archive. You keep the memories.",
-
-    memoryLabel: "THE PERSON WHO REMEMBERS IT IS PART OF THE ARCHIVE",
-    memory: [
-      "Some of the most important information about a photograph can never be recovered from the image itself.",
-      "It lives in someone’s memory.",
-      "That’s why we don’t simply scan photographs and leave you with a folder full of files.",
-    ],
-    memoryDoes: ["We sit with you.", "We listen.", "And we preserve what you still remember."],
-    memoryBecause: "Because one day, someone may look at that photograph and ask:",
-    memoryQuestion: "“Who are they?”",
-    memoryAnswer: "And the answer should still be there.",
-
-    bannerA: "THE PHOTOGRAPH MAY OUTLIVE US.",
-    bannerB: "THE STORY DOESN’T HAVE TO DISAPPEAR WITH US.",
-
-    studioLabel: "PREFER TO LEAVE EVERYTHING WITH US?",
-    studioBody:
-      "For larger archives, we can also arrange a collection and studio-based workflow. You can bring the photographs to us, or we can collect them from you, digitise them separately and return the originals once the archive is complete.",
-
-    finalTitle: "Ready to preserve what matters?",
-    finalLines: [
-      "Give us an afternoon.",
-      "Bring out the photographs.",
-      "We’ll help turn them into something your family can keep, understand and reach again.",
-    ],
-    finalNote:
-      "Nothing is charged when you send a request. A person will contact you, answer your questions and agree a date with you.",
   },
 } as const;
 
-/** A section with the house rule above it and the house rhythm inside it. */
-function Band({ children }: { children: React.ReactNode }) {
-  return (
-    <section className="s-rule">
-      <div className="s-wrap s-section">{children}</div>
-    </section>
-  );
-}
+/* ── the pieces the design repeats ──────────────────────────────────────── */
 
-/** Two or more columns that collapse to one, at the page's own gutter. */
-function Split({ min = 300, children }: { min?: number; children: React.ReactNode }) {
+const MONO = "'Roboto Mono', ui-monospace, monospace";
+const SERIF = "'Cormorant Garamond', Georgia, serif";
+
+/** The blurred photograph and its two gradients — the site's dark ground. */
+function Ground({ src, angle = 198, top = 0.5 }: { src: string; angle?: number; top?: number }) {
   return (
-    <div
-      className="s-grid"
-      style={{
-        gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))`,
-        gap: "clamp(26px,3.6vw,52px)",
-      }}
-    >
-      {children}
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(118deg, rgba(200,121,65,.3) 0%, rgba(120,86,64,.34) 46%, rgba(19,17,16,.94) 100%)",
+        }}
+      />
+      <img
+        src={src}
+        alt=""
+        className="absolute block h-[112%] w-[112%] object-cover"
+        style={{ inset: "-6%", filter: "blur(40px) saturate(1.05)", transform: "scale(1.08)" }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(${angle}deg, rgba(19,17,16,${top}) 0%, rgba(19,17,16,.92) 84%)`,
+        }}
+      />
     </div>
   );
 }
 
-/** The red dot that opens a short list — the site's own bullet. */
-function Dotted({ lines, size = 17 }: { lines: readonly string[]; size?: number }) {
+/** A red dot with a soft ring — one thing the session noticed in a photograph. */
+function Hotspot({ left, top }: { left: string; top: string }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
-      {lines.map((line) => (
-        <li
-          key={line}
-          className="flex gap-3 leading-[1.45]"
-          style={{ fontSize: size, letterSpacing: "-.005em" }}
-        >
-          <span
-            aria-hidden
-            className="size-1.5 flex-none rounded-full"
-            style={{ background: "var(--s-red)", marginTop: size * 0.62 }}
-          />
-          {line}
-        </li>
-      ))}
-    </ul>
+    <span
+      aria-hidden
+      className="absolute z-[2] block h-[11px] w-[11px] rounded-full"
+      style={{ left, top, margin: "-5.5px 0 0 -5.5px", background: RED, boxShadow: `0 0 0 4px rgba(193,59,34,.2)` }}
+    />
   );
 }
+
+/** A mounted photograph with a caption strip — the design's scan card. */
+function Scan({
+  src,
+  left,
+  right,
+  hotspots = [],
+  className,
+  style,
+}: {
+  src: string;
+  left: string;
+  right: string;
+  hotspots?: { left: string; top: string }[];
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <div
+      className={className}
+      style={{
+        background: CARD,
+        border: "1px solid rgba(20,19,15,.12)",
+        borderRadius: 5,
+        padding: 10,
+        boxShadow: "0 28px 60px rgba(11,11,12,.5)",
+        ...style,
+      }}
+    >
+      <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 3", background: SLOT }}>
+        <img src={src} alt="" className="block h-full w-full object-cover" />
+        {hotspots.map((h) => (
+          <Hotspot key={`${h.left}${h.top}`} {...h} />
+        ))}
+      </div>
+      <div
+        className="flex items-center justify-between gap-2.5"
+        style={{ padding: "11px 3px 2px", font: `400 9px/1 ${MONO}`, letterSpacing: ".16em", color: "rgba(20,19,15,.6)" }}
+      >
+        <span>{left}</span>
+        <span style={{ color: RED }}>{right}</span>
+      </div>
+    </div>
+  );
+}
+
+/** A labelled thing somebody said, on paper. */
+function Said({ label, quote, style }: { label: string; quote: string; style?: React.CSSProperties }) {
+  return (
+    <div
+      style={{
+        background: CARD,
+        border: "1px solid rgba(20,19,15,0.16)",
+        borderRadius: 10,
+        padding: "12px 15px",
+        boxShadow: "0 12px 28px rgba(20,19,15,.12)",
+        ...style,
+      }}
+    >
+      <span className="block" style={{ font: `500 9px/1 ${MONO}`, letterSpacing: ".2em", color: RED }}>
+        {label}
+      </span>
+      <span
+        className="mt-[7px] block"
+        style={{ font: `italic 500 clamp(14px,1.4vw,17px)/1.3 ${SERIF}`, color: "rgba(20,19,15,0.88)" }}
+      >
+        {quote}
+      </span>
+    </div>
+  );
+}
+
+/** The arrow-and-verbs hinge the design puts between two panels. */
+function Flow({ words, colour }: { words: readonly string[]; colour: string }) {
+  return (
+    <div className="s-svc-arrow flex flex-col items-center justify-center gap-2.5">
+      <svg width="46" height="14" viewBox="0 0 46 14" fill="none" stroke={colour} strokeWidth="1.4" aria-hidden>
+        <path d="M0 7h40M36 3l4 4-4 4" />
+      </svg>
+      <span style={{ font: `500 9.5px/1.7 ${MONO}`, letterSpacing: ".16em", color: colour, textAlign: "center" }}>
+        {words.map((w) => (
+          <span key={w} className="block">
+            {w}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** A recorder's level meter. Fixed bars — it is a drawing, not a signal. */
+const BARS = [3, 15, 14, 5, 15, 12, 7, 16, 11, 9, 16, 9, 11, 16, 7, 12, 15, 5, 14, 15, 3, 15, 13, 5, 15, 12];
+
+function Waveform({ lit, on, off }: { lit: number; on: string; off: string }) {
+  return (
+    <span aria-hidden className="flex items-center gap-[2px]">
+      {BARS.map((h, i) => (
+        <span
+          key={i}
+          className="block w-[2px] rounded-[1px]"
+          style={{ height: h, background: i < lit ? on : off }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** One row of the workstation's tag list. */
+function TagRow({ label, value, dim = false }: { label: string; value: string; dim?: boolean }) {
+  return (
+    <div
+      className="grid items-center gap-3.5"
+      style={{ gridTemplateColumns: "82px minmax(0,1fr)", padding: "11px 0", borderBottom: "1px solid rgba(255,255,255,.1)" }}
+    >
+      <span style={{ font: `500 9px/1 ${MONO}`, letterSpacing: ".18em", color: dim ? "rgba(242,241,238,0.42)" : AMBER }}>
+        {label}
+      </span>
+      <span
+        className="block"
+        style={{
+          padding: "8px 11px",
+          borderRadius: 6,
+          background: dim ? "rgba(255,255,255,.04)" : "rgba(255,255,255,.08)",
+          border: `1px solid rgba(255,255,255,${dim ? ".1" : ".18"})`,
+          font: dim ? `400 13px/1.2 ${MONO}` : "400 13px/1.2 Roboto, sans-serif",
+          color: dim ? "rgba(242,241,238,0.35)" : CREAM,
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/** A window's three dots and its title strip. */
+function Chrome({ name, dark, right }: { name: string; dark: boolean; right?: React.ReactNode }) {
+  const dot = dark ? ["rgba(255,255,255,.22)", "rgba(255,255,255,.16)"] : ["rgba(20,19,15,0.22)", "rgba(20,19,15,0.16)"];
+  return (
+    <div
+      className="flex items-center gap-2"
+      style={{
+        padding: "11px 14px",
+        borderBottom: `1px solid rgba(${dark ? "255,255,255,.12" : "20,19,15,0.14"})`,
+        background: dark ? "rgba(255,255,255,.05)" : "rgba(20,19,15,.04)",
+      }}
+    >
+      <span className="h-[7px] w-[7px] rounded-full" style={{ background: dot[0] }} />
+      <span className="h-[7px] w-[7px] rounded-full" style={{ background: dot[1] }} />
+      <span className="h-[7px] w-[7px] rounded-full" style={{ background: dot[1] }} />
+      <span
+        className="ml-2 truncate"
+        style={{
+          font: `400 9.5px/1 ${MONO}`,
+          letterSpacing: ".1em",
+          color: dark ? "rgba(242,241,238,0.66)" : "rgba(20,19,15,0.6)",
+        }}
+      >
+        {name}
+      </span>
+      {right && <span className="ml-auto flex flex-none items-center gap-1.5">{right}</span>}
+    </div>
+  );
+}
+
+/** A loose photograph or slip in the pile that arrives. */
+function Loose({
+  style,
+  children,
+}: {
+  style: React.CSSProperties;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden
+      className="absolute box-border block"
+      style={{
+        background: CARD,
+        border: "1px solid rgba(20,19,15,0.14)",
+        borderRadius: 4,
+        padding: 5,
+        boxShadow: "0 10px 24px rgba(20,19,15,.14)",
+        ...style,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function LooseShot({ src, height }: { src: string; height: number }) {
+  return (
+    <span className="block overflow-hidden" style={{ height, background: SLOT }}>
+      <img src={src} alt="" className="block h-full w-full object-cover" />
+    </span>
+  );
+}
+
+function LooseNote() {
+  return (
+    <span className="flex flex-col gap-1" style={{ padding: "8px 7px", background: "#fff" }}>
+      {[100, 82, 92, 60, 74].map((w, i) => (
+        <span key={i} className="block h-[2px]" style={{ width: `${w}%`, background: "rgba(20,19,15,0.2)" }} />
+      ))}
+    </span>
+  );
+}
+
+function LooseTape() {
+  return (
+    <span className="flex items-center gap-1.5" style={{ height: 26, padding: "0 7px", background: "#fff" }}>
+      <span className="h-3 w-3 flex-none rounded-full" style={{ background: RED }} />
+      <Waveform lit={4} on={RED} off="rgba(20,19,15,0.3)" />
+    </span>
+  );
+}
+
+/** A word on a pill, dropped at an angle into the pile. */
+function PilePill({ text, style }: { text: string; style: React.CSSProperties }) {
+  return (
+    <span
+      aria-hidden
+      className="absolute whitespace-nowrap"
+      style={{
+        padding: "8px 13px",
+        borderRadius: 999,
+        background: CARD,
+        border: "1px solid rgba(20,19,15,0.16)",
+        boxShadow: "0 8px 20px rgba(20,19,15,.1)",
+        font: `500 10px/1 ${MONO}`,
+        letterSpacing: ".12em",
+        color: "rgba(20,19,15,0.74)",
+        ...style,
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+/* ── the page ───────────────────────────────────────────────────────────── */
 
 export function ArchiveServicePage() {
   const navigate = useNavigate();
   const [lang] = useLang();
   const t = COPY[lang];
 
-  const ask = () => navigate("/request");
+  const book = () => navigate("/request");
+
+  const bookButton = (
+    <button
+      type="button"
+      onClick={book}
+      className="pressable inline-flex items-center gap-2.5"
+      style={{
+        padding: "15px 28px",
+        borderRadius: 999,
+        background: RED,
+        font: "500 15px/1 Roboto, sans-serif",
+        color: "#F7F3EB",
+      }}
+    >
+      {t.book}
+      <svg width="18" height="9" viewBox="0 0 22 10" fill="none" stroke="#F7F3EB" strokeWidth="1.4" aria-hidden>
+        <path d="M0 5h20M16 1l4 4-4 4" />
+      </svg>
+    </button>
+  );
 
   return (
-    <div className="site scroll-thin flex h-full flex-col overflow-y-auto">
-      <PublicHeader />
+    <div className="site scroll-thin h-full overflow-y-auto">
+      {/* ── 01 · the hero ────────────────────────────────────────────── */}
+      <div className="s-svc-screen relative flex flex-col overflow-hidden" style={{ background: INK, minHeight: "100vh" }}>
+        <Ground src={PHOTO.hero} />
 
-      <div className="flex-none px-6 pt-6 md:px-14">
-        <BackCircle label={t.back} />
-      </div>
-
-      <main className="flex-1">
-        {/* ── the argument ─────────────────────────────────────────────── */}
-        <section
-          className="s-wrap"
-          style={{ paddingTop: "clamp(26px,3.4vw,52px)", paddingBottom: "clamp(56px,7vw,96px)" }}
-        >
-          <div className="s-eyebrow">{t.eyebrow}</div>
-          <h1 className="s-h2" style={{ maxWidth: "20ch" }}>
-            {t.title}
-            <span className="s-dot" />
-          </h1>
-
-          <div className="mt-10">
-            <Split min={320}>
-              <div>
-                <p className="s-lead" style={{ margin: 0, maxWidth: "34ch" }}>
-                  {t.survives}
-                </p>
-
-                {/*
-                  The four questions are the whole pitch, so they are set as a
-                  list under a rule rather than folded into a paragraph. A
-                  reader who takes in only this block has taken in the page.
-                */}
-                <ul
-                  className="m-0 mt-7 flex list-none flex-col gap-3 p-0"
-                  style={{
-                    borderLeft: "1px solid rgba(var(--s-ink),.22)",
-                    paddingLeft: "clamp(18px,2vw,28px)",
-                  }}
-                >
-                  {t.questions.map((q) => (
-                    <li
-                      key={q}
-                      style={{
-                        font: "400 clamp(18px,1.9vw,23px)/1.35 Archivo, sans-serif",
-                        letterSpacing: "-.01em",
-                        textWrap: "pretty",
-                      }}
-                    >
-                      {q}
-                    </li>
-                  ))}
-                </ul>
-
-                <p
-                  className="mt-7 text-[17px] leading-[1.6]"
-                  style={{ color: "var(--s-red)", maxWidth: "36ch" }}
-                >
-                  {t.disappear}
-                </p>
-              </div>
-
-              <div>
-                <p
-                  style={{
-                    margin: 0,
-                    font: "600 clamp(22px,2.3vw,29px)/1.28 Archivo, sans-serif",
-                    letterSpacing: "-.012em",
-                    maxWidth: "22ch",
-                    textWrap: "pretty",
-                  }}
-                >
-                  {t.both}
-                </p>
-                <p className="s-lead s-lead--16" style={{ maxWidth: "50ch" }}>
-                  {t.bothBody}
-                </p>
-                <p
-                  className="mt-6 text-[16px] leading-[1.6]"
-                  style={{ color: "rgba(var(--s-ink),.72)", maxWidth: "46ch" }}
-                >
-                  {t.soThat}
-                </p>
-                <p className="mt-2 text-[17px] font-medium leading-[1.5]" style={{ maxWidth: "40ch" }}>
-                  {t.stillKnow}
-                </p>
-
-                <button type="button" className="s-btn s-btn--red mt-8" onClick={ask}>
-                  {t.cta}
-                </button>
-              </div>
-            </Split>
-          </div>
-        </section>
-
-        {/* ── the session, and the sentences said during it ─────────────── */}
-        <Band>
-          <Split min={330}>
-            <div>
-              <div className="s-mono">{t.sessionLabel}</div>
-              <h2 className="s-h2 s-h2--mid" style={{ maxWidth: "14ch" }}>
-                {t.sessionTitle}
-                <span className="s-dot" />
-              </h2>
-              <p className="s-lead" style={{ maxWidth: "46ch" }}>
-                {t.sessionLead}
-              </p>
-              <p className="s-lead s-lead--16" style={{ maxWidth: "46ch" }}>
-                {t.sessionBody}
-              </p>
-              <div className="mt-7">
-                <Dotted lines={t.sessionDoes} />
-              </div>
-            </div>
-
-            {/*
-              The four sentences a family actually says in the room. They are
-              the demonstration on this page — there is no screenshot that can
-              show what is being bought, and these can.
-            */}
-            <div>
-              <div className="flex flex-col gap-3">
-                {t.quotes.map((quote) => (
-                  <p
-                    key={quote}
-                    className="s-card s-card--white"
-                    style={{
-                      margin: 0,
-                      padding: "clamp(15px,1.7vw,21px) clamp(18px,2vw,26px)",
-                      font: "italic 400 clamp(16px,1.7vw,19px)/1.45 Roboto, sans-serif",
-                      color: "rgba(var(--s-ink),.82)",
-                    }}
-                  >
-                    {quote}
-                  </p>
-                ))}
-              </div>
-              <p className="mt-7 text-[17px] font-medium leading-[1.5]">{t.quotesAfter}</p>
-              <p
-                className="mt-2 text-[15.5px] leading-[1.6]"
-                style={{ color: "rgba(var(--s-ink),.7)", maxWidth: "44ch" }}
+        {/*
+          The landing page's bar, with routes instead of the design's links to
+          other .dc.html files, and the shared language switch standing in the
+          page's own corner exactly as it does on the front page.
+        */}
+        <div className="relative flex-none">
+          <nav
+            aria-label={t.navHow}
+            className="s-wrap flex flex-wrap items-center justify-between gap-6"
+            style={{ padding: "24px calc(var(--s-gutter) + 62px) 24px var(--s-gutter)" }}
+          >
+            <a href="/" style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
+              <Wordmark size={18} style={{ color: CREAM }} />
+              <span style={{ font: "italic 300 12px/1 Roboto, sans-serif", color: "rgba(242,241,238,.7)" }}>
+                {t.tagline}
+              </span>
+            </a>
+            <div className="flex flex-wrap items-center gap-[26px]">
+              <a href="/#how" className="s-nav-link">
+                {t.navHow}
+              </a>
+              {/* The page you are on is not a link. */}
+              <span style={{ font: "400 14px/1 Roboto, sans-serif", color: AMBER }}>{t.navService}</span>
+              <a href="/pricing" className="s-nav-link">
+                {t.navPricing}
+              </a>
+              <button
+                type="button"
+                className="s-btn s-btn--ghost s-btn--nav"
+                onClick={() => navigate("/login")}
               >
-                {t.quotesWhy}
-              </p>
+                {t.navSignIn}
+              </button>
             </div>
-          </Split>
-        </Band>
-
-        {/* ── the three steps ──────────────────────────────────────────── */}
-        <Band>
-          <div className="s-mono">{t.stepsLabel}</div>
-          <div
-            className="s-grid mt-8"
-            style={{ gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 20 }}
-          >
-            {t.steps.map((step) => (
-              <div key={step.n} className="s-card flex flex-col">
-                <div
-                  style={{
-                    font: "300 34px/1 'Roboto Mono', monospace",
-                    color: "var(--s-red)",
-                    letterSpacing: "-.01em",
-                  }}
-                >
-                  {step.n}
-                </div>
-                <h3 className="mt-5 text-[19px] font-semibold" style={{ letterSpacing: "-.008em" }}>
-                  {step.name}
-                </h3>
-                <p className="mt-2.5 text-[15px] leading-[1.6]" style={{ color: "rgba(var(--s-ink),.72)" }}>
-                  {step.body}
-                </p>
-                {step.note && (
-                  <p
-                    className="mt-auto pt-5 text-[13.5px] leading-[1.5]"
-                    style={{ color: "rgba(var(--s-ink),.6)" }}
-                  >
-                    {step.note}
-                  </p>
-                )}
-              </div>
-            ))}
+          </nav>
+          <div className="absolute" style={{ top: 22, right: "clamp(23px, 1.6vw, 31px)" }}>
+            <LangToggle />
           </div>
-        </Band>
+        </div>
 
-        {/* ── what we preserve ─────────────────────────────────────────── */}
-        <Band>
-          <div className="s-mono">{t.preserveLabel}</div>
+        <section className="relative flex flex-1 items-center">
           <div
-            className="s-grid mt-8"
-            style={{ gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 20 }}
+            className="s-wrap s-svc-hero w-full"
+            style={{ paddingTop: "clamp(16px,3.6vh,52px)", paddingBottom: "clamp(16px,3.6vh,52px)" }}
           >
-            {t.preserve.map((item) => (
-              <div key={item.name} className="s-card">
-                <div className="s-label" style={{ color: "var(--s-red)" }}>
-                  {item.name}
-                </div>
-                <p className="mt-3 text-[15px] leading-[1.6]" style={{ color: "rgba(var(--s-ink),.72)" }}>
-                  {item.body}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-12 flex flex-col gap-1.5">
-            {t.preserveClose.map((line, i) => (
-              <p
-                key={line}
+            <div className="min-w-0">
+              <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: AMBER }}>{t.eyebrow}</div>
+              <h1
                 style={{
-                  margin: 0,
-                  font: "600 clamp(21px,2.2vw,28px)/1.3 Archivo, sans-serif",
-                  letterSpacing: "-.012em",
-                  maxWidth: "26ch",
-                  color: i === 1 ? "var(--s-red)" : undefined,
+                  margin: "clamp(14px,2vh,22px) 0 0",
+                  font: "600 clamp(32px,4vw,56px)/1.08 Archivo, sans-serif",
+                  letterSpacing: "-.02em",
+                  color: CREAM,
+                  maxWidth: "20ch",
                   textWrap: "pretty",
                 }}
               >
-                {line}
+                {t.title}
+                <span className="s-dot" />
+              </h1>
+              <p
+                style={{
+                  margin: "clamp(14px,2vh,22px) 0 0",
+                  font: "400 16px/1.6 Roboto, sans-serif",
+                  color: "rgba(242,241,238,.72)",
+                }}
+              >
+                {t.survives}
               </p>
+
+              {/*
+                The four questions, each on its own pill and each a shade
+                quieter than the one before — the design's way of showing a
+                memory fading rather than saying so.
+              */}
+              <div className="flex flex-wrap gap-[9px]" style={{ marginTop: "clamp(14px,2vh,22px)", maxWidth: "46ch" }}>
+                {t.questions.map((q, i) => (
+                  <span
+                    key={q}
+                    style={{
+                      padding: "11px 18px",
+                      borderRadius: 999,
+                      background: `rgba(255,255,255,${[".08", ".07", ".06", ".05"][i]})`,
+                      border: `1px solid rgba(255,255,255,${[".22", ".2", ".18", ".16"][i]})`,
+                      font: `italic 500 clamp(15px,1.5vw,19px)/1 ${SERIF}`,
+                      color: `rgba(242,241,238,${[1, 0.9, 0.82, 0.74][i]})`,
+                    }}
+                  >
+                    {q}
+                  </span>
+                ))}
+              </div>
+
+              <p
+                style={{
+                  margin: "clamp(16px,2.4vh,26px) 0 0",
+                  font: "500 16px/1.6 Roboto, sans-serif",
+                  color: AMBER,
+                  maxWidth: "34ch",
+                }}
+              >
+                {t.disappear}
+                <br />
+                <span style={{ color: CREAM }}>{t.forever}</span>
+              </p>
+
+              <div style={{ marginTop: "clamp(18px,2.6vh,30px)" }}>{bookButton}</div>
+            </div>
+
+            {/* The photograph nobody can name yet. */}
+            <div className="flex min-w-0 justify-center">
+              <div
+                className="relative"
+                style={{
+                  width: "min(100%, min(360px, 38vh))",
+                  background: CARD,
+                  border: "1px solid rgba(20,19,15,.12)",
+                  borderRadius: 5,
+                  padding: 12,
+                  boxShadow: "0 40px 90px rgba(11,11,12,.55)",
+                  transform: "rotate(-2deg)",
+                }}
+              >
+                <div className="overflow-hidden" style={{ height: "min(384px, 42vh)", background: SLOT }}>
+                  <img src={PHOTO.hero} alt="" className="block h-full w-full object-cover" />
+                </div>
+                <div
+                  className="flex items-baseline justify-between gap-2.5"
+                  style={{ padding: "12px 3px 2px" }}
+                >
+                  <span style={{ font: `italic 500 15px/1 ${SERIF}`, color: "rgba(20,19,15,.75)" }}>
+                    {t.whoIsShe}
+                  </span>
+                  <span style={{ font: `400 9px/1 ${MONO}`, letterSpacing: ".16em", color: RED }}>{t.unknown}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* ── 02 · the session ─────────────────────────────────────────── */}
+      <section className="s-wrap" style={{ paddingTop: "clamp(72px,8vw,120px)", paddingBottom: "clamp(72px,8vw,120px)" }}>
+        <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: RED }}>{t.s1Label}</div>
+        <h2 className="s-h2" style={{ maxWidth: "14ch" }}>
+          {t.s1Title}
+        </h2>
+
+        <div
+          className="s-svc-two"
+          style={{ marginTop: "clamp(22px,2.6vw,34px)" }}
+        >
+          <div>
+            <p
+              style={{
+                margin: "0 0 clamp(22px,2.6vw,32px)",
+                paddingLeft: 25,
+                font: "400 16px/1.7 Roboto, sans-serif",
+                color: "rgba(20,19,15,0.72)",
+                maxWidth: "40ch",
+              }}
+            >
+              {t.s1Body}
+            </p>
+
+            {/* Three beats down a thread — the last one is the one that matters
+                and it is the one that takes the red. */}
+            {t.s1Steps.map((step, i) => {
+              const last = i === t.s1Steps.length - 1;
+              return (
+                <div key={step} className="flex items-start gap-4">
+                  <span aria-hidden className="flex flex-none flex-col items-center self-stretch">
+                    <span
+                      className="h-[9px] w-[9px] flex-none rounded-full"
+                      style={{ background: last ? RED : "rgba(20,19,15,0.4)", marginTop: 3 }}
+                    />
+                    {!last && <span className="w-px flex-1" style={{ minHeight: 26, background: "rgba(20,19,15,0.2)" }} />}
+                  </span>
+                  <span
+                    style={{
+                      font: `500 12px/1 ${MONO}`,
+                      letterSpacing: ".16em",
+                      color: last ? RED : "rgba(20,19,15,0.84)",
+                      paddingBottom: last ? 0 : 22,
+                    }}
+                  >
+                    {step}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/*
+            One scan, four things noticed about it, joined by lines. The lines
+            are a `viewBox="0 0 100 100"` with `preserveAspectRatio="none"`, so
+            they stretch with the box and stay attached to the percentages the
+            hotspots and cards are placed at.
+          */}
+          <div className="s-svc-diagram">
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-[1] h-full w-full"
+            >
+              {[
+                "M14 18 H44 V10 H52",
+                "M30 28 H46 V34 H52",
+                "M12 46 H42 V58 H52",
+                "M34 52 H48 V82 H52",
+              ].map((d) => (
+                <path key={d} d={d} fill="none" stroke="rgba(20,19,15,0.26)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              ))}
+            </svg>
+
+            <Scan
+              src={PHOTO.scan}
+              left={t.scan}
+              right={t.tagged4}
+              className="absolute z-[2]"
+              style={{ left: 0, top: "4%", width: "44%", padding: 8, boxShadow: "0 20px 44px rgba(20,19,15,.18)" }}
+            />
+
+            {[
+              { left: "14%", top: "18%" },
+              { left: "30%", top: "28%" },
+              { left: "12%", top: "46%" },
+              { left: "34%", top: "52%" },
+            ].map((h) => (
+              <Hotspot key={h.top} {...h} />
+            ))}
+
+            {[
+              { top: "10%", label: t.kPerson, quote: t.qSister },
+              { top: "34%", label: t.kPlace, quote: t.qSeafront },
+              { top: "58%", label: t.kDate, quote: t.qSummer82 },
+              { top: "82%", label: t.kStory, quote: t.qCousin },
+            ].map((c) => (
+              <span key={c.top}>
+                <span
+                  aria-hidden
+                  className="absolute z-[2] block h-1.5 w-1.5"
+                  style={{ left: "52%", top: c.top, margin: "-3px 0 0 -3px", background: "rgba(20,19,15,0.34)" }}
+                />
+                <Said
+                  label={c.label}
+                  quote={c.quote}
+                  style={{
+                    position: "absolute",
+                    left: "52%",
+                    top: c.top,
+                    transform: "translateY(-50%)",
+                    width: "46%",
+                    zIndex: 2,
+                  }}
+                />
+              </span>
             ))}
           </div>
-        </Band>
+        </div>
+      </section>
 
-        {/* ── the price, once the argument for it has been made ─────────── */}
-        <Band>
-          <div
-            className="s-card s-card--white flex flex-wrap items-end justify-between gap-6"
-            style={{ padding: "clamp(24px,2.8vw,36px)" }}
+      {/* ── 03 · what we do ──────────────────────────────────────────── */}
+      <section className="relative overflow-hidden" style={{ background: INK }}>
+        <Ground src={PHOTO.work} angle={196} top={0.62} />
+        <div className="s-wrap relative" style={{ paddingTop: "clamp(72px,8vw,120px)", paddingBottom: "clamp(72px,8vw,120px)" }}>
+          <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: AMBER }}>{t.s2Label}</div>
+          <h2
+            style={{
+              margin: "20px 0 0",
+              font: "600 clamp(30px,3.4vw,46px)/1.12 Archivo, sans-serif",
+              letterSpacing: "-.02em",
+              color: CREAM,
+              maxWidth: "18ch",
+              textWrap: "pretty",
+            }}
           >
+            {t.s2Title}
+          </h2>
+
+          <div
+            className="s-svc-flow"
+            style={{ marginTop: "clamp(40px,4.5vw,64px)" }}
+          >
+            <div className="relative">
+              <Scan
+                src={PHOTO.hero}
+                left={t.scan}
+                right={t.tagged3}
+                hotspots={[
+                  { left: "26%", top: "30%" },
+                  { left: "62%", top: "58%" },
+                  { left: "40%", top: "78%" },
+                ]}
+                style={{ width: "100%" }}
+              />
+              <div className="mt-3.5 grid gap-2">
+                {[
+                  { k: t.kPerson, v: t.qSister, a: ".06", b: ".14", c: CREAM },
+                  { k: t.kPlace, v: t.qSpain, a: ".05", b: ".12", c: "rgba(242,241,238,.9)" },
+                ].map((row) => (
+                  <span
+                    key={row.k}
+                    className="inline-flex items-baseline gap-2.5"
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: 8,
+                      background: `rgba(255,255,255,${row.a})`,
+                      border: `1px solid rgba(255,255,255,${row.b})`,
+                    }}
+                  >
+                    <span className="flex-none" style={{ font: `500 9px/1 ${MONO}`, letterSpacing: ".18em", color: AMBER }}>
+                      {row.k}
+                    </span>
+                    <span style={{ font: `italic 500 15px/1.2 ${SERIF}`, color: row.c }}>{row.v}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <Flow words={t.flowA} colour={AMBER} />
+
             <div>
-              <div className="s-mono">{t.priceLabel}</div>
-              <p className="flex items-baseline gap-2.5" style={{ margin: "12px 0 0" }}>
+              <div
+                className="overflow-hidden"
+                style={{
+                  border: "1px solid rgba(255,255,255,.16)",
+                  borderRadius: 14,
+                  background: "rgba(11,11,12,.72)",
+                  boxShadow: "0 28px 60px rgba(11,11,12,.5)",
+                  backdropFilter: "blur(8px)",
+                }}
+              >
+                <Chrome
+                  dark
+                  name={t.workstation}
+                  right={
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: RED }} />
+                      <span style={{ font: `400 8.5px/1 ${MONO}`, letterSpacing: ".16em", color: AMBER }}>
+                        {t.recording}
+                      </span>
+                    </>
+                  }
+                />
+                <div style={{ padding: "clamp(16px,1.8vw,24px)" }}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span style={{ font: `500 11px/1 ${MONO}`, letterSpacing: ".16em", color: CREAM }}>{t.tagging}</span>
+                    <span style={{ font: `400 9.5px/1 ${MONO}`, letterSpacing: ".14em", color: "rgba(242,241,238,0.62)" }}>
+                      {t.count}
+                    </span>
+                  </div>
+                  <div className="mt-[11px] h-1 rounded-sm" style={{ background: "rgba(255,255,255,.14)" }}>
+                    <div className="h-1 rounded-sm" style={{ width: "10%", background: AMBER }} />
+                  </div>
+
+                  <div className="mt-4">
+                    <TagRow label={t.kPerson} value={t.vPerson} />
+                    <TagRow label={t.kPlace} value={t.vPlace} />
+                    <TagRow label={t.kDate} value={t.vDate} />
+                    <TagRow label={t.kStory} value={t.listening} dim />
+                  </div>
+
+                  <div
+                    className="mt-4 flex items-center gap-3"
+                    style={{ paddingTop: 14, borderTop: "1px solid rgba(255,255,255,.1)" }}
+                  >
+                    <Waveform lit={9} on={AMBER} off="rgba(242,241,238,0.22)" />
+                    <span
+                      className="ml-auto"
+                      style={{ font: `400 9px/1 ${MONO}`, letterSpacing: ".14em", color: "rgba(242,241,238,0.6)" }}
+                    >
+                      {t.elapsed}
+                    </span>
+                  </div>
+                  <div className="mt-[13px]" style={{ font: `italic 500 15px/1.4 ${SERIF}`, color: "rgba(242,241,238,0.82)" }}>
+                    {t.heard}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-2.5">
+                {t.does.map(([verb, rest]) => (
+                  <span key={verb} style={{ font: `500 10.5px/1 ${MONO}`, letterSpacing: ".18em", color: "rgba(242,241,238,0.86)" }}>
+                    {verb} <span style={{ color: "rgba(242,241,238,0.66)" }}>{rest}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 04 · what you get ────────────────────────────────────────── */}
+      <section className="s-wrap" style={{ paddingTop: "clamp(64px,7vw,104px)", paddingBottom: "clamp(64px,7vw,104px)" }}>
+        <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: RED }}>{t.s3Label}</div>
+        <div
+          className="s-svc-head" style={{ marginTop: 20 }}
+        >
+          <h2
+            style={{
+              margin: 0,
+              font: "600 clamp(30px,3.4vw,46px)/1.12 Archivo, sans-serif",
+              letterSpacing: "-.02em",
+              maxWidth: "18ch",
+              textWrap: "pretty",
+            }}
+          >
+            {t.s3TitleA}
+            <br />
+            {t.s3TitleB}
+          </h2>
+          <p style={{ margin: 0, font: "400 16px/1.7 Roboto, sans-serif", color: "rgba(20,19,15,0.72)", maxWidth: "42ch" }}>
+            {t.s3Body}
+          </p>
+        </div>
+
+        <div
+          className="s-svc-flow s-svc-flow--wide"
+          style={{ marginTop: "clamp(40px,4.5vw,64px)" }}
+        >
+          {/* The shoebox: photographs, tapes and slips of paper, at angles. */}
+          <div>
+            <div style={{ font: `500 10.5px/1 ${MONO}`, letterSpacing: ".2em", color: "rgba(20,19,15,0.6)" }}>
+              {t.comesIn}
+            </div>
+            <div className="s-svc-pile mt-[18px]">
+              <Loose style={{ left: "0%", top: "2%", transform: "rotate(-6deg)", width: 104 }}>
+                <LooseShot src={PHOTO.scan} height={73} />
+              </Loose>
+              <Loose style={{ left: "48%", top: "0%", transform: "rotate(4deg)", opacity: 0.96, width: 118 }}>
+                <LooseTape />
+              </Loose>
+              <Loose style={{ left: "26%", top: "16%", transform: "rotate(5deg)", opacity: 0.97, width: 92 }}>
+                <LooseShot src={PHOTO.window} height={64} />
+              </Loose>
+              <Loose style={{ left: "64%", top: "20%", transform: "rotate(-5deg)", opacity: 0.94, width: 58 }}>
+                <LooseNote />
+              </Loose>
+              <Loose style={{ left: "2%", top: "40%", transform: "rotate(4deg)", opacity: 0.92, width: 88 }}>
+                <LooseShot src={PHOTO.hero} height={62} />
+              </Loose>
+              <Loose style={{ left: "30%", top: "44%", transform: "rotate(-4deg)", opacity: 0.88, width: 110 }}>
+                <LooseTape />
+              </Loose>
+              <Loose style={{ left: "0%", top: "68%", transform: "rotate(6deg)", opacity: 0.8, width: 54 }}>
+                <LooseNote />
+              </Loose>
+              <Loose style={{ left: "46%", top: "58%", transform: "rotate(-3deg)", opacity: 0.84, width: 86 }}>
+                <LooseShot src={PHOTO.hero} height={60} />
+              </Loose>
+
+              <PilePill text={t.piles[0]} style={{ left: "22%", top: "74%", transform: "rotate(3deg)", opacity: 0.72 }} />
+              <PilePill text={t.piles[1]} style={{ left: "48%", top: "84%", transform: "rotate(-4deg)", opacity: 0.64 }} />
+              <PilePill text={t.piles[2]} style={{ left: "70%", top: "72%", transform: "rotate(5deg)", opacity: 0.58 }} />
+              <PilePill text={t.piles[3]} style={{ left: "20%", top: "90%", transform: "rotate(-2deg)", opacity: 0.5 }} />
+            </div>
+          </div>
+
+          <Flow words={t.flowB} colour={RED} />
+
+          {/* The finished thing: an offline page on a drive, with its channels. */}
+          <div>
+            <div style={{ font: `500 10.5px/1 ${MONO}`, letterSpacing: ".2em", color: RED }}>{t.youReceive}</div>
+            <div
+              className="mt-[18px] overflow-hidden"
+              style={{
+                border: "1px solid rgba(20,19,15,0.2)",
+                borderRadius: 14,
+                background: CARD,
+                boxShadow: "0 22px 50px rgba(20,19,15,.16)",
+              }}
+            >
+              <Chrome dark={false} name={t.driveName} />
+              <div style={{ padding: "clamp(18px,2vw,24px)" }}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <Wordmark size={10} style={{ color: "rgba(20,19,15,0.8)" }} />
+                  <span style={{ font: `400 8.5px/1 ${MONO}`, letterSpacing: ".16em", color: "rgba(20,19,15,0.6)" }}>
+                    {t.month}
+                  </span>
+                </div>
+                <div
+                  className="mt-3.5"
+                  style={{
+                    font: "600 clamp(19px,1.9vw,24px)/1.15 Archivo, sans-serif",
+                    letterSpacing: "-.02em",
+                    color: "rgba(20,19,15,0.92)",
+                  }}
+                >
+                  {t.archiveTitle}
+                </div>
+                <div className="mt-2" style={{ font: `italic 500 12.5px/1 ${SERIF}`, color: "rgba(20,19,15,0.66)" }}>
+                  {t.archiveSub}
+                </div>
+
+                <div className="mt-[18px] grid gap-2.5" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}>
+                  {[PHOTO.scan, PHOTO.holiday, PHOTO.hero, PHOTO.window].map((src, i) => (
+                    <div key={src + i} className="flex flex-col">
+                      <div className="overflow-hidden" style={{ aspectRatio: "4 / 3", background: SLOT }}>
+                        <img src={src} alt="" className="block h-full w-full object-cover" />
+                      </div>
+                      <div
+                        className="mt-[7px] flex items-baseline gap-[7px]"
+                        style={{ paddingTop: 7, borderTop: "1px solid rgba(20,19,15,0.2)" }}
+                      >
+                        <span style={{ font: `500 13px/1 ${MONO}`, color: "rgba(20,19,15,0.9)" }}>
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span
+                          className="truncate"
+                          style={{
+                            font: "600 11.5px/1.2 Archivo, sans-serif",
+                            letterSpacing: "-.005em",
+                            color: "rgba(20,19,15,0.88)",
+                          }}
+                        >
+                          {t.channels[i]}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div
+                  className="mt-4 flex items-center justify-between gap-3"
+                  style={{
+                    paddingTop: 12,
+                    borderTop: "1px solid rgba(20,19,15,0.14)",
+                    font: `400 9px/1 ${MONO}`,
+                    letterSpacing: ".14em",
+                    color: "rgba(20,19,15,0.62)",
+                  }}
+                >
+                  <span>{t.counts}</span>
+                  <span style={{ color: RED }}>{t.noInternet}</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="mt-3.5"
+              style={{ font: `400 10.5px/1.9 ${MONO}`, letterSpacing: ".12em", color: "rgba(20,19,15,0.62)" }}
+            >
+              {t.driveNote[0]}
+              <br />
+              {t.driveNote[1]}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 05 · the price ───────────────────────────────────────────── */}
+      <section id="book" className="relative overflow-hidden" style={{ background: INK }}>
+        <Ground src={PHOTO.window} angle={190} top={0.62} />
+        <div className="s-wrap relative" style={{ paddingTop: "clamp(72px,8vw,120px)", paddingBottom: "clamp(72px,8vw,120px)" }}>
+          <div className="text-center">
+            <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: AMBER }}>{t.s4Label}</div>
+            <h2
+              style={{
+                margin: "20px 0 0",
+                font: "600 clamp(24px,3vw,42px)/1.1 Archivo, sans-serif",
+                letterSpacing: "-.02em",
+                color: CREAM,
+                textWrap: "balance",
+              }}
+            >
+              {t.s4Title}
+              <span className="s-dot" />
+            </h2>
+          </div>
+
+          <div
+            className="s-svc-price"
+            style={{ marginTop: "clamp(44px,5vw,72px)" }}
+          >
+            <div style={{ paddingRight: "clamp(24px,4vw,56px)" }}>
+              <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: AMBER }}>{t.pricing}</div>
+              <div className="mt-[18px] flex items-baseline gap-3">
                 <span
                   style={{
-                    font: "600 clamp(42px,5vw,64px)/1 Archivo, sans-serif",
-                    letterSpacing: "-.025em",
+                    font: "600 clamp(48px,5.4vw,76px)/0.9 Archivo, sans-serif",
+                    letterSpacing: "-.035em",
+                    color: CREAM,
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
                   {t.price}
                 </span>
-                <span className="text-[15px]" style={{ color: "rgba(var(--s-ink),.62)" }}>
-                  {t.priceUnit}
+                <span style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".18em", color: "rgba(242,241,238,0.66)" }}>
+                  {t.once}
                 </span>
+              </div>
+              <p style={{ margin: "16px 0 0", font: "500 15.5px/1.6 Roboto, sans-serif", color: CREAM, maxWidth: "30ch" }}>
+                {t.priceNote}
               </p>
             </div>
-            <p className="max-w-[44ch] text-[15px] leading-[1.6]" style={{ color: "rgba(var(--s-ink),.72)" }}>
-              {t.priceNote}
-            </p>
-          </div>
 
-          <div
-            className="s-grid mt-7"
-            style={{ gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: "20px 34px" }}
-          >
-            {t.includes.map((item) => (
-              <div key={item.name} className="flex gap-3.5">
-                <span
-                  aria-hidden
-                  className="mt-[7px] size-1.5 flex-none rounded-full"
-                  style={{ background: "var(--s-red)" }}
-                />
-                <div>
-                  <div className="s-label" style={{ letterSpacing: "0.14em" }}>
-                    {item.name}
-                  </div>
-                  <p className="mt-1.5 text-[14.5px] leading-[1.55]" style={{ color: "rgba(var(--s-ink),.7)" }}>
-                    {item.body}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Band>
-
-        {/* ── who owns what, in its own section rather than small print ── */}
-        <Band>
-          <div className="s-mono">{t.ownLabel}</div>
-          <div className="mt-7">
-            <Split>
-              <div>
-                {t.own.map((line, i) => (
-                  <p
-                    key={line}
-                    style={{
-                      margin: i ? "6px 0 0" : 0,
-                      font: "600 clamp(22px,2.4vw,30px)/1.25 Archivo, sans-serif",
-                      letterSpacing: "-.015em",
-                      color: i === 1 ? "var(--s-red)" : undefined,
-                    }}
-                  >
-                    {line}
-                  </p>
-                ))}
-              </div>
-              <div>
-                <p className="s-lead s-lead--16" style={{ margin: 0, maxWidth: "52ch" }}>
-                  {t.ownBody}
-                </p>
-                <p className="mt-5 text-[17px] font-medium leading-[1.5]">{t.ownClose}</p>
-              </div>
-            </Split>
-          </div>
-        </Band>
-
-        {/* ── why a person has to be in the room ───────────────────────── */}
-        <Band>
-          <div className="s-mono">{t.memoryLabel}</div>
-          <div className="mt-7">
-            <Split>
-              <div className="flex flex-col gap-4">
-                {t.memory.map((line) => (
-                  <p
-                    key={line}
-                    className="text-[16.5px] leading-[1.65]"
-                    style={{ color: "rgba(var(--s-ink),.76)", maxWidth: "48ch" }}
-                  >
-                    {line}
-                  </p>
-                ))}
-              </div>
-
-              <div>
-                <Dotted lines={t.memoryDoes} size={18} />
-
-                <p
-                  className="mt-8 text-[15.5px] leading-[1.6]"
-                  style={{ color: "rgba(var(--s-ink),.7)", maxWidth: "44ch" }}
-                >
-                  {t.memoryBecause}
-                </p>
-                <p
-                  style={{
-                    margin: "12px 0 0",
-                    font: "italic 400 clamp(24px,2.6vw,34px)/1.25 Archivo, sans-serif",
-                    letterSpacing: "-.015em",
-                  }}
-                >
-                  {t.memoryQuestion}
-                </p>
-                <p className="mt-4 text-[17px] font-medium leading-[1.5]" style={{ color: "var(--s-red)" }}>
-                  {t.memoryAnswer}
-                </p>
-              </div>
-            </Split>
-          </div>
-        </Band>
-
-        {/* ── the page's one raised voice ──────────────────────────────── */}
-        <section className="s-rule">
-          <div
-            className="s-wrap"
-            style={{ paddingTop: "clamp(64px,8vw,116px)", paddingBottom: "clamp(64px,8vw,116px)" }}
-          >
-            <p
-              style={{
-                margin: 0,
-                font: "400 11px/1 'Roboto Mono', monospace",
-                letterSpacing: "0.22em",
-                color: "rgba(var(--s-ink),.5)",
-              }}
+            <div
+              className="s-price-list"
+              style={{ paddingLeft: "clamp(24px,4vw,56px)", borderLeft: "1px solid rgba(255,255,255,.14)" }}
             >
-              {t.bannerA}
-            </p>
-            {/* The second line is the one that carries the offer, so it is the
-                one that takes the size and the red. */}
-            <p
-              style={{
-                margin: "18px 0 0",
-                font: "600 clamp(28px,4vw,54px)/1.12 Archivo, sans-serif",
-                letterSpacing: "-.02em",
-                maxWidth: "20ch",
-                textWrap: "pretty",
-              }}
-            >
-              {t.bannerB}
-            </p>
-          </div>
-        </section>
-
-        {/* ── the bigger collection ────────────────────────────────────── */}
-        <Band>
-          <div className="s-card" style={{ background: "rgba(var(--s-ink),.035)" }}>
-            <div className="s-label" style={{ color: "var(--s-red)" }}>
-              {t.studioLabel}
-            </div>
-            <p
-              className="mt-4 max-w-[68ch] text-[15.5px] leading-[1.65]"
-              style={{ color: "rgba(var(--s-ink),.74)" }}
-            >
-              {t.studioBody}
-            </p>
-          </div>
-        </Band>
-
-        {/* ── the ask ──────────────────────────────────────────────────── */}
-        <Band>
-          <h2 className="s-h2 s-h2--tight" style={{ maxWidth: "18ch" }}>
-            {t.finalTitle}
-            <span className="s-dot" />
-          </h2>
-          <div className="mt-8 flex flex-col gap-2">
-            {t.finalLines.map((line, i) => (
-              <p
-                key={line}
-                className="leading-[1.5]"
-                style={{
-                  margin: 0,
-                  fontSize: i === 2 ? 17 : 19,
-                  color: i === 2 ? "rgba(var(--s-ink),.74)" : undefined,
-                  maxWidth: "44ch",
-                  textWrap: "pretty",
-                }}
+              <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: AMBER }}>{t.included}</div>
+              <div
+                className="mt-5 grid"
+                style={{ gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "20px 32px" }}
               >
-                {line}
-              </p>
-            ))}
+                {t.includes.map(([name, body]) => (
+                  <div key={name}>
+                    <div style={{ font: `500 10.5px/1 ${MONO}`, letterSpacing: ".16em", color: "rgba(242,241,238,0.86)" }}>
+                      {name}
+                    </div>
+                    <p style={{ margin: "7px 0 0", font: "400 14px/1.6 Roboto, sans-serif", color: "rgba(242,241,238,0.68)" }}>
+                      {body}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div
+                className="flex flex-col items-end text-right"
+                style={{ marginTop: "clamp(28px,3vw,40px)" }}
+              >
+                {bookButton}
+              </div>
+            </div>
           </div>
+        </div>
+      </section>
 
-          <div className="mt-10 flex flex-col items-start gap-4">
-            <button type="button" className="s-btn s-btn--red" onClick={ask}>
-              {t.cta}
-            </button>
-            <p className="max-w-[58ch] text-[13px] leading-[1.6]" style={{ color: "rgba(var(--s-ink),.6)" }}>
-              {t.finalNote}
-            </p>
-          </div>
-        </Band>
-      </main>
-
+      {/* The site's own footer, not the design's — see the note at the top of
+          this file about the address it hard-codes. */}
       <PublicFooter />
     </div>
   );
