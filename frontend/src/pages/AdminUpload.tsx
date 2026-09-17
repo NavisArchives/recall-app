@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Camera, Check, ImageIcon, X } from "lucide-react";
+import { Camera, Check, ImageIcon, Maximize2, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { fileProblem, IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/mediaTypes";
@@ -8,7 +8,17 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { PageFrame, PrimaryPill, CAPS } from "@/components/admin/kit";
-import { useMissions } from "@/hooks/useAdminData";
+import {
+  PhotoDetail,
+  PhotoDetailModal,
+  ViewToggle,
+  dateIsWhole,
+  detailSummary,
+  usePlaceSuggestions,
+  wholeDate,
+  type PhotoDraft,
+} from "@/components/admin/PhotoDetail";
+import { useMissions, usePeople } from "@/hooks/useAdminData";
 import type { Channel } from "@/types";
 
 /**
@@ -99,13 +109,13 @@ function privacyWord(value: 1 | 2 | 3): string {
   return value === 1 ? "only you" : value === 2 ? "chosen people" : "everyone";
 }
 
-interface PendingItem {
-  file: File;
-  preview: string;
-  caption: string;
-  taken_on: string;
-  error: string | null;
-}
+/*
+  A photograph on its way in. The shape lives with the panel that edits it
+  (components/admin/PhotoDetail) rather than here, because the detail view and
+  this page have to agree about it exactly — the thing they disagree about is
+  always the field one of them forgot.
+*/
+type PendingItem = PhotoDraft;
 
 /** What the cream moment reports — the real post-create state, held before
  *  the form's own state is torn down. */
@@ -120,6 +130,8 @@ interface Created {
   privacy: string;
   monthText: string | null;
   cover: string | null;
+  /** What the upload could not save, when it saved the photographs anyway. */
+  detailProblem: string | null;
 }
 
 /** The two-step marker, in the frame's vocabulary: cream for the active
@@ -270,6 +282,63 @@ export function AdminUpload() {
   const [dragOver, setDragOver] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
+  /*
+    Two ways to describe a set of photographs (059).
+
+    `view` is the owner's "button somewhere that changes the view": the grid
+    for getting twenty captions written, one-by-one for the detail. `detail`
+    is the same panel opened over the grid by clicking a picture — the same
+    component, so the two can never offer different fields.
+  */
+  const [view, setView] = useState<"grid" | "one">("grid");
+  const [detail, setDetail] = useState<number | null>(null);
+
+  /** What this channel is about, in the family's own words (059). */
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState("");
+
+  const { data: people } = usePeople();
+  const { data: knownPlaces } = useQuery({
+    queryKey: ["places"],
+    queryFn: () => api.get<{ id: string; name: string }[]>("/places"),
+  });
+  const { data: knownTags } = useQuery({
+    queryKey: ["tags"],
+    queryFn: () => api.get<{ id: string; name: string }[]>("/tags"),
+  });
+
+  const placeSuggestions = usePlaceSuggestions(
+    (knownPlaces ?? []).map((place) => place.name),
+    items
+  );
+
+  /* Which photograph the one-by-one view is on. Clamped rather than stored
+     blindly: removing the last photograph must not leave the view pointing
+     past the end of the list. */
+  const current = items.length ? Math.min(detail ?? 0, items.length - 1) : 0;
+
+  /** One photograph changed, the rest untouched. */
+  function patchItem(index: number, patch: Partial<PendingItem>) {
+    setItems((prev) => prev.map((item, j) => (j === index ? { ...item, ...patch } : item)));
+  }
+
+  /** Walk the set, wrapping — the arrow keys and the ‹ › buttons share this. */
+  function stepDetail(from: number, delta: number) {
+    if (!items.length) return;
+    setDetail((from + delta + items.length) % items.length);
+  }
+
+  function addTag(raw: string) {
+    const name = raw.trim();
+    if (!name) return;
+    setTags((prev) =>
+      prev.some((t) => t.toLowerCase() === name.toLowerCase()) || prev.length >= 8
+        ? prev
+        : [...prev, name]
+    );
+    setTagDraft("");
+  }
+
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -285,7 +354,7 @@ export function AdminUpload() {
   // Anything already typed or chosen deserves the same care the editor gives
   // it: Cancel asks first, and closing the tab warns.
   const dirty =
-    !!title.trim() || !!description.trim() || !!monthDate || items.length > 0;
+    !!title.trim() || !!description.trim() || !!monthDate || items.length > 0 || tags.length > 0;
 
   useEffect(() => {
     if (!dirty || created || creating) return;
@@ -352,6 +421,12 @@ export function AdminUpload() {
         caption: "",
         // A step in an instruction has no "when" — only memories do.
         taken_on: type === "instruction" ? "" : monthDate,
+        /* The channel's own date is a month picker, so a photograph that
+           inherits it inherits month precision too (059). Anyone who knows
+           the day can say so in the detail panel. */
+        precision: "month" as const,
+        place: "",
+        people: [],
         error: problem,
       };
     });
@@ -374,12 +449,17 @@ export function AdminUpload() {
       setError("Remove the rejected files before creating.");
       return;
     }
-    if (badMonth(monthDate) || items.some((i) => badMonth(i.taken_on))) {
-      setError("Fix the red dates first — year, then month, like 2026-08.");
+    if (badMonth(monthDate)) {
+      setError("Fix the red date first — year, then month, like 2026-08.");
+      return;
+    }
+    if (items.some((i) => !dateIsWhole(i))) {
+      setError("One of the photographs has a half-finished date. Open it and complete it.");
       return;
     }
     setCreating(true);
     setError(null);
+    let detailProblem: string | null = null;
 
     try {
       const channel = await api.post<{ id: string }>("/channels", {
@@ -388,6 +468,9 @@ export function AdminUpload() {
         description: description.trim() || null,
         content_type: type,
         date: monthDate ? `${monthDate}-01` : null,
+        // The family's own words for what this is about (059). Names, not
+        // ids — a tag exists because somebody used it.
+        ...(tags.length ? { tags } : {}),
         ...(isAdmin ? { privacy_level: privacy } : {}),
       });
 
@@ -397,11 +480,17 @@ export function AdminUpload() {
         items.forEach((item) => {
           form.append("files", item.file);
           form.append("captions", item.caption);
-          form.append("taken_on", type !== "instruction" && item.taken_on ? `${item.taken_on}-01` : "");
-          /* The field is a month picker, so the day in that string is
-             padding, not a fact (059). Say so, rather than leaving a reader
-             to infer a day nobody chose. */
-          form.append("taken_precision", "month");
+          /*
+            The date and its precision travel together, always (059). The
+            stored value is padded to a whole date because the column holds
+            one; `taken_precision` is what stops the display reading the
+            padding aloud as though the family had chosen it.
+          */
+          const when = type !== "instruction" ? wholeDate(item) : "";
+          form.append("taken_on", when);
+          form.append("taken_precision", when ? item.precision : "");
+          form.append("places", type !== "instruction" ? item.place.trim() : "");
+          form.append("people", JSON.stringify(type !== "instruction" ? item.people : []));
         });
         /*
           The voice rides in the same request as the picture, so a mid-way
@@ -414,8 +503,25 @@ export function AdminUpload() {
           form.append("files", new File([voice.blob], `voice-message.${ext}`, { type: voice.blob.type }));
           form.append("captions", "");
           form.append("taken_on", "");
+          // Every per-file list stays the same length as `files`, or the
+          // server lines the wrong caption up with the wrong photograph.
+          form.append("taken_precision", "");
+          form.append("places", "");
+          form.append("people", "[]");
         }
-        await api.upload("/media-files", form, setUploadPercent);
+        /*
+          The upload answers with what did NOT stick, if anything (059). The
+          photographs are never rolled back for a detail — losing twenty
+          files because a name failed to attach would be the worse answer —
+          so the route says so instead, and this is where it gets said. A
+          field nothing reads is worse than no field at all.
+        */
+        const result = await api.upload<{ count: number; detail_problem?: string }>(
+          "/media-files",
+          form,
+          setUploadPercent
+        );
+        detailProblem = result?.detail_problem ?? null;
         setUploadPercent(null);
       }
 
@@ -451,6 +557,7 @@ export function AdminUpload() {
         privacy: privacyWord(isAdmin ? privacy : 3),
         monthText: monthLabel(monthDate),
         cover: items[0]?.preview ?? null,
+        detailProblem,
       });
       setCreating(false);
     } catch (err) {
@@ -502,6 +609,21 @@ export function AdminUpload() {
             · visible to {created.privacy}. It joins the rotation the next time{" "}
             {subject ?? "the family"} changes channels.
           </p>
+          {created.detailProblem && (
+            <div
+              className="mt-[22px] flex items-center gap-2 rounded-[14px] px-4 py-3"
+              style={{ background: "rgba(150,40,30,.1)" }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1A1917" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5M12 16.5v.01" />
+              </svg>
+              <span className="text-[12px] leading-[1.45]" style={{ color: "rgba(26,25,23,.85)" }}>
+                {created.detailProblem} You can add them again from the channel.
+              </span>
+            </div>
+          )}
+
           {created.undescribed > 0 && (
             <div
               className="mt-[22px] flex items-center gap-2 rounded-[14px] px-4 py-3"
@@ -839,6 +961,95 @@ export function AdminUpload() {
               />
             </label>
 
+            {/*
+              What it is about, in the family's own words (059).
+
+              The owner's brief was exact about the mechanism: "childhood,
+              holiday, travel, hometown — the user can create its own tag." So
+              there is no fixed list and no dropdown to open first; you type
+              the word and it exists. What the archive has already used is
+              offered underneath, because the value of a tag is that the same
+              word comes back, and a word nobody can find again is a new word
+              every time.
+            */}
+            <div className="sm:col-span-2">
+              <span className={LABEL} style={LABEL_COLOR}>
+                WHAT IT'S ABOUT
+              </span>
+
+              <div
+                className="mt-2 flex min-h-12 flex-wrap items-center gap-1.5 rounded-[12px] px-2.5 py-2"
+                style={FIELD_STYLE}
+              >
+                {tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="flex items-center gap-1.5 rounded-full py-1 pl-3 pr-1.5 text-[12px]"
+                    style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
+                  >
+                    <span className="max-w-[160px] truncate">{tag}</span>
+                    <button
+                      type="button"
+                      onClick={() => setTags((prev) => prev.filter((t) => t !== tag))}
+                      aria-label={`Remove ${tag}`}
+                      className="flex h-4 w-4 items-center justify-center rounded-full"
+                      style={{ background: "rgba(0,0,0,.18)" }}
+                    >
+                      <X className="h-2.5 w-2.5" aria-hidden />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  value={tagDraft}
+                  maxLength={40}
+                  disabled={tags.length >= 8}
+                  placeholder={tags.length ? "Another word…" : "childhood, holiday, travel, hometown…"}
+                  onChange={(e) => setTagDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    /* Enter and comma both finish a word — whichever a
+                       person reaches for. Backspace on an empty box takes
+                       the last one back, the way every chip field does. */
+                    if (e.key === "Enter" || e.key === ",") {
+                      e.preventDefault();
+                      addTag(tagDraft);
+                    } else if (e.key === "Backspace" && !tagDraft) {
+                      setTags((prev) => prev.slice(0, -1));
+                    }
+                  }}
+                  onBlur={() => addTag(tagDraft)}
+                  className="min-w-[160px] flex-1 bg-transparent px-1.5 py-1 text-[14px] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
+                  style={{ color: "var(--cream, #F2F1EE)" }}
+                />
+              </div>
+
+              {(knownTags ?? []).filter((t) => !tags.some((x) => x.toLowerCase() === t.name.toLowerCase()))
+                .length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono text-[9px] tracking-[0.14em]" style={{ color: "var(--fg-dim)" }}>
+                    ALREADY USED
+                  </span>
+                  {(knownTags ?? [])
+                    .filter((t) => !tags.some((x) => x.toLowerCase() === t.name.toLowerCase()))
+                    .slice(0, 10)
+                    .map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => addTag(t.name)}
+                        className="pressable rounded-full px-2.5 py-1 text-[12px]"
+                        style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
+                      >
+                        {t.name}
+                      </button>
+                    ))}
+                </div>
+              )}
+
+              <p className="mt-[7px] text-[11px] leading-[1.4]" style={{ color: "rgba(var(--ink-cream),.4)" }}>
+                Optional. Your own words — type one and press Enter.
+              </p>
+            </div>
+
             <p
               role="alert"
               className="h-5 text-sm text-destructive-soft sm:col-span-2"
@@ -984,18 +1195,32 @@ export function AdminUpload() {
                it is not (owner: "there's a lot of white space"). The page is
                for the photographs; the invitation to add more should not keep
                a third of the height after they are in. */
-            className={`pressable flex flex-none cursor-pointer items-center justify-center gap-3 rounded-[16px] ${
-              items.length ? "py-2.5" : "p-[18px]"
+            /* It is the whole room when the list is empty and a slim bar
+               once it is not (owner: "there's a lot of white space"). An
+               empty page used to be a small dashed box with two thirds of
+               the panel blank underneath it; now the invitation is the page,
+               and the moment a photograph lands it steps out of the way. */
+            className={`pressable flex cursor-pointer items-center justify-center gap-3 rounded-[16px] ${
+              items.length ? "flex-none flex-row py-2.5" : "min-h-0 flex-1 flex-col p-[18px]"
             }`}
             style={{
               border: `1px dashed rgba(var(--ink),${dragOver ? ".6" : ".25"})`,
               background: dragOver ? "rgba(var(--accent-channels),.08)" : undefined,
             }}
           >
-            <Camera className="h-[18px] w-[18px] text-[color:rgba(var(--ink),0.6)]" strokeWidth={1.7} aria-hidden />
+            <Camera
+              className={`${items.length ? "h-[18px] w-[18px]" : "h-7 w-7"} text-[color:rgba(var(--ink),0.6)]`}
+              strokeWidth={1.7}
+              aria-hidden
+            />
             <span className="text-sm text-[color:rgba(var(--ink),0.7)]">
               Drop {mediaWord} here, or <span style={{ color: "var(--accent-soft)" }}>browse</span>
             </span>
+            {items.length === 0 && (
+              <span className="text-[12px]" style={{ color: "var(--fg-quiet)" }}>
+                A channel can also start empty.
+              </span>
+            )}
             <input
               type="file"
               multiple={!isVideo && type !== "stories"}
@@ -1088,119 +1313,149 @@ export function AdminUpload() {
             </div>
           )}
 
-          <div className="-mb-1 flex flex-none items-baseline justify-between">
-            <span className={CAPS} style={LABEL_COLOR}>
-              {mediaWord.toUpperCase()} — {items.length}
-            </span>
-            <span className="text-[12px]" style={{ color: "var(--fg-dim)" }}>
-              Descriptions are optional — empty ones become a suggested mission
-            </span>
-          </div>
+          {items.length > 0 && (
+            <div className="-mb-1 flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+              <span className={CAPS} style={LABEL_COLOR}>
+                {mediaWord.toUpperCase()} — {items.length}
+              </span>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="hidden truncate text-[12px] sm:block" style={{ color: "var(--fg-dim)" }}>
+                  {view === "grid"
+                    ? "Click a photograph to add a date, a place, who is in it"
+                    : "One at a time — all of it optional"}
+                </span>
+                <ViewToggle
+                  view={view}
+                  onChange={(next) => {
+                    setView(next);
+                    if (next === "one" && detail === null) setDetail(0);
+                  }}
+                />
+              </div>
+            </div>
+          )}
 
-          {/* The editor's own describe rows (M81): no filenames, you
-              describe what you see. Two columns, as the frame lays them. */}
-          <div className="scroll-thin ring-room grid min-h-0 flex-1 content-start gap-3 overflow-y-auto pb-2 pr-1 lg:grid-cols-2">
-            {items.map((item, index) => (
-              <div
-                key={item.preview}
-                className="flex items-center gap-3.5 rounded-[16px] py-2.5 pl-2.5 pr-4"
-                style={
-                  item.error
-                    ? { border: "1px solid var(--destructive-soft)" }
-                    : editingIndex === index
-                      ? { border: "1.5px solid var(--accent)", background: "rgba(var(--accent-channels),.07)" }
-                      : { border: "1px solid rgba(var(--ink),.1)", background: "rgba(var(--ink),.04)" }
-                }
-              >
-                {isVideo ? (
-                  <video src={item.preview} muted className="h-[70px] w-[70px] flex-none rounded-[10px] object-cover" />
-                ) : (
-                  <img src={item.preview} alt="" className="h-[70px] w-[70px] flex-none rounded-[10px] object-cover" />
-                )}
-
-                {item.error ? (
-                  <p className="flex-1 text-sm text-destructive-soft">{item.error}</p>
-                ) : (
-                  <>
-                    <div className="min-w-0 flex-1">
+          {/*
+            One at a time (059). The same panel the pop-up shows, given the
+            whole room instead of a dialog — the owner asked for a view that
+            changes, not a second form.
+          */}
+          {/* Nothing in the list means no list: an empty grid claiming half
+              the panel is precisely the white space the owner pointed at. */}
+          {items.length === 0 ? null : view === "one" ? (
+            <div className="ring-room flex min-h-0 flex-1 flex-col">
+              <PhotoDetail
+                item={items[current]}
+                index={current}
+                total={items.length}
+                people={people ?? []}
+                places={placeSuggestions}
+                isVideo={isVideo}
+                onChange={(patch) => patchItem(current, patch)}
+                onStep={(delta) => stepDetail(current, delta)}
+              />
+            </div>
+          ) : (
+            /* The editor's own describe rows (M81): no filenames, you
+               describe what you see. Two columns, as the frame lays them. */
+            <div className="scroll-thin ring-room grid min-h-0 flex-1 content-start gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
+              {items.map((item, index) => {
+                const summary = detailSummary(item, people ?? []);
+                return (
+                  <div
+                    key={item.preview}
+                    className="flex items-start gap-3.5 rounded-[16px] p-2.5 pr-3"
+                    style={
+                      item.error
+                        ? { border: "1px solid var(--destructive-soft)" }
+                        : editingIndex === index
+                          ? { border: "1.5px solid var(--accent)", background: "rgba(var(--accent-channels),.07)" }
+                          : { border: "1px solid rgba(var(--ink),.1)", background: "rgba(var(--ink),.04)" }
+                    }
+                  >
+                    {/* The picture IS the way in — the owner's "you click on
+                        the picture to open it". */}
+                    <button
+                      type="button"
+                      onClick={() => setDetail(index)}
+                      aria-label="Open this photograph in detail"
+                      className="group relative h-[74px] w-[74px] flex-none overflow-hidden rounded-[10px]"
+                    >
+                      {isVideo ? (
+                        <video src={item.preview} muted className="h-full w-full object-cover" />
+                      ) : (
+                        <img src={item.preview} alt="" className="h-full w-full object-cover" />
+                      )}
                       <span
-                        className="font-mono text-[9px] tracking-[0.14em]"
-                        style={{
-                          color: editingIndex === index ? "var(--accent-soft)" : "var(--fg-dim)",
-                        }}
+                        className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                        style={{ background: "rgba(0,0,0,.5)" }}
                       >
-                        {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
+                        <Maximize2 size={15} strokeWidth={2} color="#fff" aria-hidden />
                       </span>
-                      <textarea
-                        rows={2}
-                        maxLength={CAPTION_MAX}
-                        value={item.caption}
-                        placeholder="Add a description — where, when, who is in it…"
-                        onFocus={() => setEditingIndex(index)}
-                        onBlur={() => setEditingIndex((cur) => (cur === index ? null : cur))}
-                        onChange={(e) =>
-                          setItems((prev) =>
-                            prev.map((x, j) => (j === index ? { ...x, caption: e.target.value } : x))
-                          )
-                        }
-                        className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
-                        style={{ color: "var(--cream, #F2F1EE)" }}
-                      />
-                    </div>
+                    </button>
 
-                    {type !== "instruction" && (
-                      <label className="w-[110px] flex-none">
+                    {item.error ? (
+                      <p className="flex-1 text-sm text-destructive-soft">{item.error}</p>
+                    ) : (
+                      <div className="flex min-w-0 flex-1 flex-col">
                         <span
                           className="font-mono text-[9px] tracking-[0.14em]"
                           style={{
-                            color: badMonth(item.taken_on) ? "var(--destructive-soft)" : "var(--fg-dim)",
+                            color: editingIndex === index ? "var(--accent-soft)" : "var(--fg-dim)",
                           }}
                         >
-                          {badMonth(item.taken_on) ? "DATE · LIKE 2026-08" : "DATE"}
+                          {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
                         </span>
-                        <input
-                          type="month"
-                          placeholder="2026-08"
-                          value={item.taken_on}
-                          max={new Date().toISOString().slice(0, 7)}
-                          onChange={(e) =>
-                            setItems((prev) =>
-                              prev.map((x, j) => (j === index ? { ...x, taken_on: e.target.value } : x))
-                            )
-                          }
-                          className="mt-1 w-full bg-transparent text-[13px] outline-none"
-                          style={{
-                            color: "var(--cream, #F2F1EE)",
-                            ...(badMonth(item.taken_on)
-                              ? { borderBottom: "1px solid var(--destructive-soft)" }
-                              : {}),
-                          }}
+                        <textarea
+                          rows={2}
+                          maxLength={CAPTION_MAX}
+                          value={item.caption}
+                          placeholder="Add a description — where, when, who is in it…"
+                          onFocus={() => setEditingIndex(index)}
+                          onBlur={() => setEditingIndex((cur) => (cur === index ? null : cur))}
+                          onChange={(e) => patchItem(index, { caption: e.target.value })}
+                          className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
+                          style={{ color: "var(--cream, #F2F1EE)" }}
                         />
-                      </label>
+
+                        {/*
+                          What the detail panel already knows, said in one
+                          line. It is a summary, not a second set of fields:
+                          the row stays a row, and the truncation is what
+                          protects it when a place name is long.
+                        */}
+                        <button
+                          type="button"
+                          onClick={() => setDetail(index)}
+                          className="mt-0.5 flex min-w-0 items-center gap-1.5 self-start text-left text-[11px]"
+                          style={{ color: summary.length ? "var(--fg-soft)" : "var(--accent-soft)" }}
+                        >
+                          {summary.length ? (
+                            <span className="truncate">{summary.join(" · ")}</span>
+                          ) : (
+                            <span className="truncate">Add when, where, who…</span>
+                          )}
+                        </button>
+                      </div>
                     )}
-                  </>
-                )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    URL.revokeObjectURL(item.preview);
-                    setItems((prev) => prev.filter((_, j) => j !== index));
-                  }}
-                  aria-label="Remove this file"
-                  className="flex-none text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              </div>
-            ))}
-
-            {items.length === 0 && (
-              <p className="py-6 text-center text-sm text-fg-faint lg:col-span-2">
-                Nothing yet — a channel can also start empty.
-              </p>
-            )}
-          </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        URL.revokeObjectURL(item.preview);
+                        setItems((prev) => prev.filter((_, j) => j !== index));
+                        setDetail(null);
+                      }}
+                      aria-label="Remove this file"
+                      className="flex-none text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
+                    >
+                      <X className="h-4 w-4" aria-hidden />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <p
             role="alert"
@@ -1234,6 +1489,26 @@ export function AdminUpload() {
             </PrimaryPill>
           </div>
         </div>
+      )}
+
+      {/*
+        The pop-up (059). Same panel, same fields — opened over the grid by
+        clicking a photograph, and closed by Escape, the backdrop or the ✕.
+        In one-by-one view the panel is already the page, so there is nothing
+        to open over it.
+      */}
+      {step === 2 && view === "grid" && detail !== null && items[detail] && !items[detail].error && (
+        <PhotoDetailModal
+          item={items[detail]}
+          index={detail}
+          total={items.length}
+          people={people ?? []}
+          places={placeSuggestions}
+          isVideo={isVideo}
+          onChange={(patch) => patchItem(detail, patch)}
+          onStep={(delta) => stepDetail(detail, delta)}
+          onClose={() => setDetail(null)}
+        />
       )}
     </PageFrame>
   );

@@ -110,6 +110,10 @@ export interface MediaFile {
   taken_precision: "year" | "month" | "day" | null;
   /** Where it was taken, from the archive's own list of places (059). */
   place_id: string | null;
+  /** That place's name, when a route that reads photographs supplies it. */
+  place?: string | null;
+  /** Who is in it, as person ids (059). Empty when nobody has said. */
+  people?: string[];
   /** Short-lived signed URL minted by the backend; null if signing failed. */
   url: string | null;
 }

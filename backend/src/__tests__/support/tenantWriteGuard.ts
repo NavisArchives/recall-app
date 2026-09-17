@@ -47,6 +47,13 @@ const TENANT_SCOPE: Record<string, string[]> = {
   invitations: ["id"],
   family_sessions: ["id", "family_id", "token_hash"],
   family_recovery_tokens: ["family_id", "token_hash"],
+  // The family's own words and the joins that use them (059). Every one of
+  // these tables carries archive_id for exactly this reason: a place, a tag,
+  // who is in a photograph — all of it is one family's and nobody else's.
+  places: ["archive_id"],
+  tags: ["archive_id"],
+  media_people: ["archive_id"],
+  channel_tags: ["archive_id"],
 };
 
 /*

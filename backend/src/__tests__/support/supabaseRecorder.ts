@@ -34,6 +34,21 @@ const PASSTHROUGH_METHODS = [
 export class SupabaseRecorder {
   readonly queries: RecordedQuery[] = [];
   responses: ResponseMap = {};
+  /**
+   * Rows for ONE query shape, when a request asks the same table two
+   * different questions (059).
+   *
+   * `responses` is keyed by table, so every query against `media_files`
+   * inside one upload gets the same rows — but that route reads the last
+   * display_order and then reads back what it inserted, and a test about the
+   * second cannot express itself through the first. The keys are
+   * `table:op` or, more specifically, `table:op:select`; the specific key
+   * wins, and an absent key falls through to `responses`.
+   *
+   * The select discriminator is the same one `failNext` already carries, for
+   * the same reason: a test should be able to name the read it means.
+   */
+  opResponses: ResponseMap = {};
   /** Set to simulate an unreachable database, which is what the fallback is for. */
   failure: { message: string } | null = null;
   /**
@@ -62,9 +77,10 @@ export class SupabaseRecorder {
     error: { message: string; code?: string };
   } | null = null;
 
-  reset(responses: ResponseMap = {}) {
+  reset(responses: ResponseMap = {}, opResponses: ResponseMap = {}) {
     this.queries.length = 0;
     this.responses = responses;
+    this.opResponses = opResponses;
     this.failure = null;
     this.failNext = null;
   }
@@ -74,8 +90,12 @@ export class SupabaseRecorder {
     return this.queries.filter((q) => q.table === table);
   }
 
-  private rowsFor(table: string): Record<string, unknown>[] {
-    return this.responses[table] ?? [];
+  private rowsFor(record: RecordedQuery): Record<string, unknown>[] {
+    const specific =
+      record.select !== undefined
+        ? this.opResponses[`${record.table}:${record.op}:${record.select}`]
+        : undefined;
+    return specific ?? this.opResponses[`${record.table}:${record.op}`] ?? this.responses[record.table] ?? [];
   }
 
   private builder(record: RecordedQuery) {
@@ -95,7 +115,7 @@ export class SupabaseRecorder {
         this.failNext = null;
         return { data: null, error, count: 0, status: 409 };
       }
-      const rows = this.rowsFor(record.table);
+      const rows = this.rowsFor(record);
       const data = wantsSingle ? (rows[0] ?? null) : rows;
       return { data, error: null, count: rows.length, status: 200 };
     };
