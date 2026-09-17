@@ -13,13 +13,171 @@ import { PublicPage, Clause } from "@/components/public/PublicPage";
  * months). Change a number here and in the pricing page together.
  */
 
-const UPDATED = { en: "16 September 2026", nl: "16 september 2026" };
+const UPDATED = { fr: "16 septembre 2026", en: "16 September 2026", nl: "16 september 2026" };
 
 export function TermsPage() {
   const [lang] = useLang();
   const seller = sellerIsRegistered()
     ? `${SELLER.legalName}${SELLER.registration ? ` (${SELLER.registration})` : ""}${SELLER.vat ? `, ${SELLER.vat}` : ""}, ${SELLER.address}`
     : null;
+
+  if (lang === "fr") {
+    return (
+      <PublicPage
+        eyebrow="CONDITIONS"
+        title="Ce que nous promettons, et ce que nous vous demandons."
+        lead={`Dernière mise à jour le ${UPDATED.fr}. Court, en langage clair, et contraignant pour nous deux.`}
+        back="← Retour"
+      >
+        <Clause n="01" title="Qui vend">
+          <p>
+            Recall est géré par {SELLER.operator} depuis {SELLER.regionFr}. {seller ? `Vendeur : ${seller}. ` : ""}
+            E-mail : <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>
+            {SELLER.phone ? `, téléphone ${SELLER.phone}` : ""}.
+            {!seller && " Les coordonnées du vendeur enregistré (nom, numéro d’entreprise, numéro de TVA, adresse) apparaissent ici avant la première facture."}
+          </p>
+        </Clause>
+
+        <Clause n="02" title="Ce qu’est Recall">
+          <p>
+            Des archives personnelles pour une personne qui vit avec une perte de mémoire : ses photos, ses films et ses
+            récits enregistrés, rangés dans des canaux portant un numéro, montrés sur un écran chez elle et ouverts avec un
+            numéro sur la télécommande ou une carte posée sur le lecteur. La famille construit et gère les archives depuis
+            n’importe quel téléphone ou ordinateur portable. Chaque mois, une carte imprimée arrive par la poste, à son nom.
+          </p>
+          <p>
+            Recall n’est pas un dispositif médical, ni un traitement, ni un substitut aux soins ou à la surveillance. Ce
+            sont des archives.
+          </p>
+        </Clause>
+
+        <Clause n="03" title="Invitation et compte">
+          <p>
+            Recall est uniquement sur invitation. La personne qui crée des archives est majeure, gère le compte de la famille
+            et déclare, au moment de la création, qu’elle-même consent à ce que sa vie soit montrée sur son écran — ou que
+            la personne qui peut légalement décider pour elle y consent. Aucune archive n’est activée sans cette déclaration.
+            Voir la{" "}
+            <Link to="/privacy" className="underline underline-offset-2">politique de confidentialité</Link>.
+          </p>
+        </Clause>
+
+        <Clause n="04" title="Prix et paiement">
+          <p>
+            Tous les prix sur <Link to="/pricing" className="underline underline-offset-2">recall.family/pricing</Link> sont
+            des prix totaux en euros, <strong>TVA de 21% comprise</strong>. Des frais d’installation uniques sont dus au
+            début : <strong>€75</strong> pour Recall, <strong>€490</strong> pour le Recall Dock, l’appareil lui-même étant
+            compris. Ensuite, les deux configurations coûtent €25 par mois, ou €275 par an avec un mois gratuit. Pas de frais
+            cachés.
+          </p>
+          <p>
+            Vous payez par facture, par virement bancaire ; aucune donnée de carte bancaire n’est demandée sur ce site. Les
+            archives sont activées après réception du premier paiement ; le prix mensuel court à partir de ce jour-là. Le
+            matériel qui n’est pas encore disponible n’est facturé que lorsqu’il est prêt à être expédié, avec une date de
+            livraison concrète.
+          </p>
+          <p>
+            Si une facture reste impayée plus de 14 jours après son échéance, nous mettons l’espace de la famille en pause
+            jusqu’à ce qu’elle soit payée. Son écran, lui, continue toujours de jouer.
+          </p>
+        </Clause>
+
+        <Clause n="05" title="Droit de rétractation (14 jours) et notre garantie (30 jours)">
+          <p>
+            En tant que consommateur, vous avez le droit légal de renoncer à l’achat dans les 14 jours sans devoir donner de
+            motif : pour le service, à partir du jour du contrat ; pour le matériel, à partir du jour où vous le recevez.
+            Faites-le-nous savoir par e-mail, ou au moyen du formulaire type en bas de page. Si vous nous demandez d’ouvrir
+            l’espace de la famille immédiatement, vous acceptez que le service commence pendant ces 14 jours ; si vous vous
+            rétractez malgré tout, vous ne payez que les jours pendant lesquels il a été ouvert.
+          </p>
+          <p>
+            En plus de cela : <strong>dans les 30 jours qui suivent votre premier paiement</strong>, vous pouvez arrêter pour
+            quelque raison que ce soit et tout vous est remboursé, y compris les frais uniques. Le matériel est alors renvoyé
+            sans dommage ; les frais de renvoi sont à votre charge. Les archives restent les vôtres : vous les recevez en
+            téléchargement.
+          </p>
+        </Clause>
+
+        <Clause n="06" title="Résiliable chaque mois">
+          <p>
+            Il n’y a pas de durée minimale. Vous pouvez résilier chaque mois, par e-mail ; l’abonnement se termine à la fin
+            du mois payé. Jusque-là, tout continue de fonctionner.
+          </p>
+        </Clause>
+
+        <Clause n="07" title="En cas de décès">
+          <p>
+            Dites-le-nous. La facturation s’arrête le jour même — pas de préavis, pas de dernier mois. Dans les 14 jours,
+            vous recevez l’ensemble des archives en téléchargement (photos, films, récits, textes). Nous les conservons
+            12 mois, puis elles sont supprimées, sauf si vous demandez autre chose.
+          </p>
+        </Clause>
+
+        <Clause n="08" title="Votre contenu">
+          <p>
+            Les photos, les films et les récits restent les vôtres. Vous nous donnez uniquement le droit de les conserver et
+            de les montrer comme le service l’exige. Vous veillez à avoir le droit de les partager — y compris pour ce qui
+            concerne les autres personnes présentes sur les photos. Ce qui est illicite, nous le retirons après signalement.
+          </p>
+        </Clause>
+
+        <Clause n="09" title="Matériel">
+          <p>
+            Ce qui arrive avec chaque configuration figure sur la page des prix. Le matériel bénéficie de la garantie légale
+            de deux ans. Un appareil défectueux est réparé ou remplacé ; écrivez-nous. Un écran que nous fournissons conserve
+            les archives sur l’appareil lui-même — traitez-le comme un album photo qui se trouve dans la maison.
+          </p>
+        </Clause>
+
+        <Clause n="10" title="Disponibilité et responsabilité">
+          <p>
+            Nous faisons ce qui est raisonnablement possible pour que Recall fonctionne jour et nuit et pour que les
+            interruptions restent courtes, mais un service qui passe par internet n’est jamais ininterrompu. Nous ne sommes
+            pas responsables des dommages qui découlent de l’utilisation des archives comme autre chose que des archives.
+            Dans la mesure où la loi le permet, notre responsabilité est limitée à ce que vous nous avez payé au cours des
+            12 derniers mois. Rien ici ne limite vos droits légaux en tant que consommateur.
+          </p>
+        </Clause>
+
+        <Clause n="11" title="Modifications">
+          <p>
+            Si ces conditions ou les prix changent, nous prévenons l’administrateur des archives par e-mail au moins 30 jours
+            à l’avance. Si vous n’êtes pas d’accord, vous pouvez résilier avant que la modification n’entre en vigueur.
+          </p>
+        </Clause>
+
+        <Clause n="12" title="Droit, litiges, plaintes">
+          <p>
+            Le droit belge est applicable. Un litige relève du tribunal de votre lieu de résidence. Nous parlons d’abord :
+            écrivez à <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>. Si nous
+            ne trouvons pas de solution ensemble, vous pouvez vous adresser au Service de Médiation pour le Consommateur (
+            {/* The French-language site of the same body. Every branch links
+                its own language's domain; this one pointed at the Dutch site,
+                which was also the only Dutch string a French reader met. */}
+            <a href="https://mediationconsommateur.be" className="underline underline-offset-2">mediationconsommateur.be</a>) ou
+            à la plateforme européenne de règlement en ligne des litiges (
+            <a href="https://ec.europa.eu/odr" className="underline underline-offset-2">ec.europa.eu/odr</a>).
+          </p>
+        </Clause>
+
+        <Clause title="Modèle de formulaire de rétractation">
+          <p className="whitespace-pre-line font-mono text-[13px] leading-[1.7]">
+            {`À ${SELLER.tradeName}${seller ? ` (${seller})` : ""}, ${SELLER.email} :
+
+Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*)
+rétractation du contrat portant sur la vente du bien suivant (*) / la
+prestation du service suivant (*) :
+— commandé le (*) / reçu le (*) :
+— nom du/des consommateur(s) :
+— adresse du/des consommateur(s) :
+— signature (uniquement en cas de notification sur papier) :
+— date :
+
+(*) rayez la mention inutile`}
+          </p>
+        </Clause>
+      </PublicPage>
+    );
+  }
 
   if (lang === "nl") {
     return (

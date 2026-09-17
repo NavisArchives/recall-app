@@ -12,18 +12,201 @@ import { PublicPage, Clause } from "@/components/public/PublicPage";
  * that is not true of the product is worse than no policy, so this page is
  * kept in step with the code: change the code, change the sentence.
  *
- * Two languages, one layout, the same facts. Not a translation service: the
+ * Three languages, one layout, the same facts. Not a translation service: the
  * Dutch is the Flemish a family in Bruges would read, not a rendering of the
- * English word for word.
+ * English word for word; the French is the Belgian legal register — the terms
+ * the law itself uses (responsable du traitement, administrateur de la
+ * personne, mandat extrajudiciaire), not the nearest French word.
  */
 
-const UPDATED = { en: "16 September 2026", nl: "16 september 2026" };
+const UPDATED = { en: "16 September 2026", nl: "16 september 2026", fr: "16 septembre 2026" };
 
 export function PrivacyPage() {
   const [lang] = useLang();
   const seller = sellerIsRegistered()
     ? `${SELLER.legalName}${SELLER.registration ? ` (${SELLER.registration})` : ""}, ${SELLER.address}`
     : null;
+
+  if (lang === "fr") {
+    return (
+      <PublicPage
+        eyebrow="CONFIDENTIALITÉ"
+        title="Ce que nous conservons à votre sujet, et pourquoi."
+        lead={`Dernière mise à jour le ${UPDATED.fr}. Ceci est écrit pour la famille qui le lit, pas pour un juriste. Ce qui est écrit ici est ce que le logiciel fait.`}
+        back="← Retour"
+      >
+        <Clause n="01" title="Qui est responsable">
+          <p>
+            Recall est géré par {SELLER.operator} depuis {SELLER.regionFr}. {seller ? `Vendeur : ${seller}. ` : ""}
+            Pour tout ce qui concerne vos données : <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>.
+            {!seller && " Les coordonnées du vendeur enregistré apparaissent ici avant l’émission de la première facture."}
+          </p>
+          <p>
+            Pour le compte, les sessions et les aperçus, Recall est le responsable du traitement. Pour ce qui se trouve
+            dans les archives — les photos, les films, les récits — la famille décide avec nous : l’administrateur des
+            archives choisit ce qui y entre et qui le voit ; nous déterminons comment cela est conservé et montré.
+          </p>
+        </Clause>
+
+        <Clause n="02" title="De qui il s’agit">
+          <p>
+            De la famille qui construit les archives (administrateurs, co-auteurs, utilisateurs) et de la personne à qui
+            elles sont destinées — nous disons « elle » ici, parce que Recall a commencé pour Christine.
+          </p>
+          <p>
+            Être le sujet d’archives Recall dit quelque chose sur sa santé. C’est pourquoi nous traitons tout ce qui la
+            concerne comme des données sensibles, une photo ou un prénom compris : conservées plus strictement, vues par
+            moins de personnes, et uniquement avec un consentement explicite (voir 04).
+          </p>
+        </Clause>
+
+        <Clause n="03" title="Ce que nous conservons">
+          <p><strong>Quand vous demandez une invitation :</strong> votre adresse e-mail, votre nom et ce que vous nous écrivez au sujet de la personne à qui les archives sont destinées.</p>
+          <p>
+            <strong>Le compte de la famille :</strong> le nom, l’adresse e-mail et le mot de passe de l’administrateur (le
+            mot de passe est conservé sous forme hachée et n’est lisible par personne) ; une date de naissance et un lieu
+            de résidence si vous les donnez. De chaque co-auteur ou utilisateur : le nom, le lien avec elle, l’adresse
+            e-mail, un code PIN (haché), et s’ils les donnent un numéro de téléphone et une adresse postale.
+          </p>
+          <p>
+            <strong>À son sujet :</strong> son nom, sa date de naissance, une courte description, une photo, son lieu de
+            résidence, une note de la famille, et l’adresse postale où vont les cartes.
+          </p>
+          <p>
+            <strong>Le contenu des archives :</strong> les photos, les films et les récits enregistrés, les titres et les
+            descriptions, qui les a ajoutés et quand.
+          </p>
+          <p>
+            <strong>Utilisation :</strong> quel canal a été ouvert sur son écran, quand et pendant combien de temps ; ce
+            qui s’est passé dans l’espace famille (qui a ajouté ou modifié quoi — le journal d’activité) ; de chaque
+            session connectée le type de navigateur et une adresse IP raccourcie, pour repérer un usage abusif ; quels
+            écrans sont associés aux archives.
+          </p>
+          <p>
+            <strong>Aperçus :</strong> à partir de cette utilisation, nous calculons des chiffres simples pour la famille
+            — quels canaux elle ouvre le plus souvent, et quand. Rien de tout cela n’est partagé avec d’autres ni utilisé
+            pour autre chose.
+          </p>
+        </Clause>
+
+        <Clause n="04" title="Pourquoi, et sur quelle base">
+          <p><strong>Pour fournir les archives</strong> que vous avez commandées : le contrat avec la famille.</p>
+          <p>
+            <strong>Pour montrer sa vie sur son écran :</strong> son consentement explicite — ou, si elle ne peut plus le
+            donner elle-même, celui de la personne qui peut légalement décider pour elle (un administrateur de la
+            personne, « bewind over de persoon », ou un mandat extrajudiciaire, « zorgvolmacht », qui le couvre). À la
+            création des archives, la famille déclare lequel des trois s’applique et qui signe. Nous conservons cette
+            déclaration avec les archives. Le consentement peut être retiré à tout moment ; l’écran s’éteint alors et les
+            archives sont exportées ou supprimées (voir 07).
+          </p>
+          <p><strong>Pour imprimer et poster les cartes :</strong> son adresse postale, pour cela uniquement.</p>
+          <p>
+            <strong>Pour garder le service sûr :</strong> notre intérêt légitime — les sessions, le journal et l’adresse
+            IP raccourcie servent à repérer un mot de passe volé ou un inconnu, pas à suivre quelqu’un.
+          </p>
+        </Clause>
+
+        <Clause n="05" title="Qui voit quoi">
+          <p>
+            <strong>Son écran</strong> montre le contenu des archives et son prénom. Il ne reçoit jamais l’adresse e-mail,
+            le numéro de téléphone ou l’adresse de qui que ce soit — le logiciel ne les y envoie pas.
+          </p>
+          <p>
+            <strong>La famille</strong> voit selon son rôle : un administrateur voit et gère tout, un co-auteur ajoute et
+            voit les personnes des archives, un utilisateur regarde. Les coordonnées des membres de la famille ne sont
+            vues que par les administrateurs, et chacun voit les siennes.
+          </p>
+          <p>
+            <strong>Celui qui fait tourner Recall</strong> voit de chaque famille le nom du compte et l’adresse e-mail,
+            des nombres (combien de canaux, combien de fichiers), et la file des cartes à imprimer — avec la photo et
+            l’adresse postale qui figurent sur la carte, parce qu’elle est imprimée et postée à la main. Pas le contenu
+            de vos archives, sauf si vous nous le demandez.
+          </p>
+          <p>
+            <strong>Personne d’autre.</strong> Pas de publicité, pas d’analytique, aucune vente ni transmission de données.
+          </p>
+        </Clause>
+
+        <Clause n="06" title="Où cela se trouve et qui nous aide">
+          <p>
+            La base de données et les fichiers sont hébergés chez <strong>Supabase</strong>, dans l’Union européenne. Le
+            logiciel qui sert le tout tourne chez <strong>Google Cloud</strong> en Belgique (région europe-west1). Le site
+            web et le nom de domaine passent par <strong>Cloudflare</strong> ; les e-mails (invitations, codes, un nouveau
+            mot de passe) sont envoyés via <strong>Google</strong>. Chacun d’eux ne traite que sur nos instructions, dans
+            le cadre d’un contrat de sous-traitance.
+          </p>
+          <p>
+            Un écran que nous fournissons conserve les photos et les films des archives sur l’appareil lui-même, afin
+            qu’il continue de jouer si l’internet tombe un instant. Qui a l’appareil à la maison a les archives à la
+            maison.
+          </p>
+          <p>
+            Les données ne quittent pas l’Union européenne, sauf là où Cloudflare fonctionne comme réseau mondial — sous
+            les clauses contractuelles types de la Commission européenne et le cadre de protection des données
+            UE–États-Unis (EU–US Data Privacy Framework).
+          </p>
+        </Clause>
+
+        <Clause n="07" title="Combien de temps">
+          <p>Tant que les archives sont actives, nous les conservons. Ensuite :</p>
+          <p>
+            Les sessions : 90 jours après leur fin. Le journal d’activité et les visites de canaux : 24 mois. Une demande
+            d’invitation restée sans suite : 12 mois. Des archives arrêtées : conservées 12 mois, puis supprimées — sauf
+            si la famille demande une suppression plus tôt, ou une conservation plus longue.
+          </p>
+          <p>
+            <strong>En cas de décès,</strong> la facturation s’arrête le jour où vous nous le dites. Dans les 14 jours,
+            vous recevez les archives complètes en téléchargement (photos, films, récits, textes). Les archives sont
+            conservées 12 mois, puis supprimées, sauf si vous demandez autre chose.
+          </p>
+        </Clause>
+
+        <Clause n="08" title="Vos droits">
+          <p>
+            L’accès, la rectification, l’effacement, la portabilité (un téléchargement des archives), la limitation,
+            l’opposition, et le retrait du consentement — pour la famille et pour elle, par l’intermédiaire de la personne
+            qui peut parler en son nom. Un seul e-mail à{" "}
+            <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a> suffit ; nous
+            répondons dans le mois.
+          </p>
+          <p>
+            Vous pouvez aussi introduire une plainte auprès de l’Autorité de protection des données : Rue de la Presse 35,
+            1000 Bruxelles,{" "}
+            <a href="https://www.autoriteprotectiondonnees.be" className="underline underline-offset-2">autoriteprotectiondonnees.be</a>.
+          </p>
+        </Clause>
+
+        <Clause n="09" title="Cookies">
+          <p>
+            Uniquement ce qu’il faut pour rester connecté, et donc pas de bandeau. Trois cookies, tous les trois
+            illisibles pour les scripts et réservés à ce site : <code>recall_family</code> (la session de la famille),{" "}
+            <code>recall_profile</code> (qui est au clavier, 8 heures pour les administrateurs), <code>recall_device</code>{" "}
+            (que cet écran est un écran de confiance, 30 jours — pour que son écran ne soit jamais interrompu). Le
+            navigateur retient aussi votre choix de langue et le thème clair ou sombre. Aucun cookie de mesure ni de
+            publicité, de personne.
+          </p>
+        </Clause>
+
+        <Clause n="10" title="Sécurité">
+          <p>
+            Tout voyage chiffré (HTTPS). Les photos et les films se trouvent dans un stockage fermé et ne sont montrés
+            qu’à travers notre propre serveur, à ceux qui y ont droit. Les mots de passe et les codes PIN sont conservés
+            sous forme hachée. Cinq codes PIN erronés verrouillent un profil pendant un quart d’heure. Le navigateur ne
+            reçoit jamais de clé vers la base de données.
+          </p>
+        </Clause>
+
+        <Clause n="11" title="Modifications">
+          <p>
+            Si ce texte change, la date en haut de page change, et nous prévenons par e-mail l’administrateur de chaque
+            archive lorsqu’il s’agit d’un changement substantiel. Questions :{" "}
+            <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>. Voyez aussi les{" "}
+            <Link to="/terms" className="underline underline-offset-2">conditions générales</Link>.
+          </p>
+        </Clause>
+      </PublicPage>
+    );
+  }
 
   if (lang === "nl") {
     return (
