@@ -57,6 +57,7 @@ const SCREEN_FIXTURE = {
   trusted_at: "2026-02-01T00:00:00.000Z",
   last_used_at: null as string | null,
   software_version: null as string | null,
+  session_expires_at: null as string | null,
 };
 
 export function StatesGallery() {
