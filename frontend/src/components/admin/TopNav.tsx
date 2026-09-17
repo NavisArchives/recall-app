@@ -72,7 +72,7 @@ export function TopNav() {
                     isActive
                       ? { background: "rgba(0,0,0,.12)", color: "var(--on-cream)", padding: "3px 7px" }
                       : {
-                          background: "rgba(200,121,65,.18)",
+                          background: "rgba(var(--accent-channels),.18)",
                           color: "var(--accent-soft)",
                           padding: "3px 7px",
                         }

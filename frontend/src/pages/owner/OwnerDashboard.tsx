@@ -278,7 +278,7 @@ function Doorstep() {
         {minted && (
           <div
             className="mt-2 rounded-[10px] p-3"
-            style={{ background: "rgba(200,121,65,.10)", border: "1px solid rgba(200,121,65,.35)" }}
+            style={{ background: "rgba(var(--accent-channels),.10)", border: "1px solid rgba(var(--accent-channels),.35)" }}
           >
             <p className="text-sm">
               {minted.sent ? `Sent to ${minted.email}.` : `Mail failed — hand this to ${minted.email}.`}
@@ -1159,7 +1159,7 @@ export function OwnerDashboard() {
                     {f.is_platform_owner && (
                       <span
                         className="ml-2 rounded-full px-2 py-0.5 font-mono text-[9px] tracking-[0.14em]"
-                        style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}
+                        style={{ background: "rgba(var(--accent-channels),.16)", color: "var(--accent-soft)" }}
                       >
                         PLATFORM
                       </span>

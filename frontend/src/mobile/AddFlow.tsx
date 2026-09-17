@@ -751,7 +751,7 @@ function FullScreen({ children }: { children: React.ReactNode }) {
     <div
       className="fixed inset-0 z-[80] flex flex-col"
       style={{
-        background: "#0a0a0a",
+        background: "var(--bg-deep)",
         paddingTop: "env(safe-area-inset-top)",
       }}
     >

@@ -198,9 +198,9 @@ export function OverviewMasthead() {
           <span
             aria-hidden
             className="ml-auto flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full"
-            style={{ background: "#efeae2" }}
+            style={{ background: "var(--panel-pale)" }}
           >
-            <Mic size={18} strokeWidth={1.7} color="#000" />
+            <Mic size={18} strokeWidth={1.7} color="var(--on-panel-chip)" />
           </span>
         </button>
 
@@ -241,7 +241,7 @@ export function OverviewMasthead() {
               className="absolute inset-y-0 left-0 rounded-full"
               style={{
                 width: missionsUnread ? "0%" : `${missionPercent}%`,
-                background: "rgba(200,121,65,.28)",
+                background: "rgba(var(--accent-channels),.28)",
               }}
             />
             <span

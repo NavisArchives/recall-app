@@ -170,14 +170,14 @@ export function MobileShell() {
           className="relative flex flex-none items-stretch px-2"
           style={{
             borderTop: "1px solid rgba(var(--ink),.12)",
-            background: "#0a0a0a",
+            background: "var(--bg-deep)",
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
         >
           <span
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-full h-5"
-            style={{ background: "#0a0a0a" }}
+            style={{ background: "var(--bg-deep)" }}
           />
           <NavLink to="/admin" end className={navItem}>
             {({ isActive }) => (

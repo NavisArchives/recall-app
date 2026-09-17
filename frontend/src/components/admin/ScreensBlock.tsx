@@ -207,8 +207,8 @@ function RenewalBanner({
       role="status"
       className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] p-3.5"
       style={{
-        border: `1px solid ${overdue ? "rgba(220,90,80,.4)" : "rgba(200,121,65,.4)"}`,
-        background: overdue ? "rgba(220,90,80,.08)" : "rgba(200,121,65,.08)",
+        border: `1px solid ${overdue ? "rgba(220,90,80,.4)" : "rgba(var(--accent-channels),.4)"}`,
+        background: overdue ? "rgba(220,90,80,.08)" : "rgba(var(--accent-channels),.08)",
       }}
     >
       <p className="text-[13.5px] leading-[1.5]" style={{ color: overdue ? "var(--destructive-soft)" : "var(--accent-soft)" }}>

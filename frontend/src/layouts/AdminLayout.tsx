@@ -48,8 +48,8 @@ function AdminLayoutDesktop() {
         // reads as a stain, so the lit themes take the flat ground.
         backgroundImage: lit
           ? undefined
-          : "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%)," +
-            "radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
+          : "radial-gradient(900px 520px at 88% -12%, rgba(var(--accent-channels),.16), transparent 62%)," +
+            "radial-gradient(760px 460px at 4% 112%, rgba(var(--accent-channels),.09), transparent 60%)",
       }}
     >
       {/* Tall enough that the switcher panel, which opens flush with the chip,

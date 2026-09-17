@@ -60,7 +60,7 @@ export function NowPlayingBar() {
     >
       <span
         className="flex h-16 w-[88px] flex-none items-center justify-center overflow-hidden rounded-[16px]"
-        style={{ border: "1px solid rgba(var(--ink),.1)", background: "#1A1917" }}
+        style={{ border: "1px solid rgba(var(--ink),.1)", background: "var(--panel-deep)" }}
       >
         {channel?.cover_url ? (
           <img src={channel.cover_url} alt="" className="h-full w-full object-cover" />
@@ -71,10 +71,10 @@ export function NowPlayingBar() {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="h-[7px] w-[7px] flex-none rounded-full" style={{ background: "#E29A68" }} />
+          <span className="h-[7px] w-[7px] flex-none rounded-full" style={{ background: "var(--live-amber)" }} />
           <span
             className="font-mono text-[9px] font-medium tracking-[0.16em]"
-            style={{ color: "#E29A68" }}
+            style={{ color: "var(--live-amber)" }}
           >
             ON {subject}'S SCREEN NOW
           </span>
@@ -88,7 +88,7 @@ export function NowPlayingBar() {
           </span>
           <span
             className="truncate text-[18px] font-semibold"
-            style={{ color: "#F2F1EE", letterSpacing: "-.015em" }}
+            style={{ color: "var(--cream)", letterSpacing: "-.015em" }}
           >
             {channel?.title ?? "On screen"}
           </span>
@@ -106,7 +106,7 @@ export function NowPlayingBar() {
               className="rounded-full"
               style={
                 i === screen.photo_index
-                  ? { width: 26, height: 7, background: "#E29A68" }
+                  ? { width: 26, height: 7, background: "var(--live-amber)" }
                   : {
                       width: 7,
                       height: 7,
@@ -123,7 +123,7 @@ export function NowPlayingBar() {
         type="button"
         onClick={() => navigate("/admin/shelf")}
         className="flex-none rounded-full px-[18px] py-[11px] text-[12px] font-medium leading-none"
-        style={{ background: "#F2F1EE", color: "#141311" }}
+        style={{ background: "var(--cream)", color: "var(--on-cream)" }}
       >
         Change channel
       </button>

@@ -61,7 +61,7 @@ export function CreamInset({
     <div
       {...rest}
       className={`box-border rounded-[18px] ${className}`}
-      style={{ background: "#efeae2", color: "var(--on-cream)", ...style }}
+      style={{ background: "var(--panel-pale)", color: "var(--on-cream)", ...style }}
     >
       {children}
     </div>

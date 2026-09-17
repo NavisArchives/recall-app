@@ -200,7 +200,7 @@ export function InvitePage() {
               className="pressable flex items-center gap-3 rounded-[12px] border p-3 text-left"
               style={{
                 borderColor: personId === person.id ? "var(--accent)" : "var(--line-soft)",
-                background: personId === person.id ? "rgba(200,121,65,.10)" : undefined,
+                background: personId === person.id ? "rgba(var(--accent-channels),.10)" : undefined,
               }}
             >
               {person.profile_picture_url ? (
@@ -255,7 +255,7 @@ export function InvitePage() {
             className="pressable flex items-center gap-3 rounded-[12px] border p-3 text-left"
             style={{
               borderColor: personId === SOMEONE_NEW ? "var(--accent)" : "var(--line-soft)",
-              background: personId === SOMEONE_NEW ? "rgba(200,121,65,.10)" : undefined,
+              background: personId === SOMEONE_NEW ? "rgba(var(--accent-channels),.10)" : undefined,
               borderStyle: personId === SOMEONE_NEW ? "solid" : "dashed",
             }}
           >

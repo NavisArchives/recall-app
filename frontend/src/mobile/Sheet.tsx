@@ -42,7 +42,7 @@ export function Sheet({
         aria-modal="true"
         className="absolute inset-x-0 bottom-0 rounded-t-[28px] px-[22px] pt-3.5"
         style={{
-          background: "#161311",
+          background: "var(--panel-menu)",
           borderTop: "1px solid rgba(var(--ink),.14)",
           paddingBottom: "calc(20px + env(safe-area-inset-bottom))",
           maxHeight: "88vh",

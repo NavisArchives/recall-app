@@ -70,7 +70,7 @@ export function ShelfCardFull({
       {live && (
         <span
           className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full px-2 py-1 font-mono text-[9px] tracking-[0.14em] text-white"
-          style={{ background: "rgba(200,121,65,.92)" }}
+          style={{ background: "rgba(var(--accent-channels),.92)" }}
         >
           <span aria-hidden className="h-[5px] w-[5px] rounded-full bg-white" />
           LIVE
