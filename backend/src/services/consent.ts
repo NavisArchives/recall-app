@@ -17,7 +17,7 @@ export const CONSENT_TEXT_VERSION = "2026-09-16";
 export interface ConsentInput {
   basis: ConsentBasis;
   signer_name: string;
-  lang: "en" | "nl";
+  lang: "en" | "nl" | "fr";
 }
 
 /** The declaration as a sign-up or Settings form sends it, or null when malformed. */
@@ -26,7 +26,15 @@ export function parseConsent(body: unknown): ConsentInput | null {
   const { basis, signer_name, lang } = body as Record<string, unknown>;
   if (typeof basis !== "string" || !(CONSENT_BASES as readonly string[]).includes(basis)) return null;
   if (typeof signer_name !== "string" || !signer_name.trim()) return null;
-  const language = lang === "nl" ? "nl" : "en";
+  /*
+    Which wording they actually signed (060). This used to read
+    `lang === "nl" ? "nl" : "en"`, so a French signer was recorded as having
+    signed the English declaration — a wrong fact about a legal act, on the
+    one row that says a family had the right to do this at all. Anything
+    unrecognised still falls to English, which is the safe direction: the
+    record then names a wording that exists.
+  */
+  const language = lang === "nl" || lang === "fr" ? lang : "en";
   return { basis: basis as ConsentBasis, signer_name: signer_name.trim().slice(0, 160), lang: language };
 }
 
