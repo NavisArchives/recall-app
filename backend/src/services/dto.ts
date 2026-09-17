@@ -154,6 +154,15 @@ export const CHANNEL_COLUMNS =
 export const MEDIA_FILE_COLUMNS =
   "id, channel_id, storage_path, file_type, display_order, caption, taken_on, taken_precision, place_id";
 
+/*
+  The words a family invents for itself (059). Two columns each, because that
+  is the whole of them: a place and a tag are a name and an identity. Nothing
+  here is contact data — a place is "Ostend", not an address — so these lists
+  are as safe on the workspace as a channel title.
+*/
+export const PLACE_COLUMNS = "id, name";
+export const TAG_COLUMNS = "id, name";
+
 interface PersonRow {
   profile_picture_path?: string | null;
   [key: string]: unknown;

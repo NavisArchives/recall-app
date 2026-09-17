@@ -13,10 +13,46 @@ import { CHANNEL_MEDIA_BUCKET, removeFromBucket } from "../services/media.js";
 import { purgeMedia } from "../services/mediaCache.js";
 import { forgetMedia } from "../services/mediaIndex.js";
 import { fail } from "../lib/errors.js";
+import {
+  peopleInMedia,
+  placeNames,
+  resolveTags,
+  setChannelTags,
+  tagsOnChannels,
+} from "../services/vocabulary.js";
 import { withSnapshot } from "../services/snapshot.js";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
 import { logActivity, actorName, channelLabel } from "../services/activityLog.js";
 import { evaluateChannel } from "../services/suggestions.js";
+
+/**
+ * The photographs, dressed for a client (059).
+ *
+ * The storage path never leaves — media is served through this backend — and
+ * the place and the people ride along as the names and ids a screen can show
+ * without asking a second time. Both are optional, and a channel where nobody
+ * filled them in reads exactly as it did before: `place` null, `people` empty.
+ *
+ * Two extra reads per channel, both archive-scoped, both skipped entirely when
+ * no photograph has a place or the channel has no media.
+ */
+async function decorateMedia(
+  archiveId: string,
+  media: Record<string, unknown>[]
+): Promise<Record<string, unknown>[]> {
+  const ids = media.map((m) => m.id as string);
+  const [places, people] = await Promise.all([
+    placeNames(archiveId, media.map((m) => (m.place_id as string | null) ?? "")),
+    peopleInMedia(archiveId, ids),
+  ]);
+
+  return media.map(({ storage_path, ...item }) => ({
+    ...item,
+    place: item.place_id ? places.get(item.place_id as string) ?? null : null,
+    people: people.get(item.id as string) ?? [],
+    url: `${env.publicUrl}/api/media/${item.id}/file`,
+  }));
+}
 
 export const channelsRouter = Router();
 
@@ -172,10 +208,7 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
       return {
         ...channelFields,
         author: await toPublicPerson(author as never),
-        media: media.map(({ storage_path, ...item }) => ({
-          ...item,
-          url: `${env.publicUrl}/api/media/${item.id}/file`,
-        })),
+        media: await decorateMedia(archive, media as Record<string, unknown>[]),
       };
     });
   } catch (err) {
@@ -198,7 +231,7 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
 channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const { number, title, description, content_type, date, author_id, privacy_level } = req.body;
+  const { number, title, description, content_type, date, author_id, privacy_level, tags } = req.body;
 
   const parsedNumber = parseChannelNumber(number);
   if (parsedNumber === null) {
@@ -218,6 +251,15 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
 
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
     return res.status(400).json({ error: "Invalid date. Use the format 2026-08-01." });
+  }
+
+  /*
+    What the channel is about, in the family's own words (059) — childhood,
+    holiday, travel, hometown, or anything they invent. Names, not ids: the
+    field is a box you type in, and a tag exists because somebody used it.
+  */
+  if (tags !== undefined && (!Array.isArray(tags) || tags.some((t) => typeof t !== "string"))) {
+    return res.status(400).json({ error: "Invalid tags." });
   }
 
   const { data, error } = await supabase
@@ -243,6 +285,24 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     return fail(res, 500, "The channel could not be created.", error);
   }
 
+  /*
+    The tags come after the channel, because they name a row that has to
+    exist first. A failure here leaves the channel standing — it is a made
+    channel with no tags, which is the state every channel starts in and
+    nothing downstream treats as broken. Losing the channel over a word
+    would be the worse answer.
+  */
+  let tagNames: string[] = [];
+  if (Array.isArray(tags) && tags.length) {
+    try {
+      const ids = await resolveTags(archive, tags as string[], req.profile?.personId ?? null);
+      await setChannelTags(archive, data.id, ids);
+      tagNames = (await tagsOnChannels(archive, [data.id])).get(data.id) ?? [];
+    } catch (err) {
+      console.error("[channels] the tags could not be saved", err);
+    }
+  }
+
   logActivity(
     req.profile,
     "channel_created",
@@ -250,7 +310,7 @@ channelsRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     data.id
   );
   void evaluateChannel(data.id, archive);
-  res.status(201).json(data);
+  res.status(201).json({ ...data, tags: tagNames });
 });
 
 /** A single channel by id, with its media — what the edit screen loads. */
@@ -337,10 +397,9 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
     created_by_name: creatorName,
     ...channelFields,
     author: await toPublicPerson(author as never),
-    media: media.map(({ storage_path, ...item }) => ({
-      ...item,
-      url: `${env.publicUrl}/api/media/${item.id}/file`,
-    })),
+    media: await decorateMedia(archive, media as Record<string, unknown>[]),
+    // What this channel is about, in the family's own words (059).
+    tags: (await tagsOnChannels(archive, [channel.id])).get(channel.id) ?? [],
   });
 });
 
@@ -460,7 +519,7 @@ channelsRouter.put("/:id/access", requireRole(CAN_MANAGE_PEOPLE), async (req, re
 channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
-  const { title, description, date, content_type, author_id, privacy_level } = req.body;
+  const { title, description, date, content_type, author_id, privacy_level, tags } = req.body;
 
   const { data: existing, error: findError } = await supabase
     .from("channels")
@@ -489,6 +548,9 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
     return res.status(400).json({ error: "Invalid date. Use the format 2026-08-01." });
   }
+  if (tags !== undefined && (!Array.isArray(tags) || tags.some((t) => typeof t !== "string"))) {
+    return res.status(400).json({ error: "Invalid tags." });
+  }
 
   // The number is deliberately not editable: tags in the house are printed
   // with it, so changing it would silently break a physical object.
@@ -513,6 +575,17 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
 
   if (error) return fail(res, 500, "The channel could not be updated.", error);
 
+  // `tags: []` clears them; an absent `tags` leaves them alone — the same
+  // rule every other field on this route follows.
+  if (tags !== undefined) {
+    try {
+      const ids = await resolveTags(archive, tags as string[], req.profile?.personId ?? null);
+      await setChannelTags(archive, req.params.id, ids);
+    } catch (err) {
+      return fail(res, 500, "The tags could not be saved.", err);
+    }
+  }
+
   logActivity(
     req.profile,
     "channel_edited",
@@ -520,7 +593,7 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
     data.id
   );
   void evaluateChannel(data.id, archive);
-  res.json(data);
+  res.json({ ...data, tags: (await tagsOnChannels(archive, [data.id])).get(data.id) ?? [] });
 });
 
 /**

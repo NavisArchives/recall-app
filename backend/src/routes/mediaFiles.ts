@@ -15,6 +15,11 @@ import {
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { evaluateChannel } from "../services/suggestions.js";
+import {
+  resolvePlace,
+  resolvePlacesAligned,
+  setMediaPeople,
+} from "../services/vocabulary.js";
 
 export const mediaFilesRouter = Router();
 
@@ -43,6 +48,25 @@ function precisionOf(value: unknown): "year" | "month" | "day" {
     : "month";
 }
 
+/**
+ * The person ids a form sent for one photograph, as JSON.
+ *
+ * Anything that is not a list of id-shaped strings is read as "nobody" — the
+ * field is optional, and a malformed one must not sink an upload of
+ * photographs that are otherwise perfectly fine.
+ */
+const ID_SHAPE = /^[0-9a-f-]{36}$/i;
+function parseIdList(value: string | null | undefined): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((v): v is string => typeof v === "string" && ID_SHAPE.test(v));
+  } catch {
+    return [];
+  }
+}
+
 mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.array("files"), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
@@ -51,6 +75,15 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
   const captions = asList(req.body.captions);
   const takenOn = asList(req.body.taken_on);
   const takenPrecision = asList(req.body.taken_precision);
+  /*
+    Who and where (059), one entry per file like every other piece of
+    per-file metadata. `people` arrives as a JSON array of person ids because
+    a form field cannot hold a list — a second parallel array would have to
+    line up with `files` twice over, and would not survive one person adding
+    a field.
+  */
+  const placeNamesSent = asList(req.body.places);
+  const peopleSent = asList(req.body.people);
 
   if (typeof channel_id !== "string" || !channel_id) {
     return res.status(400).json({ error: "Missing channel." });
@@ -127,6 +160,16 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
     .limit(1);
 
   let nextOrder = (existing?.[0]?.display_order ?? -1) + 1;
+  const firstOrder = nextOrder;
+
+  // Before the rows, because place_id is part of the row. One read and at
+  // most one insert for the whole batch, however many files named a place.
+  let placeIds: (string | null)[];
+  try {
+    placeIds = await resolvePlacesAligned(archive, placeNamesSent, req.profile?.personId ?? null);
+  } catch (err) {
+    return fail(res, 500, "The places could not be saved.", err);
+  }
 
   // Upload everything first, then insert as one batch, so a mid-way failure
   // never leaves a channel with a partial set of media rows.
@@ -167,6 +210,9 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
         taken_precision: /^\d{4}-\d{2}-\d{2}$/.test(takenOn[i] ?? "")
           ? precisionOf(takenPrecision[i])
           : null,
+        // Where it was taken (059). Optional, and a name nobody typed stays
+        // null rather than becoming a place called "".
+        place_id: placeIds[i] ?? null,
         display_order: nextOrder++,
         created_by: req.profile?.personId ?? null,
       });
@@ -176,7 +222,10 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
     return fail(res, 500, "The upload failed.", err);
   }
 
-  const { data, error } = await supabase.from("media_files").insert(rows).select("id");
+  const { data, error } = await supabase
+    .from("media_files")
+    .insert(rows)
+    .select("id, display_order");
 
   if (error) {
     await removeFromBucket(CHANNEL_MEDIA_BUCKET, uploadedPaths).catch(() => {});
@@ -184,6 +233,38 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
   }
 
   const count = data.length;
+
+  /*
+    Who is in each photograph (059), once the rows have ids.
+
+    Matched by display_order, not by the order the insert answered in. This
+    route assigns display_order itself, one per file, unique inside the
+    channel — so it is a key we own. The order of returned rows is not
+    promised by anything, and quietly attaching Marie to the wrong photograph
+    is the kind of wrong that nobody ever notices is wrong.
+
+    A failure here does not undo the upload. The photographs are the thing
+    that was asked for and they are safely in; deleting twenty files because
+    a name did not attach would be a far worse answer than saying so. So it
+    is said so, in the response, and the page shows it.
+  */
+  let detailProblem: string | null = null;
+  const orderToId = new Map(
+    (data ?? []).map((row) => [row.display_order as number, row.id as string])
+  );
+
+  for (const [i] of verified.entries()) {
+    const ids = parseIdList(peopleSent[i]);
+    if (!ids.length) continue;
+    const mediaId = orderToId.get(firstOrder + i);
+    if (!mediaId) continue;
+    try {
+      await setMediaPeople(archive, mediaId, ids, req.profile?.personId ?? null);
+    } catch (err) {
+      console.error("[media-files] the people on a photograph could not be saved", err);
+      detailProblem = "The photographs were saved, but the people on them were not.";
+    }
+  }
 
   /*
     The log names what was actually added (M120/F34).
@@ -216,7 +297,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
   );
   void evaluateChannel(channel_id, archive);
 
-  res.status(201).json({ count });
+  res.status(201).json({ count, ...(detailProblem ? { detail_problem: detailProblem } : {}) });
 });
 
 /**
@@ -288,13 +369,25 @@ mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, r
  * change to its contents.
  */
 mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
-  const { caption, taken_on, taken_precision } = req.body ?? {};
+  const { caption, taken_on, taken_precision, place, people } = req.body ?? {};
 
   if (caption !== undefined && typeof caption !== "string" && caption !== null) {
     return res.status(400).json({ error: "Invalid description." });
   }
   if (typeof caption === "string" && caption.length > 200) {
     return res.status(400).json({ error: "Descriptions are limited to 200 characters." });
+  }
+  // Both are optional and both can be cleared: `place: null` means "no place
+  // any more", `people: []` means "nobody in it any more". Undefined leaves
+  // them exactly as they were, which is what every other field here does.
+  if (place !== undefined && place !== null && typeof place !== "string") {
+    return res.status(400).json({ error: "Invalid place." });
+  }
+  if (typeof place === "string" && place.trim().length > 80) {
+    return res.status(400).json({ error: "A place name is limited to 80 characters." });
+  }
+  if (people !== undefined && (!Array.isArray(people) || people.some((v) => typeof v !== "string"))) {
+    return res.status(400).json({ error: "Invalid people." });
   }
 
   const archive = requireArchive(req, res);
@@ -317,10 +410,20 @@ mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) 
     return res.status(403).json({ error: "This channel is not yours." });
   }
 
+  let placeId: string | null = null;
+  if (place !== undefined) {
+    try {
+      placeId = await resolvePlace(archive, place, req.profile?.personId ?? null);
+    } catch (err) {
+      return fail(res, 500, "The place could not be saved.", err);
+    }
+  }
+
   const { error } = await supabase
     .from("media_files")
     .update({
       ...(caption !== undefined && { caption: caption?.trim() || null }),
+      ...(place !== undefined && { place_id: placeId }),
       ...(taken_on !== undefined && {
         taken_on: /^\d{4}-\d{2}-\d{2}$/.test(String(taken_on ?? "")) ? taken_on : null,
         // The two columns are one fact: a date can never be written without
@@ -334,6 +437,14 @@ mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) 
     .eq("archive_id", archive);
 
   if (error) return fail(res, 500, "The description could not be saved.", error);
+
+  if (people !== undefined) {
+    try {
+      await setMediaPeople(archive, req.params.id, people as string[], req.profile?.personId ?? null);
+    } catch (err) {
+      return fail(res, 500, "The people could not be saved.", err);
+    }
+  }
 
   void evaluateChannel(row.channel_id, archive);
   res.status(204).end();

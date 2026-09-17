@@ -25,6 +25,7 @@ import { sessionsRouter } from "./routes/sessions.js";
 import { insightsRouter } from "./routes/insights.js";
 import { streamsRouter } from "./routes/streams.js";
 import { searchRouter } from "./routes/search.js";
+import { placesRouter, tagsRouter } from "./routes/vocabulary.js";
 
 const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof UploadBudgetExceededError) {
@@ -124,6 +125,8 @@ export function createApp() {
   app.use("/api/people", peopleRouter);
   app.use("/api/channels", channelsRouter);
   app.use("/api/media-files", mediaFilesRouter);
+  app.use("/api/places", placesRouter);
+  app.use("/api/tags", tagsRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/settings", settingsRouter);
   app.use("/api/media", mediaRouter);
