@@ -160,7 +160,7 @@ export function ChooserShell({
       column scrolls ITSELF inside that fixed box, and from `md` up the TV
       rule returns.
     */
-    <div {...attrs} className="flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
+    <div {...attrs} className="door-contrast flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
       <ChooserHeader onBack={onBack} screen={screen} />
 
       {/* the question and the profiles */}
@@ -309,8 +309,8 @@ export function SubjectCard({
          three lines inside 236px. */
       className="flex w-full max-w-[340px] flex-none flex-col items-center justify-center gap-4 rounded-[26px] px-7 py-9 sm:w-[300px]"
       style={{
-        background: "rgba(200,121,65,.06)",
-        border: held ? "1.5px solid rgba(200,121,65,.7)" : "1.5px solid rgba(200,121,65,.38)",
+        background: "rgba(var(--accent-channels),.06)",
+        border: held ? "1.5px solid rgba(var(--accent-channels),.7)" : "1.5px solid rgba(var(--accent-channels),.38)",
       }}
     >
       <CardFace name={name} photoUrl={photoUrl} size={104} />
@@ -325,7 +325,7 @@ export function SubjectCard({
           Her main screen
         </span>
       </span>
-      <span className={TILE_CHIP} style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}>
+      <span className={TILE_CHIP} style={{ background: "rgba(var(--accent-channels),.16)", color: "var(--accent-soft)" }}>
         MAIN SCREEN
       </span>
       <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "var(--fg-hint)" }}>
@@ -369,7 +369,7 @@ export function ProfileTile({
       className="flex w-full min-w-0 flex-col items-center gap-3 rounded-[26px] px-4 py-6 disabled:opacity-40 sm:w-[212px] sm:flex-none sm:px-5"
       style={{
         background: "rgba(var(--ink),.045)",
-        border: held ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(var(--ink),.09)",
+        border: held ? "1.5px solid rgba(var(--accent-channels),.65)" : "1px solid rgba(var(--ink),.09)",
       }}
     >
       <CardFace name={person.name} photoUrl={person.photoUrl} size={84} adminRing={person.role === "admin"} />
@@ -390,7 +390,7 @@ export function ProfileTile({
           person.locked || person.pending
             ? { border: "1px solid rgba(var(--ink),.16)", color: "var(--fg-faint)" }
             : person.role === "admin"
-              ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
+              ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent-soft)" }
               : { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }
         }
       >
@@ -526,7 +526,7 @@ export function SeeMoreCard({
               className="absolute top-0 flex h-[40px] w-[40px] items-center justify-center rounded-full font-mono text-[11px] font-medium"
               style={{
                 left: faces.length * 22,
-                background: "rgba(200,121,65,.22)",
+                background: "rgba(var(--accent-channels),.22)",
                 border: "2px solid #121113",
                 color: "#E29A68",
               }}

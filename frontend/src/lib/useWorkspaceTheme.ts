@@ -3,6 +3,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   cacheWorkspaceTheme,
   cachedWorkspaceTheme,
+  cachedWorkspaceThemeOrNull,
   isWorkspaceTheme,
   workspaceThemeAttr,
   type WorkspaceTheme,
@@ -27,6 +28,37 @@ export function useWorkspaceTheme(): {
 } {
   const { profile } = useAuth();
   const [theme, setTheme] = useState<WorkspaceTheme>(cachedWorkspaceTheme);
+
+  const fromProfile = profile?.workspace_theme;
+
+  useEffect(() => {
+    if (!isWorkspaceTheme(fromProfile)) return;
+    setTheme(fromProfile);
+    cacheWorkspaceTheme(fromProfile);
+  }, [fromProfile]);
+
+  return { theme, attrs: workspaceThemeAttr(theme) };
+}
+
+/**
+ * The colour for a door — the screens that come before a profile is unlocked
+ * (owner, 17 Sep 2026: "should also respect the colour theme, every page").
+ *
+ * Same rule as the workspace with one difference at the very start. A browser
+ * that has never been told a colour opens PAPER, not dark: paper is exactly
+ * the light door drawn this morning — the same #f7f3eb ground and the same
+ * vermillion — so a family arriving for the first time still meets it. A
+ * browser that HAS been told gets what it was told, including dark.
+ *
+ * This is why the doors no longer carry their own `.door` palette: paper is
+ * that palette, expressed once, in the place every other surface reads.
+ */
+export function useDoorTheme(): {
+  theme: WorkspaceTheme;
+  attrs: { "data-ws-theme"?: WorkspaceTheme };
+} {
+  const { profile } = useAuth();
+  const [theme, setTheme] = useState<WorkspaceTheme>(() => cachedWorkspaceThemeOrNull() ?? "paper");
 
   const fromProfile = profile?.workspace_theme;
 

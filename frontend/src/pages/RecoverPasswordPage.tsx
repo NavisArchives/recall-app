@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
+import { useDoorTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * Setting the new family password, from the emailed link (M136, P1b's second
@@ -35,6 +36,8 @@ const PASSWORD_MIN = 10;
 
 export function RecoverPasswordPage() {
   const navigate = useNavigate();
+  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
+  const { attrs: doorAttrs } = useDoorTheme();
   const [params] = useSearchParams();
   const { refresh } = useAuth();
   const token = params.get("t") ?? "";
@@ -78,7 +81,7 @@ export function RecoverPasswordPage() {
 
   if (done) {
     return (
-      <div className="flex h-full flex-col items-center justify-center px-6">
+      <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast flex h-full flex-col items-center justify-center px-6">
         <div className="w-full max-w-[380px] text-center">
           <p className="text-2xl font-bold tracking-tight">Recall</p>
           <h1 className="mt-10 text-[22px] font-medium leading-[1.3]">
@@ -123,7 +126,7 @@ export function RecoverPasswordPage() {
   }
 
   return (
-    <div className="flex h-full flex-col items-center justify-center px-6">
+    <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast flex h-full flex-col items-center justify-center px-6">
       <div className="w-full max-w-[380px]">
         <p className="text-center text-2xl font-bold tracking-tight">Recall</p>
 

@@ -606,7 +606,14 @@
     color: #ffffff;
   }
 
-  .admin-contrast {
+  /*
+   * The doors take the same lift as the workspace, for the same reason: flat
+   * ground, no photograph behind the words. Measured on the sign-in page in
+   * dark, the display-tuned faint step put the field labels at exactly 4.5:1,
+   * which is the bar rather than a margin.
+   */
+  .admin-contrast,
+  .door-contrast {
     --fg-muted: rgba(var(--ink), 0.7);
     --fg-faint: rgba(var(--ink), 0.55);
   }

@@ -732,7 +732,15 @@ function MissionsDesktop() {
 
       {rows.length > 0 && (
         <>
-          <div className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto pb-2 pr-1 md:grid-cols-3">
+          {/*
+            The three headings stay put and the cards scroll under them, which
+            is the point (owner). What was wrong is the foot: `pb-2` left eight
+            pixels under the last card, so the bottom one always looked sliced
+            by the edge of the box rather than ended. The pad is now deep
+            enough that the final card scrolls clear of the frame and the list
+            visibly runs out instead of being cut off.
+          */}
+          <div className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto pb-16 pr-1 md:grid-cols-3">
             {/* ── In progress ── */}
             <div className="flex flex-col gap-3">
               {inProgress.map(openCard)}

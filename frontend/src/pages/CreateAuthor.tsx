@@ -233,7 +233,7 @@ export function CreateAuthor() {
               className="pressable mt-2 flex min-h-[84px] cursor-pointer items-center gap-3.5 rounded-[10px] px-4 py-3"
               style={{
                 border: `1px dashed rgba(var(--ink),${dragOver ? ".6" : ".3"})`,
-                background: dragOver ? "rgba(200,121,65,.08)" : undefined,
+                background: dragOver ? "rgba(var(--accent-channels),.08)" : undefined,
               }}
             >
               {preview ? (
