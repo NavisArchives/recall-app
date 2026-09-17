@@ -57,6 +57,13 @@ export function SiteNav() {
   const t = COPY[lang];
 
   return (
+    /*
+      The bar is a full-width band with the 1220px row inside it, rather than
+      the row being the band. The switch stands in the PAGE's corner, and the
+      page is wider than the column — pinned to the column it sat 176px short
+      of the edge on a 1440 screen, which is not a corner.
+    */
+    <div style={{ position: "relative" }}>
     <nav
       aria-label={t.navLabel}
       className="s-wrap"
@@ -67,7 +74,12 @@ export function SiteNav() {
           under them and come out a shade of fog.
         */
         position: "relative",
-        padding: "26px var(--s-gutter)",
+        /*
+          Extra room on the right for the switch standing outside this row.
+          Without it the Sign in button runs under the switch as soon as the
+          window narrows to about the column's own width.
+        */
+        padding: "26px calc(var(--s-gutter) + 74px) 26px var(--s-gutter)",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -94,17 +106,6 @@ export function SiteNav() {
         <a href="#pricing" className="s-nav-link">{t.pricing}</a>
 
         {/*
-          The switch is the shared control, not the ring-round-the-active-one
-          the design still draws. It keeps its own pale track here rather than
-          a version restyled for the dark ground: it is the same object on
-          every public page, and a second treatment is how the landing page
-          drifted away from it the last time.
-        */}
-        {/* The ink variant: this bar sits on the hero's near-black
-              photograph, and the paper track would be a bright slab on it. */}
-          <LangToggle tone="ink" />
-
-        {/*
           Sign in is a real button because it goes to a route, not to an
           anchor on this page. It is the kit's ghost pill at the nav's size —
           the design's 10px/20px, which is smaller than any size the kit had.
@@ -113,6 +114,37 @@ export function SiteNav() {
           {t.signIn}
         </button>
       </div>
+
+      {/*
+        The language switch stands in the corner, not in the row (owner,
+        17 Sep 2026: "move this to the extreme right corner and make it
+        vertical").
+
+        Absolute against the nav rather than fixed to the viewport, and that
+        is deliberate: this page runs from a near-black hero into warm paper,
+        so a switch pinned to the window would carry its dark treatment down
+        over the light half. Held to the nav, it stays on the ground it was
+        drawn for.
+
+        It sits outside the flex row, so the nav's wrapping at narrow widths
+        no longer has to find room for it.
+      */}
     </nav>
+
+      {/*
+        The language switch stands in the corner, not in the row (owner,
+        17 Sep 2026: "move this to the extreme right corner and make it
+        vertical").
+
+        Absolute against the band rather than fixed to the viewport, and that
+        is deliberate: this page runs from a near-black hero into warm paper,
+        so a switch pinned to the window would carry its dark treatment down
+        over the light half. Held here, it stays on the ground it was drawn
+        for.
+      */}
+      <div className="absolute" style={{ top: 22, right: "clamp(12px, 1.6vw, 26px)" }}>
+        <LangToggle tone="ink" orientation="vertical" />
+      </div>
+    </div>
   );
 }
