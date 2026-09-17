@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Monitor, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { renewalStatus } from "@/lib/renewal";
 
 /**
  * Which machines are this family's screens (047).
@@ -38,6 +40,8 @@ export interface Screen {
   trusted_at: string | null;
   last_used_at: string | null;
   software_version: string | null;
+  /** 056 — when the trusted screen's session is due for renewal. Never a deadline that stops anything. */
+  session_expires_at: string | null;
 }
 
 function when(at: string | null): string | null {
@@ -52,6 +56,7 @@ function when(at: string | null): string | null {
 export function ScreensBlock({ subject }: { subject: string | null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { isAdmin } = useAuth();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -73,6 +78,11 @@ export function ScreensBlock({ subject }: { subject: string | null }) {
     },
     onError: (err: unknown) =>
       setFailed(err instanceof Error ? err.message : "That screen could not be retired."),
+  });
+
+  const renew = useMutation({
+    mutationFn: () => api.post("/settings/screens/renew", {}),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings-screens"] }),
   });
 
   /*
@@ -104,6 +114,8 @@ export function ScreensBlock({ subject }: { subject: string | null }) {
           to play.
         </p>
       )}
+
+      {isAdmin && !unread && <RenewalBanner screens={paired} busy={renew.isPending} onRenew={() => renew.mutate()} error={renew.isError} />}
 
       {!unread && paired.length > 0 && (
         <ul className="mt-3.5 flex flex-col gap-2.5">
@@ -161,6 +173,64 @@ export function ScreensBlock({ subject }: { subject: string | null }) {
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The admin-only renewal notice (056, owner's numbers: 90-day standard, a
+ * 14-day advance notice, admin-only, renew before it ever lapses — it never
+ * goes straight to expired).
+ *
+ * Silent outside the window: a family should never see a housekeeping date
+ * that is not yet due. Silent for a co-author too — the route itself is
+ * `requireRole(CAN_MANAGE_PEOPLE)`, admin-only, so this component only needs
+ * to keep from offering a control that would 403.
+ */
+function RenewalBanner({
+  screens,
+  busy,
+  onRenew,
+  error,
+}: {
+  screens: Screen[];
+  busy: boolean;
+  onRenew: () => void;
+  error: boolean;
+}) {
+  const browserScreen = screens.find((s) => !s.is_recall_device && s.session_expires_at);
+  const status = browserScreen ? renewalStatus(browserScreen.session_expires_at) : null;
+  if (!status?.visible) return null;
+  const { overdue, dueLabel: due } = status;
+
+  return (
+    <div
+      role="status"
+      className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] p-3.5"
+      style={{
+        border: `1px solid ${overdue ? "rgba(220,90,80,.4)" : "rgba(200,121,65,.4)"}`,
+        background: overdue ? "rgba(220,90,80,.08)" : "rgba(200,121,65,.08)",
+      }}
+    >
+      <p className="text-[13.5px] leading-[1.5]" style={{ color: overdue ? "var(--destructive-soft)" : "var(--accent-soft)" }}>
+        {overdue
+          ? `The screen was due to renew on ${due}. Her screen keeps playing — this is just housekeeping.`
+          : `Renew by ${due} — her screen keeps playing either way.`}
+      </p>
+      <button
+        type="button"
+        onClick={onRenew}
+        disabled={busy}
+        className="min-h-[44px] flex-none rounded-full px-4 py-2 text-[13px] leading-none transition-colors hover:border-accent disabled:opacity-50 sm:min-h-0"
+        style={{ border: "1px solid var(--line)" }}
+      >
+        {busy ? "Renewing…" : "Renew now"}
+      </button>
+      {error && (
+        <p role="alert" className="basis-full text-[12.5px]" style={{ color: "var(--destructive-soft)" }}>
+          That did not go through. Nothing has changed — try again.
+        </p>
+      )}
+    </div>
   );
 }
 
