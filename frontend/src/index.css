@@ -634,6 +634,35 @@
   }
 
   /*
+   * The back circle standing on a dark scrim — beside the photograph pop-up
+   * (owner, 17 Sep 2026: "if you hover it, it becomes solid").
+   *
+   * IT IS A CSS RULE AND NOT REACT STATE, and that is the whole point of it
+   * being here. The first version held `hover` in a useState and painted the
+   * circle inline; it filled correctly on the way in and then STAYED filled
+   * when the pointer left, because the leave never arrived. Every hover kept
+   * as state has that failure mode — the pointer can leave by routes that
+   * fire no event at all, like the window losing focus or the element being
+   * re-rendered under a still cursor. The browser already knows where the
+   * pointer is; asking it is both shorter and correct.
+   */
+  .back-scrim {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.92);
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .back-scrim:hover,
+  .back-scrim:focus-visible {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #14130f;
+  }
+
+  /*
    * Pointing at a face in the kiosk selector (M80).
    *
    * Hovering used to *dim* the card (`hover:opacity-80`), so the face you

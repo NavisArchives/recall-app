@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import "./onboarding/site.css";
 import { HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Wordmark } from "@/components/Wordmark";
@@ -55,7 +54,22 @@ import { Wordmark } from "@/components/Wordmark";
  * layout leans on it, so turning it on later adds a row and moves nothing.
  */
 
-/* The door's own palette — fixed, because the door is public. */
+/*
+  The door's own palette — fixed, because the door is public.
+
+  VERMILLION IS ALSO DECLARED AS `--accent` ON THE PAGE ROOT, and that is not
+  decoration. The page said "nothing here reads a token" and it was not true:
+  `<Wordmark>` paints its dot `var(--accent)`, and `.pressable` draws its
+  hover ring from the same token — with no scope declaring one, both fell
+  through to `:root` and came out the WORKSPACE AMBER. Measured on the running
+  door: the dot computed `oklch(0.68 0.13 55)`, a tan, beside a #c13b22
+  button. The design's mark is red.
+
+  Declaring the token here rather than passing a colour to each consumer is
+  the fix that also catches the next one: a custom property resolves where it
+  is declared, so everything inside this page now gets the door's red without
+  having to be told, and nothing outside it moves.
+*/
 const INK = "#121110";
 const PAPER = "#f7f3eb";
 const VERMILLION = "#c13b22";
@@ -143,10 +157,16 @@ export function SignInPage() {
       same reason: one clipped the halves to a radius that should not exist,
       the other subtracted a gutter that should not exist. All of it is gone.
 
-      Nothing here reads a token. See the note at the top of the file: this
-      is a public page and its palette is written down, not inherited.
+      The two tokens this page's own children DO read — `Wordmark`'s dot and
+      `.pressable`'s ring, both `var(--accent)` — are answered here rather
+      than left to fall through to the workspace's. See the palette note
+      above: this is a public page, and it now declares what it is asked for
+      instead of assuming nobody asks.
     */
-    <div className="h-full overflow-y-auto">
+    <div
+      className="h-full overflow-y-auto"
+      style={{ ["--accent" as string]: VERMILLION }}
+    >
       {/* The seam sits left of centre in the frame, not on it: the ink half
           carries five short things and the paper half carries a form, so the
           form gets the wider side. Measured off 27e at about 45/55. */}

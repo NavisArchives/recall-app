@@ -8,13 +8,13 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { PageFrame, PrimaryPill, CAPS } from "@/components/admin/kit";
+import { Dictate } from "@/components/admin/Dictate";
 import { BackCircle } from "@/components/BackCircle";
 import {
-  PhotoDetail,
   PhotoDetailModal,
-  ViewToggle,
-  dateIsWhole,
   detailSummary,
+  appendPhrase,
+  dateIsWhole,
   usePlaceSuggestions,
   wholeDate,
   type PhotoDraft,
@@ -47,7 +47,6 @@ const FIELD_STYLE = {
 
 const TITLE_MAX = 80;
 const DESCRIPTION_MAX = 500;
-const CAPTION_MAX = 200;
 
 /*
   The app's real content types, in the frame's order.
@@ -135,68 +134,86 @@ interface Created {
   detailProblem: string | null;
 }
 
-/** The two-step marker, in the frame's vocabulary: cream for the active
- *  step, an orange check for the finished one. Local on purpose — the
- *  shared StepIndicator serves four other pages and M124's conversion. */
+/**
+ * The three-step marker, in the frame's vocabulary: cream for the step you
+ * are on, an orange check for the ones behind it. Local on purpose — the
+ * shared StepIndicator serves four other pages and M124's conversion.
+ *
+ * It grew a third step on 17 Sep 2026 because the work did: the channel, then
+ * the photographs, then the descriptions — "so you have three steps each
+ * time". A step you have already finished is a button back to it; one you
+ * have not reached is not, because arriving at the details with no
+ * photographs in hand is a dead room.
+ */
+const STEP_NAMES = ["The channel", "The photographs", "The details"] as const;
+
 function Steps({
   current,
-  onBack,
+  onGo,
+  reachable,
 }: {
-  current: 1 | 2;
-  onBack: () => void;
+  current: 1 | 2 | 3;
+  onGo: (step: 1 | 2 | 3) => void;
+  /** The highest step this channel has enough in it to stand on. */
+  reachable: 1 | 2 | 3;
 }) {
-  const doneStyle = { border: "1px solid rgba(var(--accent-channels),.65)" };
   return (
     <div className="flex flex-none items-center gap-3">
-      <button
-        type="button"
-        disabled={current === 1}
-        onClick={onBack}
-        className="flex items-center gap-2.5 disabled:cursor-default"
-      >
-        <span
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
-          style={
-            current === 1
-              ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
-              : doneStyle
-          }
-        >
-          {current === 1 ? "1" : <Check size={13} strokeWidth={2.5} style={{ color: "var(--accent-soft)" }} aria-hidden />}
-        </span>
-        <span
-          className="text-[13px]"
-          style={{ color: current === 1 ? "var(--cream, #F2F1EE)" : "var(--fg-soft)" }}
-        >
-          The channel
-        </span>
-      </button>
-      <span
-        className="h-px w-14"
-        style={{ background: current === 2 ? "rgba(var(--accent-channels),.65)" : "rgba(var(--ink),.2)" }}
-      />
-      <div className="flex items-center gap-2.5">
-        <span
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
-          style={
-            current === 2
-              ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
-              : { border: "1px solid rgba(var(--ink),.3)", color: "var(--fg-quiet)" }
-          }
-        >
-          2
-        </span>
-        <span
-          className="text-[13px]"
-          style={{ color: current === 2 ? "var(--cream, #F2F1EE)" : "var(--fg-quiet)" }}
-        >
-          The photographs
-        </span>
-      </div>
+      {STEP_NAMES.map((name, i) => {
+        const n = (i + 1) as 1 | 2 | 3;
+        const done = n < current;
+        const here = n === current;
+        return (
+          <div key={name} className="flex items-center gap-3">
+            {i > 0 && (
+              <span
+                className="h-px w-10"
+                style={{
+                  background: n <= current ? "rgba(var(--accent-channels),.65)" : "rgba(var(--ink),.2)",
+                }}
+              />
+            )}
+            <button
+              type="button"
+              disabled={here || n > reachable}
+              onClick={() => onGo(n)}
+              className="flex items-center gap-2.5 disabled:cursor-default"
+            >
+              <span
+                className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
+                style={
+                  here
+                    ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
+                    : done
+                      ? { border: "1px solid rgba(var(--accent-channels),.65)" }
+                      : { border: "1px solid rgba(var(--ink),.3)", color: "var(--fg-quiet)" }
+                }
+              >
+                {done ? (
+                  <Check size={13} strokeWidth={2.5} style={{ color: "var(--accent-soft)" }} aria-hidden />
+                ) : (
+                  n
+                )}
+              </span>
+              <span
+                className="hidden text-[13px] md:inline"
+                style={{
+                  color: here
+                    ? "var(--cream, #F2F1EE)"
+                    : done
+                      ? "var(--fg-soft)"
+                      : "var(--fg-quiet)",
+                }}
+              >
+                {name}
+              </span>
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
-
 
 export function AdminUpload() {
   const navigate = useNavigate();
@@ -212,7 +229,7 @@ export function AdminUpload() {
     ? (allMissions ?? []).find((m) => m.id === arrival.missionId && m.status !== "completed")
     : undefined;
 
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [title, setTitle] = useState("");
   const [type, setType] = useState<ChannelType>(arrival?.presetType ?? "album");
   const [monthDate, setMonthDate] = useState("");
@@ -264,45 +281,27 @@ export function AdminUpload() {
   }
 
   const [dragOver, setDragOver] = useState(false);
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   /*
-    Two ways to describe a set of photographs (059).
+    Which photograph the detail run is standing on (owner, 17 Sep 2026).
 
-    `view` is the owner's "button somewhere that changes the view": the grid
-    for getting twenty captions written, one-by-one for the detail. The pop-up
-    is the same panel opened over the grid by clicking a picture — the same
-    component, so the two can never offer different fields.
+    ONE NUMBER NOW, WHERE THERE WERE THREE. There used to be a `view`
+    ("grid" or "one"), a `popup` index and a separate `oneIndex`, because
+    there were two ways to describe a photograph and a pop-up that could open
+    over one of them. The owner's verdict on that arrangement was "there's
+    too much jumping happening between if I go to all to one by one — it's
+    not my kind of interface", so the toggle and the second view are gone and
+    step 3 IS the pop-up, walked in order.
 
-    THESE ARE TWO STATES, NOT ONE, and the first version of this made them
-    one. A single "which photograph" number stood for both "where the
-    one-by-one view is" and "which photograph the pop-up is showing", so
-    switching to one-by-one set it to 0, and switching back to the grid left
-    it set — and the grid read a number that meant "one-by-one is on the first
-    photograph" as "open the pop-up on the first photograph". The owner got a
-    pop-up they never asked for, every time they came back from one-by-one.
-
-    `popup` is null whenever no pop-up is open, and that is the ONLY thing it
-    says. `oneIndex` is where the one-by-one view is standing, and it is never
-    null, because that view is always standing somewhere.
+    It is clamped rather than trusted: removing the last photograph must not
+    leave the run pointing past the end of the list.
   */
-  const [view, setView] = useState<"grid" | "one">("grid");
-  const [popup, setPopup] = useState<number | null>(null);
-  const [oneIndex, setOneIndex] = useState(0);
+  const [detailIndex, setDetailIndex] = useState(0);
 
-  /**
-   * Changing the view never opens anything.
-   *
-   * Going into one-by-one keeps your place if a pop-up was open — you were
-   * already looking at that photograph — and closes the pop-up, because the
-   * panel it holds is about to become the page. Coming back to the grid
-   * closes it too, and opens nothing: the owner presses a picture themselves.
-   */
-  function changeView(next: "grid" | "one") {
-    if (next === "one" && popup !== null) setOneIndex(popup);
-    setPopup(null);
-    setView(next);
-  }
+  /* Continue names the field it is waiting for and puts the cursor in it,
+     so the answer arrives where the fix has to be made. */
+  const titleField = useRef<HTMLInputElement | null>(null);
+  const dateField = useRef<HTMLInputElement | null>(null);
 
   /** What this channel is about, in the family's own words (059). */
   const [tags, setTags] = useState<string[]>([]);
@@ -323,9 +322,37 @@ export function AdminUpload() {
     items
   );
 
-  /* Clamped rather than read blindly: removing the last photograph must not
-     leave the view pointing past the end of the list. */
-  const current = items.length ? Math.min(oneIndex, items.length - 1) : 0;
+  const current = items.length ? Math.min(detailIndex, items.length - 1) : 0;
+
+  /*
+    Has anything been said about THIS photograph?
+
+    Any one of the four counts, not all of them: the panel's whole argument is
+    that every field is optional, and a sheet that only ticked a photograph
+    once all four were filled would quietly contradict it.
+
+    THE INHERITED DATE DOES NOT COUNT, and leaving it in was a real bug caught
+    on the first run — every photograph arrives carrying the channel's month
+    (`acceptFiles` seeds `taken_on` from it so nobody has to retype the same
+    date twenty times), so a freshly dropped set of six reported "6 of 6
+    described" and offered to "Carry on" before anyone had typed a word. A
+    date that is still exactly the channel's is the channel speaking, not the
+    family describing a photograph.
+  */
+  function hasDetail(item: PendingItem): boolean {
+    const ownDate = !!item.taken_on && item.taken_on !== monthDate;
+    return !!(item.caption.trim() || item.place.trim() || item.people.length || ownDate);
+  }
+
+  const described = items.filter((item) => !item.error && hasDetail(item)).length;
+  /* "Carry on" resumes where the work stopped rather than starting the run
+     again at a photograph that is already done. */
+  const firstUndescribed = Math.max(
+    0,
+    /* -1 means every one is done; the run then starts at the beginning
+       rather than at index -1. */
+    items.findIndex((item) => !item.error && !hasDetail(item))
+  );
 
   /** One photograph changed, the rest untouched. */
   function patchItem(index: number, patch: Partial<PendingItem>) {
@@ -778,15 +805,43 @@ export function AdminUpload() {
     );
   }
 
-  // ────────────────────────────────────────────────── the two form steps
+  /*
+    The way out, and the way back.
+
+    On step 1 the circle cancels the whole thing; after that it walks one step
+    back. There is no second Cancel in the form's own footer any more (owner,
+    17 Sep 2026: "you can remove the cancel") — one way out, in the place
+    every other page in the workspace puts it.
+  */
+  function goBack() {
+    if (step === 1) requestCancel();
+    else setStep((step - 1) as 1 | 2);
+  }
+
+  /* Step 3 is a run through the photographs, so it cannot be reached before
+     there are any. */
+  const reachable: 1 | 2 | 3 = !title.trim() ? 1 : items.length ? 3 : 2;
+
+  const stepper = (
+    <Steps
+      current={step}
+      reachable={reachable}
+      onGo={(n) => {
+        setStep(n);
+        if (n === 3) setDetailIndex(0);
+      }}
+    />
+  );
+
+  // ───────────────────────────────────────────────── the three form steps
   const header =
     step === 1 ? (
       <div className="flex flex-none items-end justify-between gap-6">
         <div className="flex items-center gap-[18px]">
-          <BackCircle onClick={requestCancel} label="Cancel and go back" />
+          <BackCircle onClick={goBack} label="Cancel and go back" />
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-[44px] font-light leading-none" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
+              <h1 className="text-[34px] font-light leading-none" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
                 Create a channel
               </h1>
               <span
@@ -796,48 +851,58 @@ export function AdminUpload() {
                 {number}
               </span>
             </div>
-            <p className="mt-3 text-[13px] leading-none" style={{ color: "var(--fg-soft)" }}>
+            <p className="mt-2.5 text-[13px] leading-none" style={{ color: "var(--fg-soft)" }}>
               The number is assigned automatically — it stays with the channel forever.
             </p>
           </div>
         </div>
-        <Steps current={1} onBack={() => setStep(1)} />
+        {stepper}
       </div>
     ) : (
       <div className="flex flex-none items-end justify-between gap-6">
-        <div className="flex items-center gap-[18px]">
-          <BackCircle onClick={() => setStep(1)} label="Back to the channel" />
-          <div>
-            <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-[18px]">
+          <BackCircle onClick={goBack} label={step === 2 ? "Back to the channel" : "Back to the photographs"} />
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
               <span
-                className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
+                className="flex-none rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
                 style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}
               >
                 {number}
               </span>
-              <h1 className="max-w-xl truncate text-[44px] font-light leading-none" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
+              <h1 className="max-w-xl truncate text-[34px] font-light leading-none" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
                 {title.trim()}
               </h1>
               <span
-                className="rounded-full px-3.5 py-[7px] text-[12px] leading-none"
+                className="hidden flex-none rounded-full px-3.5 py-[7px] text-[12px] leading-none lg:block"
                 style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.75)" }}
               >
                 {typeLabel.toLowerCase()}
               </span>
             </div>
-            <p className="mt-3 text-[13px] leading-none" style={{ color: "var(--fg-soft)" }}>
+            <p className="mt-2.5 truncate text-[13px] leading-none" style={{ color: "var(--fg-soft)" }}>
               {[monthLabel(monthDate), `visible to ${privacyWord(isAdmin ? privacy : 3)}`, "not on the shelf yet"]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
           </div>
         </div>
-        <Steps current={2} onBack={() => setStep(1)} />
+        {stepper}
       </div>
     );
 
   return (
-    <PageFrame header={header}>
+    /*
+      The roster line, not the workspace one (owner, 17 Sep 2026: "the create
+      channel does not need all this white space underneath the title… just
+      having the same height as all the others — contributors is a better
+      example"). This page has no control row to fill a 184px band, so it
+      declared one anyway and left 115px of air under the title while the form
+      beneath it scrolled. `roster` is the kit's own name for exactly that:
+      no controls, so the content starts on the higher line. It is the same
+      number Contributors stands on, not a new one.
+    */
+    <PageFrame type="roster" header={header}>
       {mission && (
         <MissionBanner
           title={mission.title}
@@ -850,7 +915,12 @@ export function AdminUpload() {
       {step === 1 && (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_430px]">
           <div
-            className="scroll-thin box-border grid content-start gap-x-[22px] gap-y-5 overflow-y-auto rounded-[26px] p-6 sm:grid-cols-2"
+            /* `overflow-y-auto` is the seatbelt for a very short window, not
+               the plan: every row below is sized so the whole form — and the
+               Continue button with it — stands on one screen (owner: "I don't
+               want the elements to be a scroll… I want the Continue to the
+               photographs to be on it"). */
+            className="scroll-thin box-border grid content-start gap-x-[22px] gap-y-3.5 overflow-y-auto rounded-[26px] p-5 sm:grid-cols-2"
             style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
           >
             <label>
@@ -863,6 +933,7 @@ export function AdminUpload() {
                 </span>
               </span>
               <input
+                ref={titleField}
                 autoFocus
                 maxLength={TITLE_MAX}
                 value={title}
@@ -903,8 +974,9 @@ export function AdminUpload() {
                 DATE *
               </span>
               <input
+                ref={dateField}
                 type="month"
-                placeholder="2026-08"
+                placeholder="A month or a year is enough"
                 max={new Date().toISOString().slice(0, 7)}
                 value={monthDate}
                 onChange={(e) => setMonthDate(e.target.value)}
@@ -915,14 +987,15 @@ export function AdminUpload() {
                     : FIELD_STYLE
                 }
               />
-              <p
-                className="mt-[7px] text-[11px] leading-[1.4]"
-                style={{ color: badMonth(monthDate) ? "var(--destructive-soft)" : "rgba(var(--ink-cream),.4)" }}
-              >
-                {badMonth(monthDate)
-                  ? "Write it as year, then month — like 2026-08."
-                  : "A month or a year is enough."}
-              </p>
+              {/* The hint used to sit here permanently, saying "a month or a
+                  year is enough" to everyone forever. It is in the field's
+                  own placeholder now, and this line speaks only when the
+                  date is wrong — which is the only time it was ever news. */}
+              {badMonth(monthDate) && (
+                <p className="mt-[7px] text-[11px] leading-[1.4]" style={{ color: "var(--destructive-soft)" }}>
+                  Write it as year, then month — like 2026-08.
+                </p>
+              )}
             </div>
 
             {isAdmin && (
@@ -950,25 +1023,40 @@ export function AdminUpload() {
               </div>
             )}
 
-            <label className="sm:col-span-2">
-              <span className="flex justify-between">
-                <span className={LABEL} style={LABEL_COLOR}>
+            <div className="sm:col-span-2">
+              <span className="flex items-center justify-between gap-2">
+                <label className={LABEL} style={LABEL_COLOR} htmlFor="channel-description">
                   CHANNEL DESCRIPTION
-                </span>
+                </label>
                 <span className={COUNTER}>
                   {description.length}/{DESCRIPTION_MAX}
                 </span>
               </span>
-              <textarea
-                rows={3}
-                maxLength={DESCRIPTION_MAX}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="What is this channel about? A summer, a place, a person…"
-                className="mt-2 min-h-[110px] w-full resize-none rounded-[12px] px-4 py-3 text-sm leading-[1.55] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)] focus:border-accent"
-                style={FIELD_STYLE}
-              />
-            </label>
+              {/* Speak it instead (owner: "add a little dictation microphone
+                  to the description"), from inside the box's lower-right
+                  corner. It wears the family's accent, so it is green here
+                  and blue next door. */}
+              <div className="relative mt-2">
+                <textarea
+                  id="channel-description"
+                  rows={2}
+                  maxLength={DESCRIPTION_MAX}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="What is this channel about? A summer, a place, a person…"
+                  className="min-h-[74px] w-full resize-none rounded-[12px] px-4 py-3 pr-11 text-sm leading-[1.55] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)] focus:border-accent"
+                  style={FIELD_STYLE}
+                />
+                <span className="absolute bottom-2.5 right-2.5">
+                  <Dictate
+                    onText={(phrase) =>
+                      setDescription((prev) => appendPhrase(prev, phrase, DESCRIPTION_MAX))
+                    }
+                    title="Dictate the channel description"
+                  />
+                </span>
+              </div>
+            </div>
 
             {/*
               What it is about, in the family's own words (059).
@@ -1012,7 +1100,11 @@ export function AdminUpload() {
                   value={tagDraft}
                   maxLength={40}
                   disabled={tags.length >= 8}
-                  placeholder={tags.length ? "Another word…" : "childhood, holiday, travel, hometown…"}
+                  placeholder={
+                    tags.length
+                      ? "Another word, then Enter…"
+                      : "childhood, holiday, travel… type one and press Enter"
+                  }
                   onChange={(e) => setTagDraft(e.target.value)}
                   onKeyDown={(e) => {
                     /* Enter and comma both finish a word — whichever a
@@ -1054,69 +1146,71 @@ export function AdminUpload() {
                 </div>
               )}
 
-              <p className="mt-[7px] text-[11px] leading-[1.4]" style={{ color: "rgba(var(--ink-cream),.4)" }}>
-                Optional. Your own words — type one and press Enter.
-              </p>
             </div>
 
-            <p
-              role="alert"
-              className="h-5 text-sm text-destructive-soft sm:col-span-2"
-              style={{ visibility: error ? "visible" : "hidden" }}
-            >
-              {error || " "}
-            </p>
+            {/*
+              The footer is one row and one button now.
 
-            <div className="flex items-center justify-end gap-[18px] sm:col-span-2">
+              Cancel is gone: the back circle in the header cancels, and a
+              second way out sitting beside the primary action is the thing
+              the owner asked to have removed. "A date first" is gone with it
+              — the sentence used to stand between the two, explaining a dead
+              control.
+
+              WHICH MEANS THE BUTTON HAD TO STOP BEING DEAD. F42's rule is
+              that a blocked button says what it is waiting for; it said it in
+              a sentence beside itself. Now the button is always pressable and
+              answers on the press: it names the field and puts the cursor in
+              it. The trade is honest and worth saying out loud — you learn
+              what is missing one press later than you used to.
+            */}
+            <div className="flex items-center justify-between gap-4 sm:col-span-2">
               {confirmDiscard ? (
-                <span className="flex items-center gap-4 text-sm">
-                  <span className="text-fg-muted">Discard this channel?</span>
+                /* Asked by the back circle, answered here — in the row that
+                   was already there, so nothing moves when it appears. */
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+                  <span style={{ color: "var(--fg-muted)" }}>Discard this channel?</span>
                   <button
                     type="button"
                     onClick={() => setConfirmDiscard(false)}
-                    className="text-fg-faint hover:text-fg"
+                    className="pressable rounded-full px-3.5 py-1.5"
+                    style={{ border: "1px solid rgba(var(--ink),.2)", color: "var(--fg-soft)" }}
                   >
                     Keep working
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate("/admin/shelf")}
-                    style={{ color: "var(--destructive-soft)" }}
+                    className="pressable rounded-full px-3.5 py-1.5"
+                    style={{ border: "1px solid var(--destructive-soft)", color: "var(--destructive-soft)" }}
                   >
                     Discard
                   </button>
                 </span>
               ) : (
-                <button
-                  type="button"
-                  onClick={requestCancel}
-                  className="text-[13px]"
-                  style={{ color: "var(--fg-soft)" }}
+                <p
+                  role="alert"
+                  className="min-w-0 flex-1 truncate text-[13px]"
+                  style={{ color: "var(--destructive-soft)", visibility: error ? "visible" : "hidden" }}
                 >
-                  Cancel
-                </button>
-              )}
-              {/*
-                A blocked button says what it is waiting for (F42).
-
-                Continue was simply `disabled` while the title or date was
-                empty, so pressing it did nothing and said nothing — and the
-                two required fields are marked only with an asterisk. The
-                sentence appears before the press rather than after it, so
-                nobody has to press a dead control to learn why it is dead.
-              */}
-              {(!title.trim() || !monthDate) && (
-                <span className="text-[13px]" style={{ color: "var(--fg-quiet)" }}>
-                  {!title.trim() && !monthDate
-                    ? "A title and a date first"
-                    : !title.trim()
-                      ? "A title first"
-                      : "A date first"}
-                </span>
+                  {error || " "}
+                </p>
               )}
               <PrimaryPill
-                disabled={!title.trim() || !monthDate}
-                onClick={() => setStep(2)}
+                onClick={() => {
+                  if (!title.trim()) {
+                    setError("This channel needs a title before the photographs.");
+                    titleField.current?.focus();
+                    return;
+                  }
+                  if (!monthDate || badMonth(monthDate)) {
+                    setError("This channel needs a date — a month or a year is enough.");
+                    dateField.current?.focus();
+                    return;
+                  }
+                  setError(null);
+                  setStep(2);
+                }}
               >
                 Continue to the photographs →
               </PrimaryPill>
@@ -1323,123 +1417,89 @@ export function AdminUpload() {
           )}
 
           {items.length > 0 && (
-            <div className="-mb-1 flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+            <div className="flex flex-none flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
               <span className={CAPS} style={LABEL_COLOR}>
                 {mediaWord.toUpperCase()} — {items.length}
               </span>
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="hidden truncate text-[12px] sm:block" style={{ color: "var(--fg-dim)" }}>
-                  {view === "grid"
-                    ? "Click a photograph to add a date, a place, who is in it"
-                    : "One at a time — all of it optional"}
-                </span>
-                <ViewToggle view={view} onChange={changeView} />
-              </div>
+              <span className="truncate text-[12px]" style={{ color: "var(--fg-dim)" }}>
+                {described} of {items.length} described
+              </span>
             </div>
           )}
 
           {/*
-            One at a time (059). The same panel the pop-up shows, given the
-            whole room instead of a dialog — the owner asked for a view that
-            changes, not a second form.
+            What has been said so far, one row per photograph (owner, 17 Sep
+            2026: "they could manually see the pictures and the descriptions
+            like we previously designed, but they will have the option to
+            press again on it").
+
+            THE ROWS DO NOT EDIT ANYTHING. That is the difference from the
+            version this replaces, which put a live textarea in every row —
+            two places to write the same description, and a panel twice as
+            tall as the window. Here the row SHOWS what the pop-up wrote and
+            opens the pop-up again when you press it, so there is exactly one
+            place a description is typed and one place it is read back.
           */}
-          {/* Nothing in the list means no list: an empty grid claiming half
-              the panel is precisely the white space the owner pointed at. */}
-          {items.length === 0 ? null : view === "one" ? (
-            <div className="ring-room flex min-h-0 flex-1 flex-col">
-              <PhotoDetail
-                item={items[current]}
-                index={current}
-                total={items.length}
-                people={people ?? []}
-                places={placeSuggestions}
-                isVideo={isVideo}
-                onChange={(patch) => patchItem(current, patch)}
-                onStep={(delta) => setOneIndex(stepped(current, delta))}
-              />
-            </div>
-          ) : (
-            /* The editor's own describe rows (M81): no filenames, you
-               describe what you see. Two columns, as the frame lays them. */
-            <div className="scroll-thin ring-room grid min-h-0 flex-1 content-start gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
+          {items.length > 0 && (
+            <div className="scroll-thin ring-room grid min-h-0 flex-initial content-start gap-2.5 overflow-y-auto pr-1 lg:grid-cols-2">
               {items.map((item, index) => {
                 const summary = detailSummary(item, people ?? []);
                 return (
                   <div
                     key={item.preview}
-                    className="flex items-start gap-3.5 rounded-[16px] p-2.5 pr-3"
+                    className="group relative flex items-center gap-3 rounded-[16px] p-2 pr-10"
                     style={
                       item.error
                         ? { border: "1px solid var(--destructive-soft)" }
-                        : editingIndex === index
-                          ? { border: "1.5px solid var(--accent)", background: "rgba(var(--accent-channels),.07)" }
-                          : { border: "1px solid rgba(var(--ink),.1)", background: "rgba(var(--ink),.04)" }
+                        : { border: "1px solid rgba(var(--ink),.1)", background: "rgba(var(--ink),.04)" }
                     }
                   >
-                    {/* The picture IS the way in — the owner's "you click on
-                        the picture to open it". */}
-                    <button
-                      type="button"
-                      onClick={() => setPopup(index)}
-                      aria-label="Open this photograph in detail"
-                      className="group relative h-[74px] w-[74px] flex-none overflow-hidden rounded-[10px]"
-                    >
-                      {isVideo ? (
-                        <video src={item.preview} muted className="h-full w-full object-cover" />
-                      ) : (
-                        <img src={item.preview} alt="" className="h-full w-full object-cover" />
-                      )}
-                      <span
-                        className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                        style={{ background: "rgba(0,0,0,.5)" }}
-                      >
-                        <Maximize2 size={15} strokeWidth={2} color="#fff" aria-hidden />
-                      </span>
-                    </button>
-
                     {item.error ? (
-                      <p className="flex-1 text-sm text-destructive-soft">{item.error}</p>
+                      <p className="flex-1 px-1.5 text-[12px] leading-[1.4] text-destructive-soft">
+                        {item.error}
+                      </p>
                     ) : (
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span
-                          className="font-mono text-[9px] tracking-[0.14em]"
-                          style={{
-                            color: editingIndex === index ? "var(--accent-soft)" : "var(--fg-dim)",
-                          }}
-                        >
-                          {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
-                        </span>
-                        <textarea
-                          rows={2}
-                          maxLength={CAPTION_MAX}
-                          value={item.caption}
-                          placeholder="Add a description — where, when, who is in it…"
-                          onFocus={() => setEditingIndex(index)}
-                          onBlur={() => setEditingIndex((cur) => (cur === index ? null : cur))}
-                          onChange={(e) => patchItem(index, { caption: e.target.value })}
-                          className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
-                          style={{ color: "var(--cream, #F2F1EE)" }}
-                        />
-
-                        {/*
-                          What the detail panel already knows, said in one
-                          line. It is a summary, not a second set of fields:
-                          the row stays a row, and the truncation is what
-                          protects it when a place name is long.
-                        */}
-                        <button
-                          type="button"
-                          onClick={() => setPopup(index)}
-                          className="mt-0.5 flex min-w-0 items-center gap-1.5 self-start text-left text-[11px]"
-                          style={{ color: summary.length ? "var(--fg-soft)" : "var(--accent-soft)" }}
-                        >
-                          {summary.length ? (
-                            <span className="truncate">{summary.join(" · ")}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDetailIndex(index);
+                          setStep(3);
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                      >
+                        <span className="relative h-[58px] w-[58px] flex-none overflow-hidden rounded-[10px]">
+                          {isVideo ? (
+                            <video src={item.preview} muted className="h-full w-full object-cover" />
                           ) : (
-                            <span className="truncate">Add when, where, who…</span>
+                            <img src={item.preview} alt="" className="h-full w-full object-cover" />
                           )}
-                        </button>
-                      </div>
+                          <span
+                            className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                            style={{ background: "rgba(0,0,0,.5)" }}
+                          >
+                            <Maximize2 size={14} strokeWidth={2} color="#fff" aria-hidden />
+                          </span>
+                        </span>
+
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span
+                            className="truncate text-[13px] leading-[1.4]"
+                            style={
+                              item.caption.trim()
+                                ? { color: "var(--cream, #F2F1EE)" }
+                                : { color: "var(--fg-quiet)", fontStyle: "italic" }
+                            }
+                          >
+                            {item.caption.trim() || "No description yet"}
+                          </span>
+                          <span
+                            className="truncate text-[11px]"
+                            style={{ color: summary.length ? "var(--fg-soft)" : "var(--accent-soft)" }}
+                          >
+                            {summary.length ? summary.join(" · ") : "Add when, where, who…"}
+                          </span>
+                        </span>
+                      </button>
                     )}
 
                     <button
@@ -1447,11 +1507,10 @@ export function AdminUpload() {
                       onClick={() => {
                         URL.revokeObjectURL(item.preview);
                         setItems((prev) => prev.filter((_, j) => j !== index));
-                        setPopup(null);
-                        setOneIndex((cur) => (cur > index ? cur - 1 : cur));
+                        setDetailIndex((cur) => (cur > index ? cur - 1 : cur));
                       }}
                       aria-label="Remove this file"
-                      className="flex-none text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
                     >
                       <X className="h-4 w-4" aria-hidden />
                     </button>
@@ -1461,59 +1520,139 @@ export function AdminUpload() {
             </div>
           )}
 
-          <p
-            role="alert"
-            className="h-5 flex-none text-sm text-destructive-soft"
-            style={{ visibility: error ? "visible" : "hidden" }}
-          >
-            {error || " "}
-          </p>
+          {/*
+            The invitation into step 3 (owner, 17 Sep 2026): "you have an
+            explanation that says for every picture we will be asking a more
+            detailed description — are you ready to get started."
 
-          <div className="flex flex-none items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="text-[13px]"
-              style={{ color: "var(--fg-soft)" }}
+            It is the only thing standing between the photographs and the
+            descriptions, and it is a question rather than a wall: the footer's
+            Create is still there for a family who wants the pictures up today
+            and the words next Sunday.
+          */}
+          {step === 2 && items.length > 0 && (
+            <div
+              className="flex-none rounded-[16px] px-4 py-3"
+              style={{ border: "1px solid rgba(var(--accent-channels),.35)", background: "rgba(var(--accent-channels),.06)" }}
             >
-              ← The channel
-            </button>
-            <PrimaryPill disabled={creating} onClick={() => void create()}>
-              {creating
-                ? uploadPercent !== null
-                  ? uploadPercent < 100
-                    ? `Uploading… ${uploadPercent}%`
-                    : "Almost there…"
-                  : "Creating…"
-                : items.length > 0
-                  ? type === "stories"
-                    ? `Create channel · photo${voice ? " + voice" : ""}`
-                    : `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`
-                  : "Create channel"}
-            </PrimaryPill>
+              <p className="text-[13px] leading-[1.5]" style={{ color: "var(--fg-soft)" }}>
+                For every {mediaWord.slice(0, -1)} we will ask for a little more — a
+                description, when it was taken, where it was and who is in it.{" "}
+                <span style={{ color: "var(--cream, #F2F1EE)" }}>
+                  {described === 0
+                    ? "Ready to get started?"
+                    : described === items.length
+                      ? "All of them have something — go back through any of them by pressing it."
+                      : `${items.length - described} still to go — or press any one of them.`}
+                </span>
+              </p>
+            </div>
+          )}
+
+          {/*
+            ONE BUTTON (owner, 17 Sep 2026: "no need for 2 different buttons
+            — add descriptions = to next step, cannot create channel without
+            description").
+
+            Create used to sit here beside "Get started", which made the
+            descriptions a side road with a shortcut past it. The forward
+            action on this step is the next step, in the same corner step 1
+            puts its own, and Create now exists in exactly one place: the end
+            of the run, when the last photograph has been through the panel.
+
+            An EMPTY channel is still allowed — "a channel can also start
+            empty" is the dropzone's own promise — so with nothing to describe
+            this button is Create, because there is no step 3 to walk.
+
+            `mt-auto` collects whatever room is left over above it, so
+            everything else stacks from the top.
+          */}
+          <div className="mt-auto flex flex-none items-center justify-between gap-4">
+            <p
+              role="alert"
+              className="min-w-0 flex-1 truncate text-[13px]"
+              style={{ color: "var(--destructive-soft)", visibility: error ? "visible" : "hidden" }}
+            >
+              {error || " "}
+            </p>
+            {items.length > 0 ? (
+              <PrimaryPill
+                onClick={() => {
+                  setDetailIndex(firstUndescribed);
+                  setStep(3);
+                }}
+              >
+                {described ? "Carry on with the descriptions" : "Add the descriptions"} →
+              </PrimaryPill>
+            ) : (
+              <PrimaryPill disabled={creating} onClick={() => void create()}>
+                {creating
+                  ? uploadPercent !== null
+                    ? uploadPercent < 100
+                      ? `Uploading… ${uploadPercent}%`
+                      : "Almost there…"
+                    : "Creating…"
+                  : type === "stories" && voice
+                    ? "Create channel · voice"
+                    : "Create channel"}
+              </PrimaryPill>
+            )}
           </div>
         </div>
       )}
 
       {/*
-        The pop-up (059). Same panel, same fields — opened over the grid by
-        clicking a photograph, and closed by Escape, the backdrop or the ✕.
-        In one-by-one view the panel is already the page, so there is nothing
-        to open over it.
+        Step 3 — the run (owner, 17 Sep 2026: "if you get started then the
+        pop-up starts").
+
+        The same panel that has always been here, walked from the first
+        photograph to the last with the count standing big on its left. The
+        contact sheet stays behind it, so closing is always a step back into
+        something rather than out of everything.
       */}
-      {step === 2 && view === "grid" && popup !== null && items[popup] && !items[popup].error && (
+      {step === 3 && items[current] && !items[current].error && (
         <PhotoDetailModal
-          item={items[popup]}
-          index={popup}
+          item={items[current]}
+          index={current}
           total={items.length}
           people={people ?? []}
           places={placeSuggestions}
           isVideo={isVideo}
-          onChange={(patch) => patchItem(popup, patch)}
-          onStep={(delta) => setPopup(stepped(popup, delta))}
-          onClose={() => setPopup(null)}
+          onChange={(patch) => patchItem(current, patch)}
+          onStep={(delta) => setDetailIndex(stepped(current, delta))}
+          onClose={() => setStep(2)}
+          footer={
+            /*
+              One button, like everywhere else on this page. The way back out
+              is the circle above the pop-up and the way back one photograph
+              is the ‹ at the top of this column, so a third control down here
+              was two more than the step needs.
+
+              The end of the run is the end of the job: the last Next IS
+              Create, because Create does not exist anywhere else any more.
+            */
+            <div className="flex items-center justify-end">
+              {current === items.length - 1 ? (
+                <PrimaryPill disabled={creating} onClick={() => void create()}>
+                  {creating
+                    ? uploadPercent !== null
+                      ? uploadPercent < 100
+                        ? `Uploading… ${uploadPercent}%`
+                        : "Almost there…"
+                      : "Creating…"
+                    : `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`}
+                </PrimaryPill>
+              ) : (
+                /* No arrow on it: the ‹ › pair at the top of this column is
+                   already the arrow, and a third one on the button was the
+                   owner's "Next does not need another arrow". */
+                <PrimaryPill onClick={() => setDetailIndex(current + 1)}>Next</PrimaryPill>
+              )}
+            </div>
+          }
         />
       )}
+
     </PageFrame>
   );
 }

@@ -1,20 +1,28 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Check, ChevronLeft, ChevronRight, MapPin, Users, X } from "lucide-react";
 import { CAPS } from "./kit";
+import { BackCircle } from "@/components/BackCircle";
+import { Dictate } from "./Dictate";
 import type { Author } from "@/types";
 
 /**
  * One photograph, at length (059).
  *
- * The owner asked for two ways to describe a set of photographs and was
- * precise about why: the grid is for getting twenty captions written quickly,
- * and "a more detailed option… a one by one view… you have the picture and
- * then you have description you have dates set specific dates set specific
- * location". So this panel is the second way, and it is ONE component used
- * twice — as a pop-up over the grid when you click a picture, and as the page
- * itself in one-by-one view. Two implementations of the same five fields
- * would drift within a month, and the field that drifts is the one nobody
- * fills in.
+ * This is the pop-up the owner asked for, and since 17 Sep 2026 it is the
+ * ONLY place a photograph is described: "you have an explanation that says
+ * for every picture we will be asking a more detailed description — are you
+ * ready to get started — and if you get started then the pop-up starts."
+ *
+ * IT USED TO BE TWO VIEWS. There was a grid of describe-rows and a one-by-one
+ * page, with a toggle between them, and the owner's verdict on that was
+ * "there's too much jumping happening between if I go to all to one by one —
+ * it's not my kind of interface." The grid is now a plain contact sheet on
+ * step 2 and every description is written here, once, in order. The toggle
+ * and the second copy of these fields are gone rather than hidden.
+ *
+ * THE COUNT IS THE LEFT-HAND HEADLINE — "picture one of nine, in big, on the
+ * left side", in the family's accent. It is the thing that tells you this is
+ * a run with an end to it rather than a dialog you opened by accident.
  *
  * EVERYTHING HERE IS OPTIONAL, and the panel is built to look finished when
  * it is all empty. A form of five blank required-looking boxes per photograph
@@ -260,7 +268,7 @@ function WhoField({
           Nobody is in the archive yet.
         </p>
       ) : (
-        <div className="scroll-thin mt-2 flex max-h-[104px] flex-wrap gap-1.5 overflow-y-auto pr-1">
+        <div className="scroll-thin mt-2 flex max-h-[92px] flex-wrap gap-1.5 overflow-y-auto pr-1">
           {people.map((person) => {
             const on = item.people.includes(person.id);
             return (
@@ -301,9 +309,16 @@ function WhoField({
   );
 }
 
+/** Add a dictated phrase to what is already written, with one space between. */
+export function appendPhrase(current: string, phrase: string, max: number): string {
+  const joined = current.trim() ? `${current.replace(/\s+$/, "")} ${phrase}` : phrase;
+  return joined.slice(0, max);
+}
+
 /**
- * The panel itself. `onClose` decides which of the two lives it is living: a
- * pop-up when there is something to close, the page when there is not.
+ * The panel itself — the photograph on the left under its count, the five
+ * optional fields on the right, and whatever the caller puts in `footer`
+ * underneath them.
  */
 export function PhotoDetail({
   item,
@@ -315,6 +330,7 @@ export function PhotoDetail({
   onChange,
   onStep,
   onClose,
+  footer,
 }: {
   item: PhotoDraft;
   index: number;
@@ -325,84 +341,139 @@ export function PhotoDetail({
   onChange: (patch: Partial<PhotoDraft>) => void;
   onStep: (delta: number) => void;
   onClose?: () => void;
+  /** The run's own actions — Previous, Next, Create — kept out of the scroll. */
+  footer?: React.ReactNode;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-      {/* The photograph, as large as the room allows. object-contain, because
-          a described photograph is one you can actually see — a cover crop
-          hides the corner the description is about. */}
-      <div
-        className="flex min-h-[180px] flex-1 items-center justify-center overflow-hidden rounded-[18px] p-2"
-        style={{ background: "rgba(var(--ink),.06)" }}
-      >
-        {isVideo ? (
-          <video src={item.preview} controls className="max-h-full max-w-full rounded-[12px]" />
-        ) : (
-          <img src={item.preview} alt="" className="max-h-full max-w-full rounded-[12px] object-contain" />
-        )}
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {/*
+          "Picture one of nine, in big, on the left side" (owner, 17 Sep 2026)
+          — and in the family's accent, so the run's position is the first
+          thing the eye lands on rather than a caption hidden beside the
+          arrows. Tabular figures, or the number jumps sideways between 1
+          and 2 on every step.
+        */}
+        <div className="flex flex-none items-baseline gap-3">
+          <span className={CAPS} style={{ color: "var(--fg-hint)" }}>
+            {isVideo ? "FILM" : "PICTURE"}
+          </span>
+          <span
+            style={{
+              font: "300 clamp(28px,3.2vw,44px)/0.9 'Roboto Mono', ui-monospace, monospace",
+              color: "var(--accent-soft)",
+              letterSpacing: "-.02em",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <span
+            style={{
+              font: "300 17px/1 'Roboto Mono', ui-monospace, monospace",
+              color: "var(--fg-quiet)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            / {String(total).padStart(2, "0")}
+          </span>
+        </div>
+
+        {/* The photograph, as large as the room allows. object-contain, because
+            a described photograph is one you can actually see — a cover crop
+            hides the corner the description is about. */}
+        <div
+          className="flex min-h-[150px] flex-1 items-center justify-center overflow-hidden rounded-[18px] p-2"
+          style={{ background: "rgba(var(--ink),.06)" }}
+        >
+          {isVideo ? (
+            <video src={item.preview} controls className="max-h-full max-w-full rounded-[12px]" />
+          ) : (
+            <img src={item.preview} alt="" className="max-h-full max-w-full rounded-[12px] object-contain" />
+          )}
+        </div>
       </div>
 
-      <div className="scroll-thin flex w-full min-w-0 flex-none flex-col gap-4 overflow-y-auto pr-1 lg:w-[360px]">
-        <div className="flex items-center justify-between">
-          <span className={CAPS} style={{ color: "var(--fg-hint)" }}>
-            {index + 1} OF {total}
-          </span>
-          <div className="flex items-center gap-1">
+      <div className="flex w-full min-w-0 flex-none flex-col lg:w-[360px]">
+        <div className="flex flex-none items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => onStep(-1)}
+            disabled={total < 2}
+            aria-label="Previous photograph"
+            className="pressable flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-40"
+            style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
+          >
+            <ChevronLeft size={15} strokeWidth={1.9} aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => onStep(1)}
+            disabled={total < 2}
+            aria-label="Next photograph"
+            className="pressable flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-40"
+            style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
+          >
+            <ChevronRight size={15} strokeWidth={1.9} aria-hidden />
+          </button>
+          {onClose && (
             <button
               type="button"
-              onClick={() => onStep(-1)}
-              disabled={total < 2}
-              aria-label="Previous photograph"
-              className="pressable flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-40"
+              onClick={onClose}
+              aria-label="Close"
+              className="pressable ml-1 flex h-8 w-8 items-center justify-center rounded-full"
               style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
             >
-              <ChevronLeft size={15} strokeWidth={1.9} aria-hidden />
+              <X size={15} strokeWidth={1.9} aria-hidden />
             </button>
-            <button
-              type="button"
-              onClick={() => onStep(1)}
-              disabled={total < 2}
-              aria-label="Next photograph"
-              className="pressable flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-40"
-              style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
-            >
-              <ChevronRight size={15} strokeWidth={1.9} aria-hidden />
-            </button>
-            {onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="pressable ml-1 flex h-8 w-8 items-center justify-center rounded-full"
-                style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
-              >
-                <X size={15} strokeWidth={1.9} aria-hidden />
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
-        <div>
-          <div className="flex items-baseline justify-between">
-            <Label>DESCRIPTION</Label>
-            <span className="font-mono text-[9px]" style={{ color: "rgba(var(--ink),.3)" }}>
-              {item.caption.length}/{CAPTION_MAX}
-            </span>
+        {/*
+          `overflow-y-auto` is a seatbelt, not the plan: the five fields are
+          measured to fit a laptop, and the owner's rule is that this must not
+          be a scroll. It engages only on a window short enough that the
+          alternative is a field nobody can reach.
+        */}
+        <div className="scroll-thin mt-3 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-1">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <Label>DESCRIPTION</Label>
+              <span className="font-mono text-[9px]" style={{ color: "rgba(var(--ink),.3)" }}>
+                {item.caption.length}/{CAPTION_MAX}
+              </span>
+            </div>
+            {/* The microphone sits INSIDE the box, in its lower-right corner
+                (owner, 17 Sep 2026), so it belongs to the thing it writes
+                into rather than floating in the label row. `pr-11` keeps the
+                text off it — the corner is the microphone's, not the
+                sentence's. */}
+            <div className="relative mt-2">
+              <textarea
+                rows={3}
+                maxLength={CAPTION_MAX}
+                value={item.caption}
+                placeholder="What is happening here, in the words she would use…"
+                onChange={(e) => onChange({ caption: e.target.value })}
+                className="w-full resize-none rounded-[12px] p-3.5 pr-11 text-[14px] leading-[1.55] outline-none focus:border-accent placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
+                style={FIELD_STYLE}
+              />
+              <span className="absolute bottom-2.5 right-2.5">
+                <Dictate
+                  onText={(phrase) =>
+                    onChange({ caption: appendPhrase(item.caption, phrase, CAPTION_MAX) })
+                  }
+                />
+              </span>
+            </div>
           </div>
-          <textarea
-            rows={4}
-            maxLength={CAPTION_MAX}
-            value={item.caption}
-            placeholder="What is happening here, in the words she would use…"
-            onChange={(e) => onChange({ caption: e.target.value })}
-            className="mt-2 w-full resize-none rounded-[12px] p-3.5 text-[14px] leading-[1.55] outline-none focus:border-accent placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
-            style={FIELD_STYLE}
-          />
+
+          <WhenField item={item} onChange={onChange} />
+          <WhereField item={item} places={places} onChange={onChange} />
+          <WhoField item={item} people={people} onChange={onChange} />
         </div>
 
-        <WhenField item={item} onChange={onChange} />
-        <WhereField item={item} places={places} onChange={onChange} />
-        <WhoField item={item} people={people} onChange={onChange} />
+        {footer && <div className="flex-none pt-3.5">{footer}</div>}
       </div>
     </div>
   );
@@ -412,9 +483,24 @@ export function PhotoDetail({
  * The pop-up. Escape closes it, the arrow keys walk the set, and the backdrop
  * is a button so a click anywhere outside gets out — the three ways a person
  * expects to leave something that opened over what they were doing.
+ *
+ * THE WAY BACK STANDS OUTSIDE IT (owner, 17 Sep 2026: "remove the back to
+ * photos and add a traditional back button right next outside of the actual
+ * pop-up, which is return to pictures"). It used to be a text link in the
+ * panel's own footer, competing with the action that moves the run forward.
+ * Out here it is the house back circle on the backdrop, in its own row above
+ * the dialog rather than floating over a corner of it — a real row, so it can
+ * never land on top of the panel on a short window.
+ *
+ * The circle reads `--ink` and `--fg-muted`, which are dark-on-light in the
+ * workspace and would be invisible against this scrim. They are re-declared
+ * on the row: a custom property resolves where it is declared, so one wrapper
+ * turns the shared control light without a second copy of it existing.
  */
-export function PhotoDetailModal(props: Parameters<typeof PhotoDetail>[0] & { onClose: () => void }) {
-  const { onClose, onStep } = props;
+export function PhotoDetailModal(
+  props: Parameters<typeof PhotoDetail>[0] & { onClose: () => void; backLabel?: string }
+) {
+  const { onClose, onStep, backLabel = "Return to the pictures" } = props;
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -430,16 +516,40 @@ export function PhotoDetailModal(props: Parameters<typeof PhotoDetail>[0] & { on
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8">
       <button
         type="button"
-        aria-label="Close"
+        aria-label={backLabel}
         onClick={onClose}
         className="absolute inset-0 cursor-default"
         style={{ background: "rgba(0,0,0,.55)", backdropFilter: "blur(2px)" }}
       />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Photograph details"
-        className="relative flex max-h-full w-full max-w-[980px] flex-col rounded-[26px] p-5 sm:p-6"
+
+      <div className="relative flex max-h-full min-h-0 w-full max-w-[980px] flex-col">
+        {/*
+          Beside the panel and level with its top-left corner — "like all our
+          design elements the return button is always put up… right next to
+          the text PICTURE" (owner, 17 Sep 2026).
+
+          Absolutely positioned against the panel rather than placed in a flex
+          row beside it, for two reasons: the panel stays centred in the window
+          instead of shuffling sideways to make room, and `top` can be measured
+          against the panel's own padding, so the circle's TOP edge lands on
+          the top of the count row — level with the word PICTURE and with the
+          panel's upper-left corner, which is where every other return in this
+          product sits. It is the panel's own `sm:p-6`, not a number picked to
+          look right once.
+
+          `xl`, not `lg`: at 1024 a 960px panel leaves 32px of margin and the
+          circle would hang off the screen. Below that the ✕ in the panel is
+          the way out, and the backdrop is the way out at every width.
+        */}
+        <div className="absolute right-full top-6 mr-4 hidden xl:block">
+          <BackCircle onScrim onClick={onClose} label={backLabel} size={44} />
+        </div>
+
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photograph details"
+          className="relative flex max-h-full min-h-0 w-full flex-col rounded-[26px] p-5 sm:p-6"
         /*
           `--panel-dialog` is the product's token for exactly this surface, and
           it is the whole reason the pop-up follows the workspace colour: it is
@@ -450,13 +560,14 @@ export function PhotoDetailModal(props: Parameters<typeof PhotoDetail>[0] & { on
           text on top of it. Invisible. A fallback on a name nothing declares is
           not a fallback, it is the only value.
         */
-        style={{
-          background: "var(--panel-dialog)",
-          border: "1px solid rgba(var(--ink),.12)",
-          boxShadow: "0 24px 64px rgba(0,0,0,.28)",
-        }}
-      >
-        <PhotoDetail {...props} />
+          style={{
+            background: "var(--panel-dialog)",
+            border: "1px solid rgba(var(--ink),.12)",
+            boxShadow: "0 24px 64px rgba(0,0,0,.28)",
+          }}
+        >
+          <PhotoDetail {...props} />
+        </div>
       </div>
     </div>
   );
@@ -472,54 +583,4 @@ export function usePlaceSuggestions(known: string[], drafts: PhotoDraft[]): stri
     }
     return [...seen.values()].sort((a, b) => a.localeCompare(b));
   }, [known, drafts]);
-}
-
-/** A small segmented control: the grid, or one at a time. */
-export function ViewToggle({
-  view,
-  onChange,
-}: {
-  view: "grid" | "one";
-  onChange: (view: "grid" | "one") => void;
-}) {
-  const [hint, setHint] = useState(false);
-  return (
-    <div
-      className="flex items-center gap-0.5 rounded-full p-0.5"
-      style={{ border: "1px solid rgba(var(--ink),.14)" }}
-      onMouseEnter={() => setHint(true)}
-      onMouseLeave={() => setHint(false)}
-    >
-      {(["grid", "one"] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          onClick={() => onChange(value)}
-          aria-pressed={view === value}
-          title={value === "grid" ? "All of them at once" : "One at a time, in detail"}
-          className="pressable flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px]"
-          style={
-            view === value
-              ? { background: "var(--chip-on)", color: "var(--on-chip-on)" }
-              : { color: "var(--fg-quiet)" }
-          }
-        >
-          {value === "grid" ? (
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-            </svg>
-          ) : (
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="M3 15l5-5 4 4 3-3 6 6" />
-            </svg>
-          )}
-          {(hint || view === value) && (value === "grid" ? "All" : "One by one")}
-        </button>
-      ))}
-    </div>
-  );
 }

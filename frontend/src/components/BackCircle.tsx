@@ -23,12 +23,26 @@ export function BackCircle({
   onClick,
   label,
   size = 44,
+  onScrim = false,
 }: {
   to?: string;
   onClick?: () => void;
   /** What a screen reader says — "Back", "Terug", "Retour". */
   label: string;
   size?: number;
+  /**
+   * Standing on a dark scrim rather than on a page — beside the photograph
+   * pop-up, for instance. It draws light instead of dark and fills solid
+   * under the pointer (owner, 17 Sep 2026: "if you hover it, it becomes
+   * solid"), which is the one place this control answers a hover with more
+   * than a colour.
+   *
+   * The two appearances live in `.back-scrim` in index.css rather than here,
+   * because a hover state written as an inline style needs a React
+   * `onMouseLeave` to undo it — and that leave does not always arrive. See
+   * the rule's own note.
+   */
+  onScrim?: boolean;
 }) {
   const navigate = useNavigate();
 
@@ -42,12 +56,13 @@ export function BackCircle({
         else if (to) navigate(to);
         else navigate(-1);
       }}
-      className="pressable inline-flex flex-none items-center justify-center rounded-full transition-colors"
+      className={`pressable inline-flex flex-none items-center justify-center rounded-full ${
+        onScrim ? "back-scrim" : "transition-colors"
+      }`}
       style={{
         width: size,
         height: size,
-        border: "1px solid rgba(var(--ink),.22)",
-        color: "var(--fg-muted)",
+        ...(onScrim ? {} : { border: "1px solid rgba(var(--ink),.22)", color: "var(--fg-muted)" }),
       }}
     >
       <svg
