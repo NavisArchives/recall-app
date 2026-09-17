@@ -8,6 +8,7 @@ const COPY = {
     terms: "Conditions",
     postcards: "Cartes",
     pricing: "Prix",
+    archive: "Service d’archivage",
     help: "Aide",
     runBy: "géré par",
     from: "depuis",
@@ -18,6 +19,7 @@ const COPY = {
     terms: "Terms",
     postcards: "Postcards",
     pricing: "Pricing",
+    archive: "Archive service",
     help: "Help",
     runBy: "run by",
     from: "from",
@@ -28,6 +30,7 @@ const COPY = {
     terms: "Voorwaarden",
     postcards: "Kaarten",
     pricing: "Prijzen",
+    archive: "Archiefdienst",
     help: "Hulp",
     runBy: "gerund door",
     from: "vanuit",
@@ -58,6 +61,7 @@ export function PublicFooter() {
         <Link to="/terms" className={link}>{t.terms}</Link>
         <Link to="/postcards" className={link}>{t.postcards}</Link>
         <Link to="/pricing" className={link}>{t.pricing}</Link>
+        <Link to="/archive-service" className={link}>{t.archive}</Link>
         <Link to="/help" className={link}>{t.help}</Link>
       </nav>
       <p className="mt-3 max-w-[70ch]">

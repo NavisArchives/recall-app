@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import "./site.css";
-import { LangToggle } from "@/components/login/LangToggle";
 import { BackCircle } from "@/components/BackCircle";
+import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
@@ -119,18 +119,7 @@ export function PostcardsPage() {
 
   return (
     <div className="site scroll-thin flex h-full flex-col overflow-y-auto">
-      <header
-        className="flex h-[84px] flex-none items-center justify-between px-6 md:px-14"
-        style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
-      >
-        <button type="button" onClick={() => navigate("/")} className="flex items-baseline gap-3.5">
-          <span className="text-[17px] font-medium">Recall</span>
-          <span className="hidden text-[13px] font-light italic text-fg-faint sm:inline">
-            A living archive
-          </span>
-        </button>
-        <LangToggle />
-      </header>
+      <PublicHeader />
 
       {/* Under the rule, aligned with the wordmark above it — not a third
           thing in the corner beside the language switch. */}
