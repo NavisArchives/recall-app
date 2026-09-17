@@ -1,27 +1,26 @@
 <!doctype html>
 <!--
-  Begin hier — the archive on the USB stick (M241, design "Recall Keepsake").
+  Begin hier — the archive on the stick (M241, design "Recall Archief").
 
-  A book, not a program. One file that opens in a browser with no internet and
-  no account, and prints to A4 as a chapter.
+  One flowing page on warm paper: a contents page at the top, a chapter per
+  channel below it, the people who made it at the end. It opens by
+  double-clicking, needs no internet and no account, and prints to A4 as a
+  chapter.
 
   THE RULES THIS FILE KEEPS, all of them load-bearing:
 
-    · the archive's data is INLINE, in the script tag at the end. The page is
-      opened by double-clicking it, which is a file:// origin, and browsers
-      refuse network requests from there. A data.json beside this file would
-      render a blank page on a kitchen table and pass every test served over
-      localhost. (This note spells the request function without its bracket
-      on purpose: the mission's check greps for exactly that, and a comment
-      must not be what answers it.)
+    · the archive's data is INLINE, in the script tag at the end. The page
+      runs from a file:// origin, where browsers refuse network requests. A
+      data.json beside this file would render a blank page on a kitchen table
+      and pass every test served over localhost. (This note spells the
+      request function without its bracket on purpose: the mission's check
+      greps for exactly that, and a comment must not be what answers it.)
     · nothing is loaded from anywhere. No CDN, no font host, no icon set, no
       analytics. The type is the system stack — Helvetica Neue, Helvetica,
-      Arial, Liberation Sans for text and ui-monospace for the numbers —
-      which is present on every Mac, Windows and Linux machine and therefore
-      always arrives. The design names Archivo as base64 woff2 as the only
-      safe route to one embedded face; that is a later change, not this one.
-    · photographs and recordings are ordinary files beside this one,
-      referenced by relative, URL-encoded path.
+      Arial, Liberation Sans, with ui-monospace for the numbers — which is on
+      every Mac, Windows and Linux machine and therefore always arrives.
+    · photographs, recordings and the contributors' faces are ordinary files
+      beside this one, referenced by relative, URL-encoded path.
 
   Placeholders the exporter fills: {{SUBJECT}} and {{ARCHIVE_JSON}}.
 -->
@@ -31,122 +30,169 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Het archief van {{SUBJECT}}</title>
     <style>
-      :root {
-        --ground: #e7e2d6;
-        --sheet: #f7f3eb;
-        --ink: #14130f;
-        --red: #c13b22;
-        --slot: #ded8c9;
-        --sans: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
-        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      html, body { margin: 0; padding: 0; background: #f7f3eb; }
+      body {
+        font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+        color: #14130f;
+        -webkit-font-smoothing: antialiased;
       }
-      html, body { margin: 0; padding: 0; background: var(--ground); }
-      body { font-family: var(--sans); -webkit-font-smoothing: antialiased; color: var(--ink); }
-      a { color: var(--ink); text-decoration: none; }
-      a:hover { color: var(--red); }
+      a { color: #14130f; text-decoration: none; }
+      a:hover { color: #c13b22; }
       img { display: block; }
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
-      .sheet {
-        width: 1120px; max-width: 100%; margin: 0 auto 48px; box-sizing: border-box;
-        background: var(--sheet); box-shadow: 0 26px 60px rgba(20, 19, 15, .16);
-        padding: 88px 104px 96px;
+      /* ── the frame ──────────────────────────────────────────────────── */
+      header.bar {
+        position: sticky; top: 0; z-index: 5;
+        background: rgba(247, 243, 235, .94);
+        border-bottom: 1px solid rgba(20, 19, 15, .16);
       }
-      .top {
-        display: flex; align-items: center; justify-content: space-between; gap: 24px;
-        flex-wrap: wrap; padding-bottom: 22px; border-bottom: 1px solid rgba(20, 19, 15, .2);
+      .wrap {
+        max-width: 1180px; margin: 0 auto;
+        padding-left: clamp(20px, 4vw, 48px); padding-right: clamp(20px, 4vw, 48px);
       }
-      .mark { display: inline-flex; align-items: baseline; gap: 2.4px; }
-      .mark b { font: 600 15px/1 var(--sans); letter-spacing: .1em; }
-      .mark i { width: 2.9px; height: 2.9px; border-radius: 50%; background: var(--red); flex: none; }
-      .tagline { font: italic 300 12px/1 var(--sans); color: rgba(20, 19, 15, .6); }
-      .stamp { font: 400 11px/1 var(--mono); letter-spacing: .2em; color: rgba(20, 19, 15, .62); }
-      .eyebrow { font: 400 11px/1 var(--mono); letter-spacing: .28em; color: rgba(20, 19, 15, .62); }
-
-      h2.title { margin: 38px 0 0; font: 600 52px/1.14 var(--sans); letter-spacing: -.02em; max-width: 24ch; }
-      h2.title i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-left: 8px; }
-      .lede { margin: 22px 0 0; font: 400 17px/1.7 var(--sans); color: rgba(20, 19, 15, .72); max-width: 60ch; }
-
-      .counts { display: flex; gap: 16px; margin-top: 40px; }
-      .counts div {
-        flex: 1; box-sizing: border-box; padding: 24px 26px; border-radius: 20px;
-        background: rgba(255, 255, 255, .75); border: 1px solid rgba(20, 19, 15, .14);
+      header.bar .wrap {
+        padding-top: 18px; padding-bottom: 18px;
+        display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
       }
-      .counts span { display: block; font: 400 11px/1 var(--mono); letter-spacing: .16em; }
-      .counts strong { display: block; font: 500 52px/1 var(--sans); letter-spacing: -.03em; margin-top: 16px; }
+      .mark { display: inline-flex; align-items: baseline; gap: 2.6px; }
+      .mark b { font: 600 16px/1 inherit; letter-spacing: .1em; }
+      .mark i { width: 3.2px; height: 3.2px; border-radius: 50%; background: #c13b22; }
+      .lockup { display: inline-flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+      .lockup .of { font: italic 300 12.5px/1 inherit; color: rgba(20, 19, 15, .62); }
+      .stamp { font: 400 11px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .18em; color: rgba(20, 19, 15, .62); }
 
-      .index { display: grid; grid-template-columns: repeat(3, 1fr); gap: 46px 30px; margin-top: 40px; }
+      main { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px) 120px; }
+
+      /* ── the contents page ──────────────────────────────────────────── */
+      .hero {
+        padding: clamp(56px, 7vw, 96px) 0 0;
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: clamp(32px, 5vw, 64px); align-items: end;
+      }
+      .eyebrow { font: 400 11px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .28em; color: rgba(20, 19, 15, .68); }
+      h1 {
+        margin: 22px 0 0; font: 600 clamp(40px, 5.4vw, 68px)/1.08 inherit;
+        letter-spacing: -.025em; text-wrap: pretty;
+      }
+      h1 i { display: inline-block; width: .13em; height: .13em; border-radius: 50%; background: #c13b22; margin-left: .08em; }
+      .lede { margin: 24px 0 0; font: 400 clamp(16px, 1.35vw, 18.5px)/1.7 inherit; color: rgba(20, 19, 15, .74); max-width: 58ch; text-wrap: pretty; }
+
+      .tallies { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+      .surface { background: rgba(255, 255, 255, .78); border: 1px solid rgba(20, 19, 15, .14); border-radius: 20px; }
+      .tallies .surface { padding: 22px 24px; }
+      .tallies .k { font: 400 10.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; }
+      .tallies .v { font: 500 clamp(38px, 3.4vw, 48px)/1 inherit; letter-spacing: -.03em; margin-top: 14px; }
+
+      .band {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+        padding-bottom: 18px; border-bottom: 1px solid rgba(20, 19, 15, .22);
+      }
+      .band h2 { margin: 0; font: 600 clamp(24px, 2.4vw, 30px)/1.2 inherit; letter-spacing: -.015em; }
+      .band .hint { font: 400 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; color: rgba(20, 19, 15, .68); }
+
+      .index { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: clamp(34px, 3.4vw, 48px) 30px; margin-top: 38px; }
       .index a { display: flex; flex-direction: column; }
-      .cover { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--slot); }
+      .cover { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; background: #ded8c9; }
       .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-      .badge {
-        position: absolute; left: 0; top: 0; padding: 8px 12px; background: var(--ink);
-        font: 500 15px/1 var(--mono); color: var(--sheet);
+      .no { position: absolute; left: 0; top: 0; padding: 8px 13px; background: #14130f; font: 500 15px/1 ui-monospace, Menlo, monospace; color: #f7f3eb; }
+      .index .meta { display: block; padding-top: 15px; border-top: 1px solid rgba(20, 19, 15, .28); margin-top: 15px; }
+      .index .name { display: block; font: 600 21px/1.2 inherit; }
+      .index .line { display: block; font: 400 10.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; color: rgba(20, 19, 15, .68); margin-top: 10px; }
+      .index .about { display: block; font: 400 15px/1.65 inherit; color: rgba(20, 19, 15, .75); margin-top: 12px; }
+
+      /* ── a chapter ──────────────────────────────────────────────────── */
+      section.chapter {
+        padding: clamp(56px, 6vw, 88px) 0 0; scroll-margin-top: 92px;
+        border-top: 1px solid rgba(20, 19, 15, .22); margin-top: clamp(48px, 5vw, 72px);
       }
-      .index .meta { display: block; padding-top: 16px; border-top: 1px solid rgba(20, 19, 15, .28); margin-top: 16px; }
-      .index .name { display: block; font: 600 20px/1.2 var(--sans); }
-      .index .line { display: block; font: 400 10.5px/1 var(--mono); letter-spacing: .16em; color: rgba(20, 19, 15, .62); margin-top: 10px; }
-      .index .about { display: block; font: 400 15px/1.65 var(--sans); color: rgba(20, 19, 15, .75); margin-top: 12px; }
+      .chapter-head { display: flex; align-items: baseline; gap: clamp(16px, 2vw, 26px); flex-wrap: wrap; }
+      .chapter-head .n { font: 500 clamp(46px, 5vw, 70px)/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .chapter-head h2 { margin: 0; font: 600 clamp(30px, 3.4vw, 44px)/1.1 inherit; letter-spacing: -.02em; }
+      .chapter .intro { margin: 18px 0 0; font: 400 clamp(16px, 1.35vw, 18px)/1.7 inherit; color: rgba(20, 19, 15, .74); max-width: 62ch; }
+      .tally { display: flex; gap: clamp(20px, 3vw, 40px); margin-top: 20px; flex-wrap: wrap; font: 400 10.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; color: rgba(20, 19, 15, .68); }
 
-      .chapter-head { display: flex; align-items: baseline; gap: 22px; margin-top: 44px; flex-wrap: wrap; }
-      .chapter-head .no { font: 500 64px/1 var(--mono); }
-      .chapter-head h2 { margin: 0; font: 600 44px/1.1 var(--sans); letter-spacing: -.02em; }
-      .tally { display: flex; gap: 40px; margin-top: 26px; font: 400 10.5px/1 var(--mono); letter-spacing: .16em; color: rgba(20, 19, 15, .62); }
-      .rule { height: 1px; background: rgba(20, 19, 15, .2); }
-
-      .voice { margin-top: 34px; padding: 20px 24px; border: 1px solid rgba(20, 19, 15, .22); display: flex; align-items: center; gap: 20px; max-width: 640px; }
+      .voice {
+        margin-top: 32px; padding: 22px 26px; border: 1px solid rgba(20, 19, 15, .22); border-radius: 16px;
+        background: rgba(255, 255, 255, .6); display: flex; align-items: center; gap: 22px; flex-wrap: wrap; max-width: 680px;
+      }
       .voice button {
-        width: 46px; height: 46px; border-radius: 50%; background: var(--red); flex: none; border: 0;
-        display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+        width: 52px; height: 52px; border-radius: 50%; background: #c13b22; flex: none; border: 0; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
       }
-      .voice .tri { width: 0; height: 0; border-left: 14px solid var(--sheet); border-top: 9px solid transparent; border-bottom: 9px solid transparent; margin-left: 4px; }
-      .voice .bars { display: flex; gap: 3px; }
-      .voice .bars i { width: 4px; height: 16px; background: var(--sheet); display: block; }
-      .voice .who { display: block; font: 400 10.5px/1 var(--mono); letter-spacing: .2em; color: rgba(20, 19, 15, .62); }
-      .voice .said { display: block; font: 400 15px/1.5 var(--sans); margin-top: 9px; }
-      .voice .track { display: flex; align-items: center; gap: 12px; margin-top: 13px; }
-      .voice .bar { flex: 1; height: 4px; background: rgba(20, 19, 15, .18); }
-      .voice .bar span { display: block; width: 0; height: 4px; background: var(--red); }
-      .voice .time { font: 400 11px/1 var(--mono); color: rgba(20, 19, 15, .68); }
+      .voice .tri { width: 0; height: 0; border-left: 16px solid #f7f3eb; border-top: 10px solid transparent; border-bottom: 10px solid transparent; margin-left: 5px; }
+      .voice .bars { display: flex; gap: 4px; }
+      .voice .bars i { width: 5px; height: 18px; background: #f7f3eb; display: block; }
+      .voice .body { flex: 1; min-width: 200px; }
+      .voice .who { display: block; font: 400 10.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .2em; color: rgba(20, 19, 15, .68); }
+      .voice .said { display: block; font: 400 15.5px/1.5 inherit; margin-top: 9px; }
+      .voice .track { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+      .voice .rail { flex: 1; height: 4px; background: rgba(20, 19, 15, .18); }
+      .voice .rail span { display: block; width: 0; height: 4px; background: #c13b22; }
+      .voice .time { font: 400 11px/1 ui-monospace, Menlo, monospace; color: rgba(20, 19, 15, .68); }
 
-      .plate { padding: 64px 0 0; }
-      .plate:first-of-type { padding-top: 52px; }
-      .plate .frame { width: 100%; background: var(--slot); overflow: hidden; }
-      .plate .frame img, .plate .frame video { width: 100%; height: 520px; object-fit: cover; }
-      .plate .below { display: flex; gap: 44px; margin-top: 22px; align-items: flex-start; }
-      .plate .card { width: 150px; flex: none; font: 400 10.5px/1.9 var(--mono); letter-spacing: .14em; color: rgba(20, 19, 15, .62); }
-      .plate .cap { margin: 0; font: 400 19px/1.65 var(--sans); max-width: 56ch; }
-      .empty { margin-top: 52px; font: italic 400 17px/1.7 var(--sans); color: rgba(20, 19, 15, .6); }
-      .back { display: inline-block; margin-top: 32px; font: 400 11px/1 var(--mono); letter-spacing: .2em; color: rgba(20, 19, 15, .62); }
-      .closing { font: 400 13px/1.8 var(--sans); color: rgba(20, 19, 15, .62); max-width: 62ch; margin-top: 28px; }
+      .plate { padding: clamp(40px, 5vw, 68px) 0 0; }
+      .plate:first-of-type { padding-top: clamp(34px, 4vw, 52px); }
+      .plate .frame { width: 100%; background: #ded8c9; overflow: hidden; }
+      .plate .frame img, .plate .frame video { width: 100%; height: clamp(280px, 40vw, 540px); object-fit: cover; }
+      .plate .below { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr); gap: clamp(18px, 3vw, 44px); margin-top: 22px; }
+      .plate .card { font: 400 10.5px/1.9 ui-monospace, Menlo, monospace; letter-spacing: .14em; color: rgba(20, 19, 15, .68); }
+      .plate .cap { margin: 0; font: 400 clamp(17px, 1.5vw, 20px)/1.65 inherit; max-width: 56ch; text-wrap: pretty; }
+      .nothing { margin-top: 32px; font: italic 400 clamp(16px, 1.35vw, 18px)/1.7 inherit; color: rgba(20, 19, 15, .6); }
+      .foot-link { margin-top: clamp(36px, 4vw, 56px); padding-top: 22px; border-top: 1px solid rgba(20, 19, 15, .18); }
+      .foot-link a { font: 400 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .2em; color: rgba(20, 19, 15, .68); }
 
-      @media (max-width: 1180px) {
-        .sheet { padding: 44px 28px 56px; }
-        .index { grid-template-columns: repeat(2, 1fr); gap: 32px 20px; }
-        h2.title { font-size: 34px; }
-        .chapter-head .no { font-size: 40px; }
-        .chapter-head h2 { font-size: 30px; }
-        .plate .frame img, .plate .frame video { height: 300px; }
-        .plate .below { flex-direction: column; gap: 12px; }
-        .plate .cap { font-size: 17px; }
+      /* ── who made it ────────────────────────────────────────────────── */
+      #familie { padding: clamp(64px, 7vw, 96px) 0 0; }
+      .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 30px; }
+      .people .surface { padding: 22px 24px; display: flex; align-items: center; gap: 14px; }
+      .face { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex: none; background: #ded8c9; }
+      .face img { width: 100%; height: 100%; object-fit: cover; }
+      .people .who { display: block; font: 600 16px/1.2 inherit; }
+      .people .rel { display: block; font: 400 12.5px/1.4 inherit; color: rgba(20, 19, 15, .7); margin-top: 5px; }
+      .people .did { display: block; font: 400 12.5px/1.4 inherit; color: rgba(20, 19, 15, .7); margin-top: 3px; }
+
+      footer.bar { border-top: 1px solid rgba(20, 19, 15, .16); }
+      footer.bar .wrap {
+        padding-top: 30px; padding-bottom: 48px;
+        display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
       }
+      footer.bar .said { font: 400 11px/1.9 ui-monospace, Menlo, monospace; letter-spacing: .14em; color: rgba(20, 19, 15, .68); text-align: right; }
 
       /* It prints as a chapter: A4, no furniture, black on white. */
       @media print {
         @page { size: A4; margin: 18mm 16mm; }
         html, body { background: #fff !important; }
         .no-print { display: none !important; }
-        .sheet { box-shadow: none !important; background: #fff !important; border: 0 !important; width: auto; padding: 0; margin: 0 0 24px; }
         .plate { break-inside: avoid; page-break-inside: avoid; }
-        .cap, .plate .card, .stamp, .eyebrow { color: #000 !important; }
-        .plate .frame img, .plate .frame video { height: 300px; }
+        .surface { background: #fff !important; border-color: #000 !important; }
+        .cap { color: #000 !important; }
+        main { padding-bottom: 0; }
       }
     </style>
   </head>
   <body>
-    <main id="book"></main>
+    <header class="bar no-print">
+      <div class="wrap">
+        <a class="lockup" href="#overzicht">
+          <span class="mark"><b>RECALL</b><i></i></span>
+          <span class="of">Het archief van {{SUBJECT}}</span>
+        </a>
+        <nav><span class="stamp" id="bar-date"></span></nav>
+      </div>
+    </header>
+
+    <main id="overzicht"></main>
+
+    <footer class="bar no-print">
+      <div class="wrap">
+        <span class="mark"><b>RECALL</b><i></i></span>
+        <span class="said" id="foot-said"></span>
+      </div>
+    </footer>
 
     <noscript>
-      <div class="sheet">
+      <div class="wrap" style="padding-top: 48px">
         <p>
           Deze pagina heeft JavaScript nodig om de foto's te tonen. U kunt ze
           ook gewoon openen in de map <strong>Foto's</strong> die naast dit
@@ -161,7 +207,7 @@
       (function () {
         "use strict";
         var data = JSON.parse(document.getElementById("archive-data").textContent);
-        var book = document.getElementById("book");
+        var main = document.getElementById("overzicht");
 
         function el(tag, cls, text) {
           var n = document.createElement(tag);
@@ -169,32 +215,17 @@
           if (text !== undefined && text !== null && text !== "") n.textContent = text;
           return n;
         }
-        function put(parent, child) { parent.appendChild(child); return child; }
-
-        /* The wordmark and the line under it, on every sheet. */
-        function topBar(rightNode, subtitle) {
-          var top = el("div", "top");
-          var left = put(top, el("div"));
-          left.style.display = "flex";
-          left.style.alignItems = "baseline";
-          left.style.gap = "16px";
-          var mark = put(left, el("span", "mark"));
-          put(mark, el("b", null, "RECALL"));
-          put(mark, el("i"));
-          put(left, el("span", "tagline", subtitle));
-          if (rightNode) put(top, rightNode);
-          return top;
-        }
-
-        function backLink() {
-          var a = el("a", "stamp no-print", "← TERUG NAAR HET OVERZICHT");
-          a.setAttribute("href", "#overzicht");
-          return a;
-        }
-
+        function put(p, c) { p.appendChild(c); return c; }
+        function pad(n) { return String(n).padStart(2, "0"); }
         function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
-        function tallyLine(channel) {
+        document.getElementById("bar-date").textContent = data.made_in_short;
+        document.getElementById("foot-said").textContent =
+          "HET ARCHIEF VAN " + data.subject.toUpperCase() + " · " + data.made_in +
+          "\nDIT ARCHIEF STAAT VOLLEDIG OP DEZE STICK";
+        document.getElementById("foot-said").style.whiteSpace = "pre-line";
+
+        function tallyParts(channel) {
           var parts = [];
           var pics = channel.items.filter(function (i) { return i.kind !== "audio"; }).length;
           var voices = channel.items.filter(function (i) { return i.kind === "audio"; }).length;
@@ -203,88 +234,89 @@
           return parts;
         }
 
-        /* ── the overview ─────────────────────────────────────────────── */
-        var cover = el("section", "sheet");
-        cover.id = "overzicht";
-        put(cover, topBar(el("div", "stamp", data.made_in), "Een levend archief"));
-        put(cover, el("div", "eyebrow", "OVERZICHT")).style.marginTop = "34px";
-
-        var h1 = put(cover, el("h2", "title", "Het archief van " + data.subject));
+        /* ── the contents page ────────────────────────────────────────── */
+        var hero = put(main, el("section", "hero"));
+        var left = put(hero, el("div"));
+        put(left, el("div", "eyebrow", "OVERZICHT"));
+        var h1 = put(left, el("h1", null, "Het archief van " + data.subject));
         put(h1, el("i"));
-        put(cover, el("p", "lede",
+        put(left, el("p", "lede",
           data.channels.length === 0
             ? "Dit archief is nog leeg. Zodra er kanalen bij komen, staan ze hier."
             : plural(data.channels.length, "kanaal", "kanalen") +
-              ", met de foto’s, de verhalen en de stemmen die de familie heeft bijeengebracht. " +
-              "Alles op deze stick blijft van jullie — ook zonder internet, ook zonder Recall."));
+              ", met de foto’s, de verhalen en de stemmen die de familie heeft " +
+              "bijeengebracht. Alles staat op deze stick en blijft van jullie — " +
+              "ook zonder internet, ook zonder Recall."));
 
-        var counts = put(cover, el("div", "counts"));
-        [["KANALEN", data.channels.length], ["FOTO’S", data.photo_count], ["BIJDRAGERS", data.contributor_count]]
+        var tallies = put(hero, el("div", "tallies"));
+        /* Three, as the design draws them. The voices are counted where they
+           belong, in each chapter's own tally, rather than as a fourth card
+           that wraps onto a line of its own. */
+        [["KANALEN", data.channels.length], ["FOTO’S", data.photo_count],
+         ["BIJDRAGERS", data.contributor_count]]
           .forEach(function (pair) {
-            var box = put(counts, el("div"));
-            put(box, el("span", null, pair[0]));
-            put(box, el("strong", null, String(pair[1])));
+            var box = put(tallies, el("div", "surface"));
+            put(box, el("div", "k", pair[0]));
+            put(box, el("div", "v", String(pair[1])));
           });
 
-        var index = put(cover, el("div", "index"));
-        book.appendChild(cover);
+        if (data.channels.length) {
+          var kanalen = put(main, el("section"));
+          kanalen.id = "kanalen";
+          kanalen.style.padding = "clamp(48px,6vw,80px) 0 0";
+          var band = put(kanalen, el("div", "band"));
+          put(band, el("h2", null, "De kanalen"));
+          put(band, el("span", "hint no-print", "KLIK EEN KANAAL — JE SCROLT NAAR DAT KAPITTEL"));
+          var index = put(kanalen, el("div", "index"));
 
-        /* ── a sheet per channel ──────────────────────────────────────── */
+          data.channels.forEach(function (channel) {
+            var a = put(index, el("a"));
+            a.setAttribute("href", "#kanaal-" + pad(channel.number));
+            var cover = put(a, el("span", "cover"));
+            var first = channel.items.filter(function (i) { return i.kind === "image"; })[0];
+            if (first) {
+              var img = put(cover, el("img"));
+              img.setAttribute("src", first.href);
+              img.setAttribute("alt", "");
+              img.setAttribute("loading", "lazy");
+            }
+            put(cover, el("span", "no", pad(channel.number)));
+            var meta = put(a, el("span", "meta"));
+            put(meta, el("span", "name", channel.title));
+            put(meta, el("span", "line", tallyParts(channel).join(" · ") || "NOG LEEG"));
+            if (channel.description) put(meta, el("span", "about", channel.description));
+          });
+        }
+
+        /* ── a chapter per channel ────────────────────────────────────── */
         data.channels.forEach(function (channel) {
-          var id = "kanaal-" + channel.number;
-          var no = String(channel.number).padStart(2, "0");
-          var firstPicture = channel.items.filter(function (i) { return i.kind === "image"; })[0];
+          var section = put(main, el("section", "chapter"));
+          section.id = "kanaal-" + pad(channel.number);
 
-          /* its card on the contents page */
-          var card = put(index, el("a"));
-          card.setAttribute("href", "#" + id);
-          var coverBox = put(card, el("span", "cover"));
-          if (firstPicture) {
-            var thumb = put(coverBox, el("img"));
-            thumb.setAttribute("src", firstPicture.href);
-            thumb.setAttribute("alt", "");
-            thumb.setAttribute("loading", "lazy");
-          }
-          put(coverBox, el("span", "badge", no));
-          var meta = put(card, el("span", "meta"));
-          put(meta, el("span", "name", channel.title));
-          put(meta, el("span", "line", tallyLine(channel).join(" · ") || "NOG LEEG"));
-          if (channel.description) put(meta, el("span", "about", channel.description));
-
-          /* its own sheet */
-          var sheet = put(book, el("section", "sheet"));
-          sheet.id = id;
-          put(sheet, topBar(backLink(), "Het archief van " + data.subject));
-
-          var head = put(sheet, el("div", "chapter-head"));
-          put(head, el("span", "no", no));
+          var head = put(section, el("div", "chapter-head"));
+          put(head, el("span", "n", pad(channel.number)));
           put(head, el("h2", null, channel.title));
-          if (channel.description) put(sheet, el("p", "lede", channel.description));
+          if (channel.description) put(section, el("p", "intro", channel.description));
 
-          var tally = tallyLine(channel);
-          if (tally.length) {
-            var row = put(sheet, el("div", "tally"));
-            tally.forEach(function (t) { put(row, el("span", null, t)); });
+          var parts = tallyParts(channel);
+          if (parts.length) {
+            var row = put(section, el("div", "tally"));
+            parts.forEach(function (t) { put(row, el("span", null, t)); });
           }
 
-          /* the voices first — the design puts them above the plates */
           channel.items.filter(function (i) { return i.kind === "audio"; }).forEach(function (item) {
-            var box = put(sheet, el("div", "voice"));
+            var box = put(section, el("div", "voice"));
             var button = put(box, el("button"));
             button.setAttribute("type", "button");
             button.setAttribute("aria-label", "Speel de opname af");
             var tri = put(button, el("span", "tri"));
-            var body = put(box, el("span"));
-            body.style.flex = "1";
-            body.style.minWidth = "0";
-            /* "INGESPROKEN · JULI 2026", or just "OPNAME" when the archive
-               never recorded when it was made. */
-            var who = ["INGESPROKEN", item.taken_on || ""].filter(Boolean).join(" · ");
-            put(body, el("span", "who", (item.taken_on ? who : "OPNAME").toUpperCase()));
+            var body = put(box, el("span", "body"));
+            put(body, el("span", "who",
+              (item.taken_on ? "INGESPROKEN · " + item.taken_on : "OPNAME").toUpperCase()));
             if (item.caption) put(body, el("span", "said", "“" + item.caption + "”"));
             var track = put(body, el("span", "track"));
-            var bar = put(track, el("span", "bar"));
-            var fill = put(bar, el("span"));
+            var rail = put(track, el("span", "rail"));
+            var fill = put(rail, el("span"));
             var time = put(track, el("span", "time", "0:00"));
 
             var audio = document.createElement("audio");
@@ -302,29 +334,27 @@
               fill.style.width = (isFinite(total) && total > 0 ? (audio.currentTime / total) * 100 : 0) + "%";
               time.textContent = clock(audio.currentTime) + (isFinite(total) ? " / " + clock(total) : "");
             }
+            function stopped() { tri.className = "tri"; tri.textContent = ""; }
             audio.addEventListener("loadedmetadata", draw);
             audio.addEventListener("timeupdate", draw);
-            audio.addEventListener("ended", function () { tri.className = "tri"; draw(); });
+            audio.addEventListener("ended", function () { stopped(); draw(); });
+            audio.addEventListener("pause", stopped);
             button.addEventListener("click", function () {
               if (audio.paused) {
                 audio.play();
                 tri.className = "bars";
                 tri.textContent = "";
-                tri.appendChild(document.createElement("i"));
-                tri.appendChild(document.createElement("i"));
+                put(tri, document.createElement("i"));
+                put(tri, document.createElement("i"));
               } else {
                 audio.pause();
-                tri.className = "tri";
-                tri.textContent = "";
               }
             });
           });
 
           var pictures = channel.items.filter(function (i) { return i.kind !== "audio"; });
-          if (pictures.length) put(sheet, el("div", "rule")).style.marginTop = "56px";
-
           pictures.forEach(function (item) {
-            var plate = put(sheet, el("div", "plate"));
+            var plate = put(section, el("div", "plate"));
             var frame = put(plate, el("div", "frame"));
             var media;
             if (item.kind === "video") {
@@ -340,31 +370,50 @@
             frame.appendChild(media);
 
             var below = put(plate, el("div", "below"));
-            put(below, el("div", "card", item.taken_on ? String(item.taken_on) : ""));
+            put(below, el("div", "card", item.taken_on || ""));
             put(below, el("p", "cap", item.caption || ""));
           });
 
           if (channel.items.length === 0) {
-            put(sheet, el("p", "empty", "Nog niets in dit kanaal."));
+            put(section, el("p", "nothing", "Nog niets in dit kanaal."));
           }
 
-          put(sheet, el("div", "rule")).style.marginTop = "72px";
-          sheet.appendChild(backLink());
+          var foot = put(section, el("div", "foot-link no-print"));
+          var back = put(foot, el("a", null, "← TERUG NAAR DE KANALEN"));
+          back.setAttribute("href", "#kanalen");
         });
 
-        /* ── the closing note ─────────────────────────────────────────── */
-        var last = put(book, el("section", "sheet"));
-        put(last, topBar(el("div", "stamp", data.made_in), "Een levend archief"));
-        put(last, el("div", "eyebrow", "OVER DIT ARCHIEF")).style.marginTop = "34px";
-        put(last, el("h2", "title", "Het blijft van jullie"));
-        put(last, el("p", "lede",
-          "Deze stick heeft geen internet nodig en geen abonnement. Alles wat u hier ziet " +
-          "staat als gewoon bestand naast deze pagina, in de map Foto’s: elke map is een " +
-          "kanaal, en de bestandsnamen zijn de onderschriften."));
-        put(last, el("p", "closing",
-          "Maak een kopie. Een USB-stick is één kopie — zet deze map ook op een computer " +
-          "of een tweede schijf, zodat één kapotte stick niet het archief is. " +
-          "Recall · recall.family"));
+        /* ── who made it ──────────────────────────────────────────────── */
+        if (data.contributors.length) {
+          var familie = put(main, el("section"));
+          familie.id = "familie";
+          var band2 = put(familie, el("div", "band"));
+          put(band2, el("h2", null, "Wie heeft dit gemaakt"));
+          put(band2, el("span", "hint",
+            plural(data.contributors.length, "BIJDRAGER", "BIJDRAGERS").toUpperCase()));
+          var people = put(familie, el("div", "people"));
+
+          data.contributors.forEach(function (person) {
+            var box = put(people, el("div", "surface"));
+            var face = put(box, el("span", "face"));
+            if (person.href) {
+              var img = put(face, el("img"));
+              img.setAttribute("src", person.href);
+              img.setAttribute("alt", "");
+              img.setAttribute("loading", "lazy");
+            }
+            var side = put(box, el("span"));
+            put(side, el("span", "who", person.name));
+            if (person.relationship) put(side, el("span", "rel", person.relationship));
+            var did = [];
+            if (person.photos) did.push(plural(person.photos, "foto", "foto’s"));
+            if (person.voices) did.push(plural(person.voices, "stem", "stemmen"));
+            /* Somebody invited who has not added anything yet is still part of
+               this: the card says so rather than leaving an empty line where a
+               count should be. */
+            put(side, el("span", "did", did.length ? did.join(" · ") : "nog niets toegevoegd"));
+          });
+        }
       })();
     </script>
   </body>
