@@ -17,19 +17,33 @@ import { LANGS, useLang } from "@/lib/publicLang";
  * sits on a dark photograph. Same control, inverted — on ink the track is a
  * light hairline and the chosen language is a cream pill with dark type, so
  * the "filled = chosen" reading survives the flip.
+ *
+ * TWO ORIENTATIONS. Laid along a header bar it is a row; stood in the corner
+ * of the landing page it is a column (owner, 17 Sep 2026). Only the axis and
+ * the pill's shape change — a stacked pill is a rounded rectangle rather than
+ * a lozenge, because three lozenges in a column read as three buttons that
+ * have come apart.
  */
-export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
+export function LangToggle({
+  tone = "paper",
+  orientation = "horizontal",
+}: {
+  tone?: "paper" | "ink";
+  orientation?: "horizontal" | "vertical";
+}) {
   const [lang, setLang] = useLang();
   const ink = tone === "ink";
+  const column = orientation === "vertical";
 
   return (
     <div
       role="radiogroup"
       aria-label="Language"
-      className="inline-flex items-center gap-1 rounded-full p-1"
+      className={`inline-flex gap-1 p-1 ${column ? "flex-col items-stretch rounded-[16px]" : "items-center rounded-full"}`}
       style={{
         border: `1px solid ${ink ? "rgba(242,241,238,.3)" : "rgba(20,19,15,.14)"}`,
-        background: ink ? "transparent" : "rgba(255,255,255,.55)",
+        background: ink ? "rgba(19,17,16,.35)" : "rgba(255,255,255,.55)",
+        backdropFilter: ink ? "blur(6px)" : undefined,
       }}
     >
       {LANGS.map((l) => {
@@ -41,7 +55,9 @@ export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
             role="radio"
             aria-checked={on}
             onClick={() => setLang(l)}
-            className="rounded-full px-4 py-2 font-mono text-[12px] uppercase leading-none tracking-[0.12em] transition-colors"
+            className={`font-mono text-[12px] uppercase leading-none tracking-[0.12em] transition-colors ${
+              column ? "rounded-[11px] px-3 py-2.5 text-center" : "rounded-full px-4 py-2"
+            }`}
             style={
               on
                 ? { background: ink ? "#f2f1ee" : "#14130f", color: ink ? "#14130f" : "#f7f3eb" }
