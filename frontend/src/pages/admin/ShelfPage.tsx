@@ -189,7 +189,7 @@ function ShelfDesktop() {
                 <Link
                   to="/admin/channels/deleted"
                   className="font-mono text-[11px]"
-                  style={{ color: "rgba(var(--ink-cream),.5)" }}
+                  style={{ color: "var(--fg-quiet)" }}
                 >
                   Recently deleted →
                 </Link>
@@ -199,7 +199,7 @@ function ShelfDesktop() {
         </>
       }
     >
-      {isLoading && <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>}
+      {isLoading && <p style={{ color: "var(--fg-soft)" }}>Loading…</p>}
 
       {/*
         The failure said out loud, because "No channel matches that." was
@@ -218,7 +218,7 @@ function ShelfDesktop() {
         the archive. Both now require the load to have succeeded.
       */}
       {channelsFailed && !isLoading && (
-        <p style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p style={{ color: "var(--fg-soft)" }}>
           The shelf could not be loaded, so we cannot say what is on it.
         </p>
       )}
@@ -257,7 +257,7 @@ function ShelfDesktop() {
           ))}
 
           {rows.length === 0 && (
-            <p className="col-span-3 py-10 text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <p className="col-span-3 py-10 text-center" style={{ color: "var(--fg-soft)" }}>
               No channel matches that.
             </p>
           )}

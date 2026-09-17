@@ -325,7 +325,7 @@ export function AskPage() {
         onClick={leave}
         aria-label="Close the ask and go back to the Overview"
         title="Close (Esc)"
-        className="absolute right-0 top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/[.06]"
+        className="absolute right-0 top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-[rgba(var(--ink),.06)]"
         style={{ border: "1px solid rgba(var(--ink),.16)" }}
       >
         <X size={17} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.75)" }} aria-hidden />
@@ -340,7 +340,7 @@ export function AskPage() {
         {stage === "idle" && (
           <div
             className="mb-5 font-mono text-[10px] tracking-[0.2em]"
-            style={{ color: "rgba(var(--ink-cream),.55)" }}
+            style={{ color: "var(--fg-hint)" }}
           >
             ASK ABOUT {subject.toUpperCase()}'S ARCHIVE
           </div>
@@ -358,7 +358,7 @@ export function AskPage() {
             boxShadow: stage === "idle" ? undefined : "0 20px 60px rgba(0,0,0,.45)",
           }}
         >
-          <Search size={15} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.6)" }} aria-hidden />
+          <Search size={15} strokeWidth={1.7} style={{ color: "var(--fg-soft)" }} aria-hidden />
           <input
             ref={inputRef}
             autoFocus
@@ -403,9 +403,9 @@ export function AskPage() {
               disabled={!micSupported}
               onClick={() => (listening ? stopMic() : startMic())}
               className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full disabled:opacity-40"
-              style={{ background: "var(--panel-pale)" }}
+              style={{ background: "var(--chip-round)" }}
             >
-              <Mic size={18} strokeWidth={1.7} color="var(--on-panel-chip)" aria-hidden />
+              <Mic size={18} strokeWidth={1.7} color="var(--on-chip-round)" aria-hidden />
             </button>
           )}
         </div>
@@ -418,7 +418,7 @@ export function AskPage() {
             />
             <span
               className="font-mono text-[9px] tracking-[0.16em]"
-              style={{ color: listening ? "var(--live-amber)" : "rgba(var(--ink-cream),.45)" }}
+              style={{ color: listening ? "var(--live-amber)" : "var(--fg-dim)" }}
             >
               {listening ? "MIC ON" : "MIC OFF"}
             </span>
@@ -433,7 +433,7 @@ export function AskPage() {
             style={{
               background: "var(--panel-field)",
               border: "1px solid rgba(var(--ink),.12)",
-              boxShadow: "0 30px 80px rgba(0,0,0,.5)",
+              boxShadow: "var(--shadow-sheet)",
             }}
           >
             <button
@@ -458,7 +458,7 @@ export function AskPage() {
               <>
                 <div
                   className="p-[16px_16px_8px] font-mono text-[9px] tracking-[0.16em]"
-                  style={{ color: "rgba(var(--ink-cream),.45)" }}
+                  style={{ color: "var(--fg-dim)" }}
                 >
                   RECENT
                 </div>
@@ -467,9 +467,9 @@ export function AskPage() {
                     key={r}
                     type="button"
                     onClick={() => submit(r)}
-                    className="flex w-full items-center gap-3 rounded-[12px] p-[11px_16px] text-left hover:bg-white/[.04]"
+                    className="flex w-full items-center gap-3 rounded-[12px] p-[11px_16px] text-left hover:bg-[rgba(var(--ink),.04)]"
                   >
-                    <Clock size={13} style={{ color: "rgba(var(--ink-cream),.5)" }} aria-hidden />
+                    <Clock size={13} style={{ color: "var(--fg-quiet)" }} aria-hidden />
                     <span className="text-[13.5px]" style={{ color: "rgba(var(--ink-cream),.75)" }}>
                       {r}
                     </span>
@@ -494,7 +494,7 @@ export function AskPage() {
         {stage === "idle" && (
           <>
             <div data-ask-surface className="mt-10 flex items-center gap-2.5">
-              <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
+              <span className="text-[12px]" style={{ color: "var(--fg-dim)" }}>
                 Try asking
               </span>
               {["What happened in the garden?", "Who is in the wedding photos?"].map((starter) => (
@@ -515,7 +515,7 @@ export function AskPage() {
                 </button>
               ))}
             </div>
-            <p className="mt-8 max-w-[520px] text-center text-[12px] leading-[1.6]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
+            <p className="mt-8 max-w-[520px] text-center text-[12px] leading-[1.6]" style={{ color: "var(--fg-dim)" }}>
               Answers come from {subject}'s photos, descriptions and captions — Recall never
               changes what is on the screen.
             </p>
@@ -527,7 +527,7 @@ export function AskPage() {
       {stage === "answer" && (
         <div data-ask-surface className="scroll-thin mt-[52px] min-h-0 flex-1 overflow-y-auto pr-1">
           {isLoading && (
-            <p className="text-center text-[14px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <p className="text-center text-[14px]" style={{ color: "var(--fg-soft)" }}>
               Reading the archive…
             </p>
           )}
@@ -537,7 +537,7 @@ export function AskPage() {
               <div className="mx-auto max-w-[860px] text-center">
                 <div
                   className="font-mono text-[10px] tracking-[0.2em]"
-                  style={{ color: "rgba(var(--ink-cream),.45)" }}
+                  style={{ color: "var(--fg-dim)" }}
                 >
                   THE ANSWER
                 </div>
@@ -556,7 +556,7 @@ export function AskPage() {
                     <>"{titleCased}" was not found in the archive</>
                   )}
                 </h2>
-                <p className="mt-3 text-[14px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+                <p className="mt-3 text-[14px]" style={{ color: "var(--fg-soft)" }}>
                   {groups.length > 0 ? (
                     matchedPhotos > 0 ? (
                       <>
@@ -584,7 +584,7 @@ export function AskPage() {
                     <span className="h-px flex-1" style={{ background: "rgba(var(--ink),.1)" }} />
                     <span
                       className="font-mono text-[10px] tracking-[0.2em]"
-                      style={{ color: "rgba(var(--ink-cream),.45)" }}
+                      style={{ color: "var(--fg-dim)" }}
                     >
                       WHERE IT LIVES
                     </span>
@@ -679,7 +679,7 @@ export function AskPage() {
                           )}
 
                           <div className="mt-auto flex items-center justify-between gap-3 pt-1">
-                            <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
+                            <span className="text-[12px]" style={{ color: "var(--fg-hint)" }}>
                               {full?.content_type ?? "memory"}
                               {total !== null ? <> · {total} photographs</> : null}
                               {/*
@@ -704,7 +704,7 @@ export function AskPage() {
                                 {...placeholderProps("ask.playOnScreen")}
                                 disabled
                                 className="rounded-full px-4 py-[10px] text-[12px] font-medium leading-none disabled:opacity-40"
-                                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+                                style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
                               >
                                 Play on {subject}'s screen
                               </button>

@@ -171,7 +171,7 @@ export function MyInfoPage() {
               type="button"
               onClick={() => void refetchMe()}
               className="pressable rounded-full px-5 py-2.5 text-[13px]"
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               Try again
             </button>

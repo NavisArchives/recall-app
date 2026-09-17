@@ -20,8 +20,8 @@ export function LangToggle() {
           className="rounded-full px-2.5 py-1.5 font-mono text-[11px] uppercase leading-none"
           style={
             lang === l
-              ? { background: "var(--cream)", color: "var(--on-cream)" }
-              : { color: "rgba(var(--ink-cream),.6)" }
+              ? { background: "var(--chip-on)", color: "var(--on-chip-on)" }
+              : { color: "var(--fg-soft)" }
           }
         >
           {l}

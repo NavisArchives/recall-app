@@ -24,8 +24,8 @@ import type { Channel } from "@/types";
  */
 
 const LABEL = "block font-mono text-[9px] tracking-[0.16em]";
-const LABEL_COLOR = { color: "rgba(var(--ink-cream),.55)" };
-const COUNTER = "font-mono text-[9px] text-white/30";
+const LABEL_COLOR = { color: "var(--fg-hint)" };
+const COUNTER = "font-mono text-[9px] text-[color:rgba(var(--ink),0.3)]";
 const FIELD =
   "mt-2 h-12 w-full rounded-[12px] px-4 text-[15px] outline-none focus:border-accent";
 const FIELD_STYLE = {
@@ -145,7 +145,7 @@ function Steps({
           className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
           style={
             current === 1
-              ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
+              ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
               : doneStyle
           }
         >
@@ -153,7 +153,7 @@ function Steps({
         </span>
         <span
           className="text-[13px]"
-          style={{ color: current === 1 ? "var(--cream, #F2F1EE)" : "rgba(var(--ink-cream),.6)" }}
+          style={{ color: current === 1 ? "var(--cream, #F2F1EE)" : "var(--fg-soft)" }}
         >
           The channel
         </span>
@@ -167,15 +167,15 @@ function Steps({
           className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
           style={
             current === 2
-              ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
-              : { border: "1px solid rgba(var(--ink),.3)", color: "rgba(var(--ink-cream),.5)" }
+              ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
+              : { border: "1px solid rgba(var(--ink),.3)", color: "var(--fg-quiet)" }
           }
         >
           2
         </span>
         <span
           className="text-[13px]"
-          style={{ color: current === 2 ? "var(--cream, #F2F1EE)" : "rgba(var(--ink-cream),.5)" }}
+          style={{ color: current === 2 ? "var(--cream, #F2F1EE)" : "var(--fg-quiet)" }}
         >
           The photographs
         </span>
@@ -194,7 +194,7 @@ function BackCircle({ onClick, label }: { onClick: () => void; label: string }) 
       className="flex h-11 w-11 flex-none items-center justify-center rounded-full"
       style={{ border: "1px solid rgba(var(--ink),.14)" }}
     >
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(242,241,238,.8)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(var(--ink-cream),.8)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <line x1="19" y1="12" x2="5" y2="12" />
         <polyline points="12 19 5 12 12 5" />
       </svg>
@@ -554,7 +554,7 @@ export function AdminUpload() {
               <img src={created.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
             )
           ) : (
-            <span className="absolute inset-0 flex items-center justify-center bg-white/[0.03]">
+            <span className="absolute inset-0 flex items-center justify-center bg-[rgba(var(--ink),0.03)]">
               <ImageIcon className="h-7 w-7" style={{ color: "rgba(var(--ink-cream),.3)" }} aria-hidden />
             </span>
           )}
@@ -565,7 +565,7 @@ export function AdminUpload() {
                 "linear-gradient(to top, rgba(11,11,12,.85), rgba(11,11,12,.2) 48%, transparent 68%)",
             }}
           />
-          <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between">
+          <div className="on-media absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between">
             <span
               className="rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] leading-none"
               style={{ background: "rgba(11,11,12,.55)", color: "rgba(var(--ink-cream),.9)" }}
@@ -579,7 +579,7 @@ export function AdminUpload() {
               NEW
             </span>
           </div>
-          <div className="absolute bottom-[18px] left-5 right-5">
+          <div className="on-media absolute bottom-[18px] left-5 right-5">
             <p className="text-[21px] font-semibold leading-[1.15]" style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}>
               {created.title}
             </p>
@@ -625,7 +625,7 @@ export function AdminUpload() {
                 type="button"
                 onClick={() => void refetchChannels()}
                 className="pressable rounded-full px-5 py-2.5 text-[13px]"
-                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+                style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
               >
                 Try again
               </button>
@@ -661,7 +661,7 @@ export function AdminUpload() {
                 {number}
               </span>
             </div>
-            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <p className="mt-3 text-[13px] leading-none" style={{ color: "var(--fg-soft)" }}>
               The number is assigned automatically — it stays with the channel forever.
             </p>
           </div>
@@ -690,7 +690,7 @@ export function AdminUpload() {
                 {typeLabel.toLowerCase()}
               </span>
             </div>
-            <p className="mt-3 text-[13px] leading-none" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <p className="mt-3 text-[13px] leading-none" style={{ color: "var(--fg-soft)" }}>
               {[monthLabel(monthDate), `visible to ${privacyWord(isAdmin ? privacy : 3)}`, "not on the shelf yet"]
                 .filter(Boolean)
                 .join(" · ")}
@@ -753,7 +753,7 @@ export function AdminUpload() {
                     className="pressable flex-1 rounded-full text-[12px]"
                     style={
                       type === value
-                        ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
+                        ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
                         : { color: "rgba(var(--ink-cream),.7)" }
                     }
                   >
@@ -804,7 +804,7 @@ export function AdminUpload() {
                       className="pressable flex-1 rounded-full py-3.5 text-center text-[13px]"
                       style={
                         privacy === option.value
-                          ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
+                          ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
                           : { border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.75)" }
                       }
                     >
@@ -830,7 +830,7 @@ export function AdminUpload() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="What is this channel about? A summer, a place, a person…"
-                className="mt-2 min-h-[110px] w-full resize-none rounded-[12px] px-4 py-3 text-sm leading-[1.55] outline-none placeholder:font-light placeholder:italic placeholder:text-white/35 focus:border-accent"
+                className="mt-2 min-h-[110px] w-full resize-none rounded-[12px] px-4 py-3 text-sm leading-[1.55] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)] focus:border-accent"
                 style={FIELD_STYLE}
               />
             </label>
@@ -867,7 +867,7 @@ export function AdminUpload() {
                   type="button"
                   onClick={requestCancel}
                   className="text-[13px]"
-                  style={{ color: "rgba(var(--ink-cream),.6)" }}
+                  style={{ color: "var(--fg-soft)" }}
                 >
                   Cancel
                 </button>
@@ -882,7 +882,7 @@ export function AdminUpload() {
                 nobody has to press a dead control to learn why it is dead.
               */}
               {(!title.trim() || !monthDate) && (
-                <span className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
+                <span className="text-[13px]" style={{ color: "var(--fg-quiet)" }}>
                   {!title.trim() && !monthDate
                     ? "A title and a date first"
                     : !title.trim()
@@ -926,12 +926,12 @@ export function AdminUpload() {
                 }}
               />
               <span
-                className="absolute left-3.5 top-3.5 rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] leading-none"
+                className="on-media absolute left-3.5 top-3.5 rounded-[9px] px-2.5 py-[7px] font-mono text-[12px] leading-none"
                 style={{ background: "rgba(11,11,12,.55)", color: "rgba(var(--ink-cream),.9)" }}
               >
                 {number}
               </span>
-              <div className="absolute bottom-[18px] left-5 right-5">
+              <div className="on-media absolute bottom-[18px] left-5 right-5">
                 <p
                   className="text-[21px] font-semibold leading-[1.15]"
                   style={{
@@ -950,7 +950,7 @@ export function AdminUpload() {
             </div>
             <p
               className="mt-4 border-t border-dashed pt-3.5 text-[12px] leading-[1.5]"
-              style={{ borderColor: "rgba(var(--ink),.14)", color: "rgba(var(--ink-cream),.6)" }}
+              style={{ borderColor: "rgba(var(--ink),.14)", color: "var(--fg-soft)" }}
             >
               {subject ?? "She"} hears the title read aloud when she opens it — write it the way
               she'd say it.
@@ -982,8 +982,8 @@ export function AdminUpload() {
               background: dragOver ? "rgba(var(--accent-channels),.08)" : undefined,
             }}
           >
-            <Camera className="h-[18px] w-[18px] text-white/60" strokeWidth={1.7} aria-hidden />
-            <span className="text-sm text-white/70">
+            <Camera className="h-[18px] w-[18px] text-[color:rgba(var(--ink),0.6)]" strokeWidth={1.7} aria-hidden />
+            <span className="text-sm text-[color:rgba(var(--ink),0.7)]">
               Drop {mediaWord} here, or <span style={{ color: "var(--accent-soft)" }}>browse</span>
             </span>
             <input
@@ -1033,7 +1033,7 @@ export function AdminUpload() {
                     style={
                       recording
                         ? { background: "var(--destructive)", color: "#fff" }
-                        : { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)" }
+                        : { background: "var(--chip-on)", color: "var(--on-chip-on)" }
                     }
                   >
                     <span
@@ -1071,7 +1071,7 @@ export function AdminUpload() {
                   {micProblem}
                 </p>
               )}
-              <p className="mt-2 text-[12px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
+              <p className="mt-2 text-[12px]" style={{ color: "var(--fg-quiet)" }}>
                 Her screen shows the photo while the voice plays. You can add or replace the
                 recording later.
               </p>
@@ -1082,7 +1082,7 @@ export function AdminUpload() {
             <span className={CAPS} style={LABEL_COLOR}>
               {mediaWord.toUpperCase()} — {items.length}
             </span>
-            <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
+            <span className="text-[12px]" style={{ color: "var(--fg-dim)" }}>
               Descriptions are optional — empty ones become a suggested mission
             </span>
           </div>
@@ -1116,7 +1116,7 @@ export function AdminUpload() {
                       <span
                         className="font-mono text-[9px] tracking-[0.14em]"
                         style={{
-                          color: editingIndex === index ? "var(--accent-soft)" : "rgba(var(--ink-cream),.45)",
+                          color: editingIndex === index ? "var(--accent-soft)" : "var(--fg-dim)",
                         }}
                       >
                         {editingIndex === index ? "DESCRIPTION — EDITING" : "DESCRIPTION"}
@@ -1133,7 +1133,7 @@ export function AdminUpload() {
                             prev.map((x, j) => (j === index ? { ...x, caption: e.target.value } : x))
                           )
                         }
-                        className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:font-light placeholder:italic placeholder:text-white/35"
+                        className="mt-1 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
                         style={{ color: "var(--cream, #F2F1EE)" }}
                       />
                     </div>
@@ -1143,7 +1143,7 @@ export function AdminUpload() {
                         <span
                           className="font-mono text-[9px] tracking-[0.14em]"
                           style={{
-                            color: badMonth(item.taken_on) ? "var(--destructive-soft)" : "rgba(var(--ink-cream),.45)",
+                            color: badMonth(item.taken_on) ? "var(--destructive-soft)" : "var(--fg-dim)",
                           }}
                         >
                           {badMonth(item.taken_on) ? "DATE · LIKE 2026-08" : "DATE"}
@@ -1178,7 +1178,7 @@ export function AdminUpload() {
                     setItems((prev) => prev.filter((_, j) => j !== index));
                   }}
                   aria-label="Remove this file"
-                  className="flex-none text-white/45 transition-colors hover:text-fg"
+                  className="flex-none text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
                 >
                   <X className="h-4 w-4" aria-hidden />
                 </button>
@@ -1205,7 +1205,7 @@ export function AdminUpload() {
               type="button"
               onClick={() => setStep(1)}
               className="text-[13px]"
-              style={{ color: "rgba(var(--ink-cream),.6)" }}
+              style={{ color: "var(--fg-soft)" }}
             >
               ← The channel
             </button>

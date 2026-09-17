@@ -60,11 +60,102 @@ export function CreamInset({
   return (
     <div
       {...rest}
-      className={`box-border rounded-[18px] ${className}`}
+      className={`panel-inverted box-border rounded-[18px] ${className}`}
       style={{ background: "var(--panel-pale)", color: "var(--on-cream)", ...style }}
     >
       {children}
     </div>
+  );
+}
+
+/**
+ * A mission's state, as one mark (owner 17 Sep 2026).
+ *
+ * Three shapes and nothing else: a finished mission is a filled accent disc
+ * with a white tick through it, one in progress is a ring with the accent
+ * sitting in the middle of it, and one nobody has started is an empty ring
+ * in whatever ink the surface it stands on is written in.
+ *
+ * It was drawn three different ways before this — a ✓ typed as a text
+ * character in the overview, a hand-rolled <svg> on the missions page, and a
+ * lucide <Check> elsewhere — so the same fact had three weights and three
+ * sizes. The tick is a stroked path here, which is what makes it read as
+ * clean at 18px as it does at 30px.
+ *
+ * The disc is the accent, so it is amber in the dark room and the theme's
+ * own colour in a light one. The tick stays white on all four: white clears
+ * 4.5:1 on every accent the product has.
+ */
+export function MissionMark({
+  state,
+  size = 18,
+  className = "",
+}: {
+  state: "done" | "doing" | "open";
+  size?: number;
+  className?: string;
+}) {
+  const base: React.CSSProperties = {
+    width: size,
+    height: size,
+    borderRadius: "50%",
+    flex: "none",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    boxSizing: "border-box",
+  };
+
+  if (state === "done") {
+    return (
+      <span className={className} style={{ ...base, background: "var(--accent)" }} aria-hidden>
+        <svg
+          width={Math.round(size * 0.55)}
+          height={Math.round(size * 0.55)}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#fff"
+          strokeWidth={2.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (state === "doing") {
+    return (
+      <span
+        className={className}
+        style={{ ...base, border: `${Math.max(1.5, size * 0.09)}px solid var(--accent)` }}
+        aria-hidden
+      >
+        <span
+          style={{
+            width: size * 0.36,
+            height: size * 0.36,
+            borderRadius: "50%",
+            background: "var(--accent)",
+          }}
+        />
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={className}
+      /*
+        The empty ring takes the INVERTED panel's ink, not the page's: this
+        mark only ever appears inside the mission inset, which is cream on a
+        dark page and deep on a light one. Reading --ink here would draw a
+        white hairline on cream and disappear.
+      */
+      style={{ ...base, border: `1.5px solid rgba(var(--on-panel-alt-channels), .25)` }}
+      aria-hidden
+    />
   );
 }
 
@@ -95,7 +186,7 @@ export function PageHeader({
           {title}
         </h1>
         {subtitle && (
-          <div className="mt-2 text-[13px] md:mt-3" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+          <div className="mt-2 text-[13px] md:mt-3" style={{ color: "var(--fg-soft)" }}>
             {subtitle}
           </div>
         )}
@@ -133,7 +224,7 @@ export function PrimaryPill({
         that grew everywhere would break the density 18a and 12 are drawn to.
       */
       className="min-h-[44px] rounded-full px-5 py-[13px] text-[13px] font-medium leading-none disabled:opacity-40 sm:min-h-0"
-      style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+      style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
     >
       {children}
     </button>
@@ -194,7 +285,7 @@ export function SearchField({
         border: "1px solid rgba(var(--ink),.14)",
       }}
     >
-      <Search size={14} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.6)" }} aria-hidden />
+      <Search size={14} strokeWidth={1.7} style={{ color: "var(--fg-soft)" }} aria-hidden />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -235,7 +326,7 @@ export function StatPill({
     >
       <div
         className="px-1 pb-2 font-mono text-[9px] tracking-[0.14em]"
-        style={{ color: "rgba(var(--ink-cream),.6)" }}
+        style={{ color: "var(--fg-soft)" }}
       >
         {label}
       </div>

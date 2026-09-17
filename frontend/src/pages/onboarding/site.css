@@ -129,6 +129,57 @@
   --secondary-foreground: #14130f;
   --muted: rgba(20, 19, 15, 0.05);
   --muted-foreground: rgba(20, 19, 15, 0.62);
+
+  /*
+    Everything DERIVED from the ink channels, restated.
+
+    A custom property's `var()` is resolved on the element that DECLARES it,
+    not on the element that uses it. `--fg-soft: rgba(var(--ink-cream), .6)`
+    lives on :root, so it was computed once against the dark room's cream and
+    inherited into this light door as a fixed cream — which is why "A living
+    archive" was rendering in rgba(242,241,238,.6) on paper and could not be
+    seen. Re-pointing --ink-cream here does nothing for it; the derived value
+    has to be restated. Same rule for every scope that flips the channels:
+    .force-dark, .on-media, the workspace themes and .panel-inverted all
+    carry their own copy.
+  */
+  --fg-hint: rgba(20, 19, 15, 0.64);
+  --fg-quiet: rgba(20, 19, 15, 0.64);
+  --fg-soft: rgba(20, 19, 15, 0.7);
+  --fg-dim: rgba(20, 19, 15, 0.6);
+  --fgw-hint: rgba(20, 19, 15, 0.64);
+  --fgw-quiet: rgba(20, 19, 15, 0.64);
+  --fgw-soft: rgba(20, 19, 15, 0.7);
+  --fgw-dim: rgba(20, 19, 15, 0.6);
+  --fgw-faint: rgba(20, 19, 15, 0.6);
+  --accent-on-tint: #8f2a20;
+  --live-fill: oklch(0.72 0.16 150 / 0.22);
+  --on-live: oklch(0.42 0.13 150);
+  --shadow-menu: 0 18px 40px rgba(20, 19, 15, 0.16);
+  --shadow-dialog: 0 28px 70px rgba(20, 19, 15, 0.18);
+  --shadow-pop: 0 14px 34px rgba(20, 19, 15, 0.14);
+  --shadow-pop-deep: 0 16px 38px rgba(20, 19, 15, 0.16);
+  --shadow-tile: 0 10px 22px rgba(20, 19, 15, 0.12);
+  --shadow-sheet: 0 24px 60px rgba(20, 19, 15, 0.14);
+  --panel-pale: #14130f;
+  --on-panel-pale: #f2f1ee;
+  --panel-deep: rgba(20, 19, 15, 0.05);
+  --panel-menu: #ffffff;
+  --panel-menu-live: rgba(193, 59, 34, 0.14);
+  --panel-dialog: #ffffff;
+  --panel-field: #ffffff;
+  --panel-tray: #ffffff;
+  --panel-mission: rgba(193, 59, 34, 0.14);
+  --on-panel-chip: #f2f1ee;
+  --on-panel-channels: 242, 241, 238;
+  --on-panel-alt-channels: 242, 241, 238;
+  --panel-wash-channels: 242, 241, 238;
+  --chip-on: #c13b22;
+  --on-chip-on: #f2f1ee;
+  --chip-round: #c13b22;
+  --on-chip-round: #f2f1ee;
+  --live-amber: #9a5a22;
+  --accent-channels: 193, 59, 34;
   --destructive-soft: oklch(0.5 0.2 25);
   --live: oklch(0.55 0.14 150);
 

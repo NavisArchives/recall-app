@@ -106,7 +106,7 @@ export function MissionBubble({
           top: "calc(10px + env(safe-area-inset-top))",
           background: "var(--panel-mission)",
           border: BUBBLE_EDGE,
-          boxShadow: "0 16px 40px rgba(0,0,0,.5)",
+          boxShadow: "var(--shadow-pop)",
         }}
         role="status"
       >
@@ -142,7 +142,7 @@ export function MissionBubble({
         transform: box.below ? undefined : "translateY(-100%)",
         background: "var(--panel-mission)",
         border: BUBBLE_EDGE,
-        boxShadow: "0 16px 40px rgba(0,0,0,.5)",
+        boxShadow: "var(--shadow-pop)",
       }}
       role="status"
     >
@@ -182,7 +182,7 @@ export function MissionBanner({
   return (
     <div
       className="mission-target fixed left-1/2 top-3 z-[90] flex w-[640px] max-w-[90vw] -translate-x-1/2 items-center gap-4 rounded-[14px] px-5 py-3.5"
-      style={{ boxShadow: "0 16px 40px rgba(0,0,0,.6)", backdropFilter: "blur(6px)" }}
+      style={{ boxShadow: "var(--shadow-pop-deep)", backdropFilter: "blur(6px)" }}
       role="status"
     >
       <span

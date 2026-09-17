@@ -176,7 +176,7 @@ export function SchedulePage() {
               type="button"
               onClick={() => navigate("/admin/cards")}
               className="inline-flex items-center justify-center rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               Back to cards
             </button>
@@ -225,7 +225,7 @@ export function SchedulePage() {
                   className="min-h-[44px] sm:min-h-0 rounded-full px-[14px] py-[7px] text-[12.5px] leading-none"
                   style={
                     cadence === c.value
-                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                      ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
                       : { color: "var(--fg-muted)" }
                   }
                 >
@@ -344,7 +344,7 @@ export function SchedulePage() {
             disabled={!channelId || busy}
             onClick={save}
             className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none disabled:opacity-50"
-            style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+            style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
           >
             {busy ? "Saving…" : cadence === "once" ? "Choose a photo" : "Set schedule"}
           </button>

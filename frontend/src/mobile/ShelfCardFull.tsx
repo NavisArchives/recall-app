@@ -89,7 +89,7 @@ export function ShelfCardFull({
       )}
 
       <span className="absolute inset-x-[14px] bottom-[13px]">
-        <span className="block text-[15px] font-bold italic leading-none text-white/65">
+        <span className="block text-[15px] font-bold italic leading-none text-[color:rgba(var(--ink),0.65)]">
           {number}
         </span>
         <span className="mt-1 block truncate text-[15px] font-medium leading-[1.25] text-white">
@@ -118,7 +118,7 @@ export function NewChannelCard({
       className={`flex flex-col items-center justify-center rounded-card border border-dashed ${className}`}
       style={{ borderColor: "rgba(var(--ink),.25)" }}
     >
-      <span className="text-[26px] font-light text-white/50">+</span>
+      <span className="text-[26px] font-light text-[color:rgba(var(--ink),0.5)]">+</span>
       <span className="mt-1 text-[11px] text-fg-faint">New channel</span>
     </button>
   );

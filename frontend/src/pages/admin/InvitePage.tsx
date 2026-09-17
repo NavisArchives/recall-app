@@ -259,8 +259,8 @@ export function InvitePage() {
               borderStyle: personId === SOMEONE_NEW ? "solid" : "dashed",
             }}
           >
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white/[0.08]">
-              <UserPlus className="h-4 w-4 text-white/55" strokeWidth={1.8} aria-hidden />
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[rgba(var(--ink),0.08)]">
+              <UserPlus className="h-4 w-4 text-[color:rgba(var(--ink),0.55)]" strokeWidth={1.8} aria-hidden />
             </span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">Someone new</span>

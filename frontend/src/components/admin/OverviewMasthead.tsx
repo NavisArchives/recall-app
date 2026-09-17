@@ -35,7 +35,7 @@ function Pill({
         ...(pushRight ? { marginLeft: "auto" } : null),
       }}
     >
-      <div className={`${CAPS} px-1 pb-2`} style={{ color: "rgba(var(--ink-cream),.6)" }}>
+      <div className={`${CAPS} px-1 pb-2`} style={{ color: "var(--fg-soft)" }}>
         {label}
       </div>
       {children}
@@ -138,7 +138,7 @@ export function OverviewMasthead() {
             </button>
             {/* Silent while loading rather than wrong for a frame. */}
             {device && (
-              <span style={{ color: "rgba(var(--ink-cream),.6)" }}>
+              <span style={{ color: "var(--fg-soft)" }}>
                 {lastSeen ? `· synced ${agoLabel(lastSeen)}` : "· not synced yet"}
               </span>
             )}
@@ -164,7 +164,7 @@ export function OverviewMasthead() {
               >
                 {value}
               </span>
-              <div className="mt-1.5 text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+              <div className="mt-1.5 text-[12px]" style={{ color: "var(--fg-soft)" }}>
                 {label}
               </div>
             </div>
@@ -188,19 +188,19 @@ export function OverviewMasthead() {
           className="flex h-[52px] w-[390px] flex-none items-center gap-2.5 rounded-full pl-5 pr-1.5 text-left"
           style={{ background: "rgba(var(--ink),.06)", border: "1px solid rgba(var(--ink),.14)" }}
         >
-          <Search size={15} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.6)" }} aria-hidden />
+          <Search size={15} strokeWidth={1.7} style={{ color: "var(--fg-soft)" }} aria-hidden />
           <span
             className="w-full text-[13px] font-light italic"
-            style={{ color: "rgba(var(--ink-cream),.55)" }}
+            style={{ color: "var(--fg-hint)" }}
           >
             {subject ? `Ask about ${subject}'s archive…` : "Ask about this archive…"}
           </span>
           <span
             aria-hidden
             className="ml-auto flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full"
-            style={{ background: "var(--panel-pale)" }}
+            style={{ background: "var(--chip-round)" }}
           >
-            <Mic size={18} strokeWidth={1.7} color="var(--on-panel-chip)" />
+            <Mic size={18} strokeWidth={1.7} color="var(--on-chip-round)" />
           </span>
         </button>
 

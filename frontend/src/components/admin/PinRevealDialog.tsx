@@ -125,12 +125,12 @@ export function PinRevealDialog({
         style={{
           background: "var(--panel-dialog)",
           border: "1px solid rgba(var(--ink),.22)",
-          boxShadow: "0 30px 90px rgba(0,0,0,.6)",
+          boxShadow: "var(--shadow-dialog)",
         }}
       >
         <p
           className="font-mono text-[12px] tracking-[0.14em]"
-          style={{ color: "rgba(var(--ink),.55)" }}
+          style={{ color: "var(--fgw-hint)" }}
         >
           {readingAloud ? "READ THIS ALOUD" : `NEW PIN · ${name.toUpperCase()}`}
         </p>
@@ -172,7 +172,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => void copy("code")}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+                style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
               >
                 {copied === "code" ? "Copied" : "Copy code"}
               </button>
@@ -192,7 +192,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => void copy("code")}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+                style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
               >
                 {copied === "code" ? "Copied" : "Copy code"}
               </button>
@@ -218,7 +218,7 @@ export function PinRevealDialog({
                 a place and people worry about it. */}
             <p
               className="mt-3 h-4 text-center text-[12px]"
-              style={{ color: "rgba(var(--ink),.5)", visibility: copied ? "visible" : "hidden" }}
+              style={{ color: "var(--fgw-quiet)", visibility: copied ? "visible" : "hidden" }}
               role="status"
             >
               {copied ? "Copied to the clipboard. It is not saved anywhere else." : " "}
@@ -245,7 +245,7 @@ export function PinRevealDialog({
                 ) : (
                   <>
                     We couldn&apos;t send the email.{" "}
-                    <span style={{ color: "rgba(var(--ink),.55)" }}>
+                    <span style={{ color: "var(--fgw-hint)" }}>
                       The code above still works. Pass it on yourself.
                     </span>
                   </>
@@ -266,7 +266,7 @@ export function PinRevealDialog({
 
             <p
               className="mt-[22px] font-mono text-[11px] tracking-[0.14em]"
-              style={{ color: "rgba(var(--ink),.55)" }}
+              style={{ color: "var(--fgw-hint)" }}
             >
               THE MESSAGE
             </p>

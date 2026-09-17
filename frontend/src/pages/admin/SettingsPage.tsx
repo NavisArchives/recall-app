@@ -20,7 +20,7 @@ import {
 } from "@/lib/workspaceTheme";
 
 const FIELD =
-  "mt-1.5 w-full rounded-[12px] bg-white/[0.04] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
+  "mt-1.5 w-full rounded-[12px] bg-[rgba(var(--ink),0.04)] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
 const BORDER = { border: "1px solid var(--input)" };
 /* The workspace's panel: every section is a card, not a slab between
@@ -212,7 +212,7 @@ export function SettingsPage() {
               type="button"
               onClick={() => void refetchSubject()}
               className="pressable rounded-full px-5 py-2.5 text-[13px]"
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               Try again
             </button>
@@ -407,7 +407,7 @@ export function SettingsPage() {
               type="submit"
               disabled={busy}
               className="min-h-[44px] rounded-full px-7 py-2.5 text-[14px] font-medium disabled:opacity-50 sm:min-h-0"
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               {busy ? "Saving…" : "Save changes"}
             </button>

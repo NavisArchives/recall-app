@@ -187,7 +187,7 @@ export function DevicesPage() {
                         disabled={ask.isPending}
                         onClick={() => ask.mutate(kind)}
                         className="min-h-[44px] rounded-full px-4 py-2 text-[13px] font-medium disabled:opacity-50 sm:min-h-0"
-                        style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+                        style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
                       >
                         {hasOne ? "Order another" : "Order one"}
                       </button>

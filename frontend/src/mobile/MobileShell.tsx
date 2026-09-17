@@ -205,7 +205,7 @@ export function MobileShell() {
           >
             <span
               className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-accent-foreground"
-              style={{ boxShadow: "0 8px 22px rgba(0,0,0,.55)" }}
+              style={{ boxShadow: "var(--shadow-tile)" }}
             >
               <Plus className="h-6 w-6" />
             </span>
@@ -266,7 +266,7 @@ function Tab({
   return (
     <span
       className="flex flex-col items-center gap-1 pb-2 pt-2.5"
-      style={{ color: active ? "var(--accent-soft)" : "rgba(var(--ink),.55)" }}
+      style={{ color: active ? "var(--accent-soft)" : "var(--fgw-hint)" }}
     >
       {icon}
       <span className="text-[10px] leading-none">{label}</span>

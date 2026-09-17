@@ -8,7 +8,7 @@ import { listState } from "@/lib/listState";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { Select } from "@/components/admin/Select";
 import { missionDestination } from "@/components/admin/MissionBanner";
-import { PageFrame, PageHeader, PrimaryPill, CAPS } from "@/components/admin/kit";
+import { PageFrame, PageHeader, PrimaryPill, CAPS, MissionMark } from "@/components/admin/kit";
 import { MobileMissions } from "@/mobile/MobileMissions";
 import { useIsMobile } from "@/mobile/useIsMobile";
 
@@ -370,7 +370,7 @@ function MissionsDesktop() {
           <InitialsAvatar name={mission.assignee?.name ?? "?"} size={28} />
           <span className="text-[13px]" style={{ color: "var(--cream)" }}>
             {mission.assignee?.name ?? "Unassigned"}{" "}
-            <span style={{ color: "rgba(var(--ink-cream),.5)" }}>
+            <span style={{ color: "var(--fg-quiet)" }}>
               {/* The frame folds origin into this line: "· suggested by Recall". */}
               {mission.assignee
                 ? active
@@ -417,7 +417,7 @@ function MissionsDesktop() {
                 type="button"
                 onClick={() => setChanging(mission.id)}
                 className="pressable ml-auto rounded-md px-2 py-1 text-xs"
-                style={{ color: "rgba(var(--ink-cream),.55)" }}
+                style={{ color: "var(--fg-hint)" }}
               >
                 Change
               </button>
@@ -434,7 +434,7 @@ function MissionsDesktop() {
             className="pressable flex h-[42px] flex-1 items-center justify-center rounded-full text-[13px] font-medium"
             style={
               active
-                ? { background: "var(--cream)", color: "var(--on-cream)" }
+                ? { background: "var(--chip-on)", color: "var(--on-chip-on)" }
                 : { border: "1px solid rgba(var(--ink),.18)", color: "rgba(var(--ink-cream),.9)" }
             }
           >
@@ -454,7 +454,7 @@ function MissionsDesktop() {
               type="button"
               onClick={() => update.mutate({ id: mission.id, body: { status: "completed" } })}
               className="pressable rounded-md px-2 py-1 text-[13px]"
-              style={{ color: "rgba(var(--ink-cream),.55)" }}
+              style={{ color: "var(--fg-hint)" }}
             >
               Mark done
             </button>
@@ -531,7 +531,7 @@ function MissionsDesktop() {
                   <div className="w-[270px]">
                     <div
                       className="px-1 pb-2 font-mono text-[9px] tracking-[0.14em]"
-                      style={{ color: "rgba(var(--ink-cream),.6)" }}
+                      style={{ color: "var(--fg-soft)" }}
                     >
                       THIS MONTH
                     </div>
@@ -598,7 +598,7 @@ function MissionsDesktop() {
                     className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
                     style={
                       view === key
-                        ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent)" }
+                        ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent-on-tint)" }
                         : { border: "1px solid rgba(var(--ink),.16)", color: "var(--fg-muted)" }
                     }
                   >
@@ -617,10 +617,10 @@ function MissionsDesktop() {
                 <div className={`${CAPS} px-1`} style={{ color: "var(--accent-soft)" }}>
                   IN PROGRESS · {inProgress.length}
                 </div>
-                <div className={`${CAPS} px-1`} style={{ color: "rgba(var(--ink-cream),.55)" }}>
+                <div className={`${CAPS} px-1`} style={{ color: "var(--fg-hint)" }}>
                   SUGGESTED · {suggested.length}
                 </div>
-                <div className={`${CAPS} px-1`} style={{ color: "rgba(var(--ink-cream),.55)" }}>
+                <div className={`${CAPS} px-1`} style={{ color: "var(--fg-hint)" }}>
                   DONE · {doneRows.length}
                 </div>
               </div>
@@ -709,7 +709,7 @@ function MissionsDesktop() {
       )}
 
       {missionsState === "loading" && (
-        <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>
+        <p style={{ color: "var(--fg-soft)" }}>Loading…</p>
       )}
 
       {/*
@@ -719,13 +719,13 @@ function MissionsDesktop() {
         four times about a list it never received.
       */}
       {missionsState === "error" && (
-        <p className="mt-10 text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p className="mt-10 text-center" style={{ color: "var(--fg-soft)" }}>
           The missions could not be loaded, so we cannot say what is outstanding.
         </p>
       )}
 
       {missionsState === "empty" && (
-        <p className="mt-10 text-center" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p className="mt-10 text-center" style={{ color: "var(--fg-soft)" }}>
           No missions yet. Create one to guide the family.
         </p>
       )}
@@ -762,7 +762,7 @@ function MissionsDesktop() {
                     if (el) cardRefs.current.set(mission.id, el);
                     else cardRefs.current.delete(mission.id);
                   }}
-                  className="box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
+                  className="panel-inverted box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
                   style={{
                     background: "var(--panel-pale)",
                     color: "var(--on-cream)",
@@ -771,14 +771,7 @@ function MissionsDesktop() {
                   }}
                 >
                   <div className="flex items-center gap-3">
-                    <span
-                      className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full"
-                      style={{ background: "var(--accent)" }}
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </span>
+                    <MissionMark state="done" size={30} />
                     <span className="text-[17px] font-medium leading-[1.3]" style={{ color: "var(--on-panel-pale)" }}>
                       {mission.title}
                     </span>

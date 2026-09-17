@@ -11,6 +11,7 @@ import {
 } from "@/hooks/useAdminData";
 import { useDisplay } from "@/lib/DisplayContext";
 import { durationLabel } from "@/lib/labels";
+import { MissionMark } from "./kit";
 
 const CARD =
   "rounded-[26px] border border-[rgba(var(--ink),.09)] bg-[rgba(var(--ink),.045)] box-border";
@@ -146,7 +147,7 @@ export function OverviewBento() {
           {live?.cover_url ? (
             <img src={live.cover_url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full w-full items-center justify-center bg-white/[0.03]">
+            <span className="flex h-full w-full items-center justify-center bg-[rgba(var(--ink),0.03)]">
               <ImageIcon className="h-7 w-7" style={{ color: "rgba(var(--ink-cream),.3)" }} aria-hidden />
             </span>
           )}
@@ -198,7 +199,7 @@ export function OverviewBento() {
                   screen?.photo_count !== undefined && (
                     <div
                       className="font-mono text-[9px] font-medium tracking-[0.15em]"
-                      style={{ color: "rgba(var(--ink-cream),.55)" }}
+                      style={{ color: "var(--fg-hint)" }}
                     >
                       NOW SHOWING · PHOTO {screen.photo_index + 1} OF {screen.photo_count}
                     </div>
@@ -212,7 +213,7 @@ export function OverviewBento() {
               </div>
             </>
           ) : (
-            <p className="mt-4 text-[15px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <p className="mt-4 text-[15px]" style={{ color: "var(--fg-soft)" }}>
               {/* M182: a screen we cannot reach is not a screen showing nothing. */}
               {screenFailed
                 ? "We cannot reach the screen just now."
@@ -224,7 +225,7 @@ export function OverviewBento() {
             <Link
               to="/admin/shelf"
               className="rounded-full px-5 py-2.5 text-[13px] font-medium"
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               Change channel
             </Link>
@@ -294,7 +295,7 @@ export function OverviewBento() {
             <div key={s.key} style={{ flex: `${s.count} 1 0%`, minWidth: 0 }}>
               <div
                 className="flex items-baseline gap-1.5 pb-1.5 text-[12px]"
-                style={{ color: "rgba(var(--ink-cream),.6)" }}
+                style={{ color: "var(--fg-soft)" }}
               >
                 <span style={{ color: "rgba(var(--ink-cream),.28)" }}>|</span>
                 {share(s.count)}%
@@ -316,7 +317,7 @@ export function OverviewBento() {
         </div>
 
         {/* The cream inset: the dark card inverted, as the frame draws it. */}
-        <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-[18px] p-4" style={{ background: "var(--panel-pale)" }}>
+        <div className="panel-inverted mt-4 flex min-h-0 flex-1 flex-col rounded-[18px] p-4" style={{ background: "var(--panel-pale)" }}>
           <div className="flex items-baseline justify-between">
             <span className="text-[15px] font-medium" style={{ color: "var(--on-cream)" }}>
               Mission list
@@ -343,18 +344,10 @@ export function OverviewBento() {
                       {m.title}
                     </span>
                   </span>
-                  <span
-                    className="mt-0.5 flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full text-[11px]"
-                    style={
-                      isDone
-                        ? { background: "var(--accent)", color: "#fff" }
-                        : m.status === "in_progress"
-                          ? { border: "2px solid var(--accent)" }
-                          : { border: "1.5px solid rgba(var(--on-panel-alt-channels),.25)" }
-                    }
-                  >
-                    {isDone ? "✓" : ""}
-                  </span>
+                  <MissionMark
+                    className="mt-0.5"
+                    state={isDone ? "done" : m.status === "in_progress" ? "doing" : "open"}
+                  />
                 </li>
               );
             })}
@@ -403,7 +396,7 @@ export function OverviewBento() {
               </span>
               <span
                 className="block text-[11px]"
-                style={{ color: "rgba(var(--ink-cream),.6)" }}
+                style={{ color: "var(--fg-soft)" }}
               >
                 {/*
                   Real since 041: the screen reports its build when it opens
@@ -419,7 +412,7 @@ export function OverviewBento() {
           </div>
         </Accordion>
         <Accordion label="Connected cards" openSection={section} onOpen={setSection} last>
-          <div className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+          <div className="text-[12px]" style={{ color: "var(--fg-soft)" }}>
             {cardsUnread
               ? "Not known — the cards could not be read."
               : `${(cards ?? []).filter((c) => c.channel_id).length} of ${(cards ?? []).length} linked`}
@@ -449,7 +442,7 @@ function DashedRing({ percent, label, sub }: { percent: number; label: string; s
         className="h-[160px] w-[160px] short:h-[112px] short:w-[112px]"
         aria-hidden
       >
-        <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="10" />
+        <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(var(--ink),.08)" strokeWidth="10" />
         <circle
           cx="80"
           cy="80"
@@ -466,7 +459,7 @@ function DashedRing({ percent, label, sub }: { percent: number; label: string; s
         <span className="text-[30px] font-light short:text-[22px]" style={{ color: "var(--cream)" }}>
           {label}
         </span>
-        <span className="text-[11px] short:text-[10px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <span className="text-[11px] short:text-[10px]" style={{ color: "var(--fg-soft)" }}>
           {sub}
         </span>
       </div>
@@ -514,7 +507,7 @@ function Accordion({
         {label}
         {/* Flipped, not spun: the open section's chevron points up (frame 1a),
             with no transition — a state, not a motion. */}
-        <ChevronDown size={14} className="group-open:rotate-180" style={{ color: "rgba(var(--ink-cream),.5)" }} aria-hidden />
+        <ChevronDown size={14} className="group-open:rotate-180" style={{ color: "var(--fg-quiet)" }} aria-hidden />
       </summary>
       <div className="pt-3">{children}</div>
     </details>
@@ -585,7 +578,7 @@ function WeekStrip({ monday }: { monday: Date }) {
         const isToday = date.getTime() === today.getTime();
         return (
           <div key={d} className="text-center">
-            <div className="text-[12px]" style={{ color: isToday ? "var(--accent-soft)" : "rgba(var(--ink-cream),.6)" }}>
+            <div className="text-[12px]" style={{ color: isToday ? "var(--accent-soft)" : "var(--fg-soft)" }}>
               {d}
             </div>
             <div className="text-[13px]" style={{ color: isToday ? "var(--accent-soft)" : "var(--cream)" }}>

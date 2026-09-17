@@ -537,7 +537,7 @@ export function ContributorProfilePage() {
                 className="min-h-[44px] rounded-full px-4 py-2 text-[12.5px] leading-none sm:min-h-0"
                 style={
                   section === value
-                    ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                    ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
                     : { color: "var(--fg-muted)" }
                 }
               >
@@ -959,7 +959,7 @@ export function ContributorProfilePage() {
                       </span>
                       <span
                         className="font-mono text-[11px] tracking-[0.12em]"
-                        style={{ color: visible ? "var(--cream)" : "rgba(var(--ink),.45)" }}
+                        style={{ color: visible ? "var(--cream)" : "var(--fgw-dim)" }}
                       >
                         {busy === "visibility" ? "SAVING" : visible ? "SHOWN" : "HIDDEN"}
                       </span>
@@ -983,7 +983,7 @@ export function ContributorProfilePage() {
                         </button>
                       </p>
                     )}
-                    <p className="mt-3 text-[13px] leading-[1.6]" style={{ color: "rgba(var(--ink),.55)" }}>
+                    <p className="mt-3 text-[13px] leading-[1.6]" style={{ color: "var(--fgw-hint)" }}>
                       {visible
                         ? `She sees their photo and name in her people view.`
                         : `Their face is not on her screen.`}{" "}
@@ -999,7 +999,7 @@ export function ContributorProfilePage() {
                       a thing they can do.
                     */}
                     {person.status === "deactivated" && !visible && (
-                      <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: "rgba(var(--ink),.55)" }}>
+                      <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: "var(--fgw-hint)" }}>
                         Pausing hid them. You can show them again without giving back their
                         sign-in.
                       </p>
@@ -1027,7 +1027,7 @@ export function ContributorProfilePage() {
                       transition: "opacity .18s",
                     }}
                   >
-                    <p className="label-caps" style={{ color: "rgba(var(--ink),.45)" }}>
+                    <p className="label-caps" style={{ color: "var(--fgw-dim)" }}>
                       On her screen
                     </p>
                     <div className="mt-3 flex items-center gap-3">
@@ -1046,7 +1046,7 @@ export function ContributorProfilePage() {
                         </p>
                         <p
                           className="truncate font-mono text-[10px] tracking-[0.12em]"
-                          style={{ color: "rgba(var(--ink),.45)" }}
+                          style={{ color: "var(--fgw-dim)" }}
                         >
                           {/*
                             "NO CHANNEL YET" is a claim about them, so it
@@ -1067,7 +1067,7 @@ export function ContributorProfilePage() {
                     </div>
                     <p
                       className="mt-3 text-[12px] leading-[1.5]"
-                      style={{ color: "rgba(var(--ink),.45)" }}
+                      style={{ color: "var(--fgw-dim)" }}
                     >
                       {visible
                         ? "Her people view, as it looks now."
@@ -1092,10 +1092,10 @@ export function ContributorProfilePage() {
                 className="mt-6 rounded-[20px] p-[18px_18px_20px]"
                 style={{ border: "1px solid rgba(var(--ink),.14)" }}
               >
-                <p className="label-caps" style={{ color: "rgba(var(--ink),.45)" }}>
+                <p className="label-caps" style={{ color: "var(--fgw-dim)" }}>
                   If something changes
                 </p>
-                <p className="mt-1.5 text-[13px]" style={{ color: "rgba(var(--ink),.5)" }}>
+                <p className="mt-1.5 text-[13px]" style={{ color: "var(--fgw-quiet)" }}>
                   Memories stay. Neither of these removes anything they added.
                 </p>
                 <div className="mt-4 grid gap-3">

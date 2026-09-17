@@ -65,7 +65,7 @@ export function MobileProfileChip() {
         <img src={me.photo_url} alt="" className="h-7 w-7 flex-none rounded-full object-cover" />
       ) : (
         <span
-          className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-white/10 text-[12px] font-medium"
+          className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[rgba(var(--ink),0.1)] text-[12px] font-medium"
           style={{ boxShadow: "0 0 0 1px rgba(var(--ink),.1)" }}
         >
           {initial}

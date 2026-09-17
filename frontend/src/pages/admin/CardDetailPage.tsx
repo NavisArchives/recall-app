@@ -158,7 +158,7 @@ function Pill({
 }) {
   const style =
     tone === "primary"
-      ? { background: "var(--cream)", color: "var(--on-cream)", border: "1px solid transparent" }
+      ? { background: "var(--chip-on)", color: "var(--on-chip-on)", border: "1px solid transparent" }
       : tone === "quiet"
         ? { border: "1px solid var(--line-soft)", color: "var(--fg-faint)" }
         : { border: "1px solid rgba(var(--ink),.22)", color: "var(--fg)" };
@@ -197,7 +197,7 @@ function TeachTag({ cardId }: { cardId: string }) {
         disabled={!code.trim() || teach.isPending}
         onClick={() => teach.mutate()}
         className="min-h-[44px] rounded-full px-4 py-2 text-[13px] font-medium disabled:opacity-50 sm:min-h-0"
-        style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+        style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
       >
         {teach.isPending ? "Linking…" : "Link it"}
       </button>
@@ -290,7 +290,7 @@ export function CardDetailPage() {
                 className="min-h-[44px] sm:min-h-0 rounded-full px-4 py-1.5 text-[12.5px] capitalize leading-none"
                 style={
                   face === f
-                    ? { background: "var(--cream)", color: "var(--on-cream)" }
+                    ? { background: "var(--chip-on)", color: "var(--on-chip-on)" }
                     : { border: "1px solid var(--line-soft)", color: "var(--fg-faint)" }
                 }
                 aria-pressed={face === f}

@@ -412,8 +412,17 @@ export function ProfilesPage() {
         )
       }
     >
-      {/* Side by side is the TV's luxury; a phone stacks (owner-directed). */}
-      <div className="flex w-full flex-col items-stretch gap-6 md:flex-row md:gap-7">
+      {/*
+        Side by side is the TV's luxury; a phone stacks (owner-directed).
+
+        The set is capped and centred (owner, 17 Sep 2026). Left to fill the
+        frame, three columns on a 1690px screen put a hand's width of paper
+        between neighbouring faces and the group stopped reading as one shelf
+        — the eye had to travel from face to face instead of taking them in
+        together. The cap holds the cards at a size a person scans in one
+        look, and the shell already centres whatever it is given.
+      */}
+      <div className="mx-auto flex w-full max-w-[1040px] flex-col items-stretch gap-6 md:flex-row md:gap-7">
         {/* Her hand-back card, left of the divider — device only. */}
         {subject && (
           <>

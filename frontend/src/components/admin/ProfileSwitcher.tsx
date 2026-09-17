@@ -102,7 +102,7 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean } = {})
       ) : (
         <span
           aria-hidden
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-white/10 text-[13px] font-medium"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[rgba(var(--ink),0.1)] text-[13px] font-medium"
         >
           {initial}
         </span>

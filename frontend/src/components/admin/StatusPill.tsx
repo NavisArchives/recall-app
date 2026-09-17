@@ -15,7 +15,7 @@ export function StatusPill({ status }: { status?: string }) {
     vocabulary and the family reads theirs.
   */
   const styles: Record<string, { background: string; color: string; border?: string }> = {
-    active: { background: "oklch(0.72 0.16 150 / .25)", color: "oklch(0.85 0.12 150)" },
+    active: { background: "var(--live-fill)", color: "var(--on-live)" },
     pending: { background: "var(--accent-tint)", color: "var(--accent-soft)" },
     deactivated: { background: "rgba(var(--ink),.08)", color: "var(--fg-faint)" },
     /*

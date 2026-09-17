@@ -95,7 +95,7 @@ function Stat({
       </span>
       <span
         className="mt-1.5 block text-[11px] leading-[1.25]"
-        style={{ color: "rgba(var(--ink-cream),.6)" }}
+        style={{ color: "var(--fg-soft)" }}
       >
         {label}
       </span>
@@ -133,7 +133,7 @@ function InviteCard() {
         <span className="text-[15px] font-medium">Invite a contributor</span>
       </div>
 
-      <p className="mt-3 text-[13px] leading-[1.5]" style={{ color: "rgba(20,19,17,.7)" }}>
+      <p className="mt-3 text-[13px] leading-[1.5]" style={{ color: "rgba(var(--on-panel-alt-channels),.7)" }}>
         No passwords, no app store — they join with a six-letter code and add photos from
         their phone.
       </p>
@@ -151,7 +151,7 @@ function InviteCard() {
       <Link
         to="/admin/create-author"
         className="mt-3 text-[12px] underline"
-        style={{ color: "rgba(20,19,17,.6)" }}
+        style={{ color: "rgba(var(--on-panel-alt-channels),.6)" }}
       >
         Somebody without an email?
       </Link>
@@ -315,7 +315,7 @@ export function ContributorsPage() {
       }
     >
       {isLoading && (
-        <p className="mt-8" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p className="mt-8" style={{ color: "var(--fg-soft)" }}>
           Loading…
         </p>
       )}
@@ -325,7 +325,7 @@ export function ContributorsPage() {
           exist. The message is api.ts's or the backend's own sentence. */}
       {isError && (
         <div className="flex flex-1 items-center justify-center">
-          <p style={{ color: "rgba(var(--ink-cream),.6)" }}>
+          <p style={{ color: "var(--fg-soft)" }}>
             {error instanceof Error ? error.message : "The contributors could not be loaded."}
           </p>
         </div>
@@ -335,7 +335,7 @@ export function ContributorsPage() {
           matters most is when there is nobody yet. */}
       {!isLoading && !isError && contributors.length === 0 && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6">
-          <p style={{ color: "rgba(var(--ink-cream),.6)" }}>No contributors yet.</p>
+          <p style={{ color: "var(--fg-soft)" }}>No contributors yet.</p>
           {isAdmin && (
             <div className="w-full max-w-[448px]">
               <InviteCard />
@@ -432,7 +432,7 @@ export function ContributorsPage() {
                       </span>
                       <span
                         className="mt-0.5 block truncate text-[11px] leading-[1.3]"
-                        style={{ color: "rgba(var(--ink-cream),.6)" }}
+                        style={{ color: "var(--fg-soft)" }}
                       >
                         {meta}
                       </span>
@@ -470,7 +470,7 @@ export function ContributorsPage() {
                              applied roster-wide). The glyph stays small — the
                              padding is the target. */
                           className="pressable flex size-11 items-center justify-center rounded-full sm:size-6"
-                          style={{ color: "rgba(var(--ink-cream),.55)" }}
+                          style={{ color: "var(--fg-hint)" }}
                         >
                           <MoreVertical size={15} aria-hidden />
                         </button>
@@ -495,7 +495,7 @@ export function ContributorsPage() {
                               <Link
                                 to={own ? "/admin/my-info" : `/admin/contributors/${person.id}`}
                                 onClick={(e) => e.stopPropagation()}
-                                className="px-4 py-2.5 text-[13px] hover:bg-white/5"
+                                className="px-4 py-2.5 text-[13px] hover:bg-[rgba(var(--ink),0.05)]"
                                 style={{ color: "var(--cream)" }}
                               >
                                 {own ? "My info" : "View profile"}
@@ -504,7 +504,7 @@ export function ContributorsPage() {
                                 <Link
                                   to={`/admin/contributors/${person.id}/edit`}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="px-4 py-2.5 text-[13px] hover:bg-white/5"
+                                  className="px-4 py-2.5 text-[13px] hover:bg-[rgba(var(--ink),0.05)]"
                                   style={{ color: "var(--cream)" }}
                                 >
                                   Edit details
@@ -563,7 +563,7 @@ export function ContributorsPage() {
                           Active now
                         </span>
                       ) : lastAct ? (
-                        <span className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+                        <span className="text-[12px]" style={{ color: "var(--fg-soft)" }}>
                           Last active {dayLabel(lastAct.created_at)}
                         </span>
                       ) : null}
@@ -577,7 +577,7 @@ export function ContributorsPage() {
                   >
                     <span
                       className="min-w-0 truncate text-[11px] leading-[1.4]"
-                      style={{ color: "rgba(var(--ink-cream),.6)" }}
+                      style={{ color: "var(--fg-soft)" }}
                     >
                       {lastAct ? footerLine(lastAct, person.name) : "Nothing in the log yet."}
                     </span>
