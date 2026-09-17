@@ -1,0 +1,86 @@
+/*
+  The public front page — "Recall Website.dc.html" (design project
+  6d67cd0d, 17 Sep 2026), rebuilt one section at a time.
+
+  Scoped under `.site` so its palette is its own: this page is light by
+  design whatever the device's theme, the way the sign-in door is dark by
+  design (`.force-dark`). Values are the design's, not the workspace's
+  tokens — the ink is a warm near-black, the accent is the red dot, and the
+  dark panels are the display's own black. Nothing here reaches past the
+  landing page.
+*/
+.site {
+  --s-ground: #f7f3eb;
+  --s-ink: 20, 19, 15;           /* #14130F as channels, for rgba() */
+  --s-ink-hex: #14130f;
+  --s-red: #c13b22;
+  --s-red-deep: #a93429;
+  --s-amber: #e29a68;
+  --s-amber-deep: #c87941;
+  --s-dark: #131110;
+  --s-black: #0b0b0c;
+  --s-cream: #efe8d6;
+  --s-card: #f4eedd;
+  --s-paper: #f2f1ee;
+  --s-slot: #e8e2d2;
+  --s-max: 1220px;
+  --s-gutter: clamp(20px, 5vw, 64px);
+
+  background: var(--s-ground);
+  color: var(--s-ink-hex);
+  font-family: Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100%;
+}
+.site a { color: inherit; text-decoration: none; }
+.site a:hover { color: var(--s-red); }
+.site button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+
+/* ── measures ─────────────────────────────────────────────────────────── */
+.s-wrap { max-width: var(--s-max); margin: 0 auto; padding-left: var(--s-gutter); padding-right: var(--s-gutter); }
+.s-section { padding-top: 90px; padding-bottom: 90px; }
+.s-rule { border-top: 1px solid rgba(var(--s-ink), 0.12); }
+
+/* ── type ─────────────────────────────────────────────────────────────── */
+.s-eyebrow { font: 400 11px/1 "Roboto Mono", monospace; letter-spacing: 0.24em; color: var(--s-red); }
+.s-h2 { margin: 20px 0 0; font: 600 clamp(30px, 3.4vw, 46px)/1.15 Archivo, sans-serif; letter-spacing: -0.01em; text-wrap: pretty; }
+.s-h2--tight { margin: 0; }
+.s-h2--mid { font-size: clamp(28px, 3.2vw, 42px); line-height: 1.18; }
+.s-lead { margin: 22px 0 0; font: 400 17px/1.65 Roboto, sans-serif; color: rgba(var(--s-ink), 0.68); text-wrap: pretty; }
+.s-lead--16 { font-size: 16px; line-height: 1.6; margin-top: 18px; }
+.s-mono { font: 400 11px/1 "Roboto Mono", monospace; letter-spacing: 0.18em; color: rgba(var(--s-ink), 0.5); }
+.s-label { font: 500 12px/1 "Roboto Mono", monospace; letter-spacing: 0.18em; }
+.s-label--16 { letter-spacing: 0.16em; }
+.s-dot { display: inline-block; width: 0.14em; height: 0.14em; border-radius: 50%; background: var(--s-red); margin-left: 0.1em; vertical-align: baseline; }
+
+/* ── controls ─────────────────────────────────────────────────────────── */
+.site .s-btn { display: inline-block; padding: 15px 28px; border-radius: 999px; font: 500 15px/1 Roboto, sans-serif; white-space: nowrap; }
+.site .s-btn--dark { background: var(--s-ink-hex); color: var(--s-paper); }
+.site .s-btn--dark:hover { color: var(--s-paper); background: #2a2721; }
+.site .s-btn--line { border: 1px solid rgba(var(--s-ink), 0.3); }
+.site .s-btn--light { background: var(--s-paper); color: var(--s-ink-hex); }
+.site .s-btn--light:hover { color: var(--s-ink-hex); background: #ffffff; }
+.site .s-btn--ghost { border: 1px solid rgba(242, 241, 238, 0.35); color: var(--s-paper); }
+.site .s-btn--ghost:hover { color: var(--s-paper); border-color: rgba(242, 241, 238, 0.7); }
+.site .s-btn--sm { padding: 14px 26px; font-size: 14px; }
+
+/* ── surfaces ─────────────────────────────────────────────────────────── */
+.s-card { border: 1px solid rgba(var(--s-ink), 0.14); border-radius: 20px; padding: 26px; }
+.s-card--white { background: rgba(255, 255, 255, 0.55); border-color: rgba(var(--s-ink), 0.12); }
+.s-pill { padding: 10px 16px; border: 1px solid rgba(var(--s-ink), 0.3); border-radius: 999px; font: 400 11px/1 "Roboto Mono", monospace; letter-spacing: 0.12em; white-space: nowrap; }
+.s-tag { padding: 8px 15px; border: 1px solid rgba(var(--s-ink), 0.2); border-radius: 999px; font: 400 12px/1 Roboto, sans-serif; color: rgba(var(--s-ink), 0.7); }
+.s-grid { display: grid; gap: 16px; }
+.s-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* the dark panel (05, 12) keeps its own ink */
+.s-dark { background: var(--s-dark); color: var(--s-paper); }
+.s-dark a { color: inherit; }
+.s-dark a:hover { color: var(--s-amber); }
+
+/* the nav's language pill, in the design's own drawing */
+.s-lang { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid rgba(var(--s-ink), 0.18); border-radius: 999px; }
+.s-lang button { padding: 5px 10px; border-radius: 999px; font: 400 11px/1 "Roboto Mono", monospace; color: rgba(var(--s-ink), 0.55); text-transform: uppercase; }
+.s-lang button[aria-checked="true"] { background: var(--s-ink-hex); color: var(--s-paper); font-weight: 500; }
+
+/* the placeholder the design leaves for a real living room */
+.s-slot { display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font: 400 12px/1.5 "Roboto Mono", monospace; letter-spacing: 0.08em; color: rgba(var(--s-ink), 0.45); background: var(--s-slot); }
