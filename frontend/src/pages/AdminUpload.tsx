@@ -364,6 +364,35 @@ export function AdminUpload() {
     return items.length ? (from + delta + items.length) % items.length : 0;
   }
 
+  /*
+    A starter set for a family whose archive has no tags yet. The owner's own
+    examples, and they stay examples: anything typed becomes a tag, and what
+    this archive has already used always sorts above these.
+  */
+  const TAG_STARTERS = [
+    "childhood",
+    "holiday",
+    "travel",
+    "hometown",
+    "family",
+    "school",
+    "work",
+    "wedding",
+    "summer",
+  ];
+
+  const tagSuggestions = useMemo(() => {
+    const chosen = new Set(tags.map((t) => t.toLowerCase()));
+    const out: string[] = [];
+    for (const name of [...(knownTags ?? []).map((t) => t.name), ...TAG_STARTERS]) {
+      const key = name.trim().toLowerCase();
+      if (!key || chosen.has(key) || out.some((o) => o.toLowerCase() === key)) continue;
+      out.push(name.trim());
+      if (out.length === 8) break;
+    }
+    return out;
+  }, [knownTags, tags]);
+
   function addTag(raw: string) {
     const name = raw.trim();
     if (!name) return;
@@ -381,6 +410,18 @@ export function AdminUpload() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // Percent of the media upload that has left the device, or null outside one.
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+
+  /*
+    What the Create pill says while it is working.
+
+    Every button on this page is one word (owner, 17 Sep 2026: "change all the
+    buttons, always to maximum one word"). A percentage is not a word, which
+    is the point: it is the only thing worth saying during an upload, and
+    saying it as a bare figure keeps the label from becoming a sentence.
+  */
+  const busyLabel =
+    uploadPercent !== null && uploadPercent < 100 ? `${uploadPercent}%` : "Creating…";
+
 
   useEffect(() => {
     setStatus({ hint: "NEW CHANNEL" });
@@ -789,14 +830,14 @@ export function AdminUpload() {
                 className="pressable rounded-full px-5 py-2.5 text-[13px]"
                 style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
               >
-                Try again
+                Retry
               </button>
               <button
                 type="button"
                 onClick={requestCancel}
                 className="pressable rounded-full border border-line px-5 py-2.5 text-[13px]"
               >
-                Go back
+                Back
               </button>
             </div>
           </>
@@ -917,12 +958,33 @@ export function AdminUpload() {
           <div
             /* `overflow-y-auto` is the seatbelt for a very short window, not
                the plan: every row below is sized so the whole form — and the
-               Continue button with it — stands on one screen (owner: "I don't
-               want the elements to be a scroll… I want the Continue to the
-               photographs to be on it"). */
-            className="scroll-thin box-border grid content-start gap-x-[22px] gap-y-3.5 overflow-y-auto rounded-[26px] p-5 sm:grid-cols-2"
+               button with it — stands on one screen (owner: "I don't want the
+               elements to be a scroll").
+
+               A FLEX COLUMN holding a grid, rather than one grid holding
+               everything, so the footer can take `mt-auto` and sit on the
+               panel's floor. As a grid row it sat wherever the fields
+               stopped, with a hand's width of empty panel under it. */
+            className="scroll-thin box-border flex flex-col overflow-y-auto rounded-[26px] p-5"
             style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
           >
+            {/*
+              Three rows, and the last one takes whatever is left.
+
+              The owner's question was "is there another design we can do to
+              fill this in a little bit less awkward situation — there's quite
+              a lot of empty space." There was: the form needed about 390px in
+              a 531px panel, so it sat in the top two thirds with a void under
+              it. The answer is not filler, it is giving the room to the one
+              field that can use it. A channel description is the only
+              free-form thing on this step — a summer, a place, a person — so
+              it grows into the space instead of a gap doing nothing.
+
+              It stops at 300px. Past that a description box stops reading as
+              generous and starts reading as a mistake, and on a tall monitor
+              the rest of the slack collects above the button.
+            */}
+            <div className="grid min-h-0 flex-1 gap-x-[22px] gap-y-4 sm:grid-cols-2 sm:grid-rows-[auto_auto_minmax(0,1fr)]">
             <label>
               <span className="flex justify-between">
                 <span className={LABEL} style={LABEL_COLOR}>
@@ -1023,8 +1085,8 @@ export function AdminUpload() {
               </div>
             )}
 
-            <div className="sm:col-span-2">
-              <span className="flex items-center justify-between gap-2">
+            <div className="flex min-h-0 flex-col">
+              <span className="flex flex-none items-center justify-between gap-2">
                 <label className={LABEL} style={LABEL_COLOR} htmlFor="channel-description">
                   CHANNEL DESCRIPTION
                 </label>
@@ -1035,19 +1097,27 @@ export function AdminUpload() {
               {/* Speak it instead (owner: "add a little dictation microphone
                   to the description"), from inside the box's lower-right
                   corner. It wears the family's accent, so it is green here
-                  and blue next door. */}
-              <div className="relative mt-2">
+                  and blue next door.
+
+                  THE INSETS ARE THE BOX'S OWN PADDING, on both axes, so the
+                  circle sits on exactly the margin the text sits on. And the
+                  textarea is `block`: as an inline element it left about 4px
+                  of baseline descender inside this wrapper, so `bottom` was
+                  measured from below the box and the circle came out 10px
+                  from the right edge but 3px from the bottom one — the
+                  lopsided corner the owner pointed at. */}
+              <div className="relative mt-2 min-h-0 flex-1 sm:max-h-[300px]">
                 <textarea
                   id="channel-description"
-                  rows={2}
+                  rows={4}
                   maxLength={DESCRIPTION_MAX}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="What is this channel about? A summer, a place, a person…"
-                  className="min-h-[74px] w-full resize-none rounded-[12px] px-4 py-3 pr-11 text-sm leading-[1.55] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)] focus:border-accent"
+                  className="block h-full min-h-[132px] w-full resize-none rounded-[12px] p-3.5 pr-[52px] text-sm leading-[1.6] outline-none placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)] focus:border-accent"
                   style={FIELD_STYLE}
                 />
-                <span className="absolute bottom-2.5 right-2.5">
+                <span className="absolute bottom-3.5 right-3.5">
                   <Dictate
                     onText={(phrase) =>
                       setDescription((prev) => appendPhrase(prev, phrase, DESCRIPTION_MAX))
@@ -1069,7 +1139,7 @@ export function AdminUpload() {
               word comes back, and a word nobody can find again is a new word
               every time.
             */}
-            <div className="sm:col-span-2">
+            <div className="min-h-0 self-start">
               <span className={LABEL} style={LABEL_COLOR}>
                 WHAT IT'S ABOUT
               </span>
@@ -1123,29 +1193,35 @@ export function AdminUpload() {
                 />
               </div>
 
-              {(knownTags ?? []).filter((t) => !tags.some((x) => x.toLowerCase() === t.name.toLowerCase()))
-                .length > 0 && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[9px] tracking-[0.14em]" style={{ color: "var(--fg-dim)" }}>
-                    ALREADY USED
-                  </span>
-                  {(knownTags ?? [])
-                    .filter((t) => !tags.some((x) => x.toLowerCase() === t.name.toLowerCase()))
-                    .slice(0, 10)
-                    .map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => addTag(t.name)}
-                        className="pressable rounded-full px-2.5 py-1 text-[12px]"
-                        style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
-                      >
-                        {t.name}
-                      </button>
-                    ))}
+              {/*
+                Words to press instead of type (owner, 17 Sep 2026: "give
+                suggestion tabs").
+
+                THE ARCHIVE'S OWN WORDS COME FIRST and the starter set fills
+                what is left, which matters on the day a family creates their
+                second channel: the value of a tag is that the same word comes
+                back, and a field that offers only house words teaches people
+                to invent a new one every time. Before there is any history
+                the panel would otherwise be blank, and a blank suggestion row
+                is how an optional field reads as one nobody uses.
+              */}
+              {tagSuggestions.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  {tagSuggestions.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => addTag(name)}
+                      className="pressable rounded-full px-2.5 py-1 text-[12px]"
+                      style={{ border: "1px solid rgba(var(--ink),.18)", color: "var(--fg-soft)" }}
+                    >
+                      {name}
+                    </button>
+                  ))}
                 </div>
               )}
 
+            </div>
             </div>
 
             {/*
@@ -1164,7 +1240,7 @@ export function AdminUpload() {
               it. The trade is honest and worth saying out loud — you learn
               what is missing one press later than you used to.
             */}
-            <div className="flex items-center justify-between gap-4 sm:col-span-2">
+            <div className="mt-auto flex flex-none items-center justify-between gap-4 pt-5">
               {confirmDiscard ? (
                 /* Asked by the back circle, answered here — in the row that
                    was already there, so nothing moves when it appears. */
@@ -1176,7 +1252,7 @@ export function AdminUpload() {
                     className="pressable rounded-full px-3.5 py-1.5"
                     style={{ border: "1px solid rgba(var(--ink),.2)", color: "var(--fg-soft)" }}
                   >
-                    Keep working
+                    Keep
                   </button>
                   <button
                     type="button"
@@ -1212,7 +1288,7 @@ export function AdminUpload() {
                   setStep(2);
                 }}
               >
-                Continue to the photographs →
+                Next
               </PrimaryPill>
             </div>
           </div>
@@ -1280,7 +1356,10 @@ export function AdminUpload() {
       {/* ── 2d · step 2: the photographs ─────────────────────────────────── */}
       {step === 2 && (
         <div
-          className="box-border flex min-h-0 flex-1 flex-col gap-3 rounded-[26px] px-6 py-[22px]"
+          /* The same 20px inset step 1 uses, so Next lands the same distance
+             from its panel's corner on both steps — "they all have a fixed
+             logic position." */
+          className="box-border flex min-h-0 flex-1 flex-col gap-3 rounded-[26px] p-5"
           style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
         >
           <label
@@ -1359,7 +1438,7 @@ export function AdminUpload() {
                     className="pressable rounded-full px-4 py-2 text-[13px]"
                     style={{ border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink-cream),.8)" }}
                   >
-                    Record again
+                    Again
                   </button>
                 </div>
               ) : (
@@ -1382,14 +1461,14 @@ export function AdminUpload() {
                       }}
                     />
                     {recording
-                      ? `Stop — ${Math.floor(recordSeconds / 60)}:${String(recordSeconds % 60).padStart(2, "0")}`
-                      : "Record a voice message"}
+                      ? `${Math.floor(recordSeconds / 60)}:${String(recordSeconds % 60).padStart(2, "0")}`
+                      : "Record"}
                   </button>
 
                   <label className="pressable cursor-pointer rounded-full px-4 py-2.5 text-[13px]"
                     style={{ border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink-cream),.8)" }}
                   >
-                    or upload a recording
+                    Upload
                     <input
                       type="file"
                       accept="audio/*"
@@ -1582,19 +1661,11 @@ export function AdminUpload() {
                   setStep(3);
                 }}
               >
-                {described ? "Carry on with the descriptions" : "Add the descriptions"} →
+                Next
               </PrimaryPill>
             ) : (
               <PrimaryPill disabled={creating} onClick={() => void create()}>
-                {creating
-                  ? uploadPercent !== null
-                    ? uploadPercent < 100
-                      ? `Uploading… ${uploadPercent}%`
-                      : "Almost there…"
-                    : "Creating…"
-                  : type === "stories" && voice
-                    ? "Create channel · voice"
-                    : "Create channel"}
+                {creating ? busyLabel : "Create"}
               </PrimaryPill>
             )}
           </div>
@@ -1634,13 +1705,7 @@ export function AdminUpload() {
             <div className="flex items-center justify-end">
               {current === items.length - 1 ? (
                 <PrimaryPill disabled={creating} onClick={() => void create()}>
-                  {creating
-                    ? uploadPercent !== null
-                      ? uploadPercent < 100
-                        ? `Uploading… ${uploadPercent}%`
-                        : "Almost there…"
-                      : "Creating…"
-                    : `Create channel · ${items.length} ${items.length === 1 ? mediaWord.slice(0, -1) : mediaWord}`}
+                  {creating ? busyLabel : "Create"}
                 </PrimaryPill>
               ) : (
                 /* No arrow on it: the ‹ › pair at the top of this column is

@@ -445,9 +445,16 @@ export function PhotoDetail({
             </div>
             {/* The microphone sits INSIDE the box, in its lower-right corner
                 (owner, 17 Sep 2026), so it belongs to the thing it writes
-                into rather than floating in the label row. `pr-11` keeps the
-                text off it — the corner is the microphone's, not the
-                sentence's. */}
+                into rather than floating in the label row.
+
+                Its insets are the box's own 14px padding on BOTH axes, so it
+                stands on the same margin as the first character of the
+                description. `block` on the textarea is what makes that true:
+                inline, it left a baseline descender inside this wrapper and
+                the circle measured 3px from the bottom against 10px from the
+                right. `pr-[52px]` is the circle plus that margin plus a
+                hair, so a long sentence stops before it rather than running
+                underneath. */}
             <div className="relative mt-2">
               <textarea
                 rows={3}
@@ -455,10 +462,10 @@ export function PhotoDetail({
                 value={item.caption}
                 placeholder="What is happening here, in the words she would use…"
                 onChange={(e) => onChange({ caption: e.target.value })}
-                className="w-full resize-none rounded-[12px] p-3.5 pr-11 text-[14px] leading-[1.55] outline-none focus:border-accent placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
+                className="block w-full resize-none rounded-[12px] p-3.5 pr-[52px] text-[14px] leading-[1.55] outline-none focus:border-accent placeholder:font-light placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
                 style={FIELD_STYLE}
               />
-              <span className="absolute bottom-2.5 right-2.5">
+              <span className="absolute bottom-3.5 right-3.5">
                 <Dictate
                   onText={(phrase) =>
                     onChange({ caption: appendPhrase(item.caption, phrase, CAPTION_MAX) })
