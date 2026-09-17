@@ -37,12 +37,27 @@ function read(): Lang {
   return "en";
 }
 
+/**
+ * Tell the DOCUMENT which language it is in.
+ *
+ * index.html ships `<html lang="en">` and nothing ever changed it, so a
+ * screen reader read the French and Dutch copy aloud in an English voice —
+ * the one promise this control exists to keep, unkept. It is set here rather
+ * than in the switch because the language can also come from storage or the
+ * browser on first paint, with no switch involved.
+ */
+function applyLang(next: Lang): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.setAttribute("lang", next);
+}
+
 export function setLang(next: Lang): void {
   try {
     localStorage.setItem(KEY, next);
   } catch {
     /* nothing to do — the subscribers still re-render with the new value */
   }
+  applyLang(next);
   listeners.forEach((fn) => fn());
 }
 
@@ -67,3 +82,7 @@ export function langLabel(l: Lang): string {
 export function nextLang(l: Lang): Lang {
   return LANGS[(LANGS.indexOf(l) + 1) % LANGS.length];
 }
+
+/* The first paint is a language too: whatever storage or the browser decided,
+   the document says so before anybody presses anything. */
+applyLang(read());
