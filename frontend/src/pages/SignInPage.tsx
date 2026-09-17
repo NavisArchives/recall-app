@@ -133,16 +133,24 @@ export function SignInPage() {
       half-screen of numeral above a keyboard is not a door, it is an
       obstacle.
 
+      IT IS FULL BLEED, edge to edge, with no corner radius and no outer
+      surface behind it. The first build had an 18px grey gutter and 28px
+      rounded corners, because the design was read off a Claude Design canvas
+      and the canvas's own frame — its margin, its rounding, its #e8e6e1
+      backdrop — was copied along with the artwork (owner, 17 Sep 2026: "the
+      rounded borders you see are of the canvas, not of the design"). The
+      grid carried an `overflow-hidden` and a `100vh-36px` minimum for the
+      same reason: one clipped the halves to a radius that should not exist,
+      the other subtracted a gutter that should not exist. All of it is gone.
+
       Nothing here reads a token. See the note at the top of the file: this
       is a public page and its palette is written down, not inherited.
     */
-    <div
-      className="h-full overflow-y-auto p-0 lg:p-[18px]"
-      style={{ background: "#e8e6e1" }}
-    >
-      <div
-        className="grid min-h-full overflow-hidden rounded-none lg:min-h-[calc(100vh-36px)] lg:grid-cols-2 lg:rounded-[28px]"
-      >
+    <div className="h-full overflow-y-auto">
+      {/* The seam sits left of centre in the frame, not on it: the ink half
+          carries five short things and the paper half carries a form, so the
+          form gets the wider side. Measured off 27e at about 45/55. */}
+      <div className="grid min-h-full lg:grid-cols-[45fr_55fr]">
         {/* ── the dark half ───────────────────────────────────────────── */}
         <div
           className="relative isolate flex flex-col justify-between gap-10 overflow-hidden px-7 pb-10 pt-8 lg:px-[clamp(40px,4.4vw,72px)] lg:pb-[clamp(40px,4vw,64px)] lg:pt-[clamp(36px,3.6vw,56px)]"
