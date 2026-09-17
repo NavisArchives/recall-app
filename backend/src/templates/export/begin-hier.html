@@ -57,7 +57,7 @@
         --mono: "Recall Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       }
 
-      html, body { margin: 0; padding: 0; background: var(--paper); }
+      html, body { margin: 0; padding: 0; background: var(--dark); }
       body {
         font-family: var(--sans);
         color: var(--ink);
@@ -74,7 +74,10 @@
          is a separate element with its own gap, which is what the owner asked
          for when the wordmark was drawn. */
       .mark { display: inline-flex; align-items: baseline; gap: 2.8px; }
-      .mark b { font: 600 15px/1 var(--sans); letter-spacing: .12em; }
+      /* Light, always. Every screen here stands on a dark ground, and this
+         inherited the body's ink on the overview — RECALL in near-black on a
+         near-black page. */
+      .mark b { font: 600 15px/1 var(--sans); letter-spacing: .12em; color: var(--paper); }
       .mark i { width: 3px; height: 3px; border-radius: 50%; background: var(--accent); }
 
       /* ── 1 · the cover ───────────────────────────────────────────────── */
@@ -97,9 +100,8 @@
         display: flex; flex-direction: column; justify-content: space-between;
         animation: ed-fade 1.1s ease both;
       }
-      .cover .mark b { color: rgba(247,243,235,.92); }
       .cover .middle { max-width: min(680px, 88vw); }
-      .cover .eyebrow { font: 400 11px/1 var(--mono); letter-spacing: .3em; color: rgba(247,243,235,.7); }
+      .cover .eyebrow { font: 400 11px/1 var(--mono); letter-spacing: .3em; color: rgba(247,243,235,.72); }
       .cover h1 {
         margin: clamp(20px, 2.6vw, 34px) 0 0;
         font: 600 clamp(42px, 6.4vw, 92px)/1.04 var(--sans);
@@ -110,7 +112,7 @@
         background: var(--accent); margin-left: .07em;
       }
       .cover .made {
-        font: 400 11px/1 var(--mono); letter-spacing: .24em; color: rgba(247,243,235,.7);
+        font: 400 11px/1 var(--mono); letter-spacing: .24em; color: rgba(247,243,235,.72);
         margin-top: clamp(18px, 2vw, 28px);
       }
       .cover .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -123,35 +125,45 @@
       .cover .enter:hover, .cover .enter:focus-visible { background: rgba(247,243,235,.12); }
       .cover .offline {
         font: 400 10.5px/1.9 var(--mono); letter-spacing: .16em;
-        color: rgba(247,243,235,.62); text-align: right;
+        color: rgba(247,243,235,.72); text-align: right;
       }
 
       /* ── 2 · the overview ────────────────────────────────────────────── */
-      .sheet { animation: ed-in .5s ease both; }
-      .topbar { border-bottom: 1px solid rgba(20,19,15,.16); }
+      /*
+        The same ground as the cover and the chapters (owner, 17 Sep 2026:
+        "it looks too old school and old — give it this nice background image
+        and make it very dark so the text can be white").
+
+        One photograph, blurred behind everything, under the display's own
+        angled scrim. It is the archive's own first photograph, so the three
+        screens are one object rather than a paper contents page bolted to
+        two dark ones.
+      */
+      .sheet { position: relative; min-height: 100vh; background: var(--dark); animation: ed-in .5s ease both; }
+      .topbar { position: relative; border-bottom: 1px solid rgba(247,243,235,.16); }
       .topbar .row {
-        max-width: 1280px; margin: 0 auto; padding: 20px clamp(20px, 4vw, 52px);
+        max-width: 1440px; margin: 0 auto; padding: 20px clamp(20px, 3.4vw, 56px);
         display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
       }
       .lockup { display: inline-flex; align-items: baseline; gap: 14px; }
-      .lockup .of { font: italic 300 12.5px/1 var(--sans); color: rgba(20,19,15,.66); }
+      .lockup .of { font: italic 300 12.5px/1 var(--sans); color: rgba(247,243,235,.72); }
       .langbtn {
-        padding: 7px 14px; border: 1px solid rgba(20,19,15,.22); border-radius: 999px;
-        font: 500 11px/1 var(--mono); letter-spacing: .14em;
+        padding: 7px 14px; border: 1px solid rgba(247,243,235,.28); border-radius: 999px;
+        font: 500 11px/1 var(--mono); letter-spacing: .14em; color: rgba(247,243,235,.86);
       }
-      .stamp { font: 400 11px/1 var(--mono); letter-spacing: .18em; color: rgba(20,19,15,.66); }
+      .stamp { font: 400 11px/1 var(--mono); letter-spacing: .18em; color: rgba(247,243,235,.72); }
 
-      .sheet main {
+      .sheet main { position: relative;
         max-width: 1280px; margin: 0 auto;
         padding: clamp(48px, 6vw, 88px) clamp(20px, 4vw, 52px) clamp(72px, 8vw, 120px);
       }
       .band {
         display: flex; align-items: flex-end; justify-content: space-between;
-        gap: 28px; flex-wrap: wrap; padding-bottom: 22px; border-bottom: 1px solid rgba(20,19,15,.22);
+        gap: 28px; flex-wrap: wrap; padding-bottom: 22px; border-bottom: 1px solid rgba(247,243,235,.22);
       }
-      .band .eyebrow { font: 400 11px/1 var(--mono); letter-spacing: .3em; color: rgba(20,19,15,.66); }
-      .band h2 { margin: 18px 0 0; font: 600 clamp(30px, 3.6vw, 46px)/1.1 var(--sans); letter-spacing: -.025em; }
-      .band .hint { font: 400 11px/1.9 var(--mono); letter-spacing: .16em; color: rgba(20,19,15,.66); text-align: right; }
+      .band .eyebrow { font: 400 11px/1 var(--mono); letter-spacing: .3em; color: rgba(247,243,235,.72); }
+      .band h2 { margin: 18px 0 0; font: 600 clamp(30px, 3.6vw, 46px)/1.1 var(--sans); letter-spacing: -.025em; color: var(--paper); }
+      .band .hint { font: 400 11px/1.9 var(--mono); letter-spacing: .16em; color: rgba(247,243,235,.72); text-align: right; }
 
       .index {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -159,28 +171,31 @@
         margin-top: clamp(40px, 4vw, 60px);
       }
       .card { display: flex; flex-direction: column; }
-      .card .shot { position: relative; aspect-ratio: 4/3; overflow: hidden; border-radius: 18px; background: #ded8c9; }
+      .card .shot {
+        position: relative; aspect-ratio: 4/3; overflow: hidden; border-radius: 18px;
+        background: var(--backing); box-shadow: 0 16px 40px rgba(0,0,0,.34);
+      }
       .card .shot img, .card .shot video { width: 100%; height: 100%; object-fit: cover; }
       .card .no {
         position: absolute; left: 14px; top: 14px; padding: 8px 13px; border-radius: 10px;
         background: var(--ink); font: 500 16px/1 var(--mono); color: var(--paper);
       }
-      .card .name { font: 600 clamp(20px, 1.8vw, 24px)/1.18 var(--sans); letter-spacing: -.012em; margin-top: 18px; }
-      .card .meta { font: 400 10.5px/1 var(--mono); letter-spacing: .16em; color: rgba(20,19,15,.66); margin-top: 11px; }
-      .card .about { font: 400 15.5px/1.65 var(--sans); color: rgba(20,19,15,.75); margin-top: 13px; max-width: 44ch; }
-      .card:hover .name, .card:focus-visible .name { color: var(--accent); }
+      .card .name { font: 600 clamp(20px, 1.8vw, 24px)/1.18 var(--sans); letter-spacing: -.012em; margin-top: 18px; color: var(--paper); }
+      .card .meta { font: 400 10.5px/1 var(--mono); letter-spacing: .16em; color: rgba(247,243,235,.72); margin-top: 11px; }
+      .card .about { font: 400 15.5px/1.65 var(--sans); color: rgba(247,243,235,.78); margin-top: 13px; max-width: 44ch; }
+      .card:hover .name, .card:focus-visible .name { color: var(--plate-no); }
 
       .people {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px;
-        margin-top: clamp(64px, 7vw, 104px); padding-top: 26px; border-top: 1px solid rgba(20,19,15,.22);
+        margin-top: clamp(64px, 7vw, 104px); padding-top: 26px; border-top: 1px solid rgba(247,243,235,.22);
       }
       .people .one { display: flex; align-items: center; gap: 14px; }
-      .people .face { width: 46px; height: 46px; border-radius: 50%; flex: none; overflow: hidden; background: #ded8c9; }
+      .people .face { width: 46px; height: 46px; border-radius: 50%; flex: none; overflow: hidden; background: var(--backing); }
       .people .face img { width: 100%; height: 100%; object-fit: cover; }
-      .people .who { display: block; font: 600 15.5px/1.2 var(--sans); }
-      .people .did { display: block; font: 400 12.5px/1.4 var(--sans); color: rgba(20,19,15,.7); margin-top: 4px; }
+      .people .who { display: block; font: 600 15.5px/1.2 var(--sans); color: var(--paper); }
+      .people .did { display: block; font: 400 12.5px/1.4 var(--sans); color: rgba(247,243,235,.72); margin-top: 4px; }
 
-      .nothing { font: 400 16px/1.7 var(--sans); color: rgba(20,19,15,.66); margin: clamp(40px,5vw,72px) 0 0; }
+      .nothing { font: 400 16px/1.7 var(--sans); color: rgba(247,243,235,.72); margin: clamp(40px,5vw,72px) 0 0; }
 
       /* ── 3 · one channel, in her screen's own language ───────────────── */
       .chdark { position: relative; min-height: 100vh; background: var(--dark); animation: ed-fade .5s ease both; }
@@ -190,24 +205,49 @@
         background-size: cover; background-position: center;
         filter: blur(46px) saturate(1.05); transform: scale(1.12);
       }
+      /*
+        The scrim is deeper than the design's first draft, and the reason is a
+        measurement rather than a preference.
+
+        At .52 the top of the page is the thinnest wash over the lightest part
+        of a photograph, and the mono labels there measured 3.76:1 — under the
+        4.5:1 floor, on the smallest text on the screen. My first reading said
+        6.55:1 because it assumed a flat dark ground instead of compositing
+        the actual photograph underneath. Deepening the first stop fixes every
+        label at once, which per-label alphas would not.
+      */
       .bgphoto .wash {
         position: absolute; inset: 0;
-        background: linear-gradient(196deg, rgba(11,11,12,.52) 0%, rgba(11,11,12,.8) 62%, rgba(11,11,12,.94) 100%);
+        background: linear-gradient(196deg, rgba(11,11,12,.74) 0%, rgba(11,11,12,.87) 58%, rgba(11,11,12,.96) 100%);
       }
       .chdark .hold { position: relative; max-width: 1440px; margin: 0 auto; padding: 0 clamp(20px, 3.4vw, 56px); }
-      .chdark .topbar2 {
-        display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
-        padding: 22px 0; border-bottom: 1px solid rgba(247,243,235,.16);
-      }
-      .chdark .back { display: inline-flex; align-items: center; gap: 12px; color: #f7f3eb; }
-      .chdark .back span { font: 400 11px/1 var(--mono); letter-spacing: .2em; color: rgba(247,243,235,.82); }
-      .chdark .mark b { color: rgba(247,243,235,.9); font-size: 14px; }
+      /*
+        The back button sits UNDER the header rule, not in it (owner, 17 Sep
+        2026: "the RECALL logo needs to always be on the same position… add a
+        back button right underneath the line"). The mark was on the left of
+        the overview and the right of a chapter, so it jumped across the
+        screen when you opened one. Now the header is the same object on both
+        and only what is beneath it changes.
+      */
+      .backrow { padding: 18px 0 0; }
+      .back { display: inline-flex; align-items: center; gap: 12px; color: var(--paper); }
+      .back span { font: 400 11px/1 var(--mono); letter-spacing: .2em; color: rgba(247,243,235,.86); }
+      .back:hover span, .back:focus-visible span { color: var(--paper); }
 
+      /*
+        The opening is one screen, and nothing else (owner: "this deserves to
+        be the height of one laptop screen — give it space, let it breathe").
+        Centred rather than top-aligned, so a channel with a short description
+        and one with a long one both sit on the same optical line instead of
+        hanging from the top bar with a field of empty underneath.
+      */
       .opening {
         display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
-        gap: clamp(28px, 4vw, 72px); align-items: start; padding: clamp(40px, 5vw, 76px) 0 0;
+        gap: clamp(28px, 4vw, 72px); align-items: center;
+        box-sizing: border-box; min-height: calc(100vh - 140px);
+        padding: clamp(32px, 4vh, 64px) 0;
       }
-      .opening .eyebrow { font: 400 11px/1 var(--mono); letter-spacing: .3em; color: rgba(247,243,235,.6); }
+      .opening .eyebrow { font: 400 11px/1 var(--mono); letter-spacing: .3em; color: rgba(247,243,235,.72); }
       .opening .n {
         display: block; font: 500 clamp(48px, 5.4vw, 84px)/1 var(--mono);
         color: rgba(247,243,235,.95); margin-top: clamp(16px, 1.8vw, 26px);
@@ -221,7 +261,7 @@
         color: rgba(247,243,235,.82); max-width: 40ch;
       }
       .opening .meta {
-        font: 400 10.5px/1 var(--mono); letter-spacing: .18em; color: rgba(247,243,235,.6);
+        font: 400 10.5px/1 var(--mono); letter-spacing: .18em; color: rgba(247,243,235,.72);
         margin-top: clamp(18px, 2vw, 26px);
       }
 
@@ -238,34 +278,39 @@
       .voice .play .bars { display: inline-flex; gap: 3.5px; }
       .voice .play .bars i { width: 3.5px; height: 15px; background: var(--paper); }
       .voice .body { flex: 1; min-width: 180px; }
-      .voice .who { display: block; font: 400 10px/1 var(--mono); letter-spacing: .2em; color: rgba(247,243,235,.6); }
+      .voice .who { display: block; font: 400 10px/1 var(--mono); letter-spacing: .2em; color: rgba(247,243,235,.72); }
       .voice .said { display: block; font: 400 15px/1.5 var(--sans); color: rgba(247,243,235,.92); margin-top: 9px; }
       .voice .track { display: flex; align-items: center; gap: 12px; margin-top: 13px; }
       .voice .rail { flex: 1; height: 3px; background: rgba(247,243,235,.22); }
       .voice .rail i { display: block; width: 0; height: 3px; background: var(--accent); }
-      .voice .time { font: 400 10.5px/1 var(--mono); color: rgba(247,243,235,.7); }
+      .voice .time { font: 400 10.5px/1 var(--mono); color: rgba(247,243,235,.72); }
 
-      .thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: clamp(10px, 1.2vw, 16px); }
+      /* Three across, two down — the rooster of small ones the owner asked
+         for, and a shape that holds whether the channel has two photographs
+         or two hundred. */
+      .thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 18px); }
       .thumbs .t {
         width: 100%; aspect-ratio: 4/3; border-radius: 14px; overflow: hidden;
         background: var(--backing); box-shadow: 0 16px 40px rgba(0,0,0,.34);
       }
       .thumbs .t img, .thumbs .t video { width: 100%; height: 100%; object-fit: cover; }
-      .striphint {
-        font: 400 10px/1 var(--mono); letter-spacing: .18em; color: rgba(247,243,235,.55);
-        margin-top: clamp(14px, 1.4vw, 18px);
-      }
-
-      .plates {
-        padding: clamp(56px, 6.5vw, 104px) 0 clamp(80px, 9vw, 132px);
-        display: flex; flex-direction: column; gap: clamp(56px, 6vw, 96px);
-      }
+      /*
+        One photograph, one screen. The owner's word for what this should feel
+        like was "luxurious" — which here means a single thing to look at at a
+        time, with room around it, rather than a column of plates you scroll
+        past. No gap between them: each already owns a full height, and a gap
+        on top of that is dead space, not breathing room.
+      */
+      .plates { padding: 0 0 clamp(48px, 6vh, 96px); display: flex; flex-direction: column; }
       .plate {
         display: grid; grid-template-columns: minmax(0, 3.4fr) minmax(0, 1fr);
-        gap: clamp(20px, 2.6vw, 40px); align-items: start;
+        gap: clamp(20px, 2.6vw, 44px); align-items: center;
+        /* border-box, or the padding is added ON TOP of the 100vh and every
+           plate spills eighty pixels past the screen it is supposed to fill. */
+        box-sizing: border-box; min-height: 100vh; padding: clamp(32px, 4vh, 56px) 0;
       }
       .platefig {
-        width: 100%; height: clamp(320px, 44vw, 660px); border-radius: 18px; overflow: hidden;
+        width: 100%; height: min(74vh, 720px); border-radius: 18px; overflow: hidden;
         background: var(--backing); box-shadow: 0 28px 66px rgba(0,0,0,.42);
       }
       .platefig img, .platefig video { width: 100%; height: 100%; object-fit: cover; }
@@ -273,7 +318,7 @@
       .plate .hair { height: 1px; background: rgba(247,243,235,.22); margin: 13px 0 0; }
       .plate .when {
         font: 400 10.5px/1.9 var(--mono); letter-spacing: .14em;
-        color: rgba(247,243,235,.66); margin-top: 13px; white-space: pre-line;
+        color: rgba(247,243,235,.72); margin-top: 13px; white-space: pre-line;
       }
       .plate .cap {
         margin: clamp(16px, 1.6vw, 22px) 0 0; font: 400 clamp(16px, 1.35vw, 19px)/1.66 var(--sans);
@@ -284,8 +329,8 @@
          1fr is a reading width, not a layout trick: below this it stops being
          a photograph beside its story and becomes a stripe beside a column. */
       @media (max-width: 900px) {
-        .opening { grid-template-columns: minmax(0, 1fr); }
-        .plate { grid-template-columns: minmax(0, 1fr); }
+        .opening { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+        .plate { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: clamp(40px,6vh,72px) 0; }
         .platefig { height: clamp(260px, 62vw, 460px); }
       }
 
@@ -298,10 +343,12 @@
         html, body { background: #fff !important; }
         .no-print { display: none !important; }
         .bgphoto { display: none !important; }
-        .chdark { background: #fff !important; min-height: 0 !important; }
-        .chdark * { color: #000 !important; box-shadow: none !important; }
+        .chdark, .sheet { background: #fff !important; min-height: 0 !important; }
+        .chdark *, .sheet * { color: #000 !important; box-shadow: none !important; }
+        .sheet .band, .sheet .people { border-color: rgba(0,0,0,.3) !important; }
         .chdark .plate .hair { background: rgba(0,0,0,.3) !important; }
-        .plate { break-inside: avoid; page-break-inside: avoid; }
+        .opening { min-height: 0 !important; }
+        .plate { break-inside: avoid; page-break-inside: avoid; min-height: 0 !important; padding: 0 0 8mm !important; }
         .platefig { height: 92mm !important; border-radius: 0 !important; }
         .thumbs .t { border-radius: 0 !important; }
         .cap { color: #000 !important; font-size: 12.5pt !important; }
@@ -355,14 +402,16 @@
             overview: "OVERZICHT", chapters: "De kanalen",
             hint1: "KLIK EEN KANAAL", hint2: "OM HET TE OPENEN",
             back: "TERUG", other: "EN",
-            stripHint: "SCROL VOOR ELKE FOTO, MET HAAR VERHAAL",
             plate: "FOTO ", empty: "Nog niets in dit kanaal.",
             emptyArchive: "Dit archief is nog leeg. Zodra er kanalen bij komen, staan ze hier.",
             nothingYet: "nog niets toegevoegd",
             recorded: "OPNAME", recordedOn: "INGESPROKEN ·",
             types: { album: "ALBUM", video: "VIDEO", documentary: "FILM", instruction: "INSTRUCTIE", stories: "VERHALEN" },
             photo: ["FOTO", "FOTO’S"], voice: ["STEM", "STEMMEN"],
-            photoLower: ["foto", "foto’s"], voiceLower: ["stem", "stemmen"],
+            /* What a contributor's line counts: everything they added, as one
+               number. Not photographs and voices separately — the owner wants
+               the name, how they are related, and how much they brought. */
+            added: ["herinnering", "herinneringen"],
             noneYet: "NOG LEEG"
           },
           en: {
@@ -374,14 +423,13 @@
             overview: "OVERVIEW", chapters: "The channels",
             hint1: "CLICK A CHANNEL", hint2: "TO OPEN IT",
             back: "BACK", other: "NL",
-            stripHint: "SCROLL FOR EVERY PHOTOGRAPH, WITH ITS STORY",
             plate: "PHOTOGRAPH ", empty: "Nothing in this channel yet.",
             emptyArchive: "This archive is still empty. Channels appear here as they are added.",
             nothingYet: "nothing added yet",
             recorded: "RECORDING", recordedOn: "RECORDED ·",
             types: { album: "ALBUM", video: "VIDEO", documentary: "FILM", instruction: "INSTRUCTION", stories: "STORIES" },
             photo: ["PHOTOGRAPH", "PHOTOGRAPHS"], voice: ["VOICE", "VOICES"],
-            photoLower: ["photograph", "photographs"], voiceLower: ["voice", "voices"],
+            added: ["memory", "memories"],
             noneYet: "STILL EMPTY"
           }
         };
@@ -473,6 +521,58 @@
           return parts.join(" · ");
         }
 
+        /*
+          The ground the overview and every chapter stand on: one photograph,
+          blurred to 46px under the display's own angled scrim, fixed so it
+          holds still while the page scrolls past it. Unreadable on purpose —
+          at that radius it is warmth and colour, not a picture of anybody.
+        */
+        function blurredGround(parent, href) {
+          if (!href) return;
+          var bg = put(parent, el("div", "bgphoto"));
+          var blur = put(bg, el("div", "blur"));
+          blur.style.backgroundImage = 'url("' + href.replace(/"/g, "%22") + '")';
+          put(bg, el("div", "wash"));
+        }
+
+        /*
+          The same header on the overview and on a chapter: the mark and the
+          archive's name on the left, the language switch and the stamp on the
+          right. One function, so the two cannot drift apart again.
+        */
+        function drawHeader(parent) {
+          var bar = put(parent, el("header", "topbar no-print"));
+          var row = put(bar, el("div", "row"));
+
+          var lock = put(row, el("button", "lockup"));
+          lock.setAttribute("type", "button");
+          markInto(lock);
+          put(lock, el("span", "of", t().archiveOf + " " + data.subject));
+          lock.addEventListener("click", function () { go(""); });
+
+          var right = put(row, el("div"));
+          right.style.cssText = "display:flex;align-items:center;gap:18px";
+          var swap = put(right, el("button", "langbtn", t().other));
+          swap.setAttribute("type", "button");
+          swap.addEventListener("click", function () {
+            lang = lang === "nl" ? "en" : "nl";
+            remember();
+            render();
+          });
+          put(right, el("span", "stamp", madeOn(false)));
+          return bar;
+        }
+
+        /** ← back to the overview, on its own row under the header rule. */
+        function drawBack(parent) {
+          var row = put(parent, el("div", "backrow no-print"));
+          var back = put(row, el("button", "back"));
+          back.setAttribute("type", "button");
+          put(back, arrow(true));
+          put(back, el("span", null, t().back));
+          back.addEventListener("click", function () { go("overzicht"); });
+        }
+
         function markInto(parent) {
           var m = put(parent, el("span", "mark"));
           put(m, el("b", null, "RECALL"));
@@ -533,25 +633,9 @@
         /* ── 2 · the overview ───────────────────────────────────────────── */
         function drawOverview() {
           var sheet = put(page, el("div", "sheet"));
+          blurredGround(sheet, data.cover);
 
-          var bar = put(sheet, el("header", "topbar no-print"));
-          var row = put(bar, el("div", "row"));
-          var lock = put(row, el("button", "lockup"));
-          lock.setAttribute("type", "button");
-          markInto(lock);
-          put(lock, el("span", "of", t().archiveOf + " " + data.subject));
-          lock.addEventListener("click", function () { go(""); });
-
-          var right = put(row, el("div"));
-          right.style.cssText = "display:flex;align-items:center;gap:18px";
-          var swap = put(right, el("button", "langbtn", t().other));
-          swap.setAttribute("type", "button");
-          swap.addEventListener("click", function () {
-            lang = lang === "nl" ? "en" : "nl";
-            remember();
-            render();
-          });
-          put(right, el("span", "stamp", madeOn(false)));
+          drawHeader(sheet);
 
           var main = put(sheet, el("main"));
           var band = put(main, el("div", "band"));
@@ -591,8 +675,8 @@
               put(side, el("span", "who", person.name));
               var did = [];
               if (person.relationship) did.push(person.relationship);
-              if (person.photos) did.push(plural(person.photos, t().photoLower));
-              if (person.voices) did.push(plural(person.voices, t().voiceLower));
+              var brought = (person.photos || 0) + (person.voices || 0);
+              if (brought) did.push(plural(brought, t().added));
               /* Somebody invited who has not added anything yet is still part
                  of this: the card says so rather than leaving an empty line
                  where a count should be. */
@@ -667,28 +751,15 @@
           var shots = pictures(channel);
           var lead = shots[0];
 
-          /*
-            Her own screen's move: the first photograph of the album, blurred
-            and scaled behind everything, fixed so it stays put while the
-            plates scroll past it. Only a photograph — a video's first frame
-            is not ours to freeze.
-          */
-          if (lead && lead.kind === "image") {
-            var bg = put(dark, el("div", "bgphoto"));
-            var blur = put(bg, el("div", "blur"));
-            blur.style.backgroundImage = 'url("' + lead.href.replace(/"/g, "%22") + '")';
-            put(bg, el("div", "wash"));
-          }
+          /* The album's own first photograph, not the archive's — a chapter
+             stands on its own ground. Only a photograph: a video's first
+             frame is not ours to freeze. */
+          if (lead && lead.kind === "image") blurredGround(dark, lead.href);
+
+          drawHeader(dark);
 
           var hold = put(dark, el("div", "hold"));
-
-          var bar = put(hold, el("div", "topbar2 no-print"));
-          var back = put(bar, el("button", "back"));
-          back.setAttribute("type", "button");
-          put(back, arrow(true));
-          put(back, el("span", null, t().back));
-          back.addEventListener("click", function () { go("overzicht"); });
-          markInto(put(bar, el("span")));
+          drawBack(hold);
 
           var opening = put(hold, el("div", "opening"));
           var left = put(opening, el("div"));
@@ -715,12 +786,11 @@
                 if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
               });
             });
-            put(right, el("div", "striphint no-print", t().stripHint));
           }
 
           if (!channel.items.length) {
             var none = put(hold, el("p", "intro", t().empty));
-            none.style.color = "rgba(247,243,235,.7)";
+            none.style.color = "rgba(247,243,235,.72)";
             none.style.padding = "clamp(40px,5vw,72px) 0 clamp(80px,9vw,132px)";
             return;
           }
@@ -752,7 +822,8 @@
           var channel = data.channels.filter(function (c) { return pad(c.number) === route; })[0];
           page.textContent = "";
           document.documentElement.setAttribute("lang", lang);
-          document.body.style.background = channel ? "#0b0b0c" : "#f7f3eb";
+          // Every screen stands on the same dark ground now, cover included.
+          document.body.style.background = "#0b0b0c";
 
           if (channel) drawChannel(channel);
           else if (route) drawOverview();

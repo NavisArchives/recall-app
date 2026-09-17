@@ -661,24 +661,61 @@ async function cards() {
  * regenerating the artwork is one command rather than a fresh family.
  */
 const PHOTO_SETS = [
+  /*
+    Albums the size a real album is (owner, 17 Sep 2026: "nobody's going to
+    make an album with three pictures — that's not even realistic").
+
+    There are twelve scenes in lib/scenes, so an album of eight reuses some of
+    them. That is fine and true to life: families photograph the same house,
+    the same table and the same street for thirty years, and the captions and
+    dates are what make each print its own. The instruction channels stay
+    short on purpose — an instruction with eight steps is a worse instruction.
+  */
   { number: 1, scenes: [
       ["house", "The front of the house, the summer we moved in.", "1998-06-14"],
       ["garden", "The apple tree at the bottom of the garden.", "1998-10-02"],
-      ["street", "Rue Verte, looking down towards the corner.", "1999-05-08"]] },
+      ["street", "Rue Verte, looking down towards the corner.", "1999-05-08"],
+      ["house", "The same view in winter, the year of the heavy snow.", "2001-01-20"],
+      ["garden", "The garden after your father finally cut the hedge.", "2002-07-11"],
+      ["table", "The kitchen table, before we changed the chairs.", "2004-03-05"],
+      ["street", "The corner shop, back when it was still a bakery.", "2006-09-30"],
+      ["house", "The front door, the day the new one went on.", "2009-05-18"]] },
   { number: 2, scenes: [
-      ["table", "Sunday lunch laid out, before anyone sat down.", "1999-03-21"]] },
+      ["table", "Sunday lunch laid out, before anyone sat down.", "1999-03-21"],
+      ["table", "The long table, pulled out into the garden.", "2000-06-25"],
+      ["garden", "Coffee afterwards, under the apple tree.", "2001-08-12"],
+      ["cup", "The good cups, which only came out on Sundays.", "2003-04-13"],
+      ["table", "Christmas lunch, the year everyone came.", "2005-12-25"],
+      ["house", "Everyone on the step afterwards, squinting.", "2007-07-08"]] },
   { number: 3, scenes: [
       ["kettle", "Fill the kettle and switch it on.", "1998-06-14"],
       ["pouring", "Once it clicks off, pour the water over the coffee.", "1998-06-14"],
       ["cup", "Let it stand a moment, then it is ready.", "1998-06-14"]] },
   { number: 4, scenes: [
-      ["album", "The prints she kept loose, never in a book.", "1996-08-30"]] },
+      ["album", "The prints she kept loose, never in a book.", "1996-08-30"],
+      ["drawer", "The tin they lived in, at the back of the dresser.", "1996-08-30"],
+      ["album", "A page she did start, and never finished.", "1997-02-14"],
+      ["street", "Somewhere in Ostend, nobody is sure which year.", "1988-07-01"],
+      ["wedding", "A wedding — not ours. We think it is Jeanne's.", "1979-05-26"],
+      ["farm", "The farm, from the album rather than the wall.", "1985-08-15"]] },
   { number: 5, scenes: [
-      ["plants", "The sill in the front room. They want water on Sundays.", "2001-04-11"]] },
+      ["plants", "The sill in the front room. They want water on Sundays.", "2001-04-11"],
+      ["pouring", "A small jug is enough — the big one drowns them.", "2001-04-11"],
+      ["plants", "The one by the window drinks more than it looks.", "2001-04-11"]] },
   { number: 6, scenes: [
-      ["farm", "The farm in August, the year of the long summer.", "1994-08-02"]] },
+      ["farm", "The farm in August, the year of the long summer.", "1994-08-02"],
+      ["garden", "The field behind the barn, before it was sold.", "1994-08-04"],
+      ["table", "Lunch outside, every day of those three weeks.", "1995-08-09"],
+      ["farm", "The barn, the summer before it came down.", "1996-08-21"],
+      ["street", "The lane up to the house, walked twice a day.", "1997-08-03"],
+      ["house", "The last August, with all the cousins.", "1998-08-16"]] },
   { number: 7, scenes: [
-      ["drawer", "What was in the drawer, laid out on the good cloth.", "2003-01-19"]] },
+      ["drawer", "What was in the drawer, laid out on the good cloth.", "2003-01-19"],
+      ["album", "Photographs with nothing written on the back.", "2003-01-19"],
+      ["wedding", "A wedding we cannot place. Somebody will know.", "1962-06-09"],
+      ["street", "A street that might be Borgerhout.", "1958-04-01"],
+      ["house", "A house nobody recognises at all.", "1960-01-01"],
+      ["cup", "The cup from the set that got broken.", "1971-11-30"]] },
   { number: 12, scenes: [
       ["wedding", "The tables after the speeches.", "1971-06-12"]] },
   { number: 13, scenes: [
