@@ -4,6 +4,15 @@
 
 ---
 
+> ⚠️ **SUPERSEDED IN PART — 17 Sept 2026.** Migration `057_two_ways_to_hold_it.sql` retired the
+> four-tier ladder below. The product now sells **two configurations — Recall (digital, her own
+> screen) and Recall Dock (media hub, keyboard, connected-card reader) — both €25/month or €275/year
+> (one month free)**, with the Dock's device cost confirmed at invoice because its landed cost is not
+> settled. A reader or keyboard alone becomes a package on top of Recall later, not a tier.
+> The margin tables, postcard economics, stock rules and hardware sections below remain valid.
+> The home service built on this pricing is `24-recall-archive-service.md`.
+
+
 ## The mechanism this is built around
 
 The business model is not a subscription to storage. It is a loop:
