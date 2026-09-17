@@ -155,6 +155,7 @@ function world(isOwner = true) {
       },
     ],
     places: [{ id: "pl-1", name: "Oostende" }],
+    media_people: [{ media_file_id: "m1", person_id: "p-subject" }],
     media_files: [
       {
         id: "m1",
@@ -435,6 +436,22 @@ describe("what the page is given to print (design “Recall Archief Editie”)",
 
     const without = wedding.items.find((i: any) => i.caption === null && i.kind === "image");
     expect(without.place).toBeNull();
+  });
+
+  it("names who is in a photograph — the subject included", async () => {
+    const data = pageData(await exportZip());
+    const wedding = data.channels.find((c: any) => c.number === 21);
+    const dated = wedding.items.find((i: any) => i.caption === "Maria en Jan op het stadhuis");
+
+    /*
+      Christine is deliberately absent from "who made this archive" — that is
+      a question about credit and the archive is about her, not by her. She is
+      in half the photographs, though, and her name belongs under them. The
+      two lists are built from different questions and this is the one that
+      proves they stayed different.
+    */
+    expect(dated.people).toContain("Christine");
+    expect(data.contributors.map((p: any) => p.name)).not.toContain("Christine");
   });
 
   it("tells each chapter what kind of thing it is, and gives the archive a face", async () => {

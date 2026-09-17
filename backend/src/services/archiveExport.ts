@@ -7,6 +7,7 @@ import { supabase } from "../config/supabase.js";
 import { openMedia } from "./mediaCache.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "./media.js";
 import { PLACE_COLUMNS } from "./dto.js";
+import { peopleInMedia } from "./vocabulary.js";
 
 /**
  * The archive they keep (M241).
@@ -64,6 +65,13 @@ export interface ExportMedia {
   taken_precision: "year" | "month" | "day" | null;
   /** Where it was taken, as the archive's own name for the place (059). */
   place: string | null;
+  /*
+    Who is in it, by name (059). Names rather than ids because the stick has
+    no database to look them up in — and the subject herself belongs in this
+    list. She is left out of "who made this", which is a different question;
+    she is very often in the photograph.
+  */
+  people: string[];
   display_order: number;
   created_by: string | null;
 }
@@ -252,11 +260,39 @@ export async function gatherArchive(archiveId: string): Promise<{
     }
   }
 
+  /*
+    Who is in each photograph (059), resolved to names here.
+
+    The name map is built from the UNFILTERED people rows — the subject is
+    excluded from "who made this archive", which is a question about credit,
+    but she is in half the photographs and her name belongs under them.
+  */
+  const nameOf = new Map(
+    ((peopleRows ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name])
+  );
+  let facesIn = new Map<string, string[]>();
+  try {
+    facesIn = await peopleInMedia(
+      archiveId,
+      ((mediaRows ?? []) as { id: string }[]).map((row) => row.id)
+    );
+  } catch (err) {
+    /* A name that cannot be read costs a line under a photograph; the
+       photographs themselves are the deliverable and still go out. */
+    console.error("[export] the people on the photographs could not be read", err);
+  }
+
   const byChannel = new Map<string, ExportMedia[]>();
   const tally = new Map<string, { photos: number; voices: number }>();
   for (const row of (mediaRows ?? []) as (ExportMedia & { channel_id: string; place_id: string | null })[]) {
     const list = byChannel.get(row.channel_id) ?? [];
-    list.push({ ...row, place: row.place_id ? places.get(row.place_id) ?? null : null });
+    list.push({
+      ...row,
+      place: row.place_id ? places.get(row.place_id) ?? null : null,
+      people: (facesIn.get(row.id) ?? [])
+        .map((id) => nameOf.get(id))
+        .filter((name): name is string => !!name),
+    });
     byChannel.set(row.channel_id, list);
     if (row.created_by) {
       const count = tally.get(row.created_by) ?? { photos: 0, voices: 0 };
@@ -342,6 +378,7 @@ interface PageChannel {
     taken_on: string | null;
     precision: string | null;
     place: string | null;
+    people: string[];
   }[];
 }
 
@@ -479,6 +516,7 @@ export async function streamArchiveExport(
         taken_on: item.taken_on,
         precision: item.taken_on ? item.taken_precision ?? "month" : null,
         place: item.place,
+        people: item.people,
       });
       fileCount += 1;
     }

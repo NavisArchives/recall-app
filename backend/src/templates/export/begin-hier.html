@@ -265,9 +265,24 @@
         screen when you opened one. Now the header is the same object on both
         and only what is beneath it changes.
       */
-      .backrow { padding: 18px 0 0; }
-      .back { display: inline-flex; align-items: center; gap: 12px; color: var(--paper); }
+      /*
+        The way back is a control, not two loose marks.
+
+        An arrow and a word sitting bare under the rule read as something that
+        had come off the page. The cover already establishes this product's
+        shape for "press this" — a thin outlined pill — so the back button is
+        the same shape at a smaller size, and the two are recognisably one
+        family.
+      */
+      .backrow { padding: 20px 0 0; }
+      .back {
+        display: inline-flex; align-items: center; gap: 12px;
+        padding: 10px 20px 10px 16px; border-radius: 999px;
+        border: 1px solid rgba(247,243,235,.32); color: var(--paper);
+        transition: background .18s ease, border-color .18s ease;
+      }
       .back span { font: 400 11px/1 var(--mono); letter-spacing: .2em; color: rgba(247,243,235,.86); }
+      .back:hover, .back:focus-visible { background: rgba(247,243,235,.1); border-color: rgba(247,243,235,.5); }
       .back:hover span, .back:focus-visible span { color: var(--paper); }
 
       /*
@@ -350,15 +365,51 @@
         background: var(--backing); box-shadow: 0 28px 66px rgba(0,0,0,.42);
       }
       .platefig img, .platefig video { width: 100%; height: 100%; object-fit: cover; }
-      .plate .no { font: 500 12px/1 var(--mono); letter-spacing: .2em; color: var(--plate-no); }
-      .plate .hair { height: 1px; background: rgba(247,243,235,.22); margin: 13px 0 0; }
-      .plate .when {
-        font: 400 10.5px/1.9 var(--mono); letter-spacing: .14em;
-        color: rgba(247,243,235,.72); margin-top: 13px; white-space: pre-line;
+      /*
+        The column beside a photograph, rebuilt to say what a photograph now
+        knows (059).
+
+        The workspace asks for four things when a photograph goes in — a
+        description, when, where and who is in it — and until now the archive
+        printed two of them, stacked in one mono block. It prints all four,
+        in the same order and under the same words the person filling it in
+        saw. The caption leads, because it is the sentence somebody wrote;
+        the facts sit under it as labelled rows, each a mono label over its
+        value, which is the pattern the rest of the site uses for a field.
+      */
+      /*
+        The folio, composed rather than typed out.
+
+        It was one salmon string, "FOTO 01", which made the accent colour do
+        a job it is not for — the accent is for the one thing you press, and
+        a plate number is not that. The word is a label now and the numeral
+        carries the weight, in the same light mono the cover and the chapter
+        opening lead with. White, and bigger.
+      */
+      .plate .no { display: flex; align-items: baseline; gap: 10px; }
+      .plate .no b {
+        font: 400 9.5px/1 var(--mono); letter-spacing: .22em; font-weight: 400;
+        color: rgba(247,243,235,.55);
       }
-      .plate .cap {
-        margin: clamp(16px, 1.6vw, 22px) 0 0; font: 400 clamp(16px, 1.35vw, 19px)/1.66 var(--sans);
-        color: var(--paper);
+      .plate .no i {
+        font: 300 clamp(22px, 2vw, 28px)/1 var(--mono); font-style: normal;
+        letter-spacing: -.01em; color: var(--paper);
+      }
+      .plate .hair { height: 1px; background: rgba(247,243,235,.22); margin: 14px 0 0; }
+      .facts { margin-top: clamp(18px, 1.8vw, 24px); display: flex; flex-direction: column; gap: clamp(15px, 1.5vw, 19px); }
+      .fact .k {
+        display: block; font: 400 9.5px/1 var(--mono); letter-spacing: .22em;
+        color: rgba(247,243,235,.55);
+      }
+      .fact .v {
+        display: block; margin-top: 7px; font: 400 14.5px/1.5 var(--sans);
+        color: rgba(247,243,235,.92);
+      }
+      /* The description is a labelled row like the rest, but its value keeps
+         the weight — it is the sentence somebody wrote, not a fact. */
+      .fact .v.cap {
+        font: 400 clamp(16px, 1.35vw, 19px)/1.6 var(--sans);
+        color: var(--paper); text-wrap: pretty; margin-top: 9px;
       }
 
       /* One column on a phone or a narrow window. The plate's 3.4fr against
@@ -432,7 +483,7 @@
             archiveOf: "Les archives de",
             madePrefix: "RÉALISÉ EN",
             offline1: "TOUT EST SUR CETTE CLÉ", offline2: "AUCUNE CONNEXION N’EST NÉCESSAIRE",
-            overview: "APERÇU", chapters: "Les canaux", contributors: "CONTRIBUTEURS",
+            overview: "APERÇU", chapters: "Les canaux", contributors: "CONTRIBUTEURS", fDesc: "DESCRIPTION", fWhen: "QUAND", fWhere: "OÙ", fWho: "QUI",
             hint1: "CLIQUEZ SUR UN CANAL", hint2: "POUR L’OUVRIR",
             back: "RETOUR",
             plate: "PHOTO ", empty: "Rien encore dans ce canal.",
@@ -453,7 +504,7 @@
             archiveOf: "Het archief van",
             madePrefix: "GEMAAKT IN",
             offline1: "ALLES STAAT OP DEZE STICK", offline2: "ER IS GEEN INTERNET NODIG",
-            overview: "OVERZICHT", chapters: "De kanalen", contributors: "BIJDRAGERS",
+            overview: "OVERZICHT", chapters: "De kanalen", contributors: "BIJDRAGERS", fDesc: "BESCHRIJVING", fWhen: "WANNEER", fWhere: "WAAR", fWho: "WIE",
             hint1: "KLIK EEN KANAAL", hint2: "OM HET TE OPENEN",
             back: "TERUG",
             plate: "FOTO ", empty: "Nog niets in dit kanaal.",
@@ -474,7 +525,7 @@
             archiveOf: "The archive of",
             madePrefix: "MADE IN",
             offline1: "EVERYTHING IS ON THIS DRIVE", offline2: "NO INTERNET IS NEEDED",
-            overview: "OVERVIEW", chapters: "The channels", contributors: "CONTRIBUTORS",
+            overview: "OVERVIEW", chapters: "The channels", contributors: "CONTRIBUTORS", fDesc: "DESCRIPTION", fWhen: "WHEN", fWhere: "WHERE", fWho: "WHO IS IN IT",
             hint1: "CLICK A CHANNEL", hint2: "TO OPEN IT",
             back: "BACK",
             plate: "PHOTOGRAPH ", empty: "Nothing in this channel yet.",
@@ -547,7 +598,14 @@
           var opts = { year: "numeric", timeZone: "UTC" };
           if (precision !== "year") opts.month = "long";
           if (precision === "day") opts.day = "numeric";
-          return at.toLocaleDateString(t().locale, opts).toUpperCase();
+          /*
+            Natural case, not shouted. It used to come back upper-cased
+            because its only home was a mono all-caps block; it now sits as
+            the value of a labelled row, where the LABEL carries the caps and
+            "3 AOÛT 1978" reads like an error message. The one place that
+            still wants capitals asks for them itself.
+          */
+          return at.toLocaleDateString(t().locale, opts);
         }
 
         function madeOn(withPrefix) {
@@ -779,7 +837,7 @@
 
           var body = put(box, el("span", "body"));
           var stamp = when(item.taken_on, item.precision);
-          put(body, el("span", "who", stamp ? t().recordedOn + " " + stamp : t().recorded));
+          put(body, el("span", "who", stamp ? t().recordedOn + " " + stamp.toUpperCase() : t().recorded));
           if (item.caption) put(body, el("span", "said", "“" + item.caption + "”"));
           var track = put(body, el("span", "track"));
           var rail = put(track, el("span", "rail"));
@@ -869,14 +927,30 @@
             put(fig, media);
 
             var side = put(plate, el("div"));
-            put(side, el("div", "no", t().plate + pad(i + 1)));
+            var folio = put(side, el("div", "no"));
+            put(folio, el("b", null, t().plate.trim()));
+            put(folio, el("i", null, pad(i + 1)));
             put(side, el("div", "hair"));
-            var stamp = when(item.taken_on, item.precision);
-            var lines = [];
-            if (stamp) lines.push(stamp);
-            if (item.place) lines.push(item.place.toUpperCase());
-            if (lines.length) put(side, el("div", "when", lines.join("\n")));
-            if (item.caption) put(side, el("p", "cap", item.caption));
+
+            /* Description, when, where, who — the four the workspace asks for
+               when a photograph goes in, under the same words the person
+               filling it in saw. Each is printed only when they answered it: a
+               labelled row with nothing under it is worse than no row. */
+            var facts = [
+              [t().fDesc, item.caption, "cap"],
+              [t().fWhen, when(item.taken_on, item.precision), ""],
+              [t().fWhere, item.place, ""],
+              [t().fWho, (item.people || []).join(" · "), ""],
+            ].filter(function (row) { return row[1]; });
+
+            if (facts.length) {
+              var list = put(side, el("div", "facts"));
+              facts.forEach(function (row) {
+                var line = put(list, el("div", "fact"));
+                put(line, el("span", "k", row[0]));
+                put(line, el("span", "v" + (row[2] ? " " + row[2] : ""), row[1]));
+              });
+            }
           });
         }
 
