@@ -70,7 +70,7 @@ export function ChannelPreviewPage() {
         />
       }
     >
-      {isLoading && <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>}
+      {isLoading && <p style={{ color: "var(--fg-soft)" }}>Loading…</p>}
 
       {/*
         A channel that is not this family's comes back as a plain refusal,
@@ -83,7 +83,7 @@ export function ChannelPreviewPage() {
         archive answering; anything else is us failing to ask.
       */}
       {error && !isLoading && (
-        <p style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p style={{ color: "var(--fg-soft)" }}>
           {isGenuinelyMissing(error)
             ? "That channel is not in this archive."
             : "This channel could not be loaded, so we cannot say whether it is here."}

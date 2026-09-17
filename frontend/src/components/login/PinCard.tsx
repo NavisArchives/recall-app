@@ -60,7 +60,7 @@ export function PinCard({
         >
           {title}
         </p>
-        <p className="mt-2 text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p className="mt-2 text-[13px]" style={{ color: "var(--fg-soft)" }}>
           {subtitle}
         </p>
 
@@ -74,7 +74,7 @@ export function PinCard({
         <div className="mt-7 flex w-full flex-col items-stretch">{children}</div>
 
         {footer && (
-          <div className="mt-6 text-[12px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
+          <div className="mt-6 text-[12px]" style={{ color: "var(--fg-hint)" }}>
             {footer}
           </div>
         )}

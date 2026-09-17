@@ -30,7 +30,7 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Back"
-      className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06]"
+      className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-[rgba(var(--ink),0.06)]"
       style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.14)" }}
     >
       <ArrowLeft size={18} strokeWidth={1.9} style={{ color: "rgba(var(--ink-cream),.8)" }} />
@@ -99,7 +99,7 @@ export function ChooserHeader({
           style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
           <Wordmark size={16} style={{ color: "var(--cream)" }} />
-          <span className="text-[11px] font-light italic" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+          <span className="text-[11px] font-light italic" style={{ color: "var(--fg-soft)" }}>
             A living archive
           </span>
         </div>
@@ -156,7 +156,7 @@ export function ChooserShell({
         >
           {title}
         </p>
-        <p className="mt-3.5 text-center text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p className="mt-3.5 text-center text-[13px]" style={{ color: "var(--fg-soft)" }}>
           {subtitle}
         </p>
 
@@ -176,7 +176,7 @@ export function ChooserShell({
 
         <div className="flex items-center justify-center gap-5">
         {footNote && (
-          <p className="text-[12px]" style={{ color: "rgba(var(--ink-cream),.4)" }}>
+          <p className="text-[12px]" style={{ color: "var(--fg-dim)" }}>
             {footNote}
           </p>
         )}
@@ -187,7 +187,7 @@ export function ChooserShell({
           <button
             type="button"
             onClick={onSignOut}
-            className="flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] transition-colors hover:bg-white/[0.06]"
+            className="flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] transition-colors hover:bg-[rgba(var(--ink),0.06)]"
             style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
           >
             <LogOut size={15} strokeWidth={1.8} aria-hidden />
@@ -241,7 +241,7 @@ function CardFace({
     <span
       aria-hidden
       style={{ width: size, height: size, fontSize: size / 3, ...ring }}
-      className="flex flex-none items-center justify-center rounded-full bg-white/10 font-medium"
+      className="flex flex-none items-center justify-center rounded-full bg-[rgba(var(--ink),0.1)] font-medium"
     >
       {name.charAt(0)}
     </span>
@@ -303,14 +303,14 @@ export function SubjectCard({
         >
           {name}
         </span>
-        <span className="text-[11px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <span className="text-[11px]" style={{ color: "var(--fg-soft)" }}>
           Her main screen
         </span>
       </span>
       <span className={TILE_CHIP} style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}>
         MAIN SCREEN
       </span>
-      <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "rgba(var(--ink-cream),.45)" }}>
+      <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "var(--fg-dim)" }}>
         Back to her channels, just as she left them.
       </span>
     </button>
@@ -362,7 +362,7 @@ export function ProfileTile({
         >
           {person.name}
         </span>
-        <span className="text-[11px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <span className="text-[11px]" style={{ color: "var(--fg-soft)" }}>
           {person.relationship ?? (person.role === "admin" ? "Administrator" : "Co-author")}
         </span>
       </span>
@@ -379,7 +379,7 @@ export function ProfileTile({
         {chip}
       </span>
       {person.isYou && (
-        <span className="font-mono text-[9px] tracking-[0.2em]" style={{ color: "var(--accent)" }}>
+        <span className="font-mono text-[9px] tracking-[0.2em]" style={{ color: "var(--accent-on-tint)" }}>
           YOU
         </span>
       )}
@@ -398,7 +398,7 @@ export function FirstTimeTile({ onClick }: { onClick: () => void }) {
     >
       <span
         className="flex h-[84px] w-[84px] items-center justify-center rounded-full text-[30px] font-light"
-        style={{ border: "1px dashed rgba(var(--ink),.3)", color: "rgba(var(--ink-cream),.6)" }}
+        style={{ border: "1px dashed rgba(var(--ink),.3)", color: "var(--fg-soft)" }}
       >
         +
       </span>
@@ -406,7 +406,7 @@ export function FirstTimeTile({ onClick }: { onClick: () => void }) {
         <span className="block text-[15px] font-medium" style={{ color: "rgba(var(--ink-cream),.85)" }}>
           First time here?
         </span>
-        <span className="mt-[5px] block text-[11px] leading-[1.4]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
+        <span className="mt-[5px] block text-[11px] leading-[1.4]" style={{ color: "var(--fg-hint)" }}>
           Find your name +<br />enter your code.
         </span>
       </span>
@@ -497,7 +497,7 @@ export function SeeMoreCard({
                 left: i * 22,
                 background: "rgba(var(--ink),.12)",
                 border: "2px solid #121113",
-                color: "#F2F1EE",
+                color: "var(--cream)",
               }}
             >
               {person.name.charAt(0).toUpperCase()}
@@ -519,10 +519,10 @@ export function SeeMoreCard({
         </span>
       </span>
 
-      <span className="text-[15px] font-semibold" style={{ color: "#F2F1EE", letterSpacing: "-.01em" }}>
+      <span className="text-[15px] font-semibold" style={{ color: "var(--cream)", letterSpacing: "-.01em" }}>
         See more
       </span>
-      <span className="-mt-1.5 text-[10.5px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+      <span className="-mt-1.5 text-[10.5px]" style={{ color: "var(--fg-soft)" }}>
         {hidden.length} more {hidden.length === 1 ? "contributor" : "contributors"}
       </span>
       <span className={TILE_CHIP} style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}>

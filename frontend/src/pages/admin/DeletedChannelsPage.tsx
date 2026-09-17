@@ -163,7 +163,7 @@ export function DeletedChannelsPage() {
       {/* One half arrived and the other did not: show what is real, and
           do not let the missing half read as an empty one. */}
       {partiallyFailed(parts) && (
-        <p className="mt-6 text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <p className="mt-6 text-[13px]" style={{ color: "var(--fg-soft)" }}>
           Some of this could not be loaded, so the list below may be incomplete.
         </p>
       )}
@@ -214,7 +214,7 @@ export function DeletedChannelsPage() {
                     }}
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-white/[0.03]">
+                  <span className="flex h-full w-full items-center justify-center bg-[rgba(var(--ink),0.03)]">
                     <ImageIcon className="h-7 w-7 text-fg-faint" aria-hidden />
                   </span>
                 )}

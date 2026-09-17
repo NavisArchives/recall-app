@@ -111,7 +111,7 @@ export function NowPlayingBar() {
                       width: 7,
                       height: 7,
                       background:
-                        i < screen.photo_index! ? "rgba(var(--ink-cream),.45)" : "rgba(var(--ink),.16)",
+                        i < screen.photo_index! ? "var(--fg-dim)" : "rgba(var(--ink),.16)",
                     }
               }
             />
@@ -123,7 +123,7 @@ export function NowPlayingBar() {
         type="button"
         onClick={() => navigate("/admin/shelf")}
         className="flex-none rounded-full px-[18px] py-[11px] text-[12px] font-medium leading-none"
-        style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+        style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
       >
         Change channel
       </button>

@@ -304,7 +304,7 @@ export function AddFlow({
               type="button"
               onClick={() => void refetchChannels()}
               className="rounded-full py-3 text-center text-[14px] font-medium"
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               Try again
             </button>
@@ -328,7 +328,7 @@ export function AddFlow({
                 className="flex items-center gap-3.5 rounded-[16px] border p-[18px] text-left"
                 style={EDGE}
               >
-                <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[12px] bg-white/[.08]">
+                <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[12px] bg-[rgba(var(--ink),.08)]">
                   <ImageIcon className="h-5 w-5" />
                 </span>
                 <span>
@@ -372,7 +372,7 @@ export function AddFlow({
                   className="flex min-h-[54px] items-center gap-3.5 text-left"
                   style={{ borderBottom: "1px solid rgba(var(--ink),.08)" }}
                 >
-                  <span className="h-10 w-10 flex-none overflow-hidden rounded-[10px] bg-white/[.06]">
+                  <span className="h-10 w-10 flex-none overflow-hidden rounded-[10px] bg-[rgba(var(--ink),.06)]">
                     {c.cover_url && (
                       <img src={c.cover_url} alt="" className="h-full w-full object-cover" />
                     )}
@@ -417,7 +417,7 @@ export function AddFlow({
           <label className="block">
             <span className="flex justify-between">
               <span className={LABEL}>TITLE *</span>
-              <span className="font-mono text-[10px] text-white/30">{title.length}/80</span>
+              <span className="font-mono text-[10px] text-[color:rgba(var(--ink),0.3)]">{title.length}/80</span>
             </span>
             <input
               value={title}
@@ -443,7 +443,7 @@ export function AddFlow({
                   style={
                     type === t
                       ? { background: "var(--accent)", color: "var(--accent-foreground)", fontWeight: 500 }
-                      : { color: "rgba(var(--ink),.6)" }
+                      : { color: "var(--fgw-soft)" }
                   }
                 >
                   {t}
@@ -486,7 +486,7 @@ export function AddFlow({
                     style={
                       privacy === level
                         ? { background: "var(--accent)", color: "var(--accent-foreground)", fontWeight: 500 }
-                        : { color: "rgba(var(--ink),.6)" }
+                        : { color: "var(--fgw-soft)" }
                     }
                   >
                     {level === 1 ? "Private" : level === 2 ? "Chosen" : "Everyone"}
@@ -844,7 +844,7 @@ function CaptionSheet({
       <label className="mt-4 block">
         <span className="flex justify-between">
           <span className={LABEL}>DESCRIPTION</span>
-          <span className="font-mono text-[10px] text-white/30">{item.caption.length}/200</span>
+          <span className="font-mono text-[10px] text-[color:rgba(var(--ink),0.3)]">{item.caption.length}/200</span>
         </span>
         <textarea
           value={item.caption}

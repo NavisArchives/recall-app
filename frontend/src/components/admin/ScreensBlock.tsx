@@ -300,7 +300,7 @@ export function ScreenRow({
                     {screen.is_recall_device && (
                       <span
                         className="min-h-[44px] sm:min-h-0 rounded-full px-2.5 py-[5px] font-mono text-[9px] leading-none tracking-[0.08em]"
-                        style={{ background: "var(--accent-tint)", color: "var(--accent)" }}
+                        style={{ background: "var(--accent-tint)", color: "var(--accent-on-tint)" }}
                       >
                         RECALL DEVICE
                       </span>

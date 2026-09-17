@@ -46,9 +46,9 @@ export function queueLabel(state: CardState | null): string {
 }
 
 export const PILL_STYLE: Record<PillTone, { background: string; color: string }> = {
-  grey: { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink),.6)" },
+  grey: { background: "rgba(var(--ink),.08)", color: "var(--fgw-soft)" },
   amber: { background: "var(--accent-tint)", color: "var(--accent-soft)" },
-  green: { background: "oklch(0.72 0.16 150 / .25)", color: "oklch(0.85 0.12 150)" },
+  green: { background: "var(--live-fill)", color: "var(--on-live)" },
   alarm: { background: "transparent", color: "var(--destructive-soft)" },
 };
 

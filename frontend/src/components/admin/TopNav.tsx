@@ -54,8 +54,8 @@ export function TopNav() {
               ? // Cream, not amber: the active tab is where you are, which is a
                 // fact rather than an alarm. Amber stays for things that ask.
                 {
-                  background: "var(--cream)",
-                  color: "var(--on-cream)",
+                  background: "var(--chip-on)",
+                  color: "var(--on-chip-on)",
                   fontWeight: 500,
                   padding: "9px 17px",
                 }
@@ -70,7 +70,7 @@ export function TopNav() {
                   className="rounded-full font-mono text-[10px] font-medium leading-none"
                   style={
                     isActive
-                      ? { background: "rgba(0,0,0,.12)", color: "var(--on-cream)", padding: "3px 7px" }
+                      ? { background: "rgba(0,0,0,.12)", color: "var(--on-chip-on)", padding: "3px 7px" }
                       : {
                           background: "rgba(var(--accent-channels),.18)",
                           color: "var(--accent-soft)",

@@ -89,7 +89,7 @@ export function ChannelTile({
       {channel.cover_url ? (
         <img src={thumb(channel.cover_url, 640)} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center bg-white/[0.02]">
+        <span className="absolute inset-0 flex items-center justify-center bg-[rgba(var(--ink),0.02)]">
           <ImageIcon className="h-7 w-7" style={{ color: "rgba(var(--ink-cream),.28)" }} aria-hidden />
         </span>
       )}
@@ -103,7 +103,7 @@ export function ChannelTile({
         }}
       />
 
-      <span className="absolute inset-x-3.5 top-3.5 flex items-center justify-between">
+      <span className="on-media absolute inset-x-3.5 top-3.5 flex items-center justify-between">
         {live ? (
           <span
             className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 font-mono text-[10px] tracking-[0.16em]"
@@ -145,7 +145,7 @@ export function ChannelTile({
               ? "1.5px solid rgba(var(--ink-cream),.18)"
               : linked
                 ? "1.5px solid rgba(var(--ink-cream),.75)"
-                : "1.5px dashed rgba(var(--ink-cream),.5)",
+                : "1.5px dashed var(--fg-quiet)",
             opacity: cardsUnread ? 0.5 : 1,
             background: "rgba(11,11,12,.35)",
           }}
@@ -154,10 +154,10 @@ export function ChannelTile({
         </span>
       </span>
 
-      <span className="absolute inset-x-5 bottom-[18px] block">
+      <span className="on-media absolute inset-x-5 bottom-[18px] block">
         <span className="flex items-baseline gap-2.5">
           {live && (
-            <span className="font-mono text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <span className="font-mono text-[13px]" style={{ color: "var(--fg-soft)" }}>
               {number}
             </span>
           )}

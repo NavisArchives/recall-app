@@ -144,14 +144,14 @@ export function Select({
         className="pressable flex h-[50px] w-full items-center justify-between rounded-[10px] px-4 text-[15px]"
         style={{
           border: open ? "2px solid var(--accent)" : "1px solid rgba(var(--ink),.22)",
-          color: value ? "var(--fg)" : "rgba(var(--ink),.35)",
+          color: value ? "var(--fg)" : "var(--fgw-faint)",
         }}
       >
         <span>{value || placeholder}</span>
         <ChevronDown
           className="h-3.5 w-3.5 transition-transform"
           style={{
-            color: open ? "var(--accent)" : "rgba(var(--ink),.5)",
+            color: open ? "var(--accent)" : "var(--fgw-quiet)",
             transform: open ? "rotate(180deg)" : undefined,
           }}
           aria-hidden
@@ -168,7 +168,7 @@ export function Select({
             ...(openUp ? { bottom: "calc(100% + 8px)" } : { top: "calc(100% + 8px)" }),
             background: "var(--panel-menu)",
             border: "1px solid rgba(var(--ink),.18)",
-            boxShadow: "0 20px 44px rgba(0,0,0,.65)",
+            boxShadow: "var(--shadow-menu)",
           }}
         >
           {options.map((option) => {
@@ -186,7 +186,7 @@ export function Select({
                 className="pressable flex w-full items-center justify-between rounded-lg px-3.5 py-[11px] text-left text-sm"
                 style={
                   current
-                    ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent)", fontWeight: 500 }
+                    ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent-on-tint)", fontWeight: 500 }
                     : { color: "rgba(var(--ink),.85)" }
                 }
               >
@@ -207,7 +207,7 @@ export function Select({
                   setOpen(false);
                 }}
                 className="pressable w-full rounded-lg px-3.5 py-[11px] text-left text-sm italic"
-                style={{ color: "rgba(var(--ink),.5)" }}
+                style={{ color: "var(--fgw-quiet)" }}
               >
                 Other…
               </button>

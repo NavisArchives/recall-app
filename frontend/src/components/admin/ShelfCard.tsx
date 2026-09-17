@@ -51,7 +51,7 @@ export function ShelfCard({
           border: live ? "2px solid var(--live)" : "1px solid rgba(var(--ink),.22)",
           borderRadius: 12,
           background: live ? "var(--panel-menu-live)" : "var(--panel-menu)",
-          boxShadow: "0 18px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(var(--ink),.14)",
+          boxShadow: "var(--shadow-tile), inset 0 1px 0 rgba(var(--ink),.14)",
           cursor: "pointer",
         }}
       >
@@ -62,7 +62,7 @@ export function ShelfCard({
           {channel.cover_url ? (
             <img src={channel.cover_url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full w-full items-center justify-center bg-white/[0.04]">
+            <span className="flex h-full w-full items-center justify-center bg-[rgba(var(--ink),0.04)]">
               <ImageIcon className="h-8 w-8 text-fg-faint" aria-hidden />
             </span>
           )}

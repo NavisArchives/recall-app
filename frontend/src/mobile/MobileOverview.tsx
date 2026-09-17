@@ -167,7 +167,7 @@ export function MobileOverview() {
             className="h-24 w-24 rounded-full object-cover"
           />
         ) : (
-          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-white/10 text-3xl font-medium">
+          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[rgba(var(--ink),0.1)] text-3xl font-medium">
             {name.charAt(0)}
           </span>
         )}
@@ -212,7 +212,7 @@ export function MobileOverview() {
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
           <span className={LABEL}>MISSIONS</span>
-          <Link to="/admin/missions" className="text-[11px] text-white/50">
+          <Link to="/admin/missions" className="text-[11px] text-[color:rgba(var(--ink),0.5)]">
             See all →
           </Link>
         </div>
@@ -246,14 +246,14 @@ export function MobileOverview() {
                 {meta && (
                   <p
                     className="mt-1.5 text-[12px] leading-[1.4]"
-                    style={{ color: lead ? "rgba(var(--ink),.8)" : "rgba(var(--ink),.5)" }}
+                    style={{ color: lead ? "rgba(var(--ink),.8)" : "var(--fgw-quiet)" }}
                   >
                     {meta}
                   </p>
                 )}
                 <span
                   className="mt-auto pt-2.5 font-mono text-[9px] tracking-[0.14em]"
-                  style={{ color: lead ? "rgba(var(--ink),.7)" : "rgba(var(--ink),.45)" }}
+                  style={{ color: lead ? "rgba(var(--ink),.7)" : "var(--fgw-dim)" }}
                 >
                   {missionStatusLabel(mission)}
                 </span>
@@ -311,7 +311,7 @@ export function MobileOverview() {
             MISSIONS does — one shape for "there is more, over here". */}
         <div className="flex items-baseline justify-between">
           <span className={LABEL}>RECENT ACTIVITY</span>
-          <Link to="/admin/activity" className="text-[11px] text-white/50">
+          <Link to="/admin/activity" className="text-[11px] text-[color:rgba(var(--ink),0.5)]">
             See all →
           </Link>
         </div>
@@ -324,7 +324,7 @@ export function MobileOverview() {
               </p>
               {count !== null && (
                 <span
-                  className="flex-none rounded-full px-2 py-0.5 font-mono text-[11px] text-white/70"
+                  className="flex-none rounded-full px-2 py-0.5 font-mono text-[11px] text-[color:rgba(var(--ink),0.7)]"
                   style={{ background: "rgba(var(--ink),.1)" }}
                 >
                   +{count}

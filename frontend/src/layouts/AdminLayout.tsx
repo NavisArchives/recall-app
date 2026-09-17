@@ -87,7 +87,7 @@ function AdminLayoutDesktop() {
           <Wordmark size={16} style={{ color: "var(--cream)" }} />
           <span
             className="hidden text-[11px] font-light italic leading-none xl:inline"
-            style={{ color: "rgba(var(--ink-cream),.6)" }}
+            style={{ color: "var(--fg-soft)" }}
           >
             A living archive
           </span>

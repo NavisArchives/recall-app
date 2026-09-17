@@ -23,7 +23,7 @@ import { listState } from "@/lib/listState";
  */
 
 const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
-const COUNTER = "font-mono text-[10px] text-white/30";
+const COUNTER = "font-mono text-[10px] text-[color:rgba(var(--ink),0.3)]";
 const INPUT =
   "mt-2 w-full rounded-[10px] border bg-transparent px-4 text-[15px] outline-none focus:border-accent";
 const BORDER = { borderColor: "rgba(var(--ink),.22)" };
@@ -942,7 +942,7 @@ export function EditChannel() {
                 one sentence that explains the page's limits defeats it. */}
             <div
               className="mt-2 text-[13px] leading-[1.4] md:truncate"
-              style={{ color: "rgba(var(--ink-cream),.55)" }}
+              style={{ color: "var(--fg-hint)" }}
             >
               {channel.author?.name ? `Added by ${channel.author.name} · ` : ""}
               {channel.date
@@ -1031,7 +1031,7 @@ export function EditChannel() {
                     ? "mission-lift"
                     : ""
               }`}
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               {saving ? "Saving…" : "Save"}
             </button>
@@ -1314,7 +1314,7 @@ export function EditChannel() {
                   onDragStart={() => handleDragStart(index)}
                   className="flex-none cursor-grab"
                 >
-                  <GripVertical className="h-5 w-4 text-white/35" aria-hidden />
+                  <GripVertical className="h-5 w-4 text-[color:rgba(var(--ink),0.35)]" aria-hidden />
                 </span>
 
                 {item.file_type === "video" ? (
@@ -1330,7 +1330,7 @@ export function EditChannel() {
                     className="h-[88px] w-[88px] flex-none rounded-lg object-cover"
                   />
                 ) : (
-                  <span className="flex h-[88px] w-[88px] flex-none items-center justify-center rounded-lg bg-white/[0.06]">
+                  <span className="flex h-[88px] w-[88px] flex-none items-center justify-center rounded-lg bg-[rgba(var(--ink),0.06)]">
                     <ImageIcon className="h-6 w-6 text-fg-faint" aria-hidden />
                   </span>
                 )}
@@ -1381,7 +1381,7 @@ export function EditChannel() {
                               ? "DESCRIPTION — EDITING"
                               : "DESCRIPTION"}
                         </span>
-                        <span className="font-mono text-[9px] text-white/30">
+                        <span className="font-mono text-[9px] text-[color:rgba(var(--ink),0.3)]">
                           {caption.length}/{CAPTION_MAX}
                         </span>
                       </div>
@@ -1395,7 +1395,7 @@ export function EditChannel() {
                         onChange={(e) =>
                           setCaptions((prev) => ({ ...prev, [item.id]: e.target.value }))
                         }
-                        className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-white/35"
+                        className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
                       />
                     </div>
 
@@ -1403,7 +1403,7 @@ export function EditChannel() {
                       type="button"
                       onClick={() => setRemoving(item)}
                       aria-label="Remove this file"
-                      className="flex-none text-white/45 transition-colors hover:text-fg"
+                      className="flex-none text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
                     >
                       <X className="h-4 w-4" aria-hidden />
                     </button>
@@ -1454,10 +1454,10 @@ export function EditChannel() {
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex justify-between">
-                          <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
+                          <span className="font-mono text-[9px] tracking-[0.14em] text-[color:rgba(var(--ink),0.4)]">
                             DESCRIPTION · WILL BE ADDED WHEN YOU SAVE
                           </span>
-                          <span className="font-mono text-[9px] text-white/30">
+                          <span className="font-mono text-[9px] text-[color:rgba(var(--ink),0.3)]">
                             {p.caption.length}/{CAPTION_MAX}
                           </span>
                         </div>
@@ -1472,7 +1472,7 @@ export function EditChannel() {
                               prev.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x))
                             )
                           }
-                          className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.6] outline-none placeholder:italic placeholder:text-white/35"
+                          className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.6] outline-none placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
                         />
                       </div>
                     </div>
@@ -1526,10 +1526,10 @@ export function EditChannel() {
                 ) : (
                   <>
                     <div className="flex justify-between">
-                      <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
+                      <span className="font-mono text-[9px] tracking-[0.14em] text-[color:rgba(var(--ink),0.4)]">
                         DESCRIPTION · WILL BE ADDED WHEN YOU SAVE
                       </span>
-                      <span className="font-mono text-[9px] text-white/30">
+                      <span className="font-mono text-[9px] text-[color:rgba(var(--ink),0.3)]">
                         {p.caption.length}/{CAPTION_MAX}
                       </span>
                     </div>
@@ -1543,7 +1543,7 @@ export function EditChannel() {
                           prev.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x))
                         )
                       }
-                      className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-white/35"
+                      className="mt-1.5 w-full resize-none bg-transparent text-sm leading-[1.5] outline-none placeholder:italic placeholder:text-[color:rgba(var(--ink),0.35)]"
                     />
                   </>
                 )}
@@ -1555,7 +1555,7 @@ export function EditChannel() {
                   setPending((prev) => prev.filter((_, j) => j !== i));
                 }}
                 aria-label="Remove this file"
-                className="flex-none text-white/45 transition-colors hover:text-fg"
+                className="flex-none text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>

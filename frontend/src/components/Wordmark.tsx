@@ -57,7 +57,14 @@ export function Wordmark({
       style={{
         display: "inline-flex",
         alignItems: "flex-end",
-        gap: "0.055em",
+        /*
+          The design's gap is 0.055em, which is 4px beside 76px caps and a
+          useless 0.9px beside 16px ones — at header size the dot sat against
+          the L and read as part of the letter. The floor keeps the full stop
+          a full stop at every size; above about 36px the relative value takes
+          over again and matches the reference exactly.
+        */
+        gap: "max(2px, 0.055em)",
         fontSize: size,
         lineHeight: 0.8,
         ...style,

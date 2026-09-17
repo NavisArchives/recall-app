@@ -320,7 +320,7 @@ export function CardsPage() {
                   className="min-h-[44px] sm:min-h-0 rounded-full px-[15px] py-2 text-[12.5px] leading-none"
                   style={
                     on
-                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                      ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
                       : { border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink),.7)" }
                   }
                   aria-pressed={on}
@@ -349,7 +349,7 @@ export function CardsPage() {
                   className="min-h-[44px] sm:min-h-0 rounded-full px-3 py-[7px] font-mono text-[11.5px] leading-none"
                   style={{
                     letterSpacing: ".06em",
-                    color: on ? "var(--fg)" : "rgba(var(--ink),.55)",
+                    color: on ? "var(--fg)" : "var(--fgw-hint)",
                     border: `1px solid ${on ? "rgba(var(--ink),.28)" : "transparent"}`,
                   }}
                   aria-pressed={on}
@@ -398,7 +398,7 @@ export function CardsPage() {
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="Seashell from De Haan"
-              className="mt-1.5 w-full rounded-[10px] bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent"
+              className="mt-1.5 w-full rounded-[10px] bg-[rgba(var(--ink),0.04)] px-4 py-2.5 outline-none focus:border-accent"
               style={{ border: "1px solid var(--input)" }}
             />
           </label>
@@ -408,7 +408,7 @@ export function CardsPage() {
               value={object}
               onChange={(e) => setObject(e.target.value)}
               placeholder="The frame on her bedside table"
-              className="mt-1.5 w-full rounded-[10px] bg-white/[0.04] px-4 py-2.5 outline-none focus:border-accent"
+              className="mt-1.5 w-full rounded-[10px] bg-[rgba(var(--ink),0.04)] px-4 py-2.5 outline-none focus:border-accent"
               style={{ border: "1px solid var(--input)" }}
             />
           </label>

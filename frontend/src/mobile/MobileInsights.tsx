@@ -71,7 +71,7 @@ function PhoneRing({
   return (
     <div className="relative flex items-center justify-center">
       <svg width="200" height="200" viewBox="0 0 200 200" aria-hidden>
-        <circle cx="100" cy="100" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="13" />
+        <circle cx="100" cy="100" r={r} fill="none" stroke="rgba(var(--ink),.08)" strokeWidth="13" />
         <circle
           cx="100"
           cy="100"
@@ -93,7 +93,7 @@ function PhoneRing({
         </span>
         {/* "Screen on", not "watched" — the dial sums how long the display
             was awake, which is not the same as anyone looking at it. */}
-        <span className="mt-1.5 text-[12px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <span className="mt-1.5 text-[12px]" style={{ color: "var(--fg-soft)" }}>
           {unknown ? "not known" : `screen on ${phrase}`}
         </span>
       </div>
@@ -165,7 +165,7 @@ export function MobileInsights() {
             className="flex-1 rounded-full px-3 py-2 text-[13px] leading-none"
             style={
               range === r
-                ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
                 : { color: "rgba(var(--ink-cream),.75)" }
             }
           >
@@ -177,7 +177,7 @@ export function MobileInsights() {
       {!isAdmin && (
         <LockedNotice what="How the archive is used. Reading it is open to everyone helping." />
       )}
-      {isPending && <p style={{ color: "rgba(var(--ink-cream),.6)" }}>Loading…</p>}
+      {isPending && <p style={{ color: "var(--fg-soft)" }}>Loading…</p>}
 
       {/* ── Time with the archive — real ──────────────────────────────── */}
       <BentoCard className="flex flex-col p-6">
@@ -202,7 +202,7 @@ export function MobileInsights() {
               </span>
               {/* Two sentences because they are two measurements (M115/F31)
                   — screen-awake time and channel-visit time do not nest. */}
-              <span className="mt-1 block" style={{ color: "rgba(var(--ink-cream),.55)" }}>
+              <span className="mt-1 block" style={{ color: "var(--fg-hint)" }}>
                 Channels open for {hoursMinutes(period.channel_seconds)} — {period.visits}{" "}
                 {period.visits === 1 ? "visit" : "visits"} across {period.channels}{" "}
                 {period.channels === 1 ? "channel" : "channels"}.
@@ -223,7 +223,7 @@ export function MobileInsights() {
           <span className="text-[17px]" style={{ color: "var(--cream)" }}>
             What {subject} returns to
           </span>
-          <span className="flex-none text-[11px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
+          <span className="flex-none text-[11px]" style={{ color: "var(--fg-quiet)" }}>
             {phrase}
           </span>
         </div>
@@ -244,7 +244,7 @@ export function MobileInsights() {
                 <span className="block truncate text-[15px] leading-tight" style={{ color: "var(--cream)" }}>
                   {c.title}
                 </span>
-                <span className="block text-[12px] leading-tight" style={{ color: "rgba(var(--ink-cream),.55)" }}>
+                <span className="block text-[12px] leading-tight" style={{ color: "var(--fg-hint)" }}>
                   {hoursMinutes(c.seconds)} over {c.visits} {c.visits === 1 ? "visit" : "visits"}
                 </span>
               </span>
@@ -255,12 +255,12 @@ export function MobileInsights() {
           ))}
           {/* M182: a list we could not read is not a list of nothing. */}
           {returnsState === "error" && (
-            <li className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <li className="text-[13px]" style={{ color: "var(--fg-soft)" }}>
               This could not be loaded, so we cannot say what she has opened.
             </li>
           )}
           {returnsState === "empty" && (
-            <li className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+            <li className="text-[13px]" style={{ color: "var(--fg-soft)" }}>
               Nothing has been opened yet {phrase}.
             </li>
           )}
@@ -298,7 +298,7 @@ export function MobileInsights() {
         <span className="text-[17px]" style={{ color: "var(--cream)" }}>
           Watch rhythm
         </span>
-        <span className="mt-1 text-[12px]" style={{ color: "rgba(var(--ink-cream),.55)" }}>
+        <span className="mt-1 text-[12px]" style={{ color: "var(--fg-hint)" }}>
           {subject} sits down after lunch, around 14:00
         </span>
         <Bars
@@ -317,7 +317,7 @@ export function MobileInsights() {
           <span className="text-[34px] font-light leading-none" style={{ color: channelsUnread ? "rgba(var(--ink-cream),.35)" : "var(--cream)" }}>
             {channelsUnread ? "—" : photographs}
           </span>
-          <span className="text-[13px]" style={{ color: "rgba(var(--ink-cream),.6)" }}>
+          <span className="text-[13px]" style={{ color: "var(--fg-soft)" }}>
             {channelsUnread ? "photographs — not known" : "photographs in the archive"}
           </span>
         </div>
@@ -326,7 +326,7 @@ export function MobileInsights() {
 
       {/* ── The nudge — no source ─────────────────────────────────────── */}
       <CreamInset className="flex flex-col p-6" {...placeholderProps("insights.nudge")}>
-        <span className={CAPS} style={{ color: "rgba(20,19,17,.55)" }}>
+        <span className={CAPS} style={{ color: "rgba(var(--on-panel-alt-channels),.55)" }}>
           THIS WEEK'S NUDGE
         </span>
         <p className="mt-4 text-[17px] font-light italic leading-[1.45]">
@@ -334,7 +334,7 @@ export function MobileInsights() {
           same day.
         </p>
         <div className="mt-5 flex flex-col gap-3">
-          <span className="text-[12px]" style={{ color: "rgba(20,19,17,.5)" }}>
+          <span className="text-[12px]" style={{ color: "rgba(var(--on-panel-alt-channels),.5)" }}>
             Based on the last 4 weeks
           </span>
           {/* Full width and thumb-sized, rather than a desktop pill wedged

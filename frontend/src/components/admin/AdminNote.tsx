@@ -61,7 +61,7 @@ export function AdminNote({
       the textarea where it means "you can type here".
     */
     <section className="mt-8 border-t border-line-soft pt-6">
-      <p className="label-caps" style={{ color: "rgba(var(--ink),.45)" }}>
+      <p className="label-caps" style={{ color: "var(--fgw-dim)" }}>
         Private — admins only
       </p>
 
@@ -77,7 +77,7 @@ export function AdminNote({
       />
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[12px]" style={{ color: "rgba(var(--ink),.45)" }}>
+        <p className="text-[12px]" style={{ color: "var(--fgw-dim)" }}>
           Only admins see this. It never reaches the display.
         </p>
 

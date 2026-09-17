@@ -135,7 +135,7 @@ export function ChannelReadOnly({ channel }: { channel: ChannelWithMedia }) {
                   />
                 )}
                 <div className="min-w-0 flex-1">
-                  <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
+                  <span className="font-mono text-[9px] tracking-[0.14em] text-[color:rgba(var(--ink),0.4)]">
                     DESCRIPTION
                   </span>
                   <p

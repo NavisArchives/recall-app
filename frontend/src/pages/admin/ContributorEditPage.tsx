@@ -10,7 +10,7 @@ import type { Author } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 
 const FIELD =
-  "w-full rounded-[12px] border border-input bg-white/[0.04] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
+  "w-full rounded-[12px] border border-input bg-[rgba(var(--ink),0.04)] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
 
 /** Edits a contributor's own details — attribution and roles live elsewhere. */
 export function ContributorEditPage() {
@@ -194,7 +194,7 @@ export function ContributorEditPage() {
                 type="button"
                 onClick={() => void refetchPerson()}
                 className="pressable rounded-full px-5 py-2.5 text-[13px]"
-                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+                style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
               >
                 Try again
               </button>
@@ -316,7 +316,7 @@ export function ContributorEditPage() {
               type="submit"
               disabled={busy}
               className="min-h-[44px] rounded-full px-8 py-3 text-[14px] font-medium disabled:opacity-50 sm:min-h-0"
-              style={{ background: "var(--cream)", color: "var(--on-cream)" }}
+              style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
             >
               {busy ? "Saving…" : "Save changes"}
             </button>

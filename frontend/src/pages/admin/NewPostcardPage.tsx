@@ -91,7 +91,7 @@ function StepRail({
                         }
                       : {
                           background: "transparent",
-                          color: "rgba(var(--ink),.45)",
+                          color: "var(--fgw-dim)",
                           border: "1px solid rgba(var(--ink),.22)",
                         }
                   }
@@ -109,7 +109,7 @@ function StepRail({
                   className="font-mono text-[10.5px] leading-none"
                   style={{
                     letterSpacing: ".14em",
-                    color: done || here ? "var(--fg)" : "rgba(var(--ink),.45)",
+                    color: done || here ? "var(--fg)" : "var(--fgw-dim)",
                   }}
                 >
                   {label}
@@ -147,7 +147,7 @@ function Pill({
       }`}
       style={
         tone === "primary"
-          ? { background: "var(--cream)", color: "var(--on-cream)", border: "1px solid transparent" }
+          ? { background: "var(--chip-on)", color: "var(--on-chip-on)", border: "1px solid transparent" }
           : { border: "1px solid rgba(var(--ink),.22)", color: "var(--fg)" }
       }
     >
@@ -450,7 +450,7 @@ export function NewPostcardPage() {
                   className="min-h-[44px] rounded-full px-[15px] py-[8px] text-[12.5px] leading-none sm:min-h-0"
                   style={
                     kind === value
-                      ? { background: "var(--cream)", color: "var(--on-cream)", fontWeight: 500 }
+                      ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
                       : { color: "var(--fg-muted)" }
                   }
                 >
@@ -534,10 +534,10 @@ export function NewPostcardPage() {
                     {chosen && (
                       <span
                         className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full"
-                        style={{ background: "var(--cream)" }}
+                        style={{ background: "var(--chip-on)" }}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-                             stroke="var(--on-cream)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                             stroke="var(--on-chip-on)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="4 12.5 9.5 18 20 6.5" />
                         </svg>
                       </span>

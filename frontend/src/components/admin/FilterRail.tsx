@@ -3,7 +3,7 @@ import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { Author } from "@/types";
 
 const GROUP = "font-mono text-[9px] tracking-[0.14em]";
-const groupStyle = { color: "rgba(var(--ink-cream),.5)" };
+const groupStyle = { color: "var(--fg-quiet)" };
 
 /*
  * Nothing in this rail changes size when it changes state.
@@ -105,7 +105,7 @@ export function FilterRail<T extends string>({
               className="rounded-full px-4 py-1.5 text-[13px] font-medium leading-none"
               style={
                 filter === option.key
-                  ? { background: "var(--cream)", color: "var(--on-cream)", border: STABLE_BORDER }
+                  ? { background: "var(--chip-on)", color: "var(--on-chip-on)", border: STABLE_BORDER }
                   : { color: "rgba(var(--ink-cream),.75)", border: STABLE_BORDER }
               }
             >
@@ -143,7 +143,7 @@ export function FilterRail<T extends string>({
               size={13}
               aria-hidden
               className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
-              style={{ color: "rgba(var(--ink-cream),.6)" }}
+              style={{ color: "var(--fg-soft)" }}
             />
           </div>
         </div>
@@ -154,7 +154,7 @@ export function FilterRail<T extends string>({
           <div className={`${GROUP} pb-2`} style={groupStyle}>
             ADDED BY
           </div>
-          <p className="pb-2 text-[12px]" style={{ color: "rgba(var(--ink-cream),.5)" }}>
+          <p className="pb-2 text-[12px]" style={{ color: "var(--fg-quiet)" }}>
             The contributors could not be loaded, so this filter is not available.
           </p>
         </div>
@@ -172,7 +172,7 @@ export function FilterRail<T extends string>({
               className="rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
               style={
                 addedBy === "anyone"
-                  ? { background: "var(--cream)", color: "var(--on-cream)", border: STABLE_BORDER }
+                  ? { background: "var(--chip-on)", color: "var(--on-chip-on)", border: STABLE_BORDER }
                   : { border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink-cream),.75)" }
               }
             >
@@ -225,7 +225,7 @@ export function FilterRail<T extends string>({
         line says which narrowing is on.
       */}
       <div className="ml-auto flex items-center gap-3 pb-2 text-[13px]">
-        <span style={{ color: "rgba(var(--ink-cream),.6)" }}>
+        <span style={{ color: "var(--fg-soft)" }}>
           {/*
             No count when there is nothing to count (M202).
 

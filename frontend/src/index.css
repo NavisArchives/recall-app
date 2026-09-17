@@ -85,6 +85,54 @@
        what every one of those washes was spelling out by hand. */
     --accent-channels: 200, 121, 65;
 
+    /* The inverted "you are here" chip — the active tab, a selected filter,
+       a primary button — and the round icon button beside a field. In dark
+       they are a pale chip on a dark ground; in a light theme they become
+       the accent fill, which is what the reference frames draw. Split out
+       from --cream because that token is also the primary TEXT colour, and
+       one value cannot be both ink and a filled pill. */
+    --chip-on: #f2f1ee;
+    --on-chip-on: #141311;
+    --chip-round: #efeae2;
+    --on-chip-round: #000;
+
+    /* A hint: a field's placeholder, a "nothing yet" line. Written by hand as
+       rgba(var(--ink-cream),.55) in a dozen places, which is right on a dark
+       ground and measures 3.8:1 on a light one. Same value here, re-pointed
+       by the light themes. */
+    --fg-hint: rgba(var(--ink-cream), 0.55);
+    --fg-quiet: rgba(var(--ink-cream), 0.5);
+
+    /* The accent written as TEXT on its own tint. It is the accent itself in
+       dark; on a light tint the same hue measures 3.9:1, so the light themes
+       point this at their deeper accent instead. Only for that pairing — the
+       accent as text on the ground or on a white card clears the bar
+       everywhere and keeps using --accent. */
+    --accent-on-tint: var(--accent);
+    --fg-soft: rgba(var(--ink-cream), 0.6);
+    --fg-dim: rgba(var(--ink-cream), 0.45);
+    --fgw-hint: rgba(var(--ink), 0.55);
+    --fgw-quiet: rgba(var(--ink), 0.5);
+    --fgw-soft: rgba(var(--ink), 0.6);
+    --fgw-dim: rgba(var(--ink), 0.45);
+    --fgw-faint: rgba(var(--ink), 0.35);
+
+    /* Lift. A near-black drop shadow is right over a black ground and looks
+       like a bruise on paper, so the depth is named and each palette gives it
+       its own weight. Dark values are the ones these were written with. */
+    --shadow-menu: 0 20px 44px rgba(0, 0, 0, 0.65);
+    --shadow-dialog: 0 30px 90px rgba(0, 0, 0, 0.6);
+    --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
+    --shadow-pop-deep: 0 16px 40px rgba(0, 0, 0, 0.6);
+    --shadow-tile: 0 18px 30px rgba(0, 0, 0, 0.55);
+    --shadow-sheet: 0 30px 80px rgba(0, 0, 0, 0.5);
+
+    /* The "this is live / active" pill. A pale green on a green wash is right
+       over black and vanishes on paper, so the lettering is named and the
+       light themes take it down to a readable depth. */
+    --live-fill: oklch(0.72 0.16 150 / 0.25);
+    --on-live: oklch(0.85 0.12 150);
+
     --header-h: 20vh;
     --radius-card: 24px;
 
@@ -256,6 +304,54 @@
        and follow the theme. This is the sRGB value of the dark accent, which is
        what every one of those washes was spelling out by hand. */
     --accent-channels: 200, 121, 65;
+
+    /* The inverted "you are here" chip — the active tab, a selected filter,
+       a primary button — and the round icon button beside a field. In dark
+       they are a pale chip on a dark ground; in a light theme they become
+       the accent fill, which is what the reference frames draw. Split out
+       from --cream because that token is also the primary TEXT colour, and
+       one value cannot be both ink and a filled pill. */
+    --chip-on: #f2f1ee;
+    --on-chip-on: #141311;
+    --chip-round: #efeae2;
+    --on-chip-round: #000;
+
+    /* A hint: a field's placeholder, a "nothing yet" line. Written by hand as
+       rgba(var(--ink-cream),.55) in a dozen places, which is right on a dark
+       ground and measures 3.8:1 on a light one. Same value here, re-pointed
+       by the light themes. */
+    --fg-hint: rgba(var(--ink-cream), 0.55);
+    --fg-quiet: rgba(var(--ink-cream), 0.5);
+
+    /* The accent written as TEXT on its own tint. It is the accent itself in
+       dark; on a light tint the same hue measures 3.9:1, so the light themes
+       point this at their deeper accent instead. Only for that pairing — the
+       accent as text on the ground or on a white card clears the bar
+       everywhere and keeps using --accent. */
+    --accent-on-tint: var(--accent);
+    --fg-soft: rgba(var(--ink-cream), 0.6);
+    --fg-dim: rgba(var(--ink-cream), 0.45);
+    --fgw-hint: rgba(var(--ink), 0.55);
+    --fgw-quiet: rgba(var(--ink), 0.5);
+    --fgw-soft: rgba(var(--ink), 0.6);
+    --fgw-dim: rgba(var(--ink), 0.45);
+    --fgw-faint: rgba(var(--ink), 0.35);
+
+    /* Lift. A near-black drop shadow is right over a black ground and looks
+       like a bruise on paper, so the depth is named and each palette gives it
+       its own weight. Dark values are the ones these were written with. */
+    --shadow-menu: 0 20px 44px rgba(0, 0, 0, 0.65);
+    --shadow-dialog: 0 30px 90px rgba(0, 0, 0, 0.6);
+    --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
+    --shadow-pop-deep: 0 16px 40px rgba(0, 0, 0, 0.6);
+    --shadow-tile: 0 18px 30px rgba(0, 0, 0, 0.55);
+    --shadow-sheet: 0 30px 80px rgba(0, 0, 0, 0.5);
+
+    /* The "this is live / active" pill. A pale green on a green wash is right
+       over black and vanishes on paper, so the lettering is named and the
+       light themes take it down to a readable depth. */
+    --live-fill: oklch(0.72 0.16 150 / 0.25);
+    --on-live: oklch(0.85 0.12 150);
     --background: #131110;
     --foreground: #ffffff;
     --card: rgba(var(--ink), 0.05);
@@ -471,6 +567,45 @@
    * text can afford more contrast than the display's scrim-tuned values.
    * Scoped to the admin wrapper — the display keeps its own balance.
    */
+  /*
+   * Text standing ON a photograph (M-none, 058).
+   *
+   * A channel tile's number, its title, the badges over a cover: these sit on
+   * the photo's own dark scrim, and the photo does not change when the
+   * workspace does. So they keep the dark room's ink whatever theme is on —
+   * otherwise picking Paper turns a channel number into near-black lettering
+   * on a near-black scrim.
+   *
+   * Every value below is the :root dark value, so this class is a no-op in
+   * dark and a restoration in a light theme. It is deliberately NOT scoped to
+   * [data-ws-theme]: it has to win inside a themed subtree, and outside one it
+   * changes nothing.
+   */
+  .on-media {
+    --ink: 255, 255, 255;
+    --ink-cream: 242, 241, 238;
+    --fg: #ffffff;
+    --foreground: #ffffff;
+    --fg-muted: rgba(255, 255, 255, 0.7);
+    --fg-faint: rgba(255, 255, 255, 0.55);
+    --fg-hint: rgba(242, 241, 238, 0.55);
+    --fg-quiet: rgba(242, 241, 238, 0.5);
+    --fg-soft: rgba(242, 241, 238, 0.6);
+    --fg-dim: rgba(242, 241, 238, 0.45);
+    --fgw-hint: rgba(255, 255, 255, 0.55);
+    --fgw-quiet: rgba(255, 255, 255, 0.5);
+    --fgw-soft: rgba(255, 255, 255, 0.6);
+    --fgw-dim: rgba(255, 255, 255, 0.45);
+    --accent-on-tint: var(--accent);
+    --cream: #f2f1ee;
+    --on-cream: #141311;
+    --line: rgba(255, 255, 255, 0.22);
+    --line-soft: rgba(255, 255, 255, 0.12);
+    /* #ffffff, not the cream: this is what the subtree inherited from body in
+       the dark room, so the class is a byte-for-byte no-op there. */
+    color: #ffffff;
+  }
+
   .admin-contrast {
     --fg-muted: rgba(var(--ink), 0.7);
     --fg-faint: rgba(var(--ink), 0.55);

@@ -33,7 +33,7 @@ export function InitialsAvatar({
         fontSize: size / 2.8,
         ...(ring ? { boxShadow: "0 0 0 4px var(--accent-tint)" } : {}),
       }}
-      className="flex flex-none items-center justify-center rounded-full bg-white/10 font-medium"
+      className="flex flex-none items-center justify-center rounded-full bg-[rgba(var(--ink),0.1)] font-medium"
     >
       {initials || "?"}
     </span>
