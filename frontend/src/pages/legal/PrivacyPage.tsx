@@ -33,7 +33,7 @@ export function PrivacyPage() {
         eyebrow="CONFIDENTIALITÉ"
         title="Ce que nous conservons à votre sujet, et pourquoi."
         lead={`Dernière mise à jour le ${UPDATED.fr}. Ceci est écrit pour la famille qui le lit, pas pour un juriste. Ce qui est écrit ici est ce que le logiciel fait.`}
-        back="← Retour"
+        back="Retour"
       >
         <Clause n="01" title="Qui est responsable">
           <p>
@@ -214,7 +214,7 @@ export function PrivacyPage() {
         eyebrow="PRIVACY"
         title="Wat we over jullie bewaren, en waarom."
         lead={`Laatst bijgewerkt op ${UPDATED.nl}. Dit is geschreven voor de familie die het leest, niet voor een jurist. Wat hier staat, is wat de software doet.`}
-        back="← Terug"
+        back="Terug"
       >
         <Clause n="01" title="Wie verantwoordelijk is">
           <p>
@@ -382,7 +382,7 @@ export function PrivacyPage() {
       eyebrow="PRIVACY"
       title="What we keep about you, and why."
       lead={`Last updated ${UPDATED.en}. Written for the family who reads it, not for a lawyer. What is written here is what the software does.`}
-      back="← Back"
+      back="Back"
     >
       <Clause n="01" title="Who is responsible">
         <p>

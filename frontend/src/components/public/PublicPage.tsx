@@ -3,11 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { LangToggle } from "@/components/login/LangToggle";
 import { PublicFooter } from "./PublicFooter";
 import { Wordmark } from "@/components/Wordmark";
+import { BackCircle } from "@/components/BackCircle";
 
 /**
- * The frame the secondary public pages share: the same 84px header the
- * pricing page wears (wordmark, EN·NL, back), a readable column, the footer.
- * Legal text and help live here; the landing page keeps its own composition.
+ * The frame the secondary public pages share: an 84px header (wordmark and
+ * the language switch), a readable column, the footer. Legal text and help
+ * live here; the landing page keeps its own composition.
+ *
+ * THE WAY BACK SITS UNDER THE RULE, not in the top-right corner (owner,
+ * 17 Sep 2026). In the corner it was a third thing competing with the
+ * wordmark and the language switch, and it read as part of the language
+ * control it sat beside. Under the line, aligned with the wordmark above it,
+ * it is plainly "leave this page" — and it is the house circle now rather
+ * than a "←" character in a string.
  */
 export function PublicPage({
   eyebrow,
@@ -19,6 +27,7 @@ export function PublicPage({
   eyebrow: string;
   title: string;
   lead?: string;
+  /** The accessible name of the back control — a word, not an arrow. */
   back: string;
   children: ReactNode;
 }) {
@@ -35,19 +44,14 @@ export function PublicPage({
             A living archive
           </span>
         </button>
-        <div className="flex items-center gap-4">
-          <LangToggle />
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="text-[14px] leading-none text-fg-muted transition-colors hover:text-fg"
-          >
-            {back}
-          </button>
-        </div>
+        <LangToggle />
       </header>
 
-      <div className="mx-auto w-full max-w-[760px] flex-1 px-6 py-14 md:px-10">
+      <div className="flex-none px-6 pt-6 md:px-14">
+        <BackCircle label={back} />
+      </div>
+
+      <div className="mx-auto w-full max-w-[760px] flex-1 px-6 pb-14 pt-8 md:px-10">
         <p className="font-mono text-[11px] leading-none tracking-[0.18em] text-accent">{eyebrow}</p>
         <h1
           className="mt-5 text-[32px] font-bold leading-[1.15] md:text-[40px]"

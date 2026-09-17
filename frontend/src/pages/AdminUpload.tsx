@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { MissionBanner } from "@/components/admin/MissionBanner";
 import { PageFrame, PrimaryPill, CAPS } from "@/components/admin/kit";
+import { BackCircle } from "@/components/BackCircle";
 import {
   PhotoDetail,
   PhotoDetailModal,
@@ -196,23 +197,6 @@ function Steps({
   );
 }
 
-/** The round back button the frames put before every title. */
-function BackCircle({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="flex h-11 w-11 flex-none items-center justify-center rounded-full"
-      style={{ border: "1px solid rgba(var(--ink),.14)" }}
-    >
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(var(--ink-cream),.8)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <line x1="19" y1="12" x2="5" y2="12" />
-        <polyline points="12 19 5 12 12 5" />
-      </svg>
-    </button>
-  );
-}
 
 export function AdminUpload() {
   const navigate = useNavigate();

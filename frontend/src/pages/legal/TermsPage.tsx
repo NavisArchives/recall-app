@@ -27,7 +27,7 @@ export function TermsPage() {
         eyebrow="CONDITIONS"
         title="Ce que nous promettons, et ce que nous vous demandons."
         lead={`Dernière mise à jour le ${UPDATED.fr}. Court, en langage clair, et contraignant pour nous deux.`}
-        back="← Retour"
+        back="Retour"
       >
         <Clause n="01" title="Qui vend">
           <p>
@@ -185,7 +185,7 @@ prestation du service suivant (*) :
         eyebrow="VOORWAARDEN"
         title="Wat we beloven, en wat we van jullie vragen."
         lead={`Laatst bijgewerkt op ${UPDATED.nl}. Kort, in gewone taal, en bindend voor ons allebei.`}
-        back="← Terug"
+        back="Terug"
       >
         <Clause n="01" title="Wie verkoopt">
           <p>
@@ -335,7 +335,7 @@ dienst (*) herroep/herroepen (*):
       eyebrow="TERMS"
       title="What we promise, and what we ask of you."
       lead={`Last updated ${UPDATED.en}. Short, in plain words, and binding on both of us.`}
-      back="← Back"
+      back="Back"
     >
       <Clause n="01" title="Who sells">
         <p>
