@@ -142,7 +142,10 @@ export function SiteNav() {
         over the light half. Held here, it stays on the ground it was drawn
         for.
       */}
-      <div className="absolute" style={{ top: 22, right: "clamp(12px, 1.6vw, 26px)" }}>
+      <div className="absolute" /* The capsule is 54 wide inside a 40 slot, so it reaches 7px further
+            right than this value suggests — at 12px that left a 4px gutter on a
+            phone, against the 16px the rest of the layout keeps. */
+        style={{ top: 22, right: "clamp(23px, 1.6vw, 31px)" }}>
         {/* A dropdown is a column by nature now, so the orientation prop is gone. */}
         <LangToggle tone="ink" />
       </div>

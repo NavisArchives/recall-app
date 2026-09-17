@@ -82,8 +82,10 @@ export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
       <div
         className="absolute flex flex-col items-center transition-[background-color,border-color]"
         style={{
-          top: -PAD,
-          left: -PAD,
+          /* PAD + the shell's own 1px border, or the trigger sits a pixel
+             down and right of the slot its wrapper reserves. */
+          top: -(PAD + 1),
+          left: -(PAD + 1),
           padding: PAD,
           gap: GAP,
           zIndex: open ? 20 : undefined,
@@ -140,6 +142,11 @@ export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
                   className="pressable inline-flex flex-none items-center justify-center uppercase transition-colors"
                   style={{
                     ...disc,
+                    /* A ring of their own. The capsule draws the outer shape,
+                       but without this the two alternatives were bare words
+                       floating in it while the current one was a solid disc —
+                       three circles was the whole ask. */
+                    border: `1px solid ${ink ? "rgba(242,241,238,.34)" : "rgba(20,19,15,.22)"}`,
                     color: ink ? "rgba(242,241,238,.86)" : "rgba(20,19,15,.7)",
                   }}
                 >
