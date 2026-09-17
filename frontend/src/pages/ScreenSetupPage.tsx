@@ -1,3 +1,4 @@
+import "@/pages/onboarding/site.css";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Monitor } from "lucide-react";
@@ -77,7 +78,7 @@ export function ScreenSetupPage() {
 
   return (
     <div
-      className="force-dark flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:px-10"
+      className="door flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:px-10"
       style={GROUND}
     >
       <div className="flex flex-none items-center gap-3">

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import "./onboarding/site.css";
 import { HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -44,8 +45,9 @@ import { useAuth } from "@/context/AuthContext";
  * layout leans on it, so turning it on later adds a row and moves nothing.
  */
 
+/* The fill is an ink wash, not a white one: this card is white now. */
 const FIELD =
-  "w-full rounded-md border border-input bg-white/[0.04] px-4 py-3.5 text-base outline-none focus:border-accent";
+  "w-full rounded-md border border-input bg-black/[0.03] px-4 py-3.5 text-base outline-none focus:border-accent";
 
 export function SignInPage() {
   const navigate = useNavigate();
@@ -82,20 +84,18 @@ export function SignInPage() {
       cannot share a phone.
     */
     <div
-      className="force-dark flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
-      style={{
-        background: "#0B0B0C",
-        backgroundImage:
-          "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%)," +
-          "radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
-      }}
+      /* The door is light now (owner, 17 Sep 2026), in the website's own
+         palette — and still hard-coded rather than themed, which is what
+         M220 was actually protecting: surface and ink agree whatever the
+         device or the person's workspace colour says. */
+      className="door flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
     >
       <div className="flex flex-none items-center justify-between">
         <span
           className="flex items-baseline gap-[9px] rounded-full px-5 py-[11px]"
           style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
-          <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
+          <span className="text-[16px] font-medium" style={{ color: "#14130F" }}>
             Recall
           </span>
           <span className="text-[11px] font-light italic" style={{ color: "rgba(var(--ink-cream),.6)" }}>
@@ -143,7 +143,7 @@ export function SignInPage() {
         <div className="w-full max-w-[430px] flex-none">
           <h1
             className="text-[29px] font-light leading-[1.08] lg:text-[52px] lg:leading-[1.05]"
-            style={{ color: "#F2F1EE", letterSpacing: "-.02em" }}
+            style={{ color: "var(--fg)", letterSpacing: "-.02em" }}
           >
             One archive,
             <br />
@@ -168,12 +168,12 @@ export function SignInPage() {
         <div
           className="w-full max-w-[480px] flex-none rounded-[26px] p-[22px_20px_20px] lg:p-[38px_40px_34px]"
           style={{
-            background: "#151517",
-            border: "1px solid rgba(var(--ink),.12)",
-            boxShadow: "0 30px 80px rgba(0,0,0,.5)",
+            background: "var(--card)",
+            border: "1px solid var(--line)",
+            boxShadow: "0 24px 60px rgba(20,19,15,.10)",
           }}
         >
-          <h2 className="text-[20px] font-medium" style={{ color: "#F2F1EE" }}>
+          <h2 className="text-[20px] font-medium" style={{ color: "var(--fg)" }}>
             Sign in
           </h2>
 

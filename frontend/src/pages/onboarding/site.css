@@ -84,3 +84,48 @@
 
 /* the placeholder the design leaves for a real living room */
 .s-slot { display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font: 400 12px/1.5 "Roboto Mono", monospace; letter-spacing: 0.08em; color: rgba(var(--s-ink), 0.45); background: var(--s-slot); }
+
+
+/*
+  The pre-auth doors, in the website's light (owner, 17 Sep 2026).
+
+  M220 made these force-dark because a light-set DEVICE flipped the ink and
+  left the surface dark — labels vanished. That reasoning is about surface and
+  ink DISAGREEING, not about dark in particular. `.door` re-states the whole
+  token set for a light ground, hard-coded and theme-independent, so the two
+  agree whatever the device or the person's workspace colour says. Christine's
+  pairing goes through this door too, and gets a legible one either way.
+*/
+.door {
+  --ink: 20, 19, 15;
+  --ink-cream: 20, 19, 15;
+  --bg-deep: #f7f3eb;
+  --ground: #f7f3eb;
+  --background: #f7f3eb;
+  --fg: #14130f;
+  --foreground: #14130f;
+  --fg-muted: rgba(20, 19, 15, 0.68);
+  --fg-faint: rgba(20, 19, 15, 0.55);
+  --cream: #14130f;
+  --on-cream: #f2f1ee;
+  --card: #ffffff;
+  --card-foreground: #14130f;
+  --line: rgba(20, 19, 15, 0.17);
+  --line-soft: rgba(20, 19, 15, 0.09);
+  --border: rgba(20, 19, 15, 0.17);
+  --input: rgba(20, 19, 15, 0.42);
+  --accent: #c13b22;
+  --accent-soft: #a93429;
+  --accent-tint: rgba(193, 59, 34, 0.14);
+  --accent-foreground: #f2f1ee;
+  --primary-foreground: #f2f1ee;
+  --secondary: rgba(20, 19, 15, 0.05);
+  --secondary-foreground: #14130f;
+  --muted: rgba(20, 19, 15, 0.05);
+  --muted-foreground: rgba(20, 19, 15, 0.62);
+  --destructive-soft: oklch(0.5 0.2 25);
+  --live: oklch(0.55 0.14 150);
+
+  background: #f7f3eb;
+  color: #14130f;
+}
