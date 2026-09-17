@@ -176,9 +176,14 @@
         background: var(--backing); box-shadow: 0 16px 40px rgba(0,0,0,.34);
       }
       .card .shot img, .card .shot video { width: 100%; height: 100%; object-fit: cover; }
+      /*
+        A white chip with a black number, not the other way round. The dark
+        chip was near-black on a photograph on a dark page — three dark things
+        stacked, and the number was the one that lost.
+      */
       .card .no {
         position: absolute; left: 14px; top: 14px; padding: 8px 13px; border-radius: 10px;
-        background: var(--ink); font: 500 16px/1 var(--mono); color: var(--paper);
+        background: var(--paper); font: 500 16px/1 var(--mono); color: var(--ink);
       }
       .card .name { font: 600 clamp(20px, 1.8vw, 24px)/1.18 var(--sans); letter-spacing: -.012em; margin-top: 18px; color: var(--paper); }
       .card .meta { font: 400 10.5px/1 var(--mono); letter-spacing: .16em; color: rgba(247,243,235,.72); margin-top: 11px; }
@@ -187,7 +192,10 @@
 
       .people {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px;
-        margin-top: clamp(64px, 7vw, 104px); padding-top: 26px; border-top: 1px solid rgba(247,243,235,.22);
+        /* No rule above the contributors: the band under "De kanalen"
+           already draws one, and a second a screen later only repeats it.
+           The space does the separating. */
+        margin-top: clamp(64px, 7vw, 104px); padding-top: 26px;
       }
       .people .one { display: flex; align-items: center; gap: 14px; }
       .people .face { width: 46px; height: 46px; border-radius: 50%; flex: none; overflow: hidden; background: var(--backing); }
@@ -390,6 +398,24 @@
           language they typed them.
         */
         var T = {
+          fr: {
+            locale: "fr-BE",
+            cover: "TOUJOURS AVEC TOI", open: "Ouvrir les archives", play: "Écouter l’enregistrement",
+            archiveOf: "Les archives de",
+            madePrefix: "RÉALISÉ EN",
+            offline1: "TOUT EST SUR CETTE CLÉ", offline2: "AUCUNE CONNEXION N’EST NÉCESSAIRE",
+            overview: "APERÇU", chapters: "Les canaux",
+            hint1: "CLIQUEZ SUR UN CANAL", hint2: "POUR L’OUVRIR",
+            back: "RETOUR",
+            plate: "PHOTO ", empty: "Rien encore dans ce canal.",
+            emptyArchive: "Ces archives sont encore vides. Les canaux apparaîtront ici au fur et à mesure.",
+            nothingYet: "rien ajouté pour l’instant",
+            recorded: "ENREGISTREMENT", recordedOn: "ENREGISTRÉ ·",
+            types: { album: "ALBUM", video: "VIDÉO", documentary: "FILM", instruction: "MODE D’EMPLOI", stories: "RÉCITS" },
+            photo: ["PHOTO", "PHOTOS"], voice: ["VOIX", "VOIX"],
+            added: ["souvenir", "souvenirs"],
+            noneYet: "ENCORE VIDE"
+          },
           nl: {
             locale: "nl-NL",
             cover: "ALTIJD BIJ JE", open: "Open het archief", play: "Speel de opname af",
@@ -401,7 +427,7 @@
             offline1: "ALLES STAAT OP DEZE STICK", offline2: "ER IS GEEN INTERNET NODIG",
             overview: "OVERZICHT", chapters: "De kanalen",
             hint1: "KLIK EEN KANAAL", hint2: "OM HET TE OPENEN",
-            back: "TERUG", other: "EN",
+            back: "TERUG",
             plate: "FOTO ", empty: "Nog niets in dit kanaal.",
             emptyArchive: "Dit archief is nog leeg. Zodra er kanalen bij komen, staan ze hier.",
             nothingYet: "nog niets toegevoegd",
@@ -422,7 +448,7 @@
             offline1: "EVERYTHING IS ON THIS DRIVE", offline2: "NO INTERNET IS NEEDED",
             overview: "OVERVIEW", chapters: "The channels",
             hint1: "CLICK A CHANNEL", hint2: "TO OPEN IT",
-            back: "BACK", other: "NL",
+            back: "BACK",
             plate: "PHOTOGRAPH ", empty: "Nothing in this channel yet.",
             emptyArchive: "This archive is still empty. Channels appear here as they are added.",
             nothingYet: "nothing added yet",
@@ -443,8 +469,12 @@
           refuse it. Both ends are wrapped; the fallback is Dutch, the
           language the archive is written in.
         */
+        var LANGS = ["fr", "nl", "en"];
         var lang = "nl";
-        try { if (localStorage.getItem("recall-lang") === "en") lang = "en"; } catch (e) { /* no storage, no memory */ }
+        try {
+          var saved = localStorage.getItem("recall-lang");
+          if (LANGS.indexOf(saved) !== -1) lang = saved;
+        } catch (e) { /* no storage, no memory */ }
         function t() { return T[lang]; }
         function remember() {
           try { localStorage.setItem("recall-lang", lang); } catch (e) { /* nothing to do about it */ }
@@ -552,10 +582,15 @@
 
           var right = put(row, el("div"));
           right.style.cssText = "display:flex;align-items:center;gap:18px";
-          var swap = put(right, el("button", "langbtn", t().other));
+          /* One control, three languages: it names the one it will switch TO,
+             and walks the ring. A see-saw label ("EN" / "NL") could not say
+             where a third language was. */
+          var next = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+          var swap = put(right, el("button", "langbtn", next.toUpperCase()));
           swap.setAttribute("type", "button");
+          swap.setAttribute("aria-label", "Taal / langue / language");
           swap.addEventListener("click", function () {
-            lang = lang === "nl" ? "en" : "nl";
+            lang = next;
             remember();
             render();
           });
