@@ -400,6 +400,33 @@ The Recall Team`
  * reads this inbox speaks for the household. Opened on the NEW screen; the
  * old one is retired the moment the new one takes over.
  */
+/**
+ * The 14-day-out courtesy nudge (056, owner's numbers). Never the
+ * mechanism — the workspace banner is — so this reads as a heads-up, not a
+ * warning: nothing stops working on the date it names.
+ */
+export function sendScreenRenewalEmail(
+  email: string,
+  name: string,
+  dueAt: string
+): Promise<EmailResult> {
+  const due = new Date(dueAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return send(
+    email,
+    "Renew your family's screen",
+    `Hi ${name},
+
+Her screen is due to renew by ${due}. It is a small housekeeping step, not a
+warning — the screen keeps playing exactly as it does today whether or not
+you act by that date.
+
+Renew it in a moment from the workspace:
+${env.frontendOrigin}/admin/devices
+
+The Recall Team`
+  );
+}
+
 export function sendScreenReplacementEmail(
   email: string,
   name: string,

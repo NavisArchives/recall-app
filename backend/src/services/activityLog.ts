@@ -22,7 +22,9 @@ export type ActionType =
   | "screen_retired"
   // Her word (054): who agrees to the archive, recorded or withdrawn.
   | "consent_recorded"
-  | "consent_withdrawn";
+  | "consent_withdrawn"
+  // 056: the trusted screen's renewal date was bumped from the workspace.
+  | "screen_renewed";
 
 /**
  * How close together two identical entries have to be to count as one event.
