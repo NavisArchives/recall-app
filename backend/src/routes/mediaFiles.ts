@@ -29,6 +29,20 @@ function asList(value: unknown): (string | null)[] {
   );
 }
 
+/**
+ * How much of a date the family actually told us (059).
+ *
+ * Month is the default rather than day on purpose. Every screen that writes a
+ * date is a month picker, so a client that says nothing means "month"; reading
+ * silence as "day" is what made the display state a day nobody chose.
+ */
+const PRECISIONS = ["year", "month", "day"] as const;
+function precisionOf(value: unknown): "year" | "month" | "day" {
+  return (PRECISIONS as readonly string[]).includes(String(value))
+    ? (value as "year" | "month" | "day")
+    : "month";
+}
+
 mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.array("files"), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
@@ -36,6 +50,7 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
   const files = req.files as Express.Multer.File[] | undefined;
   const captions = asList(req.body.captions);
   const takenOn = asList(req.body.taken_on);
+  const takenPrecision = asList(req.body.taken_precision);
 
   if (typeof channel_id !== "string" || !channel_id) {
     return res.status(400).json({ error: "Missing channel." });
@@ -142,6 +157,16 @@ mediaFilesRouter.post("/", requireRole(CAN_WRITE_CONTENT), uploadGate, upload.ar
         caption: captions[i] ?? null,
         // A malformed date is dropped rather than sinking the whole upload.
         taken_on: /^\d{4}-\d{2}-\d{2}$/.test(takenOn[i] ?? "") ? takenOn[i] : null,
+        /*
+          What the family actually told us (059). Every screen that writes a
+          date today is a MONTH picker that appends "-01", so an absent
+          precision means month, not day — defaulting the other way is how a
+          photograph dated "August 1978" came to be read aloud as "1 August
+          1978" to someone who cannot check it.
+        */
+        taken_precision: /^\d{4}-\d{2}-\d{2}$/.test(takenOn[i] ?? "")
+          ? precisionOf(takenPrecision[i])
+          : null,
         display_order: nextOrder++,
         created_by: req.profile?.personId ?? null,
       });
@@ -263,7 +288,7 @@ mediaFilesRouter.patch("/reorder", requireRole(CAN_WRITE_CONTENT), async (req, r
  * change to its contents.
  */
 mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
-  const { caption, taken_on } = req.body ?? {};
+  const { caption, taken_on, taken_precision } = req.body ?? {};
 
   if (caption !== undefined && typeof caption !== "string" && caption !== null) {
     return res.status(400).json({ error: "Invalid description." });
@@ -298,6 +323,11 @@ mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) 
       ...(caption !== undefined && { caption: caption?.trim() || null }),
       ...(taken_on !== undefined && {
         taken_on: /^\d{4}-\d{2}-\d{2}$/.test(String(taken_on ?? "")) ? taken_on : null,
+        // The two columns are one fact: a date can never be written without
+        // saying how much of it is real.
+        taken_precision: /^\d{4}-\d{2}-\d{2}$/.test(String(taken_on ?? ""))
+          ? precisionOf(taken_precision)
+          : null,
       }),
     })
     .eq("id", req.params.id)

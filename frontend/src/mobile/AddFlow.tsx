@@ -211,6 +211,8 @@ export function AddFlow({
         form.append("files", item.file);
         form.append("captions", item.caption);
         form.append("taken_on", item.taken_on ? `${item.taken_on}-01` : "");
+        /* A month picker writes a month (059) — the "-01" is padding. */
+        form.append("taken_precision", "month");
         await api.post("/media-files", form);
         item.uploaded = true;
         done += 1;

@@ -102,6 +102,14 @@ export interface MediaFile {
   /** Optional per-photo detail; the channel's description/date is the fallback. */
   caption: string | null;
   taken_on: string | null;
+  /**
+   * How much of `taken_on` the family actually told us (059). Never print the
+   * day unless this says "day": every screen that writes a date is a month
+   * picker that appends "-01", so a missing precision means month.
+   */
+  taken_precision: "year" | "month" | "day" | null;
+  /** Where it was taken, from the archive's own list of places (059). */
+  place_id: string | null;
   /** Short-lived signed URL minted by the backend; null if signing failed. */
   url: string | null;
 }

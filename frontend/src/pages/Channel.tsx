@@ -113,11 +113,22 @@ export function Channel() {
   }
 
   // Per-photo detail when the active photo has its own; otherwise the channel's.
+  /*
+   * The screen says only what the family told us (059).
+   *
+   * This printed the day whenever a photograph carried a date — and every
+   * screen that writes one is a MONTH picker that appends "-01". So a
+   * photograph dated "August 1978" was read to Christine as "1 August 1978":
+   * a day nobody chose, stated as fact, to someone who cannot check it. The
+   * day now appears only when `taken_precision` says the day is real, and a
+   * year-only date prints as a year.
+   */
   const displayDate = activePhoto?.taken_on ?? channel.date;
+  const precision = activePhoto?.taken_on ? (activePhoto.taken_precision ?? "month") : "month";
   const formattedDate = displayDate
     ? new Date(displayDate).toLocaleDateString("en-GB", {
-        ...(activePhoto?.taken_on ? { day: "numeric" } : {}),
-        month: "long",
+        ...(precision === "day" ? { day: "numeric" } : {}),
+        ...(precision === "year" ? {} : { month: "long" }),
         year: "numeric",
       })
     : null;
