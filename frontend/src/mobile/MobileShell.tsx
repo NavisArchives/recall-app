@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Home, LayoutGrid, Plus, Target, MoreHorizontal } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 import { MobileProfileChip } from "./MobileProfileChip";
 import { PaymentNotice } from "@/components/admin/PaymentNotice";
 import { TABS } from "@/components/admin/TabNav";
@@ -72,6 +73,8 @@ export function MobileShell() {
   const navItem =
     "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 text-[10px]";
 
+  const { theme, attrs } = useWorkspaceTheme();
+
   return (
     <MobileUIContext.Provider value={{ openAdd }}>
       {/*
@@ -95,8 +98,11 @@ export function MobileShell() {
         toolbar, so there `dvh` and `vh` are the same number.
       */}
       <div
+        {...attrs}
         className="admin-contrast flex h-dvh flex-col"
-        style={{ background: "#0a0a0a" }}
+        /* 058: the hard-coded black is the dark room's ground; a lit theme
+           takes its own. Dark is byte-identical to before. */
+        style={{ background: theme === "dark" ? "#0a0a0a" : "var(--ground)" }}
       >
         {/* Centred vertically, quiet, and no taller than it needs to be —
             a product's masthead, not a prototype's banner. */}

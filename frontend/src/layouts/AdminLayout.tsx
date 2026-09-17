@@ -7,6 +7,7 @@ import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
 import { HeaderBell } from "@/components/admin/HeaderBell";
 import { PaymentNotice } from "@/components/admin/PaymentNotice";
 import { useAuth } from "@/context/AuthContext";
+import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * The frame every management screen sits in: a thin bar naming the app, a
@@ -28,15 +29,27 @@ export function AdminLayout() {
 function AdminLayoutDesktop() {
   const { isAdmin } = useAuth();
   const asking = useLocation().pathname.startsWith("/admin/ask");
+  /*
+    The workspace's colour (058), and it is set HERE rather than on <html>:
+    that element is shared with Christine's display, which is dark
+    unconditionally. Dark spreads nothing at all, so a workspace nobody has
+    repainted renders exactly as it always did.
+  */
+  const { theme, attrs } = useWorkspaceTheme();
+  const lit = theme !== "dark";
 
   return (
     <div
+      {...attrs}
       className="admin-contrast flex h-dvh flex-col overflow-hidden"
       style={{
         background: "var(--ground)",
-        backgroundImage:
-          "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%)," +
-          "radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
+        // The amber bloom belongs to the dark room. On a light ground it
+        // reads as a stain, so the lit themes take the flat ground.
+        backgroundImage: lit
+          ? undefined
+          : "radial-gradient(900px 520px at 88% -12%, rgba(200,121,65,.16), transparent 62%)," +
+            "radial-gradient(760px 460px at 4% 112%, rgba(200,121,65,.09), transparent 60%)",
       }}
     >
       {/* Tall enough that the switcher panel, which opens flush with the chip,

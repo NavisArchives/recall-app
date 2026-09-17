@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { api } from "@/lib/api";
+import type { WorkspaceTheme } from "@/lib/workspaceTheme";
 
 export type Role = "user" | "admin" | "co_author";
 
@@ -15,6 +16,11 @@ export interface ActiveProfile {
   id: string;
   name: string;
   role: Role;
+  /**
+   * The workspace colour this person chose (058). Absent on an older
+   * response, which reads as "dark" — the original, and the default.
+   */
+  workspace_theme?: WorkspaceTheme;
 }
 
 interface SessionResponse {

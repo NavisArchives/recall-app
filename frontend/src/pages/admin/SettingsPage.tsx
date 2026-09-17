@@ -10,7 +10,14 @@ import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { SubjectProfile } from "@/types";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
 import { useDisplay } from "@/lib/DisplayContext";
-import { getTheme, setTheme, type Theme } from "@/lib/theme";
+import {
+  THEME_SWATCH,
+  WORKSPACE_THEMES,
+  cacheWorkspaceTheme,
+  cachedWorkspaceTheme,
+  isWorkspaceTheme,
+  type WorkspaceTheme,
+} from "@/lib/workspaceTheme";
 
 const FIELD =
   "mt-1.5 w-full rounded-[12px] bg-white/[0.04] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
@@ -38,7 +45,7 @@ export function SettingsPage() {
 
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { isAdmin, signOut } = useAuth();
+  const { isAdmin, signOut, profile, refresh: refreshSession } = useAuth();
 
   const [form, setForm] = useState({
     display_name: "",
@@ -55,12 +62,36 @@ export function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [mailResult, setMailResult] = useState<string | null>(null);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
-  const [theme, setThemeState] = useState<Theme>(getTheme);
+  const [workspaceTheme, setWorkspaceThemeState] = useState<WorkspaceTheme>(
+    () => (isWorkspaceTheme(profile?.workspace_theme) ? profile.workspace_theme : cachedWorkspaceTheme())
+  );
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themeError, setThemeError] = useState<string | null>(null);
   const loaded = useRef(false);
 
-  function chooseTheme(next: Theme) {
-    setTheme(next);
-    setThemeState(next);
+  /*
+    Applies at once and then saves. The optimistic paint is what makes the
+    swatches feel like a colour picker rather than a form; if the save fails
+    the colour goes back to what the row still says, and the row is the
+    record — nothing is left claiming a colour the server never took.
+  */
+  async function chooseWorkspaceTheme(next: WorkspaceTheme) {
+    if (!profile?.id || next === workspaceTheme) return;
+    const previous = workspaceTheme;
+    setWorkspaceThemeState(next);
+    cacheWorkspaceTheme(next);
+    setSavingTheme(true);
+    setThemeError(null);
+    try {
+      await api.patch(`/people/${profile.id}/theme`, { workspace_theme: next });
+      await refreshSession();
+    } catch (err) {
+      setWorkspaceThemeState(previous);
+      cacheWorkspaceTheme(previous);
+      setThemeError(err instanceof Error ? err.message : "That colour could not be saved.");
+    } finally {
+      setSavingTheme(false);
+    }
   }
 
   async function handleInstallationSignOut() {
@@ -420,42 +451,63 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* Appearance is a per-device preference (frame 13a), so it is not
-          admin-gated: whoever is at this machine may set how it looks, and it
-          reaches no other device. Christine's kiosk keeps its dark display
-          unless light is chosen there. */}
+      {/*
+        The colour this person works in (058, owner 17 Sep 2026).
+
+        Not admin-gated — it is a personal preference, and a co-author has as
+        much right to it as an admin. It is stored on the person's own row
+        rather than on this device, so it follows them from laptop to phone,
+        and one person choosing blue never repaints a colleague's workspace.
+
+        Dark is the default and is unchanged: choosing it removes the theme
+        attribute entirely rather than painting a fourth palette over the
+        original. Christine's display is dark unconditionally and reads none
+        of this.
+      */}
       <section className={PANEL} style={PANEL_STYLE}>
-        <p className={LABEL}>APPEARANCE</p>
+        <p className={LABEL}>WORKSPACE COLOUR</p>
         <p className="mt-2.5 text-[15px] text-fg-muted">
-          Light or dark, remembered on this device. It changes only the screen
-          you are using now.
+          How the workspace looks for you, on every device you sign in from.
+          It changes nothing for anyone else in the family, and nothing on{" "}
+          {who === "she" ? "her" : `${who}'s`} screen.
         </p>
-        <div
-          className="mt-3 inline-flex items-center gap-1 rounded-full p-1"
-          style={{ border: "1px solid var(--line)" }}
-          role="group"
-          aria-label="Theme"
-        >
-          {(["dark", "light"] as Theme[]).map((t) => {
-            const active = theme === t;
+        <div className="mt-4 flex flex-wrap gap-2.5" role="radiogroup" aria-label="Workspace colour">
+          {WORKSPACE_THEMES.map((t) => {
+            const swatch = THEME_SWATCH[t];
+            const active = workspaceTheme === t;
             return (
               <button
                 key={t}
                 type="button"
-                onClick={() => chooseTheme(t)}
-                aria-pressed={active}
-                className="min-h-[44px] rounded-full px-6 py-2 text-[13px] capitalize transition-colors sm:min-h-0"
-                style={
-                  active
-                    ? { background: "var(--accent)", color: "var(--accent-foreground)" }
-                    : { color: "var(--fg-muted)" }
-                }
+                role="radio"
+                aria-checked={active}
+                onClick={() => chooseWorkspaceTheme(t)}
+                disabled={savingTheme}
+                className="flex min-h-[44px] items-center gap-3 rounded-[12px] px-4 py-2.5 text-[14px] transition-colors disabled:opacity-60"
+                style={{
+                  border: active ? "1px solid var(--accent)" : "1px solid var(--line)",
+                  background: active ? "var(--accent-tint)" : "transparent",
+                }}
               >
-                {t}
+                {/* Two-tone: the ground it paints, and the accent on it. The
+                    word is always there — never colour alone. */}
+                <span
+                  aria-hidden
+                  className="flex h-6 w-6 flex-none items-center justify-center rounded-full"
+                  style={{ background: swatch.ground, border: "1px solid var(--line)" }}
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: swatch.accent }} />
+                </span>
+                {swatch.label}
               </button>
             );
           })}
         </div>
+        {themeError && (
+          <p role="alert" className="mt-2.5 text-sm" style={{ color: "var(--destructive-soft)" }}>
+            {themeError}
+          </p>
+        )}
       </section>
 
       {/* The machines moved to their own page (owner-directed): Devices is

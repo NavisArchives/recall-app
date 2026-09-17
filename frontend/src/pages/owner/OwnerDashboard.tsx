@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
 import { PaymentCell, type FamilyPayment } from "./PaymentCell";
@@ -999,6 +1000,8 @@ export function OwnerDashboard() {
     return <OwnerDoor waiting={isPending && !isError} outage={isError && !isGenuinelyMissing(error)} />;
   }
 
+  const { attrs } = useWorkspaceTheme();
+
   return (
     /*
      * This one frames itself, deliberately (M75).
@@ -1007,7 +1010,7 @@ export function OwnerDashboard() {
      * neither shell, because it belongs to no family and wears none of
      * their furniture. So the frame is its own, like `Sheet` and `AddFlow`.
      */
-    <div className="flex h-full min-h-0 flex-col px-10 pt-8">
+    <div {...attrs} className="flex h-full min-h-0 flex-col px-10 pt-8" style={{ background: "var(--ground)" }}>
       {/*
         Stacked on a phone. Side by side, the exit button squeezed the
         sentence into a 95px column — eight lines of two words. A
