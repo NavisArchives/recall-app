@@ -10,6 +10,7 @@ import {
 import { sendFoundingInviteEmail } from "../services/email.js";
 import { env } from "../config/env.js";
 import { CHANNEL_MEDIA_BUCKET, signUrl } from "../services/media.js";
+import { streamArchiveExport } from "../services/archiveExport.js";
 import {
   OWNER_ACTIVITY_COLUMNS,
   OWNER_CHANNEL_COLUMNS,
@@ -945,6 +946,65 @@ ownerRouter.post("/families/:id/invoice", async (req, res) => {
     return res.status(409).json({ error: "That family already has an invoice or a running plan.", code: "wrong_state" });
   }
   res.status(201).json(data);
+});
+
+/**
+ * The archive they keep — one zip, streamed (M241).
+ *
+ * The Recall Archive home visit ends with a drive in the family's hand, and
+ * the sentence that sells it is "it works without me and without any
+ * subscription". This is that drive.
+ *
+ * Owner-only, like everything on this router: `requirePlatformOwner` runs
+ * above, so a family admin reaching this path is refused before a byte of
+ * anyone's photographs is read.
+ *
+ * The response is committed the moment the first chunk goes out, so an error
+ * after that cannot become a JSON body — it can only destroy the socket, and
+ * the owner sees a truncated download rather than a zip that is quietly
+ * missing half a family. Errors BEFORE the stream opens still answer properly.
+ */
+ownerRouter.get("/families/:id/export", async (req, res) => {
+  const { data: family, error } = await supabase
+    .from("families")
+    .select(OWNER_FAMILY_COLUMNS)
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (error) return fail(res, 500, "The family could not be read.", error);
+  if (!family) return res.status(404).json({ error: "No such family." });
+
+  const archive = (family as Record<string, unknown>).archive_id as string | null;
+  if (!archive) {
+    // The platform owner's own row owns no archive (M55): there is nothing
+    // behind this credential to export.
+    return res.status(409).json({ error: "That sign-in has no archive to export." });
+  }
+
+  const stamp = new Date();
+  const filename = `recall-archief-${stamp.toISOString().slice(0, 10)}.zip`;
+  res.setHeader("Content-Type", "application/zip");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  // No length is known in advance — the zip is built as it is sent.
+  res.setHeader("Cache-Control", "no-store");
+
+  try {
+    await streamArchiveExport(res, archive, stamp);
+  } catch (err) {
+    console.error("[export] failed", err);
+    if (!res.headersSent) {
+      /*
+       * The zip headers are staged, not sent, until the first byte. Express's
+       * res.json() leaves an existing Content-Type alone, so failing here
+       * without clearing them would hand the owner an error message labelled
+       * application/zip — a file that downloads and will not open, instead of
+       * a message that says what went wrong.
+       */
+      res.removeHeader("Content-Type");
+      res.removeHeader("Content-Disposition");
+      return fail(res, 500, "The archive could not be exported.", err);
+    }
+    res.destroy();
+  }
 });
 
 ownerRouter.post("/families/:id/:action", async (req, res) => {

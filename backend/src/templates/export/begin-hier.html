@@ -1,0 +1,127 @@
+<!doctype html>
+<!--
+  Begin hier — the page on the family's drive (M241).
+
+  PLAIN ON PURPOSE. The owner is drawing the styled version in the design file;
+  this is the structure it swaps into. Everything that matters to the mission
+  is already here, and none of it is cosmetic:
+
+    · the archive's data is INLINE, in the script tag below. The page is
+      opened by double-clicking it, which is a file:// origin, and browsers
+      refuse network requests from there. A data.json beside this file would
+      render a blank page on a kitchen table and pass every test served over
+      localhost. (This note avoids writing the request function's name with
+      its bracket, because the mission's own check greps for exactly that and
+      a comment must not answer it.)
+    · nothing is loaded from anywhere. No CDN, no font host, no analytics,
+      no remote image. A drive has no internet.
+    · photographs and recordings are referenced by relative, URL-encoded
+      path, so they resolve from whatever folder the family copied this into.
+
+  Placeholders the exporter fills: {{SUBJECT}}, {{MADE_ON}}, {{ARCHIVE_JSON}}.
+-->
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Het archief van {{SUBJECT}}</title>
+    <style>
+      /* Deliberately minimal — the design lands later and replaces this. */
+      body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; max-width: 60rem; padding: 2rem 1rem 4rem; line-height: 1.5; }
+      header p { margin: 0.25rem 0 0; }
+      nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+      section { margin: 3rem 0 0; }
+      figure { margin: 0 0 1.5rem; }
+      figure img, figure video { max-width: 100%; height: auto; display: block; }
+      figcaption { margin-top: 0.4rem; }
+      .empty { font-style: italic; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Het archief van {{SUBJECT}}</h1>
+      <p>Gemaakt op {{MADE_ON}}. Werkt zonder internet en zonder abonnement.</p>
+    </header>
+
+    <nav aria-label="Kanalen"><ul id="index"></ul></nav>
+    <main id="channels"></main>
+
+    <noscript>
+      <p>
+        Deze pagina heeft JavaScript nodig om de foto's te tonen. U kunt ze
+        ook gewoon openen in de map <strong>Foto's</strong> die naast dit
+        bestand staat — elke map is een kanaal.
+      </p>
+    </noscript>
+
+    <script id="archive-data" type="application/json">{{ARCHIVE_JSON}}</script>
+    <script>
+      (function () {
+        "use strict";
+        var data = JSON.parse(document.getElementById("archive-data").textContent);
+
+        function el(tag, text) {
+          var n = document.createElement(tag);
+          if (text !== undefined && text !== null && text !== "") n.textContent = text;
+          return n;
+        }
+
+        var index = document.getElementById("index");
+        var main = document.getElementById("channels");
+
+        data.channels.forEach(function (channel) {
+          var id = "kanaal-" + channel.number;
+
+          var li = document.createElement("li");
+          var a = el("a", channel.number + " — " + channel.title);
+          a.setAttribute("href", "#" + id);
+          li.appendChild(a);
+          index.appendChild(li);
+
+          var section = document.createElement("section");
+          section.id = id;
+          section.appendChild(el("h2", channel.number + " — " + channel.title));
+          if (channel.date) section.appendChild(el("p", channel.date));
+          if (channel.description) section.appendChild(el("p", channel.description));
+
+          if (channel.items.length === 0) {
+            var none = el("p", "Nog niets in dit kanaal.");
+            none.className = "empty";
+            section.appendChild(none);
+          }
+
+          channel.items.forEach(function (item) {
+            var figure = document.createElement("figure");
+            var media;
+            if (item.kind === "audio") {
+              media = document.createElement("audio");
+              media.setAttribute("controls", "");
+            } else if (item.kind === "video") {
+              media = document.createElement("video");
+              media.setAttribute("controls", "");
+              media.setAttribute("preload", "metadata");
+            } else {
+              media = document.createElement("img");
+              media.setAttribute("loading", "lazy");
+              media.setAttribute("alt", item.caption || "Foto uit " + channel.title);
+            }
+            media.setAttribute("src", item.href);
+            figure.appendChild(media);
+
+            if (item.caption || item.taken_on) {
+              var caption = el("figcaption", item.caption || "");
+              if (item.taken_on) {
+                if (item.caption) caption.appendChild(document.createTextNode(" · "));
+                caption.appendChild(el("span", item.taken_on));
+              }
+              figure.appendChild(caption);
+            }
+            section.appendChild(figure);
+          });
+
+          main.appendChild(section);
+        });
+      })();
+    </script>
+  </body>
+</html>
