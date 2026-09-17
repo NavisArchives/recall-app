@@ -299,12 +299,15 @@ authRouter.get("/session", async (req, res) => {
     : null;
   const claimIsProfileCookie = !!acting && !(family?.personId && family.role);
 
-  let person: { personId: string; name: string; role: Role } | null = null;
+  let person: { personId: string; name: string; role: Role; theme: string } | null = null;
 
   if (claim) {
     let query = supabase
       .from("people")
-      .select("name, role, status, archived_at")
+      // `workspace_theme` (058) rides along so the workspace paints the
+      // colour this person chose on its first render, without a second
+      // round trip. Her display never calls this endpoint for a profile.
+      .select("name, role, status, archived_at, workspace_theme")
       .eq("id", claim.personId);
     // A cookie minted before profiles carried their archive names none; it is
     // still checked for existence, just not for belonging.
@@ -319,6 +322,7 @@ authRouter.get("/session", async (req, res) => {
         personId: claim.personId,
         name: who.name as string,
         role: ((who.role as Role) ?? claim.role) as Role,
+        theme: (who.workspace_theme as string | null) ?? "dark",
       };
     } else if (claimIsProfileCookie) {
       /*
@@ -336,7 +340,9 @@ authRouter.get("/session", async (req, res) => {
   res.json({
     device: !!device,
     family: !!family,
-    profile: person ? { id: person.personId, name: person.name, role: person.role } : null,
+    profile: person
+      ? { id: person.personId, name: person.name, role: person.role, workspace_theme: person.theme }
+      : null,
   });
 });
 

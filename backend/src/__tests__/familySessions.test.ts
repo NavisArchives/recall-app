@@ -477,7 +477,7 @@ describe("switching profile steps the family session back to its chooser", () =>
     });
     const res = await request(app).get("/api/auth/session").set("Cookie", remoteCookie);
 
-    expect(res.body.profile).toEqual({ id: OTHER, name: "Marie", role: "co_author" });
+    expect(res.body.profile).toMatchObject({ id: OTHER, name: "Marie", role: "co_author" });
   });
 
   it("does not touch a trusted device's switch, which carries no family session", async () => {
@@ -558,7 +558,7 @@ describe("the session endpoint tests its claim against the database", () => {
     });
     const res = await request(app).get("/api/auth/session").set("Cookie", profileCookies());
 
-    expect(res.body.profile).toEqual({ id: ADMIN_A, name: "Andrea", role: "co_author" });
+    expect(res.body.profile).toMatchObject({ id: ADMIN_A, name: "Andrea", role: "co_author" });
   });
 
   /*
