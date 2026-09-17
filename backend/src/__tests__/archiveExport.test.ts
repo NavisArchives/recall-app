@@ -84,7 +84,41 @@ function world(isOwner = true) {
         payment_state: "active",
       },
     ],
-    people: [{ id: ME, archive_id: MINE, name: "Andy", role: "admin", status: "active", archived_at: null }],
+    people: [
+      {
+        id: ME,
+        archive_id: MINE,
+        name: "Andy",
+        relationship: "Kleinzoon",
+        profile_picture_path: `${MINE}/andy.jpg`,
+        role: "admin",
+        status: "active",
+        archived_at: null,
+        created_at: "2026-01-01T00:00:00.000Z",
+      },
+      {
+        id: "p-subject",
+        archive_id: MINE,
+        name: "Christine",
+        relationship: null,
+        profile_picture_path: null,
+        role: "user",
+        status: "active",
+        archived_at: null,
+        created_at: "2026-01-01T00:00:00.000Z",
+      },
+      {
+        id: "p-marie",
+        archive_id: MINE,
+        name: "Marie",
+        relationship: "Dochter",
+        profile_picture_path: null,
+        role: "co_author",
+        status: "active",
+        archived_at: null,
+        created_at: "2026-01-02T00:00:00.000Z",
+      },
+    ],
     installations: [{ id: INSTALL, archive_id: MINE, is_trusted: true, revoked_at: null }],
     settings: [{ archive_id: MINE, display_name: "Christine" }],
     channels: [
@@ -129,6 +163,8 @@ function world(isOwner = true) {
         caption: "Maria en Jan op het stadhuis",
         taken_on: "1961-06-03",
         display_order: 1,
+        created_by: ME,
+        archived_at: null,
       },
       {
         id: "m2",
@@ -139,6 +175,8 @@ function world(isOwner = true) {
         caption: null,
         taken_on: null,
         display_order: 2,
+        created_by: ME,
+        archived_at: null,
       },
       {
         id: "m3",
@@ -149,6 +187,8 @@ function world(isOwner = true) {
         caption: "Marie vertelt",
         taken_on: null,
         display_order: 3,
+        created_by: "p-marie",
+        archived_at: null,
       },
       {
         id: "m4",
@@ -159,6 +199,8 @@ function world(isOwner = true) {
         caption: "Weg uit de opslag",
         taken_on: null,
         display_order: 1,
+        created_by: null,
+        archived_at: null,
       },
     ],
   });
@@ -353,5 +395,72 @@ describe("the note beside the page", () => {
   it("says so plainly when something could not be carried", () => {
     const text = readmeText("Christine", "17 september 2026", { channels: 3, files: 11, missing: 1 });
     expect(text).toContain("1 bestand(en) konden niet worden meegenomen");
+  });
+});
+
+describe("what the archive leaves behind", () => {
+  it("a deleted photograph is not written onto the family's drive", async () => {
+    await exportZip();
+    const reads = recorder.forTable("media_files").filter((q) => q.op === "select");
+    expect(reads.length).toBeGreaterThan(0);
+    for (const read of reads) {
+      // The recorder answers by table, so a deleted row would come back here
+      // whatever the query said. What is provable — and what enforces it in
+      // production — is that the read excludes archived rows, exactly as
+      // routes/channels.ts does. A keepsake that resurrects what somebody
+      // chose to delete is worse than no keepsake.
+      expect(read.filters.some((f) => f.method === "is" && f.column === "archived_at")).toBe(true);
+    }
+  });
+
+  it("archived channels are excluded the same way", async () => {
+    await exportZip();
+    const reads = recorder.forTable("channels").filter((q) => q.op === "select");
+    for (const read of reads) {
+      expect(read.filters.some((f) => f.method === "is" && f.column === "archived_at")).toBe(true);
+    }
+  });
+});
+
+describe("the people who made it", () => {
+  it("reads a name, a relationship and a face — and no way to contact anyone", async () => {
+    await exportZip();
+    const read = recorder.forTable("people").find((q) => q.op === "select");
+    expect(read).toBeTruthy();
+    const columns = read?.select ?? "";
+    // Guard the guard: if the recorder ever stops capturing the column list,
+    // this assertion would pass on an empty string and prove nothing.
+    expect(columns).toContain("name");
+    expect(columns).toContain("relationship");
+    for (const forbidden of ["email", "contact_number", "address"]) {
+      expect(columns).not.toContain(forbidden);
+    }
+  });
+
+  it("their faces travel with the page, because a drive cannot fetch one", async () => {
+    const names = entryNames(await exportZip());
+    expect(names).toContain("Het archief van Christine/Bijdragers/Andy.jpg");
+    // Marie has no profile picture; she gets a card without a face, not a
+    // broken image and not a missing card.
+    expect(names.some((n) => n.includes("Bijdragers/Marie"))).toBe(false);
+  });
+
+  it("counts what each person actually added, photographs and voices apart", async () => {
+    const gathered = await (await import("../services/archiveExport.js")).gatherArchive(MINE);
+    const andy = gathered.contributors.find((c) => c.name === "Andy");
+    const marie = gathered.contributors.find((c) => c.name === "Marie");
+    expect(andy).toMatchObject({ relationship: "Kleinzoon", photos: 2, voices: 0 });
+    expect(marie).toMatchObject({ relationship: "Dochter", photos: 0, voices: 1 });
+  });
+});
+
+describe("who the archive credits", () => {
+  it("the subject is not listed among the people who made it", async () => {
+    const { gatherArchive } = await import("../services/archiveExport.js");
+    const gathered = await gatherArchive(MINE);
+    // Christine is who the archive is FOR. Crediting her with the album her
+    // family made about her would be the one wrong name on the page.
+    expect(gathered.contributors.map((c) => c.name)).not.toContain("Christine");
+    expect(gathered.contributors.map((c) => c.name)).toEqual(["Andy", "Marie"]);
   });
 });

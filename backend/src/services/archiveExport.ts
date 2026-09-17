@@ -5,7 +5,7 @@ import type { Response } from "express";
 import archiver from "archiver";
 import { supabase } from "../config/supabase.js";
 import { openMedia } from "./mediaCache.js";
-import { CHANNEL_MEDIA_BUCKET } from "./media.js";
+import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "./media.js";
 
 /**
  * The archive they keep (M241).
@@ -46,6 +46,7 @@ export const ROOT_PREFIX = "Het archief van";
 export const MEDIA_DIR = "Foto's";
 export const PAGE_NAME = "Begin hier.html";
 export const README_NAME = "Over dit archief.txt";
+export const FACES_DIR = "Bijdragers";
 
 export interface ExportMedia {
   id: string;
@@ -54,6 +55,7 @@ export interface ExportMedia {
   caption: string | null;
   taken_on: string | null;
   display_order: number;
+  created_by: string | null;
 }
 
 export interface ExportChannel {
@@ -122,67 +124,118 @@ export function extensionFor(storagePath: string, fileType: string): string {
   return FALLBACK_EXT[fileType] ?? "";
 }
 
+export interface ExportContributor {
+  id: string;
+  name: string;
+  relationship: string | null;
+  photoPath: string | null;
+  photos: number;
+  voices: number;
+}
+
 /**
  * Everything in one archive, in the order the family reads it.
  *
- * Both queries filter on `archive_id` (CLAUDE.md's invariant): a second
+ * Every query filters on `archive_id` (CLAUDE.md's invariant): a second
  * family's photographs can never reach this zip, and the media query is
  * scoped by archive as well as by channel so it cannot be widened by a bad
  * channel id.
+ *
+ * ARCHIVED ROWS ARE NOT IN THE ARCHIVE. Channels and media both carry
+ * `archived_at`, and a family's deleted photographs must not be the thing we
+ * hand them on a drive — a keepsake that resurrects what somebody chose to
+ * remove is worse than no keepsake. Both are filtered, like every read in
+ * routes/channels.ts.
  */
 export async function gatherArchive(archiveId: string): Promise<{
   subjectName: string;
-  contributorCount: number;
+  contributors: ExportContributor[];
   channels: ExportChannel[];
 }> {
-  const [{ data: settings }, { data: channelRows, error: channelError }, { count: people }] = await Promise.all([
-    supabase.from("settings").select("display_name").eq("archive_id", archiveId).maybeSingle(),
-    supabase
-      .from("channels")
-      .select("id, number, title, description, date, content_type")
-      .eq("archive_id", archiveId)
-      .is("archived_at", null)
-      .order("number", { ascending: true }),
-    // Only the count: the overview shows how many people fed the archive, and
-    // nothing about who they are belongs in a file that leaves the platform.
-    supabase
-      .from("people")
-      .select("id", { count: "exact", head: true })
-      .eq("archive_id", archiveId)
-      .is("archived_at", null),
-  ]);
+  const [{ data: settings }, { data: channelRows, error: channelError }, { data: peopleRows }] =
+    await Promise.all([
+      supabase.from("settings").select("display_name").eq("archive_id", archiveId).maybeSingle(),
+      supabase
+        .from("channels")
+        .select("id, number, title, description, date, content_type")
+        .eq("archive_id", archiveId)
+        .is("archived_at", null)
+        .order("number", { ascending: true }),
+      /*
+       * The people who fed the archive. Name, how they are related and their
+       * face — the three things the page prints beside a count, and nothing
+       * more. No email, no telephone, no address: the contact columns are for
+       * an authenticated admin (CLAUDE.md), and this file leaves the platform
+       * on a stick that will sit in a drawer.
+       */
+      supabase
+        .from("people")
+        .select("id, name, relationship, profile_picture_path, role")
+        .eq("archive_id", archiveId)
+        .is("archived_at", null)
+        .order("created_at", { ascending: true }),
+    ]);
   if (channelError) throw channelError;
 
+  const subjectName = (settings as { display_name?: string } | null)?.display_name ?? "de familie";
+  /*
+   * "Wie heeft dit gemaakt" is the people who BUILT the archive, so the
+   * subject is not in it. Christine is who it is for; listing her among the
+   * contributors would credit her with the album her family made about her.
+   * Her role is `user` — the same test ProfilesPage uses to find her.
+   */
+  const people = ((peopleRows ?? []) as {
+    id: string;
+    name: string;
+    relationship: string | null;
+    profile_picture_path: string | null;
+    role: string | null;
+  }[]).filter((person) => person.role !== "user");
   const channels = (channelRows ?? []) as Omit<ExportChannel, "media">[];
+
   if (channels.length === 0) {
-    return {
-      subjectName: (settings as { display_name?: string } | null)?.display_name ?? "de familie",
-      contributorCount: people ?? 0,
-      channels: [],
-    };
+    return { subjectName, contributors: [], channels: [] };
   }
 
+  const channelIds = channels.map((c) => c.id);
+  /*
+   * No card lookup here, deliberately (owner, 17 Sep 2026). Whether an NFC
+   * card in the house opens a channel is a fact about the house, not about
+   * the archive on the stick — and the stick outlives the cards.
+   */
   const { data: mediaRows, error: mediaError } = await supabase
     .from("media_files")
-    .select("id, channel_id, storage_path, file_type, caption, taken_on, display_order")
+    .select("id, channel_id, storage_path, file_type, caption, taken_on, display_order, created_by")
     .eq("archive_id", archiveId)
-    .in(
-      "channel_id",
-      channels.map((c) => c.id)
-    )
+    .in("channel_id", channelIds)
+    .is("archived_at", null)
     .order("display_order", { ascending: true });
   if (mediaError) throw mediaError;
 
   const byChannel = new Map<string, ExportMedia[]>();
+  const tally = new Map<string, { photos: number; voices: number }>();
   for (const row of (mediaRows ?? []) as (ExportMedia & { channel_id: string })[]) {
     const list = byChannel.get(row.channel_id) ?? [];
     list.push(row);
     byChannel.set(row.channel_id, list);
+    if (row.created_by) {
+      const count = tally.get(row.created_by) ?? { photos: 0, voices: 0 };
+      if (row.file_type === "audio") count.voices += 1;
+      else count.photos += 1;
+      tally.set(row.created_by, count);
+    }
   }
 
   return {
-    subjectName: (settings as { display_name?: string } | null)?.display_name ?? "de familie",
-    contributorCount: people ?? 0,
+    subjectName,
+    contributors: people.map((person) => ({
+      id: person.id,
+      name: person.name,
+      relationship: person.relationship,
+      photoPath: person.profile_picture_path,
+      photos: tally.get(person.id)?.photos ?? 0,
+      voices: tally.get(person.id)?.voices ?? 0,
+    })),
     channels: channels.map((c) => ({ ...c, media: byChannel.get(c.id) ?? [] })),
   };
 }
@@ -316,7 +369,7 @@ export async function streamArchiveExport(
   archiveId: string,
   now: Date
 ): Promise<void> {
-  const { subjectName, contributorCount, channels } = await gatherArchive(archiveId);
+  const { subjectName, contributors, channels } = await gatherArchive(archiveId);
   const root = safeName(`${ROOT_PREFIX} ${subjectName}`, ROOT_PREFIX);
 
   const archive = archiver("zip", { zlib: { level: 6 } });
@@ -383,10 +436,55 @@ export async function streamArchiveExport(
     });
   }
 
+  /*
+   * The faces, into their own folder.
+   *
+   * "Wie heeft dit gemaakt" shows each contributor's photograph, and a page
+   * that cannot reach the internet cannot reach a profile picture either — so
+   * the avatars travel with it. They are ordinary files under a folder a
+   * person can read, like everything else here. A face the bucket cannot
+   * produce simply leaves that card without one.
+   */
+  const usedFaces = new Set<string>();
+  const pageContributors: {
+    name: string;
+    relationship: string | null;
+    photos: number;
+    voices: number;
+    href: string | null;
+  }[] = [];
+  for (const person of contributors) {
+    let href: string | null = null;
+    if (person.photoPath) {
+      const opened = await openMedia(PROFILE_PICTURES_BUCKET, person.photoPath);
+      if (opened) {
+        const name = uniqueName(
+          usedFaces,
+          `${safeName(person.name, "bijdrager")}${extensionFor(person.photoPath, "image")}`
+        );
+        await appendAndWait(archive, opened.stream, {
+          name: `${root}/${FACES_DIR}/${name}`,
+          store: true,
+        });
+        href = relativeHref(FACES_DIR, name);
+      } else {
+        missing += 1;
+      }
+    }
+    pageContributors.push({
+      name: person.name,
+      relationship: person.relationship,
+      photos: person.photos,
+      voices: person.voices,
+      href,
+    });
+  }
+
   const madeOn = now.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
-  const madeIn = `GEMAAKT IN ${now
+  const monthYear = now
     .toLocaleDateString("nl-NL", { month: "long", year: "numeric" })
-    .toUpperCase()}`;
+    .toUpperCase();
+  const madeIn = `GEMAAKT IN ${monthYear}`;
   const template = await readFile(path.join(here, "..", "templates", "export", "begin-hier.html"), "utf8");
   const page = template
     .replace(/\{\{SUBJECT\}\}/g, escapeHtml(subjectName))
@@ -397,8 +495,17 @@ export async function streamArchiveExport(
         subject: subjectName,
         made_on: madeOn,
         made_in: madeIn,
-        photo_count: fileCount,
-        contributor_count: contributorCount,
+        made_in_short: monthYear,
+        photo_count: pageChannels.reduce(
+          (n, c) => n + c.items.filter((i) => i.kind !== "audio").length,
+          0
+        ),
+        voice_count: pageChannels.reduce(
+          (n, c) => n + c.items.filter((i) => i.kind === "audio").length,
+          0
+        ),
+        contributor_count: pageContributors.length,
+        contributors: pageContributors,
         channels: pageChannels,
       })
     );
