@@ -1,8 +1,8 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import "./site.css";
-import { LangToggle } from "@/components/login/LangToggle";
 import { BackCircle } from "@/components/BackCircle";
+import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
@@ -71,6 +71,10 @@ const COPY = {
     ],
     cta: "Demander une invitation",
     note: "Recall est uniquement sur invitation. Faites la demande, dites laquelle des deux vous voulez et comment vous souhaitez payer, et une personne vous répond.",
+    scanLabel: "BOÎTES À CHAUSSURES ET ALBUMS",
+    scanTitle: "Les photos papier, nous pouvons les numériser pour vous.",
+    scanBody: "Le service d’archivage est distinct de l’abonnement : €450, une seule fois, pour 500 photographies, la visite à domicile comprise. Un mois de Recall est offert et les frais d’installation de Recall sautent.",
+    scanCta: "Voir le service d’archivage",
     back: "Retour",
   },
   en: {
@@ -123,6 +127,10 @@ const COPY = {
     ],
     cta: "Request an invitation",
     note: "Recall is invitation-only. Ask, say which of the two you want and how you would like to pay, and a person gets back to you.",
+    scanLabel: "SHOEBOXES AND ALBUMS",
+    scanTitle: "Prints on paper — we can scan them for you.",
+    scanBody: "The Archive service is separate from the subscription: €450, one time, for 500 photographs with the home visit included. A month of Recall comes with it, and the Recall setup fee is waived.",
+    scanCta: "See the Archive service",
     back: "Back",
   },
   nl: {
@@ -171,6 +179,10 @@ const COPY = {
     ],
     cta: "Vraag een uitnodiging aan",
     note: "Recall is enkel op uitnodiging. Vraag het aan, zeg welke van de twee je wilt en hoe je wilt betalen, en een mens antwoordt je.",
+    scanLabel: "SCHOENENDOZEN EN ALBUMS",
+    scanTitle: "Papieren foto’s kunnen wij voor je scannen.",
+    scanBody: "De archiefdienst staat los van het abonnement: €450, eenmalig, voor 500 foto’s met het huisbezoek inbegrepen. Er komt een maand Recall bij en de installatiekost van Recall valt weg.",
+    scanCta: "Bekijk de archiefdienst",
     back: "Terug",
   },
 };
@@ -182,18 +194,7 @@ export function PricingPage() {
 
   return (
     <div className="site scroll-thin flex h-full flex-col overflow-y-auto">
-      <header
-        className="flex h-[84px] flex-none items-center justify-between px-6 md:px-14"
-        style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
-      >
-        <button type="button" onClick={() => navigate("/")} className="flex items-baseline gap-3.5">
-          <span className="text-[17px] font-medium">Recall</span>
-          <span className="hidden text-[13px] font-light italic text-fg-faint sm:inline">
-            A living archive
-          </span>
-        </button>
-        <LangToggle />
-      </header>
+      <PublicHeader />
 
       {/* Under the rule, aligned with the wordmark above it — not a third
           thing in the corner beside the language switch. */}
@@ -262,6 +263,23 @@ export function PricingPage() {
               </li>
             ))}
           </ul>
+        </div>
+
+        {/*
+          The one thing on this page that is not the subscription, and it says
+          so in its own first line. A family reading about €25 a month is the
+          family with a cupboard of prints, and until now the only way to
+          discover the scanning service was the footer.
+        */}
+        <div className="mt-6 rounded-[18px] p-6" style={{ border: "1px solid rgba(var(--ink),.14)" }}>
+          <p className="font-mono text-[11px] tracking-[0.18em] text-accent">{t.scanLabel}</p>
+          <h2 className="mt-4 max-w-[36ch] text-[19px] font-semibold" style={{ letterSpacing: "-.01em" }}>
+            {t.scanTitle}
+          </h2>
+          <p className="mt-2 max-w-[62ch] text-[14.5px] leading-[1.65] text-fg-muted">{t.scanBody}</p>
+          <Link to="/archive-service" className="s-btn s-btn--sm s-btn--line mt-5">
+            {t.scanCta}
+          </Link>
         </div>
 
         <div className="mt-6 rounded-[18px] p-6" style={{ border: "1px solid rgba(var(--ink),.14)" }}>

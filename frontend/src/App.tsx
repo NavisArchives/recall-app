@@ -68,6 +68,9 @@ const PricingPage = lazy(() =>
 const PostcardsPage = lazy(() =>
   import("@/pages/onboarding/PostcardsPage").then((m) => ({ default: m.PostcardsPage }))
 );
+const ArchiveServicePage = lazy(() =>
+  import("@/pages/onboarding/ArchiveServicePage").then((m) => ({ default: m.ArchiveServicePage }))
+);
 const RequestInvitePage = lazy(() =>
   import("@/pages/onboarding/RequestInvitePage").then((m) => ({ default: m.RequestInvitePage }))
 );
@@ -286,6 +289,7 @@ function App() {
     // The marketing and legal pages wear their own header, like the landing.
     pathname === "/pricing" ||
     pathname === "/postcards" ||
+    pathname === "/archive-service" ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
     pathname === "/help" ||
@@ -389,6 +393,7 @@ function App() {
           <Route path="/request" element={<RequestInvitePage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/postcards" element={<PostcardsPage />} />
+          <Route path="/archive-service" element={<ArchiveServicePage />} />
           {/* The three pages a stranger is owed before any money moves (launch
               sweep): what we keep, what we promise, and who answers. */}
           <Route path="/privacy" element={<PrivacyPage />} />
