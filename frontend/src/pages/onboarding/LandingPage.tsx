@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useLang, type Lang } from "@/lib/publicLang";
-import { SELLER } from "@/lib/seller";
+import { LANGS, useLang, type Lang } from "@/lib/publicLang";
+import { SELLER, sellerRegion } from "@/lib/seller";
 import "./site.css";
 import { Wordmark as SharedWordmark } from "@/components/Wordmark";
 
@@ -43,6 +43,137 @@ const IMG = {
 } as const;
 
 const COPY = {
+  fr: {
+    tagline: "Une archive vivante",
+    nav: { how: "Comment ça marche", privacy: "Confidentialité", postcards: "Cartes postales", pricing: "Prix", signIn: "Se connecter" },
+    hero: {
+      title: "Un monde numérique encore à leur portée",
+      lead: "Recall donne aux personnes touchées par un déclin cognitif un accès simple aux gens, aux souvenirs et aux informations qui comptent — sur un écran à la maison, rassemblés par les personnes qui les connaissent.",
+      request: "Demander une invitation",
+      how: "Voir comment ça marche",
+      mono: ["FAIT POUR UNE SEULE PERSONNE.", "COMPOSÉ PAR CEUX QUI L’AIMENT."],
+      slot: "un vrai salon — l’écran Recall au mur",
+      channel: "CANAL",
+      ofNine: "4 SUR 9",
+      cardOpens: "UNE CARTE OUVRE UN CANAL",
+    },
+    problem: {
+      eyebrow: "LE PROBLÈME",
+      title: "Les interfaces d’aujourd’hui supposent qu’on se souvient comment naviguer.",
+      lead: "Le déclin cognitif rend le chemin vers l’information plus difficile — même quand l’information, elle, est toujours là. Quelqu’un se souvient d’une fille, d’une chanson préférée ou d’un endroit familier, mais pas :",
+      steps: ["QU’EST-CE QUE JE VEUX ?", "OÙ EST-CE ?", "QUEL APPAREIL ?", "QUELLE APP ?", "COMMENT Y ALLER ?"],
+      statement: ["L’information existe toujours.", "C’est l’accès qui casse"],
+    },
+    what: {
+      eyebrow: "RECALL",
+      title: "Une archive personnelle, rendue accessible.",
+      flow: "LA FAMILLE → RECALL → LA PERSONNE",
+      lead: "Recall réunit les souvenirs et les informations numériques d’une famille dans une seule archive personnelle. Photos, vidéos, voix, récits, personnes, instructions et plus encore sont rangés en canaux simples, qui s’ouvrent depuis l’écran de la personne.",
+      cards: [
+        { label: "LA FAMILLE CRÉE", body: "Les membres de la famille ajoutent et composent le contenu, d’où qu’ils soient." },
+        { label: "RECALL ORGANISE", body: "Tout prend sa place dans des canaux — chacun avec un but clair." },
+        { label: "LA PERSONNE OUVRE", body: "La personne ouvre ces canaux sans apprendre une app, sans parcourir de menus et sans devoir retenir où se trouve quelque chose." },
+      ],
+      open: "OUVERT",
+    },
+    how: {
+      title: "Simple pour la personne. Facile pour la famille.",
+      gather: { label: "01 · RASSEMBLER", body: "La famille et les amis ajoutent des photos, des vidéos, des messages vocaux, des récits, des personnes et des informations utiles depuis leur propre téléphone ou ordinateur.", note: "L’archive s’étoffe naturellement avec le temps." },
+      access: {
+        label: "02 · OUVRIR",
+        rows: [
+          { k: "NUMÉRO", v: "Tapez un numéro de canal." },
+          { k: "TÉLÉCOMMANDE", v: "Des boutons et des flèches familiers." },
+          { k: "CARTE", v: "Posez une carte Recall sur le lecteur et son canal s’ouvre." },
+        ],
+        mono: ["AUCUN MENU À APPRENDRE.", "AUCUN SMARTPHONE NÉCESSAIRE.", "AUCUNE NAVIGATION À RETENIR."],
+      },
+      grow: { label: "03 · GRANDIR", body: "L’archive continue d’évoluer. Les membres de la famille ajoutent de nouveaux souvenirs, mettent l’information à jour et créent de nouveaux canaux dès que quelque chose change.", note: "Recall n’est pas une collection de photos faite une fois pour toutes. C’est une archive vivante." },
+    },
+    platform: {
+      title: "Une plateforme média simple sur leur écran. Une plateforme complexe sur le nôtre.",
+      lead: "Tout ce qui rend Recall simple pour eux se passe en coulisses.",
+      tabs: ["Vue d’ensemble", "Armoire à souvenirs", "Cartes", "Missions", "Analyses"],
+      add: "+ Ajouter des souvenirs",
+      tiles: [
+        { n: "02", name: "Vacances", meta: "14 PHOTOS · 2 VOIX", img: IMG.geraldine8 },
+        { n: "03", name: "Famille", meta: "22 PHOTOS · 1 VIDÉO", img: IMG.christine },
+        { n: "06", name: "Géraldine", meta: "9 PHOTOS · 3 RÉCITS", img: IMG.geraldine11 },
+      ],
+      features: [
+        { label: "MISSIONS INTELLIGENTES", body: "Recall repère ce qui manque dans l’archive et en fait quelque chose que la famille peut prendre en main." },
+        { label: "RECHERCHE & PERSONNES", body: "Toute l’archive est consultable et intelligemment rangée — les personnes qui s’y trouvent comprises." },
+        { label: "ANALYSES", body: "Les familles voient quels canaux sont ouverts, combien de temps et à quelle fréquence — quel contenu compte." },
+        { label: "COUCHE PHYSIQUE", body: "Les cartes ouvrent des canaux. Les cartes postales ramènent des morceaux de l’archive dans le monde réel." },
+      ],
+      ai: { label: "IA · EN DÉVELOPPEMENT", body: "Des expériences sur mesure qui évoluent avec les capacités cognitives." },
+    },
+    inside: {
+      title: "Plus que des souvenirs. Leur monde.",
+      tiles: [
+        { label: "GERALDINE", body: "Photos, récits et messages à propos de Geraldine.", img: IMG.geraldine11 },
+        { label: "FRANÇOIS", body: "Souvenirs de famille et moments familiers.", img: IMG.christine },
+        { label: "MONART", body: "Artistes préférés, tableaux et intérêts culturels.", placeholder: "UN TABLEAU" },
+        { label: "MONPETITDEJ", body: "Routines du matin, endroits familiers et informations utiles.", placeholder: "LA TABLE DU MATIN" },
+        { label: "MONENTOURAGE", body: "Les personnes autour d’eux.", img: IMG.geraldine7 },
+      ],
+      tags: ["Photos", "Vidéos", "Messages vocaux", "Récits", "Personnes", "Instructions", "Routines", "Musique", "Informations utiles"],
+      lead: "Recall n’est pas seulement une boîte à souvenirs. C’est un accès personnel au monde qui entoure quelqu’un.",
+    },
+    split: {
+      title: "La famille gère la complexité. La personne reçoit la simplicité.",
+      person: { label: "POUR LA PERSONNE", lines: ["Un seul écran.", "Des canaux simples.", "Des commandes familières."], mono: ["AUCUN MENU.", "AUCUNE APP À APPRENDRE.", "AUCUN COMPTE À GÉRER."] },
+      family: {
+        label: "POUR LA FAMILLE",
+        items: ["Créer et ranger les canaux", "Ajouter des souvenirs", "Ajouter des personnes", "Gérer les cartes", "Confier des missions", "Chercher dans l’archive", "Comprendre ce qui est regardé", "Tout garder à jour"],
+      },
+    },
+    postcards: {
+      title: "Certains souvenirs doivent quitter l’écran.",
+      lead: "Les familles créent des cartes postales à partir de leur archive et les envoient à la personne. Une vraie carte postale devient une part du lien qui continue entre la famille et l’archive.",
+      cta: "Découvrir les cartes postales",
+      caption: "VACANCES EN SICILE",
+      channel: "CANAL",
+      cardTitle: "Vacances en Sicile",
+      from: "D’Angela, pour Christine",
+    },
+    privacy: {
+      eyebrow: "CONFIDENTIALITÉ",
+      title: "Une archive privée pour une vie privée.",
+      lead: "Recall est construit autour d’une idée : les souvenirs d’une famille restent sous le contrôle de cette famille.",
+      cards: [
+        { label: "RIEN N’EST PUBLIC", body: "Aucun profil public. Aucune page trouvable par un moteur de recherche. Aucun lien public vers l’archive de quelqu’un." },
+        { label: "LA FAMILLE DÉCIDE", body: "La famille décide qui a accès à l’archive et ce que chacun y voit." },
+        { label: "UNE ARCHIVE. UNE FAMILLE.", body: "Chaque archive appartient à une seule famille et n’est accessible qu’aux personnes qu’elle invite." },
+      ],
+      mono: "STOCKAGE PRIVÉ · ACCÈS AUTHENTIFIÉ · DROITS CONTRÔLÉS",
+    },
+    pricing: {
+      title: "Commencez avec l’écran que vous avez déjà.",
+      lead: "Recall est d’abord un logiciel. Il ne faut pas acheter une télévision ou un ordinateur à part.",
+      digital: { label: "RECALL · NUMÉRIQUE", body: "Utilisez Recall sur un écran existant, avec des commandes physiques simples.", price: "€75", per: "frais d’installation uniques", mono: "SUR UN ÉCRAN QUE VOUS AVEZ DÉJÀ" },
+      dock: { label: "RECALL DOCK", body: "Pour les familles qui veulent l’expérience physique complète, le matériel Recall en plus : un hub média avec un clavier et un lecteur de cartes connectées.", price: "€490", per: "frais d’installation uniques", mono: "LE DOCK INCLUS · IL VOUS APPARTIENT" },
+      bar: { price: "€25", per: "/ mois", mono: "LE MÊME POUR LES DEUX · OU €275 PAR AN · TVA 21% COMPRISE · RÉSILIABLE CHAQUE MOIS · SUR FACTURE", includes: "ARCHIVE · ESPACE DE LA FAMILLE · CARTES POSTALES · UNE PERSONNE À QUI ÉCRIRE" },
+      cta: "Demander une invitation",
+    },
+    invite: {
+      title: "Nous construisons Recall avec des familles.",
+      lead: "Recall s’ouvre pas à pas, pendant que nous travaillons de près avec les premières familles et que nous améliorons le produit autour de vraies maisons et de vraies habitudes.",
+      cta: "Demander une invitation",
+      note: "Les premières familles façonnent ce que Recall deviendra.",
+    },
+    final: {
+      title: "Remettez leur monde numérique à leur portée.",
+      lead: "Recall donne aux personnes touchées par un déclin cognitif une façon plus simple de rester en lien avec les gens, les souvenirs et les informations qui comptent.",
+      cta: "Demander une invitation",
+      how: "Comment ça marche",
+      mono: "PERSONNE N’EST LAISSÉ DE CÔTÉ.",
+      legal: { privacy: "Politique de confidentialité", terms: "Conditions", help: "Aide" },
+      runBy: "géré par",
+      from: "depuis",
+      copyright: "© RECALL 2026 · FR / NL / EN",
+    },
+  },
   en: {
     tagline: "A living archive",
     nav: { how: "How it works", privacy: "Privacy", postcards: "Postcards", pricing: "Pricing", signIn: "Sign in" },
@@ -326,7 +457,10 @@ function SiteLang() {
   const [lang, set] = useLang();
   return (
     <span className="s-lang" role="radiogroup" aria-label="Language">
-      {(["en", "nl"] as Lang[]).map((l) => (
+      {/* From LANGS, not a pair written here — the pair is how French went
+          missing from this switch while the page itself had already been
+          translated. */}
+      {LANGS.map((l) => (
         <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => set(l)}>
           {l}
         </button>
@@ -809,7 +943,7 @@ export function LandingPage() {
             <span style={{ font: "400 11px/1 'Roboto Mono', monospace", color: "rgba(242,241,238,.4)" }}>{t.final.copyright}</span>
           </footer>
           <p style={{ margin: "18px 0 0", font: "400 11px/1.7 'Roboto Mono', monospace", letterSpacing: ".06em", color: "rgba(242,241,238,.4)", textAlign: "left" }}>
-            {SELLER.tradeName} · {t.final.runBy} {SELLER.operator} {t.final.from} {lang === "nl" ? SELLER.regionNl : SELLER.region} ·{" "}
+            {SELLER.tradeName} · {t.final.runBy} {SELLER.operator} {t.final.from} {sellerRegion(lang)} ·{" "}
             <a href={`mailto:${SELLER.email}`} style={{ color: "rgba(242,241,238,.6)" }}>{SELLER.email}</a>
           </p>
         </div>

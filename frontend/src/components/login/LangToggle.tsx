@@ -1,6 +1,12 @@
-import { useLang, type Lang } from "@/lib/publicLang";
+import { LANGS, useLang } from "@/lib/publicLang";
 
-/** EN · NL — the one control the public pages share for language. */
+/**
+ * FR · NL · EN — the one control the public pages share for language.
+ *
+ * It reads from LANGS rather than a list written here, so adding a fourth
+ * language is one edit in publicLang and not a hunt for every place that
+ * spelled the set out.
+ */
 export function LangToggle() {
   const [lang, setLang] = useLang();
   return (
@@ -10,7 +16,7 @@ export function LangToggle() {
       role="radiogroup"
       aria-label="Language"
     >
-      {(["en", "nl"] as Lang[]).map((l) => (
+      {LANGS.map((l) => (
         <button
           key={l}
           type="button"

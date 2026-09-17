@@ -24,6 +24,7 @@ export interface Seller {
   accountHolder: string;
   region: string;
   regionNl: string;
+  regionFr: string;
 }
 
 export const SELLER: Seller = {
@@ -54,9 +55,24 @@ export const SELLER: Seller = {
   /** Where the work is done. */
   region: "Flanders, Belgium",
   regionNl: "Vlaanderen, België",
+  regionFr: "la Flandre, Belgique",
 };
 
 /** True when the registered identity is filled in — the footer says less until then. */
 export function sellerIsRegistered(): boolean {
   return Boolean(SELLER.legalName && SELLER.address);
+}
+
+/**
+ * The seller's region in the reader's language.
+ *
+ * It lived as `lang === "nl" ? regionNl : region` in two files, which was
+ * already a coin-flip waiting for a third language — and when French arrived
+ * both of them sent a French reader to "Flanders, Belgium". One function, so
+ * a fourth language is one edit here.
+ */
+export function sellerRegion(lang: "fr" | "nl" | "en"): string {
+  if (lang === "nl") return SELLER.regionNl;
+  if (lang === "fr") return SELLER.regionFr;
+  return SELLER.region;
 }
