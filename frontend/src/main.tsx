@@ -7,6 +7,10 @@ import { DisplayProvider } from "./lib/DisplayContext";
 import { AuthProvider } from "./context/AuthContext";
 import "./fonts.css";
 import "./index.css";
+// The workspace's three light palettes (058). Inert without a
+// `data-ws-theme` attribute, which only the workspace shells set — the
+// display and the public site never carry it.
+import "./styles/workspace-themes.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

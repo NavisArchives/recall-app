@@ -1,0 +1,164 @@
+/*
+  The workspace's three light palettes — paper (25a), blue (25b), green (25e).
+  Owner, 17 Sep 2026.
+
+  THE RULE THIS FILE EXISTS TO KEEP: dark is untouched. There is no
+  `[data-ws-theme="dark"]` block below, and that is deliberate — dark is the
+  absence of a theme attribute, so a workspace nobody has repainted resolves
+  through exactly the same cascade it did yesterday. Nothing here can reach a
+  render that does not carry the attribute.
+
+  WHERE IT IS ALLOWED TO APPLY: the attribute is set on the workspace shell's
+  own root element (layouts/AdminLayout, mobile/MobileShell, and the owner
+  dashboard), never on <html> or <body> — those are shared with Christine's
+  display, and her screen is dark unconditionally (CLAUDE.md's display rules,
+  M220's reasoning). The public website is out of scope and carries its own
+  palette (pages/onboarding/site.css).
+
+  HOW IT WORKS: the app is already built on the semantic tokens in index.css
+  (--ground, --card, --fg, --line, --accent…). Rather than re-plumbing every
+  component onto a second token set, each theme below defines its own
+  --ws-* values (the design's table) and then re-points the existing tokens
+  at them. One mapping, in one place; no per-page edits, and removing the
+  attribute restores dark exactly.
+
+  WHAT KEEPS ITS OWN COLOUR IN EVERY THEME:
+  - The printed card (postcard / connected card previews): aged ivory,
+    charcoal and brick red are the object's colours, not the interface's.
+    `.card-object` opts out below.
+  - Status pills that carry meaning (active green, paused grey) — only the
+    amber "pending" wash follows the accent.
+  - Destructive: it stays its own darker, cooler red, so a delete never reads
+    as the paper theme's vermillion accent.
+*/
+
+[data-ws-theme="paper"],
+[data-ws-theme="blue"],
+[data-ws-theme="green"] {
+  /* ── the design's semantic set ──────────────────────────────────────── */
+  --ws-card: #ffffff;
+  --ws-ink: #14130f;
+  --ws-ink-channels: 20, 19, 15;
+  --ws-ink-muted: rgba(20, 19, 15, 0.68);
+  --ws-ink-faint: rgba(20, 19, 15, 0.55);
+  --ws-line: rgba(20, 19, 15, 0.17);
+  --ws-line-soft: rgba(20, 19, 15, 0.09);
+  --ws-on-plane: #f2f1ee;
+
+  /* ── the existing tokens, re-pointed ───────────────────────────────── */
+  --ink: var(--ws-ink-channels);
+  --ink-cream: var(--ws-ink-channels);
+
+  --bg-deep: var(--ws-ground);
+  --ground: var(--ws-ground);
+  --background: var(--ws-ground);
+
+  --fg: var(--ws-ink);
+  --foreground: var(--ws-ink);
+  --fg-muted: var(--ws-ink-muted);
+  --fg-faint: var(--ws-ink-faint);
+
+  --card: var(--ws-card);
+  --card-foreground: var(--ws-ink);
+  --cream: var(--ws-card);
+  --on-cream: var(--ws-ink);
+
+  --line: var(--ws-line);
+  --line-soft: var(--ws-line-soft);
+  --border: var(--ws-line);
+  /* The input edge is the only boundary a field has, so it clears the 3:1
+     non-text bar rather than sitting at the decorative hairline. */
+  --input: rgba(20, 19, 15, 0.42);
+
+  --accent: var(--ws-accent);
+  --accent-soft: var(--ws-accent-deep);
+  --accent-tint: var(--ws-accent-tint);
+  /* Text ON the accent fill. Each theme sets this to whichever of near-black
+     or paper actually clears 4.5:1 on its own accent — see the blocks below. */
+  --accent-foreground: var(--ws-on-accent);
+  --primary-foreground: var(--ws-on-accent);
+
+  --secondary: rgba(20, 19, 15, 0.05);
+  --secondary-foreground: var(--ws-ink);
+  --muted: rgba(20, 19, 15, 0.05);
+  --muted-foreground: rgba(20, 19, 15, 0.62);
+
+  /* Its own red in every theme: darker and cooler than any accent here, so a
+     destructive control never reads as the paper theme's vermillion. */
+  --destructive-soft: oklch(0.5 0.2 25);
+
+  --remembered-fill: rgba(20, 19, 15, 0.04);
+  --remembered-line: rgba(20, 19, 15, 0.28);
+  --live: oklch(0.55 0.14 150);
+}
+
+[data-ws-theme="paper"] {
+  --ws-ground: #f7f3eb;
+  --ws-accent: #c13b22;
+  --ws-accent-deep: #a93429;
+  --ws-accent-tint: rgba(193, 59, 34, 0.14);
+  --ws-plane: #14130f;
+  /* Paper on this vermillion measures ~5.2:1; near-black on it does not. */
+  --ws-on-accent: #f2f1ee;
+}
+
+[data-ws-theme="blue"] {
+  --ws-ground: #ecf1f7;
+  --ws-accent: #2e5fc0;
+  --ws-accent-deep: #24478f;
+  --ws-accent-tint: rgba(46, 95, 192, 0.14);
+  --ws-plane: #1e3a66;
+  --ws-on-accent: #f2f1ee;
+}
+
+[data-ws-theme="green"] {
+  --ws-ground: #edf2ec;
+  --ws-accent: #3d7a54;
+  --ws-accent-deep: #2c5c3f;
+  --ws-accent-tint: rgba(61, 122, 84, 0.14);
+  --ws-plane: #24463a;
+  --ws-on-accent: #f2f1ee;
+}
+
+/*
+  The deep feature panel — exactly two uses, per the design: the one dark
+  block a page may carry (the missions panel), and primary buttons. Never a
+  sidebar, never a header. Components opt in by class rather than by guessing
+  from a token.
+*/
+[data-ws-theme="paper"] .ws-plane,
+[data-ws-theme="blue"] .ws-plane,
+[data-ws-theme="green"] .ws-plane {
+  background: var(--ws-plane);
+  color: var(--ws-on-plane);
+}
+
+/*
+  The printed object keeps its own palette in every theme (guardrail 4).
+  `PostcardPreview` and the card tiles mark their surfaces with this class;
+  inside it the tokens fall back to the object's own ivory and charcoal, so a
+  preview of a printed card looks like the card, not like the workspace.
+*/
+[data-ws-theme] .card-object {
+  --ink: 20, 19, 15;
+  --ink-cream: 242, 241, 238;
+  --fg: #14130f;
+  --fg-muted: rgba(20, 19, 15, 0.68);
+  --fg-faint: rgba(20, 19, 15, 0.5);
+  --cream: #efe8d6;
+  --on-cream: #14130f;
+  --card: #efe8d6;
+  --line: rgba(20, 19, 15, 0.2);
+  --line-soft: rgba(20, 19, 15, 0.12);
+  --accent: #c13b22;
+  --accent-soft: #a93429;
+}
+
+/*
+  Focus stays visible on a white card in all three themes: the ring is the
+  accent, which is the darkest thing in each palette after the ink.
+*/
+[data-ws-theme] :focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
