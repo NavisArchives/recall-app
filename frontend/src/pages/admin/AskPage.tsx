@@ -354,7 +354,7 @@ export function AskPage() {
             border:
               stage === "idle"
                 ? "1.5px solid rgba(var(--ink),.16)"
-                : "1.5px solid rgba(200,121,65,.55)",
+                : "1.5px solid rgba(var(--accent-channels),.55)",
             boxShadow: stage === "idle" ? undefined : "0 20px 60px rgba(0,0,0,.45)",
           }}
         >
@@ -373,7 +373,7 @@ export function AskPage() {
             placeholder="Speak, or type a question…"
             aria-label={`Ask about ${subject}'s archive`}
             className="w-full bg-transparent text-[16px] outline-none placeholder:font-light placeholder:italic"
-            style={{ color: "#F2F1EE" }}
+            style={{ color: "var(--cream)" }}
           />
           {asked ? (
             <button
@@ -403,9 +403,9 @@ export function AskPage() {
               disabled={!micSupported}
               onClick={() => (listening ? stopMic() : startMic())}
               className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full disabled:opacity-40"
-              style={{ background: "#EFEAE2" }}
+              style={{ background: "var(--panel-pale)" }}
             >
-              <Mic size={18} strokeWidth={1.7} color="#000" aria-hidden />
+              <Mic size={18} strokeWidth={1.7} color="var(--on-panel-chip)" aria-hidden />
             </button>
           )}
         </div>
@@ -414,11 +414,11 @@ export function AskPage() {
           <div className="mt-4 flex items-center gap-2" aria-live="polite">
             <span
               className="h-[7px] w-[7px] rounded-full"
-              style={{ background: listening ? "#E29A68" : "rgba(var(--ink),.2)" }}
+              style={{ background: listening ? "var(--live-amber)" : "rgba(var(--ink),.2)" }}
             />
             <span
               className="font-mono text-[9px] tracking-[0.16em]"
-              style={{ color: listening ? "#E29A68" : "rgba(var(--ink-cream),.45)" }}
+              style={{ color: listening ? "var(--live-amber)" : "rgba(var(--ink-cream),.45)" }}
             >
               {listening ? "MIC ON" : "MIC OFF"}
             </span>
@@ -431,7 +431,7 @@ export function AskPage() {
             data-ask-surface
             className="mt-3 w-full max-w-[720px] rounded-[22px] p-[10px_10px_14px]"
             style={{
-              background: "#151517",
+              background: "var(--panel-field)",
               border: "1px solid rgba(var(--ink),.12)",
               boxShadow: "0 30px 80px rgba(0,0,0,.5)",
             }}
@@ -440,10 +440,10 @@ export function AskPage() {
               type="button"
               onClick={() => submit(query)}
               className="flex w-full items-center gap-3 rounded-[14px] p-[14px_16px] text-left"
-              style={{ background: "rgba(200,121,65,.13)" }}
+              style={{ background: "rgba(var(--accent-channels),.13)" }}
             >
               <Search size={15} strokeWidth={1.7} style={{ color: "rgba(var(--ink-cream),.75)" }} aria-hidden />
-              <span className="flex-1 text-[14px]" style={{ color: "#F2F1EE" }}>
+              <span className="flex-1 text-[14px]" style={{ color: "var(--cream)" }}>
                 Search the archive for <em>"{query.trim()}"</em>
               </span>
               <span
@@ -543,7 +543,7 @@ export function AskPage() {
                 </div>
                 <h2
                   className="mt-4 text-[34px] font-light leading-[1.2]"
-                  style={{ color: "#F2F1EE", letterSpacing: "-.01em" }}
+                  style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
                 >
                   {groups.length > 0 ? (
                     <>
@@ -616,7 +616,7 @@ export function AskPage() {
                             </span>
                             <span
                               className="min-w-0 flex-1 truncate text-[19px] font-semibold"
-                              style={{ color: "#F2F1EE", letterSpacing: "-.01em" }}
+                              style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
                             >
                               {g.channel_title}
                             </span>
@@ -654,7 +654,7 @@ export function AskPage() {
                                 <span
                                   key={p.media_id}
                                   className="flex h-[92px] w-[124px] items-center justify-center overflow-hidden rounded-[14px]"
-                                  style={{ background: "#1A1917", border: "1px solid rgba(var(--ink),.08)" }}
+                                  style={{ background: "var(--panel-deep)", border: "1px solid rgba(var(--ink),.08)" }}
                                 >
                                   {p.media_url ? (
                                     <img src={p.media_url} alt="" className="h-full w-full object-cover" />
@@ -704,7 +704,7 @@ export function AskPage() {
                                 {...placeholderProps("ask.playOnScreen")}
                                 disabled
                                 className="rounded-full px-4 py-[10px] text-[12px] font-medium leading-none disabled:opacity-40"
-                                style={{ background: "#F2F1EE", color: "#141311" }}
+                                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
                               >
                                 Play on {subject}'s screen
                               </button>

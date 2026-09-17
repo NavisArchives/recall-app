@@ -952,14 +952,14 @@ export function ContributorProfilePage() {
                           justifyContent: visible ? "flex-end" : "flex-start",
                         }}
                       >
-                        <span className="h-5 w-5 rounded-full" style={{ background: "#F2F1EE" }} />
+                        <span className="h-5 w-5 rounded-full" style={{ background: "var(--cream)" }} />
                       </button>
                       <span className="text-[15px]" style={{ color: "var(--fg)" }}>
                         Show on {subjectPossessive(subjectName)} screen
                       </span>
                       <span
                         className="font-mono text-[11px] tracking-[0.12em]"
-                        style={{ color: visible ? "#F2F1EE" : "rgba(var(--ink),.45)" }}
+                        style={{ color: visible ? "var(--cream)" : "rgba(var(--ink),.45)" }}
                       >
                         {busy === "visibility" ? "SAVING" : visible ? "SHOWN" : "HIDDEN"}
                       </span>

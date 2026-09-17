@@ -166,7 +166,7 @@ export function Select({
           className="absolute inset-x-0 z-20 max-h-[352px] overflow-y-auto rounded-xl p-1.5"
           style={{
             ...(openUp ? { bottom: "calc(100% + 8px)" } : { top: "calc(100% + 8px)" }),
-            background: "#161311",
+            background: "var(--panel-menu)",
             border: "1px solid rgba(var(--ink),.18)",
             boxShadow: "0 20px 44px rgba(0,0,0,.65)",
           }}
@@ -186,7 +186,7 @@ export function Select({
                 className="pressable flex w-full items-center justify-between rounded-lg px-3.5 py-[11px] text-left text-sm"
                 style={
                   current
-                    ? { background: "rgba(200,121,65,.16)", color: "var(--accent)", fontWeight: 500 }
+                    ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent)", fontWeight: 500 }
                     : { color: "rgba(var(--ink),.85)" }
                 }
               >

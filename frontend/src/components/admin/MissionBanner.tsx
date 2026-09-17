@@ -37,7 +37,7 @@ export function missionDestination(mission: Mission): { path: string; state: obj
   return null;
 }
 
-const BUBBLE_EDGE = "1px solid rgba(200,121,65,.55)";
+const BUBBLE_EDGE = "1px solid rgba(var(--accent-channels),.55)";
 
 /**
  * Guidance that stands next to the work: a small bubble anchored to the
@@ -104,7 +104,7 @@ export function MissionBubble({
         className="fixed left-4 right-4 z-[80] rounded-[14px] p-3.5"
         style={{
           top: "calc(10px + env(safe-area-inset-top))",
-          background: "#221712",
+          background: "var(--panel-mission)",
           border: BUBBLE_EDGE,
           boxShadow: "0 16px 40px rgba(0,0,0,.5)",
         }}
@@ -140,7 +140,7 @@ export function MissionBubble({
         top: box.top,
         left: box.left,
         transform: box.below ? undefined : "translateY(-100%)",
-        background: "#221712",
+        background: "var(--panel-mission)",
         border: BUBBLE_EDGE,
         boxShadow: "0 16px 40px rgba(0,0,0,.5)",
       }}
@@ -159,7 +159,7 @@ export function MissionBubble({
         className="absolute h-3 w-3"
         style={{
           right: 36,
-          background: "#221712",
+          background: "var(--panel-mission)",
           transform: "rotate(45deg)",
           ...(box.below
             ? { top: -7, borderTop: BUBBLE_EDGE, borderLeft: BUBBLE_EDGE }

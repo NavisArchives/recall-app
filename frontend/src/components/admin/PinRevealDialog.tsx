@@ -123,7 +123,7 @@ export function PinRevealDialog({
         aria-label={readingAloud ? "Read this PIN aloud" : `New PIN for ${name}`}
         className="w-full max-w-[600px] rounded-[26px] p-[38px_40px_32px]"
         style={{
-          background: "#171614",
+          background: "var(--panel-dialog)",
           border: "1px solid rgba(var(--ink),.22)",
           boxShadow: "0 30px 90px rgba(0,0,0,.6)",
         }}
@@ -142,7 +142,7 @@ export function PinRevealDialog({
             <span
               key={i}
               className="font-mono text-[64px] leading-none md:text-[82px]"
-              style={{ color: "#F2F1EE", fontWeight: 500, letterSpacing: ".02em" }}
+              style={{ color: "var(--cream)", fontWeight: 500, letterSpacing: ".02em" }}
             >
               {part}
             </span>
@@ -164,7 +164,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => setReadingAloud(false)}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
+                style={{ border: "1px solid rgba(var(--ink),.22)", color: "var(--cream)" }}
               >
                 Back to the panel
               </button>
@@ -172,7 +172,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => void copy("code")}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ background: "#F2F1EE", color: "#141311" }}
+                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
               >
                 {copied === "code" ? "Copied" : "Copy code"}
               </button>
@@ -192,7 +192,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => void copy("code")}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ background: "#F2F1EE", color: "#141311" }}
+                style={{ background: "var(--cream)", color: "var(--on-cream)" }}
               >
                 {copied === "code" ? "Copied" : "Copy code"}
               </button>
@@ -200,7 +200,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => void copy("message")}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
+                style={{ border: "1px solid rgba(var(--ink),.22)", color: "var(--cream)" }}
               >
                 {copied === "message" ? "Message copied" : "Copy a message to send them"}
               </button>
@@ -208,7 +208,7 @@ export function PinRevealDialog({
                 type="button"
                 onClick={() => setReadingAloud(true)}
                 className="whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
+                style={{ border: "1px solid rgba(var(--ink),.22)", color: "var(--cream)" }}
               >
                 Large text
               </button>
@@ -285,7 +285,7 @@ export function PinRevealDialog({
             type="button"
             onClick={onClose}
             className="rounded-full px-5 py-[11px] text-[13px] font-medium leading-none"
-            style={{ border: "1px solid rgba(var(--ink),.22)", color: "#F2F1EE" }}
+            style={{ border: "1px solid rgba(var(--ink),.22)", color: "var(--cream)" }}
           >
             I&apos;ve saved it
           </button>

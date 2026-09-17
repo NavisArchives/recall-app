@@ -139,7 +139,7 @@ export function ConsentPanel({ isAdmin, subjectName }: { isAdmin: boolean; subje
       )}
 
       {data && !current && !recording && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] p-4" style={{ border: "1px solid rgba(200,121,65,.4)", background: "rgba(200,121,65,.08)" }}>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] p-4" style={{ border: "1px solid rgba(var(--accent-channels),.4)", background: "rgba(var(--accent-channels),.08)" }}>
           <p className="text-[14px] leading-[1.5]" style={{ color: "var(--accent-soft)" }}>
             No declaration is on file for {subjectName || "this archive"}. Record who agrees before her screen shows anything new.
           </p>

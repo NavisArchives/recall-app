@@ -15,7 +15,7 @@ import { useIsMobile } from "@/mobile/useIsMobile";
 const LABEL = "font-mono text-[11px] tracking-[0.16em]";
 const CHIP = "rounded-full px-3 py-1.5 font-mono text-[10px] leading-none";
 const CHIP_STYLE = { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.8)" };
-const CHIP_STYLE_CREAM = { background: "rgba(0,0,0,.07)", color: "#1A1917" };
+const CHIP_STYLE_CREAM = { background: "rgba(var(--panel-wash-channels),.07)", color: "var(--on-panel-pale)" };
 
 const TASK_LABEL: Record<string, (m: Mission) => string> = {
   describe_photos: (m) =>
@@ -349,7 +349,7 @@ function MissionsDesktop() {
         className="box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
         style={{
           background: "rgba(var(--ink),.045)",
-          border: active ? "1.5px solid rgba(200,121,65,.65)" : "1px solid rgba(var(--ink),.09)",
+          border: active ? "1.5px solid rgba(var(--accent-channels),.65)" : "1px solid rgba(var(--ink),.09)",
           boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
         }}
       >
@@ -547,7 +547,7 @@ function MissionsDesktop() {
                         className="absolute inset-y-0 left-0 rounded-full"
                         style={{
                           width: `${Math.round((doneThisMonth / monthTotal) * 100)}%`,
-                          background: "rgba(200,121,65,.28)",
+                          background: "rgba(var(--accent-channels),.28)",
                         }}
                       />
                       <span
@@ -598,7 +598,7 @@ function MissionsDesktop() {
                     className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
                     style={
                       view === key
-                        ? { background: "rgba(200,121,65,.16)", color: "var(--accent)" }
+                        ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent)" }
                         : { border: "1px solid rgba(var(--ink),.16)", color: "var(--fg-muted)" }
                     }
                   >
@@ -764,7 +764,7 @@ function MissionsDesktop() {
                   }}
                   className="box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
                   style={{
-                    background: "#efeae2",
+                    background: "var(--panel-pale)",
                     color: "var(--on-cream)",
                     boxShadow:
                       focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
@@ -779,7 +779,7 @@ function MissionsDesktop() {
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
                     </span>
-                    <span className="text-[17px] font-medium leading-[1.3]" style={{ color: "#1A1917" }}>
+                    <span className="text-[17px] font-medium leading-[1.3]" style={{ color: "var(--on-panel-pale)" }}>
                       {mission.title}
                     </span>
                   </div>
@@ -788,29 +788,29 @@ function MissionsDesktop() {
                       tall as its neighbours. */}
                   <p
                     className="min-h-5 text-[13px] leading-[1.55]"
-                    style={{ color: "rgba(26,25,23,.6)" }}
+                    style={{ color: "rgba(var(--on-panel-channels),.6)" }}
                   >
                     {doneDetail(mission) ?? " "}
                   </p>
                   {chips(mission, true)}
                   <div
                     className="flex items-center gap-2.5 pt-3.5"
-                    style={{ borderTop: "1px dashed rgba(0,0,0,.15)" }}
+                    style={{ borderTop: "1px dashed rgba(var(--panel-wash-channels),.15)" }}
                   >
                     <span
                       className="flex h-7 w-7 flex-none items-center justify-center rounded-full text-[11px] font-medium"
-                      style={{ background: "rgba(0,0,0,.08)", color: "#1A1917" }}
+                      style={{ background: "rgba(var(--panel-wash-channels),.08)", color: "var(--on-panel-pale)" }}
                     >
                       {(mission.assignee?.name ?? "?").charAt(0).toUpperCase()}
                     </span>
-                    <span className="text-[13px]" style={{ color: "#1A1917" }}>
+                    <span className="text-[13px]" style={{ color: "var(--on-panel-pale)" }}>
                       {mission.assignee ? `Completed by ${mission.assignee.name}` : "Completed"}
                     </span>
                     {mission.channel && (
                       <Link
                         to={`/admin/channels/${mission.channel.id}/edit`}
                         className="ml-auto text-[12px]"
-                        style={{ color: "rgba(26,25,23,.55)" }}
+                        style={{ color: "rgba(var(--on-panel-channels),.55)" }}
                       >
                         View channel →
                       </Link>

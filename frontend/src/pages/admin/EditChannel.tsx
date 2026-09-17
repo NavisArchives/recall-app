@@ -1147,7 +1147,7 @@ export function EditChannel() {
                       className="flex-1 rounded-[10px] p-3 text-center text-[13px] transition-colors"
                       style={
                         privacy === option.value
-                          ? { border: "2px solid var(--accent)", color: "#fff", fontWeight: 500 }
+                          ? { border: "2px solid var(--accent)", color: "var(--fg)", fontWeight: 500 }
                           : { border: "1px solid rgba(var(--ink),.2)", color: "rgba(var(--ink),.7)" }
                       }
                     >
@@ -1264,7 +1264,7 @@ export function EditChannel() {
               {emptyIds.length > 0 && (
                 <span
                   className="whitespace-nowrap rounded-full px-3 py-1.5 font-mono text-[10px] tracking-[0.14em]"
-                  style={{ background: "rgba(200,121,65,.18)", color: "var(--accent-soft)" }}
+                  style={{ background: "rgba(var(--accent-channels),.18)", color: "var(--accent-soft)" }}
                 >
                   {emptyIds.length} NEED{emptyIds.length === 1 ? "S" : ""} DESCRIPTION
                   {emptyIds.length === 1 ? "" : "S"}
@@ -1303,7 +1303,7 @@ export function EditChannel() {
                   missionMode
                     ? undefined
                     : editing
-                      ? { border: "2px solid var(--accent)", background: "rgba(200,121,65,.06)" }
+                      ? { border: "2px solid var(--accent)", background: "rgba(var(--accent-channels),.06)" }
                       : { border: "1px solid rgba(var(--ink),.16)" }
                 }
               >
@@ -1425,7 +1425,7 @@ export function EditChannel() {
             <div
               data-mission-anchor="mission-sequence"
               className="mission-lift rounded-[14px] p-4"
-              style={{ border: "1px solid rgba(200,121,65,.4)", background: "rgba(200,121,65,.05)" }}
+              style={{ border: "1px solid rgba(var(--accent-channels),.4)", background: "rgba(var(--accent-channels),.05)" }}
             >
               <GuidedSequence
                 items={added.map((p) => ({ key: p.preview, done: !!p.caption.trim() }))}

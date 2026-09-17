@@ -48,6 +48,43 @@
     --line: rgba(var(--ink), 0.22);
     --line-soft: rgba(var(--ink), 0.12);
 
+    /*
+     * The workspace's named surfaces (058).
+     *
+     * These were literal hex values written inline across the management
+     * screens, which meant they could not follow a theme: picking Paper left
+     * a dozen near-black panels and one ivory block sitting on a light
+     * ground. Each value below is EXACTLY the literal it replaced, so dark
+     * renders byte-for-byte as it did; styles/workspace-themes.css re-points
+     * them for the three light palettes, and nothing else does.
+     *
+     * Two families. `--panel-*` is a block that sits ON the ground and is
+     * deeper or paler than it; `--on-panel-*` is the lettering that block
+     * carries. A surface and its text always move together.
+     */
+    --panel-pale: #efeae2;
+    --on-panel-pale: #1a1917;
+    --panel-deep: #1a1917;
+    --panel-menu: #161311;
+    --panel-menu-live: #1a1512;
+    --panel-dialog: #171614;
+    --panel-field: #151517;
+    --panel-tray: #19181a;
+    --panel-mission: #221712;
+    --shelf-top: #241c15;
+    --shelf-bottom: #0e0a07;
+    --shelf-live-top: #2a2017;
+    --shelf-live-bottom: #0f0b08;
+    --on-panel-chip: #000;
+    --on-panel-channels: 26, 25, 23;
+    --on-panel-alt-channels: 20, 19, 17;
+    --panel-wash-channels: 0, 0, 0;
+    --live-amber: #e29a68;
+    /* The accent as channels, so a wash can be written rgba(var(--accent-channels),a)
+       and follow the theme. This is the sRGB value of the dark accent, which is
+       what every one of those washes was spelling out by hand. */
+    --accent-channels: 200, 121, 65;
+
     --header-h: 20vh;
     --radius-card: 24px;
 
@@ -193,6 +230,32 @@
     --accent-tint: oklch(0.68 0.13 55 / 0.22);
     --line: rgba(var(--ink), 0.22);
     --line-soft: rgba(var(--ink), 0.12);
+
+    /* The named surfaces again, at their dark values — see :root above. A
+       subtree that forces dark must force these too, or a themed ancestor
+       would leave its panels behind inside it. */
+    --panel-pale: #efeae2;
+    --on-panel-pale: #1a1917;
+    --panel-deep: #1a1917;
+    --panel-menu: #161311;
+    --panel-menu-live: #1a1512;
+    --panel-dialog: #171614;
+    --panel-field: #151517;
+    --panel-tray: #19181a;
+    --panel-mission: #221712;
+    --shelf-top: #241c15;
+    --shelf-bottom: #0e0a07;
+    --shelf-live-top: #2a2017;
+    --shelf-live-bottom: #0f0b08;
+    --on-panel-chip: #000;
+    --on-panel-channels: 26, 25, 23;
+    --on-panel-alt-channels: 20, 19, 17;
+    --panel-wash-channels: 0, 0, 0;
+    --live-amber: #e29a68;
+    /* The accent as channels, so a wash can be written rgba(var(--accent-channels),a)
+       and follow the theme. This is the sRGB value of the dark accent, which is
+       what every one of those washes was spelling out by hand. */
+    --accent-channels: 200, 121, 65;
     --background: #131110;
     --foreground: #ffffff;
     --card: rgba(var(--ink), 0.05);

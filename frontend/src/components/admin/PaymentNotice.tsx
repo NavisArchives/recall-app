@@ -48,8 +48,8 @@ export function PaymentNotice() {
       role="status"
       className="flex flex-none flex-wrap items-baseline gap-x-4 gap-y-1 px-6 py-2.5 text-[13px] leading-[1.5] md:px-8"
       style={{
-        background: paused ? "rgba(200,121,65,.18)" : "rgba(200,121,65,.10)",
-        borderBottom: "1px solid rgba(200,121,65,.35)",
+        background: paused ? "rgba(var(--accent-channels),.18)" : "rgba(var(--accent-channels),.10)",
+        borderBottom: "1px solid rgba(var(--accent-channels),.35)",
       }}
     >
       <span className="font-medium" style={{ color: "var(--accent-soft)" }}>

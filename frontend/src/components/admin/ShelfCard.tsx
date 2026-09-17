@@ -50,7 +50,7 @@ export function ShelfCard({
         style={{
           border: live ? "2px solid var(--live)" : "1px solid rgba(var(--ink),.22)",
           borderRadius: 12,
-          background: live ? "#1a1512" : "#161311",
+          background: live ? "var(--panel-menu-live)" : "var(--panel-menu)",
           boxShadow: "0 18px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(var(--ink),.14)",
           cursor: "pointer",
         }}
@@ -71,7 +71,7 @@ export function ShelfCard({
             <span
               title="Only its author and the admins can change this"
               className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full"
-              style={{ background: "rgba(0,0,0,.6)", color: "rgba(var(--ink),.75)" }}
+              style={{ background: "rgba(0,0,0,.6)", color: "rgba(255,255,255,.75)" }}
             >
               <Lock className="h-3 w-3" aria-hidden />
               <span className="sr-only">You cannot edit this channel</span>
@@ -91,7 +91,14 @@ export function ShelfCard({
               style={
                 live
                   ? { background: "var(--live)", color: "#08130c" }
-                  : { background: "rgba(0,0,0,.65)", color: "var(--accent-soft)", border: "1px solid var(--accent)" }
+                  : {
+                      background: "rgba(0,0,0,.65)",
+                      // Over a photograph, so it stays light in every theme rather
+                      // than following the accent down to a readable-on-paper
+                      // depth. This is the dark theme's own --accent-soft.
+                      color: "oklch(0.78 0.1 55)",
+                      border: "1px solid var(--accent)",
+                    }
               }
             >
               {live ? "ON SCREEN" : "LAST WATCHED"}
@@ -106,8 +113,8 @@ export function ShelfCard({
           style={{
             borderRadius: "0 0 9px 9px",
             background: live
-              ? "linear-gradient(180deg,#2a2017,#0f0b08)"
-              : "linear-gradient(180deg,#241c15,#0e0a07)",
+              ? "linear-gradient(180deg,var(--shelf-live-top),var(--shelf-live-bottom))"
+              : "linear-gradient(180deg,var(--shelf-top),var(--shelf-bottom))",
             borderTop: "1px solid rgba(var(--ink),.07)",
           }}
         />

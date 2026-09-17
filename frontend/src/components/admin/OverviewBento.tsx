@@ -316,12 +316,12 @@ export function OverviewBento() {
         </div>
 
         {/* The cream inset: the dark card inverted, as the frame draws it. */}
-        <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-[18px] p-4" style={{ background: "#efeae2" }}>
+        <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-[18px] p-4" style={{ background: "var(--panel-pale)" }}>
           <div className="flex items-baseline justify-between">
             <span className="text-[15px] font-medium" style={{ color: "var(--on-cream)" }}>
               Mission list
             </span>
-            <span className="text-[13px]" style={{ color: "rgba(20,19,17,.55)" }}>
+            <span className="text-[13px]" style={{ color: "rgba(var(--on-panel-alt-channels),.55)" }}>
               {missionsUnread ? "—" : `${done.length}/${total}`}
             </span>
           </div>
@@ -350,7 +350,7 @@ export function OverviewBento() {
                         ? { background: "var(--accent)", color: "#fff" }
                         : m.status === "in_progress"
                           ? { border: "2px solid var(--accent)" }
-                          : { border: "1.5px solid rgba(20,19,17,.25)" }
+                          : { border: "1.5px solid rgba(var(--on-panel-alt-channels),.25)" }
                     }
                   >
                     {isDone ? "✓" : ""}
@@ -359,7 +359,7 @@ export function OverviewBento() {
               );
             })}
             {total === 0 && (
-              <li className="text-[13px]" style={{ color: "rgba(20,19,17,.55)" }}>
+              <li className="text-[13px]" style={{ color: "rgba(var(--on-panel-alt-channels),.55)" }}>
                 Nothing waiting.
               </li>
             )}
@@ -393,7 +393,7 @@ export function OverviewBento() {
           <div className="flex items-center gap-2.5">
             <span
               className="flex h-9 w-9 flex-none items-center justify-center rounded-[10px]"
-              style={{ background: "rgba(200,121,65,.16)" }}
+              style={{ background: "rgba(var(--accent-channels),.16)" }}
             >
               <span className="h-3 w-4 rounded-[2px]" style={{ border: "1.5px solid var(--accent-soft)" }} />
             </span>

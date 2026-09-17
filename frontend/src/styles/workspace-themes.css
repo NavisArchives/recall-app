@@ -45,6 +45,18 @@
   --ws-line-soft: rgba(20, 19, 15, 0.09);
   --ws-on-plane: #f2f1ee;
 
+  /*
+    The one declaration that is NOT a token: the shell's own text colour.
+
+    `body { color: var(--fg) }` resolves against :root, and every element
+    below inherits that COMPUTED white — re-pointing --fg further down the
+    tree cannot reach text that was already inherited from an ancestor.
+    Without this line the whole workspace renders white-on-paper. It is
+    scoped to the attribute like everything else here, so it stops at the
+    workspace shell and never reaches body, html, or Christine's display.
+  */
+  color: var(--ws-ink);
+
   /* ── the existing tokens, re-pointed ───────────────────────────────── */
   --ink: var(--ws-ink-channels);
   --ink-cream: var(--ws-ink-channels);
@@ -60,8 +72,22 @@
 
   --card: var(--ws-card);
   --card-foreground: var(--ws-ink);
-  --cream: var(--ws-card);
-  --on-cream: var(--ws-ink);
+  /*
+    --cream carries TWO roles in this codebase, and they must flip together:
+
+      color: var(--cream)                          ~60 sites — the primary text
+      background: var(--cream); color: var(--on-cream)   ~15 sites — the
+                                                   inverted "you are here" pill
+
+    In dark, cream is the near-white ink and the pill is a pale chip on a dark
+    ground. In a light theme both invert: the text becomes ink, and the same
+    pill becomes a near-black chip with paper lettering — which is the emphasis
+    the design already asks for. Mapping --cream to the card surface instead
+    satisfies the pill and renders every one of those sixty labels white on
+    white, so the pair flips, and nothing is left half-turned.
+  */
+  --cream: var(--ws-ink);
+  --on-cream: var(--ws-on-plane);
 
   --line: var(--ws-line);
   --line-soft: var(--ws-line-soft);
@@ -71,6 +97,7 @@
   --input: rgba(20, 19, 15, 0.42);
 
   --accent: var(--ws-accent);
+  --accent-channels: var(--ws-accent-channels);
   --accent-soft: var(--ws-accent-deep);
   --accent-tint: var(--ws-accent-tint);
   /* Text ON the accent fill. Each theme sets this to whichever of near-black
@@ -90,10 +117,54 @@
   --remembered-fill: rgba(20, 19, 15, 0.04);
   --remembered-line: rgba(20, 19, 15, 0.28);
   --live: oklch(0.55 0.14 150);
+
+  /*
+    ── the named surfaces (see index.css) ───────────────────────────────
+
+    Two different things are going on here, and they move in opposite
+    directions.
+
+    A block that is PALER than the ground in dark is an inversion — "the card
+    inverted", as the overview's mission inset calls itself. Its job is to be
+    the opposite of the page. So in a light theme it inverts the other way and
+    becomes the deep plane, and the lettering it carries follows it.
+
+    A block that is DEEPER than the ground in dark is just a raised or inset
+    surface. In a light theme that is a white card or a soft wash of ink, not
+    a dark slab — a dropdown that stayed black on paper would look like a hole
+    in the page.
+  */
+
+  /* inverted blocks: pale on dark, deep on light */
+  --panel-pale: var(--ws-plane);
+  --on-panel-pale: var(--ws-on-plane);
+  --on-panel-chip: var(--ws-on-plane);
+  --on-panel-channels: 242, 241, 238;
+  --on-panel-alt-channels: 242, 241, 238;
+  --panel-wash-channels: 242, 241, 238;
+
+  /* raised and inset surfaces: deeper than the ground in dark, lighter here */
+  --panel-deep: rgba(20, 19, 15, 0.05);
+  --panel-menu: var(--ws-card);
+  --panel-menu-live: var(--ws-accent-tint);
+  --panel-dialog: var(--ws-card);
+  --panel-field: var(--ws-card);
+  --panel-tray: var(--ws-card);
+  --panel-mission: var(--ws-accent-tint);
+  --shelf-top: rgba(20, 19, 15, 0.07);
+  --shelf-bottom: rgba(20, 19, 15, 0.02);
+  --shelf-live-top: var(--ws-accent-tint);
+  --shelf-live-bottom: rgba(20, 19, 15, 0.02);
+
+  /* The "live / listening" amber is a signal, so it keeps its meaning but not
+     its exact hue: #e29a68 on white measures about 1.9:1 and would disappear
+     as lettering. This is the same amber walked down to a readable depth. */
+  --live-amber: #9a5a22;
 }
 
 [data-ws-theme="paper"] {
   --ws-ground: #f7f3eb;
+  --ws-accent-channels: 193, 59, 34;
   --ws-accent: #c13b22;
   --ws-accent-deep: #a93429;
   --ws-accent-tint: rgba(193, 59, 34, 0.14);
@@ -104,6 +175,7 @@
 
 [data-ws-theme="blue"] {
   --ws-ground: #ecf1f7;
+  --ws-accent-channels: 46, 95, 192;
   --ws-accent: #2e5fc0;
   --ws-accent-deep: #24478f;
   --ws-accent-tint: rgba(46, 95, 192, 0.14);
@@ -113,6 +185,7 @@
 
 [data-ws-theme="green"] {
   --ws-ground: #edf2ec;
+  --ws-accent-channels: 61, 122, 84;
   --ws-accent: #3d7a54;
   --ws-accent-deep: #2c5c3f;
   --ws-accent-tint: rgba(61, 122, 84, 0.14);
@@ -152,6 +225,7 @@
   --line-soft: rgba(20, 19, 15, 0.12);
   --accent: #c13b22;
   --accent-soft: #a93429;
+  --accent-channels: 193, 59, 34;
 }
 
 /*

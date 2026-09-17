@@ -110,7 +110,7 @@ function RolePill({ text, accent }: { text: string; accent: boolean }) {
       className="flex-none rounded-full px-2 py-1 font-mono text-[9px] font-medium tracking-[0.08em]"
       style={
         accent
-          ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
+          ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent-soft)" }
           : { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }
       }
     >
@@ -488,7 +488,7 @@ export function ContributorsPage() {
                             <span
                               className="absolute right-0 top-8 z-20 flex w-[168px] flex-col overflow-hidden rounded-[14px] py-1"
                               style={{
-                                background: "#19181a",
+                                background: "var(--panel-tray)",
                                 border: "1px solid rgba(var(--ink),.13)",
                               }}
                             >

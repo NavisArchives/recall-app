@@ -132,7 +132,7 @@ function Steps({
   current: 1 | 2;
   onBack: () => void;
 }) {
-  const doneStyle = { border: "1px solid rgba(200,121,65,.65)" };
+  const doneStyle = { border: "1px solid rgba(var(--accent-channels),.65)" };
   return (
     <div className="flex flex-none items-center gap-3">
       <button
@@ -145,7 +145,7 @@ function Steps({
           className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
           style={
             current === 1
-              ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+              ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
               : doneStyle
           }
         >
@@ -160,14 +160,14 @@ function Steps({
       </button>
       <span
         className="h-px w-14"
-        style={{ background: current === 2 ? "rgba(200,121,65,.65)" : "rgba(var(--ink),.2)" }}
+        style={{ background: current === 2 ? "rgba(var(--accent-channels),.65)" : "rgba(var(--ink),.2)" }}
       />
       <div className="flex items-center gap-2.5">
         <span
           className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-mono text-[13px]"
           style={
             current === 2
-              ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+              ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
               : { border: "1px solid rgba(var(--ink),.3)", color: "rgba(var(--ink-cream),.5)" }
           }
         >
@@ -545,7 +545,7 @@ export function AdminUpload() {
         {/* The real tile, wearing its NEW badge. */}
         <div
           className="relative hidden h-[420px] w-[340px] flex-none overflow-hidden rounded-[26px] lg:block"
-          style={{ border: "1px solid rgba(200,121,65,.55)" }}
+          style={{ border: "1px solid rgba(var(--accent-channels),.55)" }}
         >
           {created.cover ? (
             created.isVideo ? (
@@ -753,7 +753,7 @@ export function AdminUpload() {
                     className="pressable flex-1 rounded-full text-[12px]"
                     style={
                       type === value
-                        ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+                        ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
                         : { color: "rgba(var(--ink-cream),.7)" }
                     }
                   >
@@ -804,7 +804,7 @@ export function AdminUpload() {
                       className="pressable flex-1 rounded-full py-3.5 text-center text-[13px]"
                       style={
                         privacy === option.value
-                          ? { background: "var(--cream, #F2F1EE)", color: "#141311", fontWeight: 500 }
+                          ? { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)", fontWeight: 500 }
                           : { border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.75)" }
                       }
                     >
@@ -979,7 +979,7 @@ export function AdminUpload() {
             className="pressable flex flex-none cursor-pointer items-center justify-center gap-3 rounded-[16px] p-[18px]"
             style={{
               border: `1px dashed rgba(var(--ink),${dragOver ? ".6" : ".25"})`,
-              background: dragOver ? "rgba(200,121,65,.08)" : undefined,
+              background: dragOver ? "rgba(var(--accent-channels),.08)" : undefined,
             }}
           >
             <Camera className="h-[18px] w-[18px] text-white/60" strokeWidth={1.7} aria-hidden />
@@ -1033,7 +1033,7 @@ export function AdminUpload() {
                     style={
                       recording
                         ? { background: "var(--destructive)", color: "#fff" }
-                        : { background: "var(--cream, #F2F1EE)", color: "#141311" }
+                        : { background: "var(--cream, #F2F1EE)", color: "var(--on-cream)" }
                     }
                   >
                     <span
@@ -1098,7 +1098,7 @@ export function AdminUpload() {
                   item.error
                     ? { border: "1px solid var(--destructive-soft)" }
                     : editingIndex === index
-                      ? { border: "1.5px solid var(--accent)", background: "rgba(200,121,65,.07)" }
+                      ? { border: "1.5px solid var(--accent)", background: "rgba(var(--accent-channels),.07)" }
                       : { border: "1px solid rgba(var(--ink),.1)", background: "rgba(var(--ink),.04)" }
                 }
               >

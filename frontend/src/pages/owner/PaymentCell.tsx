@@ -225,7 +225,7 @@ function Pill({ state }: { state: FamilyPayment["state"] }) {
     state === "active"
       ? { background: "rgba(90,160,110,.18)", color: "#8fd3a3" }
       : state === "invoiced"
-        ? { background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }
+        ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent-soft)" }
         : state === "paused"
           ? { background: "rgba(220,90,80,.16)", color: "#f0a094" }
           : { background: "rgba(255,255,255,.06)", color: "var(--fg-faint)" };
