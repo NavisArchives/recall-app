@@ -147,7 +147,9 @@ export function SiteNav() {
             phone, against the 16px the rest of the layout keeps. */
         style={{ top: 22, right: "clamp(23px, 1.6vw, 31px)" }}>
         {/* A dropdown is a column by nature now, so the orientation prop is gone. */}
-        <LangToggle tone="ink" />
+        {/* One drawing on both grounds now — a white capsule with grey
+            circles — so there is no tone to pass and none to forget. */}
+        <LangToggle />
       </div>
     </div>
   );

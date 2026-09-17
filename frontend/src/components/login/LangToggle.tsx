@@ -5,9 +5,16 @@ import { LANGS, useLang } from "@/lib/publicLang";
  * FR · NL · EN — the one control the public pages share for language.
  *
  * Closed, it is a single disc showing the language you are reading in. Open,
- * a capsule grows downward around all three of them (owner, 17 Sep 2026:
- * "when the drop-down is activated I still want it wrapped into a bigger
- * circular border that covers the three of them").
+ * a white capsule grows downward with all three inside it as grey circles
+ * (owner, 17 Sep 2026: "don't like the black design — do full white with
+ * greyish circles").
+ *
+ * IT LOST ITS `tone` PROP, and that is the point of the change rather than a
+ * side effect. There used to be a dark treatment for the landing page's nav
+ * and a light one for the paper pages, which meant one control with two
+ * appearances and a prop somebody had to remember to pass — it shipped once
+ * with nobody passing it at all. White with grey circles reads on both
+ * grounds, so there is one drawing now and no prop to forget.
  *
  * It reads from LANGS rather than a list written here, so adding a fourth
  * language is one edit in publicLang and not a hunt for every place that
@@ -15,28 +22,41 @@ import { LANGS, useLang } from "@/lib/publicLang";
  * landing page's own switch while the page itself was already translated.
  *
  * HOW THE CAPSULE STAYS PUT. The shell is absolutely positioned and inset by
- * its own padding, inside a wrapper that is exactly one disc big. So the
- * trigger sits at the same point on the screen whether the thing is open or
- * shut — the capsule grows downward around it rather than the disc moving to
- * make room — and the layout around it never shifts, which matters because
- * it hangs in the corner of a nav that wraps.
- *
- * TWO GROUNDS. The secondary public pages are paper; the landing page's nav
- * sits on a dark photograph. Same control, inverted — on ink the ring is a
- * light hairline and the chosen language is a cream disc with dark type, so
- * the "filled = chosen" reading survives the flip.
+ * its own padding and border, inside a wrapper that is exactly one disc big.
+ * So the trigger sits at the same point on the screen whether the thing is
+ * open or shut — the capsule grows downward around it rather than the disc
+ * moving to make room — and the layout around it never shifts, which matters
+ * because it hangs in the corner of a nav that wraps.
  */
 const SIZE = 40;
 const PAD = 6;
 const GAP = 8;
 
-export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
+/* Warm greys, not neutral ones: the whole site is built on a warm near-black
+   and a warm paper, and a true grey reads blue beside them. */
+const SHELL = "#fdfcfa";
+const SHELL_LINE = "rgba(20,19,15,.14)";
+const DISC_ON = "#d9d5cd";
+const DISC_OFF = "#edebe6";
+/*
+  The rings carry the shape, so they are not hairlines.
+
+  Measured on the paper pages: the grey disc against the page came out at
+  1.32:1 and a grey circle against the white capsule at 1.16:1 — the letters
+  inside are at 12-15:1 and identify each control perfectly well, but at those
+  fills you could not see there WAS a control until you looked for it. The
+  trigger's ring is the stronger of the two because it is the one that has to
+  be findable on a page that is nearly the same colour as it.
+*/
+const DISC_LINE = "rgba(20,19,15,.2)";
+const TRIGGER_LINE = "rgba(20,19,15,.34)";
+
+export function LangToggle() {
   const [lang, setLang] = useLang();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const ink = tone === "ink";
 
   /*
     Escape closes and gives the focus back; a press anywhere else closes
@@ -74,15 +94,11 @@ export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
   const others = LANGS.filter((l) => l !== lang);
 
   return (
-    <div
-      ref={box}
-      className="relative inline-block"
-      style={{ width: SIZE, height: SIZE }}
-    >
+    <div ref={box} className="relative inline-block" style={{ width: SIZE, height: SIZE }}>
       <div
-        className="absolute flex flex-col items-center transition-[background-color,border-color]"
+        className="absolute flex flex-col items-center transition-[background-color,border-color,box-shadow]"
         style={{
-          /* PAD + the shell's own 1px border, or the trigger sits a pixel
+          /* PAD plus the shell's own 1px border, or the trigger sits a pixel
              down and right of the slot its wrapper reserves. */
           top: -(PAD + 1),
           left: -(PAD + 1),
@@ -91,15 +107,15 @@ export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
           zIndex: open ? 20 : undefined,
           borderRadius: 999,
           /*
-            The ring is always drawn, transparent when shut. Toggling
-            border-width instead would move the disc by a pixel every time
-            the thing opens.
+            The ring is always drawn and merely transparent when shut.
+            Toggling the border width instead would move the disc by a pixel
+            on every open.
           */
-          border: `1px solid ${
-            open ? (ink ? "rgba(242,241,238,.34)" : "rgba(20,19,15,.2)") : "transparent"
-          }`,
-          background: open ? (ink ? "rgba(19,17,16,.82)" : "rgba(255,255,255,.92)") : "transparent",
-          backdropFilter: open ? "blur(6px)" : undefined,
+          border: `1px solid ${open ? SHELL_LINE : "transparent"}`,
+          background: open ? SHELL : "transparent",
+          /* The capsule hangs over a photograph on the landing page; without
+             a shadow a white shape on a dark picture looks pasted on. */
+          boxShadow: open ? "0 14px 34px rgba(11,11,12,.28)" : "none",
         }}
       >
         <button
@@ -113,8 +129,9 @@ export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
           className="pressable inline-flex flex-none items-center justify-center uppercase transition-colors"
           style={{
             ...disc,
-            background: ink ? "#f2f1ee" : "#14130f",
-            color: ink ? "#14130f" : "#f7f3eb",
+            background: DISC_ON,
+            border: `1px solid ${TRIGGER_LINE}`,
+            color: "#14130f",
           }}
         >
           {lang}
@@ -142,12 +159,9 @@ export function LangToggle({ tone = "paper" }: { tone?: "paper" | "ink" }) {
                   className="pressable inline-flex flex-none items-center justify-center uppercase transition-colors"
                   style={{
                     ...disc,
-                    /* A ring of their own. The capsule draws the outer shape,
-                       but without this the two alternatives were bare words
-                       floating in it while the current one was a solid disc —
-                       three circles was the whole ask. */
-                    border: `1px solid ${ink ? "rgba(242,241,238,.34)" : "rgba(20,19,15,.22)"}`,
-                    color: ink ? "rgba(242,241,238,.86)" : "rgba(20,19,15,.7)",
+                    background: DISC_OFF,
+                    border: `1px solid ${DISC_LINE}`,
+                    color: "rgba(20,19,15,.62)",
                   }}
                 >
                   {l}
