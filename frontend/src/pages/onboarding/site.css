@@ -101,9 +101,23 @@
 .site input[type="checkbox"] { accent-color: var(--s-red); }
 .site ::selection { background: rgba(193, 59, 34, 0.18); }
 
-.site a { color: inherit; text-decoration: none; }
+/*
+  The element resets live inside :where(), which costs them all specificity.
+
+  They were plain `.site button { … padding: 0; border: 0; background: none }`
+  — and site.css is not in a cascade layer, while Tailwind's utilities are.
+  Unlayered styles beat layered ones, so this blanket reset silently won
+  against every `px-4`, `border` and `bg-` on any button inside a public page.
+  The language switch came out 89px wide with its padding zeroed, which is
+  what "a big mess" looked like.
+
+  :where() is zero-specificity: a plain button still gets the reset, and the
+  moment anything says otherwise — a utility class or an inline style — that
+  wins instead.
+*/
+:where(.site a) { color: inherit; text-decoration: none; }
 .site a:hover { color: var(--s-red); }
-.site button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:where(.site button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 
 /* ── measures ─────────────────────────────────────────────────────────── */
 .s-wrap { max-width: var(--s-max); margin: 0 auto; padding-left: var(--s-gutter); padding-right: var(--s-gutter); }
@@ -147,9 +161,6 @@
 .s-dark a:hover { color: var(--s-amber); }
 
 /* the nav's language pill, in the design's own drawing */
-.s-lang { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid rgba(var(--s-ink), 0.18); border-radius: 999px; }
-.s-lang button { padding: 5px 10px; border-radius: 999px; font: 400 11px/1 "Roboto Mono", monospace; color: rgba(var(--s-ink), 0.55); text-transform: uppercase; }
-.s-lang button[aria-checked="true"] { background: var(--s-ink-hex); color: var(--s-paper); font-weight: 500; }
 
 /* the placeholder the design leaves for a real living room */
 .s-slot { display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font: 400 12px/1.5 "Roboto Mono", monospace; letter-spacing: 0.08em; color: rgba(var(--s-ink), 0.45); background: var(--s-slot); }

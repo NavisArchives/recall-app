@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { LANGS, useLang, type Lang } from "@/lib/publicLang";
-import { OnboardingChrome } from "@/components/onboarding/bits";
+import { OnboardingChrome, SecondaryButton } from "@/components/onboarding/bits";
 
 /**
  * Asking to be let in (M44), as the owner drew the flow on 17 Sep 2026.
@@ -191,14 +191,9 @@ export function RequestInvitePage() {
             <span style={{ color: RUST }}>.</span>
           </h1>
           <p className="mt-3 text-[15px] leading-[1.6]" style={{ color: MUTED }}>{t.arrived}</p>
-          <button
-            type="button"
-            onClick={() => navigate("/welcome")}
-            className="mt-7 text-[13px] underline underline-offset-2"
-            style={{ color: MUTED }}
-          >
-            {t.back}
-          </button>
+          <div className="mt-7 flex justify-center">
+            <SecondaryButton onClick={() => navigate("/welcome")}>{t.back}</SecondaryButton>
+          </div>
         </div>
       </OnboardingChrome>
     );

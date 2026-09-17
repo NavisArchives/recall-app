@@ -148,6 +148,41 @@ export function PrimaryButton({
 }
 
 /**
+ * The second action on a screen — "Resend the code", "Skip for now", "Back".
+ *
+ * A button is a shape, always (owner, 17 Sep 2026: "can't be having items
+ * looking unfinished — buttons are always styled"). These were bare
+ * underlined words, which on a finished page read as something that had not
+ * been drawn yet rather than as something you may press.
+ *
+ * It takes its colours from tokens rather than literals, so the same control
+ * is right on the ink ground and on the paper one.
+ */
+export function SecondaryButton({
+  children,
+  onClick,
+  type = "button",
+  disabled,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  type?: "button" | "submit";
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className="pressable inline-flex items-center justify-center rounded-full px-5 py-2.5 text-[13.5px] leading-none transition-colors disabled:opacity-40"
+      style={{ border: "1px solid var(--line)", color: "var(--fg-muted)" }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
  * A row of entry boxes — the login code and the PIN both live in one hidden
  * input, the boxes being nothing but its reflection. The box about to be
  * filled wears the amber border, exactly as the frames draw it.
