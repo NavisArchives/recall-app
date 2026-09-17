@@ -13,8 +13,16 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { durationLabel } from "@/lib/labels";
 import { MissionMark } from "./kit";
 
+/*
+  `overflow-hidden` is the protective mechanism, not a detail (owner, 17 Sep
+  2026: "the elements cannot just float outside it doesn't make any sense").
+  These cards sit in a grid whose rows shrink to the viewport, so any card
+  whose content outgrows its row used to paint straight over its neighbours —
+  the "Change channel" button landed on the calendar below. A card now clips
+  what it cannot hold, and the text inside is written to give way first.
+*/
 const CARD =
-  "rounded-[26px] border border-[rgba(var(--ink),.09)] bg-[rgba(var(--ink),.045)] box-border";
+  "rounded-[26px] border border-[rgba(var(--ink),.09)] bg-[rgba(var(--ink),.045)] box-border overflow-hidden";
 const CAPS = "font-mono text-[10px] tracking-[0.16em]";
 
 /**
@@ -141,7 +149,9 @@ export function OverviewBento() {
       {/* ── On her screen now ─────────────────────────────────────────── */}
       <div className={`${CARD} col-span-2 row-start-1 flex gap-6 p-[22px_24px] short:p-[14px_18px]`}>
         <div
-          className="relative w-[250px] flex-none overflow-hidden rounded-[18px]"
+          /* Shrinks with the card rather than holding 250px and leaving the
+             title a three-character column. */
+          className="relative w-[clamp(110px,34%,250px)] flex-none overflow-hidden rounded-[18px]"
           style={{ border: "1px solid rgba(var(--ink),.1)" }}
         >
           {live?.cover_url ? (
@@ -169,19 +179,20 @@ export function OverviewBento() {
             <>
               <div className="mt-4 flex items-center gap-3 short:mt-2.5">
                 <span
-                  className="rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
+                  className="flex-none rounded-[9px] px-2.5 py-2 font-mono text-[13px] font-medium leading-none"
                   style={{ background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }}
                 >
                   {String(live.number).padStart(2, "0")}
                 </span>
                 <span
-                  className="text-[26px] font-semibold leading-[1.05] short:text-[21px]"
+                  className="line-clamp-2 min-w-0 text-[26px] font-semibold leading-[1.05] short:text-[21px]"
                   style={{ color: "var(--cream)", letterSpacing: "-.015em" }}
+                  title={live.title}
                 >
                   {live.title}
                 </span>
               </div>
-              <div className="mt-2.5 text-[13px] leading-[1.5] short:mt-1.5 short:text-[12px]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
+              <div className="mt-2.5 truncate text-[13px] leading-[1.5] short:mt-1.5 short:text-[12px]" style={{ color: "rgba(var(--ink-cream),.72)" }}>
                 {live.content_type} · {live.photo_count ?? live.media_count ?? 0} photographs
               </div>
 
@@ -204,9 +215,15 @@ export function OverviewBento() {
                       NOW SHOWING · PHOTO {screen.photo_index + 1} OF {screen.photo_count}
                     </div>
                   )}
+                {/*
+                  The description is what gives way. It ends in an ellipsis
+                  rather than growing, because the one thing that must not
+                  move is the button under it.
+                */}
                 <p
-                  className="mt-1.5 text-[17px] font-light italic leading-[1.45] short:mt-1 short:text-[14px]"
+                  className="mt-1.5 line-clamp-3 text-[17px] font-light italic leading-[1.45] short:mt-1 short:line-clamp-2 short:text-[14px]"
                   style={{ color: "rgba(var(--ink-cream),.85)" }}
+                  title={live.description || undefined}
                 >
                   {live.description || "—"}
                 </p>
@@ -221,7 +238,8 @@ export function OverviewBento() {
             </p>
           )}
 
-          <div className="mt-4 flex justify-end short:mt-2.5">
+          {/* flex-none: the row the owner asked to hold still. */}
+          <div className="mt-4 flex flex-none justify-end short:mt-2.5">
             <Link
               to="/admin/shelf"
               className="rounded-full px-5 py-2.5 text-[13px] font-medium"
