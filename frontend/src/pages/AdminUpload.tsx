@@ -286,12 +286,39 @@ export function AdminUpload() {
     Two ways to describe a set of photographs (059).
 
     `view` is the owner's "button somewhere that changes the view": the grid
-    for getting twenty captions written, one-by-one for the detail. `detail`
+    for getting twenty captions written, one-by-one for the detail. The pop-up
     is the same panel opened over the grid by clicking a picture — the same
     component, so the two can never offer different fields.
+
+    THESE ARE TWO STATES, NOT ONE, and the first version of this made them
+    one. A single "which photograph" number stood for both "where the
+    one-by-one view is" and "which photograph the pop-up is showing", so
+    switching to one-by-one set it to 0, and switching back to the grid left
+    it set — and the grid read a number that meant "one-by-one is on the first
+    photograph" as "open the pop-up on the first photograph". The owner got a
+    pop-up they never asked for, every time they came back from one-by-one.
+
+    `popup` is null whenever no pop-up is open, and that is the ONLY thing it
+    says. `oneIndex` is where the one-by-one view is standing, and it is never
+    null, because that view is always standing somewhere.
   */
   const [view, setView] = useState<"grid" | "one">("grid");
-  const [detail, setDetail] = useState<number | null>(null);
+  const [popup, setPopup] = useState<number | null>(null);
+  const [oneIndex, setOneIndex] = useState(0);
+
+  /**
+   * Changing the view never opens anything.
+   *
+   * Going into one-by-one keeps your place if a pop-up was open — you were
+   * already looking at that photograph — and closes the pop-up, because the
+   * panel it holds is about to become the page. Coming back to the grid
+   * closes it too, and opens nothing: the owner presses a picture themselves.
+   */
+  function changeView(next: "grid" | "one") {
+    if (next === "one" && popup !== null) setOneIndex(popup);
+    setPopup(null);
+    setView(next);
+  }
 
   /** What this channel is about, in the family's own words (059). */
   const [tags, setTags] = useState<string[]>([]);
@@ -312,20 +339,18 @@ export function AdminUpload() {
     items
   );
 
-  /* Which photograph the one-by-one view is on. Clamped rather than stored
-     blindly: removing the last photograph must not leave the view pointing
-     past the end of the list. */
-  const current = items.length ? Math.min(detail ?? 0, items.length - 1) : 0;
+  /* Clamped rather than read blindly: removing the last photograph must not
+     leave the view pointing past the end of the list. */
+  const current = items.length ? Math.min(oneIndex, items.length - 1) : 0;
 
   /** One photograph changed, the rest untouched. */
   function patchItem(index: number, patch: Partial<PendingItem>) {
     setItems((prev) => prev.map((item, j) => (j === index ? { ...item, ...patch } : item)));
   }
 
-  /** Walk the set, wrapping — the arrow keys and the ‹ › buttons share this. */
-  function stepDetail(from: number, delta: number) {
-    if (!items.length) return;
-    setDetail((from + delta + items.length) % items.length);
+  /** Where ‹ › lands from here, wrapping at both ends. */
+  function stepped(from: number, delta: number): number {
+    return items.length ? (from + delta + items.length) % items.length : 0;
   }
 
   function addTag(raw: string) {
@@ -1324,13 +1349,7 @@ export function AdminUpload() {
                     ? "Click a photograph to add a date, a place, who is in it"
                     : "One at a time — all of it optional"}
                 </span>
-                <ViewToggle
-                  view={view}
-                  onChange={(next) => {
-                    setView(next);
-                    if (next === "one" && detail === null) setDetail(0);
-                  }}
-                />
+                <ViewToggle view={view} onChange={changeView} />
               </div>
             </div>
           )}
@@ -1352,7 +1371,7 @@ export function AdminUpload() {
                 places={placeSuggestions}
                 isVideo={isVideo}
                 onChange={(patch) => patchItem(current, patch)}
-                onStep={(delta) => stepDetail(current, delta)}
+                onStep={(delta) => setOneIndex(stepped(current, delta))}
               />
             </div>
           ) : (
@@ -1377,7 +1396,7 @@ export function AdminUpload() {
                         the picture to open it". */}
                     <button
                       type="button"
-                      onClick={() => setDetail(index)}
+                      onClick={() => setPopup(index)}
                       aria-label="Open this photograph in detail"
                       className="group relative h-[74px] w-[74px] flex-none overflow-hidden rounded-[10px]"
                     >
@@ -1426,7 +1445,7 @@ export function AdminUpload() {
                         */}
                         <button
                           type="button"
-                          onClick={() => setDetail(index)}
+                          onClick={() => setPopup(index)}
                           className="mt-0.5 flex min-w-0 items-center gap-1.5 self-start text-left text-[11px]"
                           style={{ color: summary.length ? "var(--fg-soft)" : "var(--accent-soft)" }}
                         >
@@ -1444,7 +1463,8 @@ export function AdminUpload() {
                       onClick={() => {
                         URL.revokeObjectURL(item.preview);
                         setItems((prev) => prev.filter((_, j) => j !== index));
-                        setDetail(null);
+                        setPopup(null);
+                        setOneIndex((cur) => (cur > index ? cur - 1 : cur));
                       }}
                       aria-label="Remove this file"
                       className="flex-none text-[color:rgba(var(--ink),0.45)] transition-colors hover:text-fg"
@@ -1497,17 +1517,17 @@ export function AdminUpload() {
         In one-by-one view the panel is already the page, so there is nothing
         to open over it.
       */}
-      {step === 2 && view === "grid" && detail !== null && items[detail] && !items[detail].error && (
+      {step === 2 && view === "grid" && popup !== null && items[popup] && !items[popup].error && (
         <PhotoDetailModal
-          item={items[detail]}
-          index={detail}
+          item={items[popup]}
+          index={popup}
           total={items.length}
           people={people ?? []}
           places={placeSuggestions}
           isVideo={isVideo}
-          onChange={(patch) => patchItem(detail, patch)}
-          onStep={(delta) => stepDetail(detail, delta)}
-          onClose={() => setDetail(null)}
+          onChange={(patch) => patchItem(popup, patch)}
+          onStep={(delta) => setPopup(stepped(popup, delta))}
+          onClose={() => setPopup(null)}
         />
       )}
     </PageFrame>
