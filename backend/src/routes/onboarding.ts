@@ -174,7 +174,8 @@ onboardingRouter.post("/founding/check", publicLimiter, async (req, res) => {
  * that is invisible from out here.
  */
 onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
-  const { email, name, note, interested_tier, billing_period } = req.body ?? {};
+  const { email, name, note, interested_tier, billing_period, relationship, preferred_language } =
+    req.body ?? {};
   const ALWAYS = { ok: true } as const;
 
   if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
@@ -187,6 +188,14 @@ onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
   const tier = interested_tier === "digital" || interested_tier === "dock" ? interested_tier : null;
   const period = billing_period === "monthly" || billing_period === "yearly" ? billing_period : null;
 
+  /*
+    Who they are to her, and what to write back in (061). Both optional, both
+    only there so the first reply — which a person writes by hand — can be
+    addressed properly instead of guessing a language from an email address.
+  */
+  const LANGS = ["fr", "nl", "en"];
+  const language = LANGS.includes(String(preferred_language)) ? String(preferred_language) : null;
+
   const row = {
     email: email.trim().toLowerCase(),
     name: typeof name === "string" ? name.trim().slice(0, 120) || null : null,
@@ -194,6 +203,9 @@ onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
     status: "pending",
     interested_tier: tier,
     billing_period: period,
+    relationship:
+      typeof relationship === "string" ? relationship.trim().slice(0, 80) || null : null,
+    preferred_language: language,
   };
   const { error } = await supabase
     .from("invitation_requests")
