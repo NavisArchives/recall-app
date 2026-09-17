@@ -1,480 +1,813 @@
-import { Images, Nfc, Sprout } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useLang } from "@/lib/publicLang";
-import { LangToggle } from "@/components/login/LangToggle";
-import { PublicFooter } from "@/components/public/PublicFooter";
+import { Link, useNavigate } from "react-router-dom";
+import { useLang, type Lang } from "@/lib/publicLang";
+import { SELLER } from "@/lib/seller";
+import "./site.css";
 
 /**
- * The front door, frame 15a.
+ * The front door — "Recall Website.dc.html" (Claude Design project
+ * 6d67cd0d, 17 Sep 2026), rebuilt section for section.
  *
- * The first thing a stranger sees, so it answers three questions before it
- * asks anything: what this is, who it is for, and what happens to the
- * photographs. The privacy answer sits on the page rather than behind a link —
- * a family deciding whether to put their mother's life on a screen should not
- * have to go looking for it.
+ * Twelve sections and a nav, in the design's order and measures: a light
+ * page (the sign-in door behind it stays dark), Archivo for the headings,
+ * Roboto for the reading, Roboto Mono for every label, the red dot as the
+ * one accent. Where the design drew a product state — the channel card on
+ * the wall, the shelf, the postcards — it is drawn here the same way, as a
+ * picture of the product, never as live data.
  *
- * Two doors, deliberately: people arrive here either to start an archive or
- * because someone already invited them, and the second group has a code in an
- * email and nothing else to fill in.
+ * Two things differ from the design file on purpose, both the owner's own
+ * later calls: the pricing section carries the two configurations decided
+ * on 17 Sep (Recall and Recall Dock, €25/month or €275/year, the Dock's
+ * device price confirmed at invoice) in the design's layout, not the €49 /
+ * €390 / ~€20 of the mock; and the footer carries the legal links and the
+ * seller line every public page owes (WER XII.6) beside the design's own.
  *
- * The page scrolls (M86, the owner's Q5 decision). The header's two content
- * links used to point at a compact strip already on the first screen — a
- * "How it works" that jumped nowhere. They now resolve to real sections
- * below the hero, and privacy, which was the third step wearing an anchor,
- * has a section of its own.
+ * Every string exists in both languages (public pages are bilingual since
+ * 28 Aug); the design only wrote the English, so the Dutch is the Flemish a
+ * family in Bruges would read.
  */
 
-const EYEBROW = "font-mono text-[11px] leading-none tracking-[0.18em] text-accent";
-const RULE = "1px solid rgba(var(--ink),.12)";
-const SECTION_LABEL = "font-mono text-[11px] leading-none tracking-[0.18em] text-accent";
+const IMG = {
+  geraldine8: "/site/geraldine-8.jpg",
+  geraldine7: "/site/geraldine-7.jpg",
+  geraldine11: "/site/geraldine-11.jpg",
+  christine: "/site/christine-window.jpg",
+  sicily: "/site/sicily.jpg",
+} as const;
 
-/**
- * The three things the product does, in the order they happen — the owner's
- * reframe: Gather, then Access, then Grow. "Grow" replaces the old third
- * panel, which was the privacy line doing double duty as a step; privacy is
- * a section now, not a stage of the work.
- */
-/**
- * Both languages, side by side (backlog #7 — Dutch at launch, owner 28 Aug:
- * public pages first, workspace after his native read). The Dutch leans
- * Flemish — "toekomen", "klavier" — because that is who reads it first.
- */
 const COPY = {
   en: {
+    tagline: "A living archive",
     nav: { how: "How it works", privacy: "Privacy", postcards: "Postcards", pricing: "Pricing", signIn: "Sign in" },
     hero: {
-      eyebrow: "FOR ONE PERSON, BUILT BY THE PEOPLE WHO LOVE THEM",
-      title: "A shelf of memories that stays alive at home.",
-      lead:
-        "Recall gathers photos, voices and stories from a family into channels — shown on a screen in the living room, opened by touching everyday objects. Made for people living with memory loss.",
+      title: "A digital world they can still reach",
+      lead: "Recall gives people with cognitive decline simple access to the people, memories and information that matter — on a screen at home, curated by the people who know them.",
       request: "Request an invitation",
-      invited:
-        "Recall is invitation only while it is small. Invited by a family member? Open the link in your email — it takes you straight to your seat, and you choose a PIN there.",
-      figure: "The Recall display screen in a living room",
-      caption: "CHANNEL 01 · THE ORCHARD IN JUNE — ON THE SCREEN AT THE MARTINS'",
+      how: "See how it works",
+      mono: ["BUILT FOR ONE PERSON.", "CURATED BY THE PEOPLE WHO LOVE THEM."],
+      slot: "a real living room — the Recall screen on the wall",
+      channel: "CHANNEL",
+      ofNine: "4 OF 9",
+      cardOpens: "A CARD OPENS A CHANNEL",
+    },
+    problem: {
+      eyebrow: "THE PROBLEM",
+      title: "Today’s interfaces assume you remember how to navigate.",
+      lead: "Cognitive decline can make the journey to information harder — even when the information itself is still there. A person may remember a daughter, a favourite song or a familiar place, but not:",
+      steps: ["WHAT DO I WANT?", "WHERE IS IT?", "WHICH DEVICE?", "WHICH APP?", "HOW DO I GET THERE?"],
+      statement: ["The information still exists.", "Access is what breaks"],
+    },
+    what: {
+      eyebrow: "RECALL",
+      title: "A personal archive, made accessible.",
+      flow: "FAMILY → RECALL → THE PERSON",
+      lead: "Recall brings a family’s digital memories and information together in one personal archive. Photos, videos, voices, stories, people, instructions and more are organized into simple channels that can be opened from the person’s screen.",
+      cards: [
+        { label: "FAMILY CREATES", body: "Family members add and curate the content from wherever they are." },
+        { label: "RECALL ORGANIZES", body: "Everything is structured into channels — each with a clear purpose." },
+        { label: "THE PERSON ACCESSES", body: "The person opens those channels without having to learn an app, browse menus or remember where something lives." },
+      ],
+      open: "OPEN",
     },
     how: {
-      label: "HOW IT WORKS",
-      title: "Three things, and the family does only the first one.",
-      lead:
-        "Recall is built so that the person it is for never has to learn anything. The work happens on the family's phones; what reaches her living room is a screen that already knows what to show.",
+      title: "Simple for them. Easy for the family.",
+      gather: { label: "01 · GATHER", body: "Family and friends add photographs, videos, voice messages, stories, people and useful information from their own phones or computers.", note: "The archive grows naturally over time." },
+      access: {
+        label: "02 · ACCESS",
+        rows: [
+          { k: "NUMBER", v: "Enter a channel number." },
+          { k: "REMOTE", v: "Use familiar buttons and arrows." },
+          { k: "CARD", v: "Touch a physical Recall card to open its channel." },
+        ],
+        mono: ["NO MENUS TO LEARN.", "NO SMARTPHONE REQUIRED.", "NO NAVIGATION TO REMEMBER."],
+      },
+      grow: { label: "03 · GROW", body: "The archive keeps evolving. Family members can add new memories, update information and create new channels whenever something changes.", note: "Recall is not a one-time photo collection. It is a living archive." },
+    },
+    platform: {
+      title: "A simple media platform on their screen. A complex platform on ours.",
+      lead: "Everything that makes Recall simple for them happens behind the scenes.",
+      tabs: ["Overview", "Memory Shelf", "Cards", "Missions", "Insights"],
+      add: "+ Add memories",
+      tiles: [
+        { n: "02", name: "Holidays", meta: "14 PHOTOS · 2 VOICES", img: IMG.geraldine8 },
+        { n: "03", name: "Family", meta: "22 PHOTOS · 1 VIDEO", img: IMG.christine },
+        { n: "06", name: "Géraldine", meta: "9 PHOTOS · 3 STORIES", img: IMG.geraldine11 },
+      ],
+      features: [
+        { label: "INTELLIGENT MISSIONS", body: "Recall detects what is missing in the archive and turns it into something the family can act on." },
+        { label: "SEARCH & PEOPLE", body: "The entire archive is searchable and intelligently organized — including the people inside it." },
+        { label: "INSIGHTS", body: "Families can see channel engagement, time spent and return patterns — what content matters." },
+        { label: "PHYSICAL LAYER", body: "Cards can open channels. Postcards can bring parts of the archive back into the physical world." },
+      ],
+      ai: { label: "AI · IN DEVELOPMENT", body: "Personalized experiences that adapt as cognitive abilities change." },
+    },
+    inside: {
+      title: "More than memories. Their world.",
+      tiles: [
+        { label: "GERALDINE", body: "Photos, stories and messages about Geraldine.", img: IMG.geraldine11 },
+        { label: "FRANÇOIS", body: "Family memories and familiar moments.", img: IMG.christine },
+        { label: "MONART", body: "Favourite artists, paintings and cultural interests.", placeholder: "A PAINTING" },
+        { label: "MONPETITDEJ", body: "Morning routines, familiar places and useful information.", placeholder: "THE MORNING TABLE" },
+        { label: "MONENTOURAGE", body: "The people around them.", img: IMG.geraldine7 },
+      ],
+      tags: ["Photos", "Videos", "Voice messages", "Stories", "People", "Instructions", "Routines", "Music", "Useful information"],
+      lead: "Recall is not only a memory box. It is a personal interface to the world around someone.",
+    },
+    split: {
+      title: "The family manages the complexity. They get the simplicity.",
+      person: { label: "FOR THE PERSON", lines: ["One screen.", "Simple channels.", "Familiar controls."], mono: ["NO MENUS.", "NO APP TO LEARN.", "NO ACCOUNT TO MANAGE."] },
+      family: {
+        label: "FOR THE FAMILY",
+        items: ["Create and organize channels", "Upload memories", "Add people", "Manage cards", "Assign missions", "Search the archive", "Understand engagement", "Keep everything up to date"],
+      },
+    },
+    postcards: {
+      title: "Some memories should leave the screen.",
+      lead: "Families can create postcards from their archive and send them to the person. A physical postcard can become part of the ongoing relationship between the family and the archive.",
+      cta: "Explore Postcards",
+      caption: "HOLIDAYS IN SICILY",
+      channel: "CHANNEL",
+      cardTitle: "Holidays in Sicily",
+      from: "From Angela, for Christine",
     },
     privacy: {
-      label: "PRIVACY",
-      title: "A family's memories are not content.",
-      lead:
-        "Putting a parent's life on a screen is a decision that deserves a straight answer, so here is what is actually true of how Recall is built.",
+      eyebrow: "PRIVACY",
+      title: "A private archive for a private life.",
+      lead: "Recall is built around the idea that a family’s memories should remain under the family’s control.",
+      cards: [
+        { label: "NOTHING IS PUBLIC", body: "No public profile. No searchable pages. No public links to someone’s archive." },
+        { label: "THE FAMILY DECIDES", body: "The family controls who can access the archive and what they can see." },
+        { label: "ONE ARCHIVE. ONE FAMILY.", body: "Each archive belongs to one family and is accessible only to the people they invite." },
+      ],
+      mono: "PRIVATE STORAGE · AUTHENTICATED ACCESS · CONTROLLED PERMISSIONS",
     },
-    steps: [
-      {
-        n: "01", title: "Gather", icon: Images,
-        body: "Family and friends add photographs, voice messages and films from wherever they are — a phone on the train, a laptop at the kitchen table.",
-        aside: "Nothing has to be scanned in one afternoon. The archive fills as people remember.",
-      },
-      {
-        n: "02", title: "Access", icon: Nfc,
-        body: "Everyday objects carry a small card. Touching one opens the memories that belong to it on the screen in the living room.",
-        aside: "No menus to learn and nothing to remember — the same object opens the same memories every time.",
-      },
-      {
-        n: "03", title: "Grow", icon: Sprout,
-        body: "An archive is never finished. New photographs join the rotation the next time the screen changes channels.",
-        aside: "The family keeps adding for as long as there is more to remember.",
-      },
-    ],
-    trust: [
-      {
-        title: "Nothing is public",
-        body: "There is no public page, no shareable link and nothing for a search engine to find. Photographs are stored privately and only ever sent to someone who has signed in.",
-      },
-      {
-        title: "The family decides who sees what",
-        body: "Every channel is visible to everyone in the family, to chosen people, or to no one but its author. It is set when the memory is added and can be changed at any time.",
-      },
-      {
-        title: "One archive, one family",
-        body: "An archive belongs to a single family and is reachable only by the people they invite. Recall is invitation only.",
-      },
-      {
-        title: "Her screen is hers",
-        body: "The display in the living room is the one place her own profile exists, paired once by the family. Contact details reach the people managing the archive and never reach that screen.",
-      },
-    ],
+    pricing: {
+      title: "Start with the screen you already have.",
+      lead: "Recall is software-first. It does not require buying a dedicated television or computer.",
+      digital: { label: "RECALL · DIGITAL", body: "Use Recall on an existing screen with simple physical controls.", price: "€25", per: "/ month", mono: "OR €275 A YEAR · ONE MONTH FREE" },
+      dock: { label: "RECALL DOCK", body: "For families who want the complete physical experience, add the dedicated Recall hardware: a media hub with a keyboard and a connected-card reader.", price: "€25", per: "/ month", mono: "+ THE DOCK, ONE-TIME · PRICE CONFIRMED AT YOUR INVOICE" },
+      bar: { price: "€25", per: "/ month", mono: "OR €275 A YEAR · INCL. 21% VAT · CANCEL ANY MONTH · INVOICED", includes: "ARCHIVE · FAMILY WORKSPACE · POSTCARDS · A PERSON TO EMAIL" },
+      cta: "Request an invitation",
+    },
+    invite: {
+      title: "We are building Recall with families.",
+      lead: "Recall is currently opening gradually while we work closely with early families and improve the product around real homes and real routines.",
+      cta: "Request an invitation",
+      note: "Early families help shape what Recall becomes.",
+    },
+    final: {
+      title: "Bring their digital world back within reach.",
+      lead: "Recall gives people with cognitive decline a simpler way to stay connected to the people, memories and information that matter.",
+      cta: "Request an invitation",
+      how: "How it works",
+      mono: "NOBODY LEFT BEHIND.",
+      legal: { privacy: "Privacy policy", terms: "Terms", help: "Help" },
+      runBy: "run by",
+      from: "from",
+      copyright: "© RECALL 2026 · EN / NL",
+    },
   },
   nl: {
+    tagline: "Een levend archief",
     nav: { how: "Zo werkt het", privacy: "Privacy", postcards: "Postkaarten", pricing: "Prijzen", signIn: "Aanmelden" },
     hero: {
-      eyebrow: "VOOR ÉÉN PERSOON, GEMAAKT DOOR WIE VAN HAAR HOUDT",
-      title: "Een kast vol herinneringen die thuis blijft leven.",
-      lead:
-        "Recall verzamelt foto's, stemmen en verhalen van een familie in kanalen — getoond op een scherm in de woonkamer, geopend door alledaagse voorwerpen aan te raken. Gemaakt voor mensen met geheugenverlies.",
+      title: "Een digitale wereld die ze nog kunnen bereiken",
+      lead: "Recall geeft mensen met cognitieve achteruitgang eenvoudig toegang tot de mensen, herinneringen en informatie die ertoe doen — op een scherm thuis, samengesteld door wie hen kent.",
       request: "Vraag een uitnodiging aan",
-      invited:
-        "Recall is enkel op uitnodiging zolang het klein is. Uitgenodigd door familie? Open de link in je e-mail — die brengt je meteen naar je plek, en daar kies je een pincode.",
-      figure: "Het Recall-scherm in een woonkamer",
-      caption: "KANAAL 01 · DE BOOMGAARD IN JUNI — OP HET SCHERM BIJ DE MARTENS",
+      how: "Bekijk hoe het werkt",
+      mono: ["GEMAAKT VOOR ÉÉN PERSOON.", "SAMENGESTELD DOOR WIE VAN HEN HOUDT."],
+      slot: "een echte woonkamer — het Recall-scherm aan de muur",
+      channel: "KANAAL",
+      ofNine: "4 VAN 9",
+      cardOpens: "EEN KAART OPENT EEN KANAAL",
+    },
+    problem: {
+      eyebrow: "HET PROBLEEM",
+      title: "De interfaces van vandaag gaan ervan uit dat je onthoudt hoe je navigeert.",
+      lead: "Cognitieve achteruitgang maakt de weg naar informatie moeilijker — ook als de informatie zelf er nog is. Iemand herinnert zich een dochter, een lievelingslied of een vertrouwde plek, maar niet:",
+      steps: ["WAT WIL IK?", "WAAR IS HET?", "WELK TOESTEL?", "WELKE APP?", "HOE KOM IK ER?"],
+      statement: ["De informatie bestaat nog.", "De toegang is wat breekt"],
+    },
+    what: {
+      eyebrow: "RECALL",
+      title: "Een persoonlijk archief, toegankelijk gemaakt.",
+      flow: "FAMILIE → RECALL → DE PERSOON",
+      lead: "Recall brengt de digitale herinneringen en informatie van een familie samen in één persoonlijk archief. Foto’s, video’s, stemmen, verhalen, mensen, instructies en meer worden geordend in eenvoudige kanalen die vanop het scherm van de persoon te openen zijn.",
+      cards: [
+        { label: "FAMILIE MAAKT", body: "Familieleden voegen inhoud toe en stellen ze samen, vanwaar ze ook zijn." },
+        { label: "RECALL ORDENT", body: "Alles krijgt een plaats in kanalen — elk met een duidelijk doel." },
+        { label: "DE PERSOON OPENT", body: "De persoon opent die kanalen zonder een app te leren, door menu’s te bladeren of te onthouden waar iets staat." },
+      ],
+      open: "OPEN",
     },
     how: {
-      label: "ZO WERKT HET",
-      title: "Drie dingen, en de familie doet er maar één van.",
-      lead:
-        "Recall is zo gebouwd dat de persoon voor wie het is niets hoeft te leren. Het werk gebeurt op de telefoons van de familie; wat de woonkamer bereikt, is een scherm dat al weet wat het moet tonen.",
+      title: "Eenvoudig voor hen. Makkelijk voor de familie.",
+      gather: { label: "01 · VERZAMELEN", body: "Familie en vrienden voegen foto’s, video’s, spraakberichten, verhalen, mensen en nuttige informatie toe vanop hun eigen telefoon of computer.", note: "Het archief groeit vanzelf met de tijd." },
+      access: {
+        label: "02 · OPENEN",
+        rows: [
+          { k: "NUMMER", v: "Tik een kanaalnummer in." },
+          { k: "AFSTANDSBEDIENING", v: "Vertrouwde knoppen en pijltjes." },
+          { k: "KAART", v: "Leg een Recall-kaart op de lezer en het kanaal opent." },
+        ],
+        mono: ["GEEN MENU’S TE LEREN.", "GEEN SMARTPHONE NODIG.", "GEEN NAVIGATIE TE ONTHOUDEN."],
+      },
+      grow: { label: "03 · GROEIEN", body: "Het archief blijft evolueren. Familieleden voegen nieuwe herinneringen toe, werken informatie bij en maken nieuwe kanalen wanneer er iets verandert.", note: "Recall is geen eenmalige fotoverzameling. Het is een levend archief." },
+    },
+    platform: {
+      title: "Een eenvoudig mediaplatform op hun scherm. Een complex platform op het onze.",
+      lead: "Alles wat Recall eenvoudig maakt voor hen, gebeurt achter de schermen.",
+      tabs: ["Overzicht", "Geheugenkast", "Kaarten", "Missies", "Inzichten"],
+      add: "+ Herinneringen toevoegen",
+      tiles: [
+        { n: "02", name: "Vakanties", meta: "14 FOTO’S · 2 STEMMEN", img: IMG.geraldine8 },
+        { n: "03", name: "Familie", meta: "22 FOTO’S · 1 VIDEO", img: IMG.christine },
+        { n: "06", name: "Géraldine", meta: "9 FOTO’S · 3 VERHALEN", img: IMG.geraldine11 },
+      ],
+      features: [
+        { label: "SLIMME MISSIES", body: "Recall merkt wat in het archief ontbreekt en maakt er iets van waar de familie mee aan de slag kan." },
+        { label: "ZOEKEN & MENSEN", body: "Het hele archief is doorzoekbaar en slim geordend — ook de mensen erin." },
+        { label: "INZICHTEN", body: "Families zien welke kanalen geopend worden, hoelang en hoe vaak — welke inhoud ertoe doet." },
+        { label: "FYSIEKE LAAG", body: "Kaarten openen kanalen. Postkaarten brengen stukken van het archief terug in de echte wereld." },
+      ],
+      ai: { label: "AI · IN ONTWIKKELING", body: "Ervaringen op maat die mee veranderen als de cognitieve mogelijkheden veranderen." },
+    },
+    inside: {
+      title: "Meer dan herinneringen. Hun wereld.",
+      tiles: [
+        { label: "GERALDINE", body: "Foto’s, verhalen en berichten over Geraldine.", img: IMG.geraldine11 },
+        { label: "FRANÇOIS", body: "Familieherinneringen en vertrouwde momenten.", img: IMG.christine },
+        { label: "MONART", body: "Favoriete kunstenaars, schilderijen en culturele interesses.", placeholder: "EEN SCHILDERIJ" },
+        { label: "MONPETITDEJ", body: "Ochtendroutines, vertrouwde plekken en nuttige informatie.", placeholder: "DE ONTBIJTTAFEL" },
+        { label: "MONENTOURAGE", body: "De mensen om hen heen.", img: IMG.geraldine7 },
+      ],
+      tags: ["Foto’s", "Video’s", "Spraakberichten", "Verhalen", "Mensen", "Instructies", "Routines", "Muziek", "Nuttige informatie"],
+      lead: "Recall is niet alleen een herinneringsdoos. Het is een persoonlijke toegang tot de wereld rond iemand.",
+    },
+    split: {
+      title: "De familie beheert de complexiteit. Zij krijgen de eenvoud.",
+      person: { label: "VOOR DE PERSOON", lines: ["Eén scherm.", "Eenvoudige kanalen.", "Vertrouwde bediening."], mono: ["GEEN MENU’S.", "GEEN APP TE LEREN.", "GEEN ACCOUNT TE BEHEREN."] },
+      family: {
+        label: "VOOR DE FAMILIE",
+        items: ["Kanalen maken en ordenen", "Herinneringen toevoegen", "Mensen toevoegen", "Kaarten beheren", "Missies uitdelen", "Het archief doorzoeken", "Betrokkenheid begrijpen", "Alles up-to-date houden"],
+      },
+    },
+    postcards: {
+      title: "Sommige herinneringen horen het scherm te verlaten.",
+      lead: "Families maken postkaarten uit hun archief en sturen ze naar de persoon. Een echte postkaart wordt deel van de blijvende band tussen de familie en het archief.",
+      cta: "Ontdek de postkaarten",
+      caption: "VAKANTIE IN SICILIË",
+      channel: "KANAAL",
+      cardTitle: "Vakantie in Sicilië",
+      from: "Van Angela, voor Christine",
     },
     privacy: {
-      label: "PRIVACY",
-      title: "De herinneringen van een familie zijn geen content.",
-      lead:
-        "Het leven van een ouder op een scherm zetten is een beslissing die een eerlijk antwoord verdient. Dit is wat werkelijk waar is over hoe Recall gebouwd is.",
+      eyebrow: "PRIVACY",
+      title: "Een privéarchief voor een privéleven.",
+      lead: "Recall is gebouwd rond één idee: de herinneringen van een familie blijven onder controle van de familie.",
+      cards: [
+        { label: "NIETS IS OPENBAAR", body: "Geen publiek profiel. Geen vindbare pagina’s. Geen publieke links naar iemands archief." },
+        { label: "DE FAMILIE BESLIST", body: "De familie bepaalt wie toegang heeft tot het archief en wat die ziet." },
+        { label: "ÉÉN ARCHIEF. ÉÉN FAMILIE.", body: "Elk archief is van één familie en enkel toegankelijk voor wie zij uitnodigen." },
+      ],
+      mono: "PRIVATE OPSLAG · AANGEMELDE TOEGANG · GECONTROLEERDE RECHTEN",
     },
-    steps: [
-      {
-        n: "01", title: "Verzamelen", icon: Images,
-        body: "Familie en vrienden voegen foto's, spraakberichten en films toe vanwaar ze ook zijn — een telefoon op de trein, een laptop aan de keukentafel.",
-        aside: "Niets moet op één namiddag ingescand worden. Het archief vult zich terwijl mensen zich herinneren.",
-      },
-      {
-        n: "02", title: "Openen", icon: Nfc,
-        body: "Alledaagse voorwerpen dragen een kaartje. Eén aanraking opent de herinneringen die erbij horen, op het scherm in de woonkamer.",
-        aside: "Geen menu's te leren en niets te onthouden — hetzelfde voorwerp opent elke keer dezelfde herinneringen.",
-      },
-      {
-        n: "03", title: "Groeien", icon: Sprout,
-        body: "Een archief is nooit af. Nieuwe foto's draaien mee zodra het scherm van kanaal verandert.",
-        aside: "De familie blijft toevoegen zolang er meer te herinneren valt.",
-      },
-    ],
-    trust: [
-      {
-        title: "Niets is openbaar",
-        body: "Er is geen publieke pagina, geen deelbare link en niets wat een zoekmachine kan vinden. Foto's worden privé bewaard en enkel getoond aan wie is aangemeld.",
-      },
-      {
-        title: "De familie beslist wie wat ziet",
-        body: "Elk kanaal is zichtbaar voor de hele familie, voor gekozen mensen, of voor niemand behalve de maker. Dat wordt ingesteld bij het toevoegen en kan altijd worden aangepast.",
-      },
-      {
-        title: "Eén archief, één familie",
-        body: "Een archief is van één familie en enkel bereikbaar voor wie zij uitnodigen. Recall is enkel op uitnodiging.",
-      },
-      {
-        title: "Haar scherm is van haar",
-        body: "Het scherm in de woonkamer is de enige plek waar haar eigen profiel bestaat, één keer gekoppeld door de familie. Contactgegevens bereiken de mensen die het archief beheren en nooit dat scherm.",
-      },
-    ],
+    pricing: {
+      title: "Begin met het scherm dat je al hebt.",
+      lead: "Recall is eerst en vooral software. Je hoeft geen aparte televisie of computer te kopen.",
+      digital: { label: "RECALL · DIGITAAL", body: "Gebruik Recall op een bestaand scherm, met eenvoudige fysieke bediening.", price: "€25", per: "/ maand", mono: "OF €275 PER JAAR · ÉÉN MAAND GRATIS" },
+      dock: { label: "RECALL DOCK", body: "Voor families die de volledige fysieke ervaring willen: de Recall-hardware erbij — een mediahub met klavier en lezer voor verbonden kaarten.", price: "€25", per: "/ maand", mono: "+ DE DOCK, EENMALIG · PRIJS BEVESTIGD OP JE FACTUUR" },
+      bar: { price: "€25", per: "/ maand", mono: "OF €275 PER JAAR · INCL. 21% BTW · MAANDELIJKS OPZEGBAAR · PER FACTUUR", includes: "ARCHIEF · FAMILIERUIMTE · POSTKAARTEN · EEN MENS DIE JE KUNT MAILEN" },
+      cta: "Vraag een uitnodiging aan",
+    },
+    invite: {
+      title: "We bouwen Recall samen met families.",
+      lead: "Recall opent stap voor stap, terwijl we nauw samenwerken met de eerste families en het product verbeteren rond echte huizen en echte routines.",
+      cta: "Vraag een uitnodiging aan",
+      note: "De eerste families bepalen mee wat Recall wordt.",
+    },
+    final: {
+      title: "Breng hun digitale wereld weer binnen handbereik.",
+      lead: "Recall geeft mensen met cognitieve achteruitgang een eenvoudigere manier om verbonden te blijven met de mensen, herinneringen en informatie die ertoe doen.",
+      cta: "Vraag een uitnodiging aan",
+      how: "Zo werkt het",
+      mono: "NIEMAND BLIJFT ACHTER.",
+      legal: { privacy: "Privacyverklaring", terms: "Voorwaarden", help: "Hulp" },
+      runBy: "gerund door",
+      from: "vanuit",
+      copyright: "© RECALL 2026 · EN / NL",
+    },
   },
 } as const;
+
+type Copy = (typeof COPY)[Lang];
+
+/* ── small drawings the design repeats ───────────────────────────────── */
+
+/** The wordmark: RECALL, tracked, with the red dot on its baseline. */
+function Wordmark({ size = 18, light = false }: { size?: number; light?: boolean }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "baseline", gap: 2.5 }}>
+      <span style={{ font: `600 ${size}px/1 Archivo, sans-serif`, letterSpacing: ".06em", color: light ? "var(--s-paper)" : "var(--s-ink-hex)" }}>
+        RECALL
+      </span>
+      <span style={{ display: "inline-block", width: size * 0.18, height: size * 0.18, borderRadius: "50%", background: "var(--s-red)" }} />
+    </span>
+  );
+}
+
+/** The design's EN / NL pill, wired to the same store every public page reads. */
+function SiteLang() {
+  const [lang, set] = useLang();
+  return (
+    <span className="s-lang" role="radiogroup" aria-label="Language">
+      {(["en", "nl"] as Lang[]).map((l) => (
+        <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => set(l)}>
+          {l}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** The dark "channel card" on the wall — a picture of the display, not the display. */
+function ChannelCard({ t }: { t: Copy["hero"] }) {
+  return (
+    <div
+      style={{
+        position: "absolute", left: "clamp(-8px,-1vw,-14px)", bottom: 0, width: "min(48%,280px)",
+        background: "var(--s-black)", borderRadius: 14, padding: "14px 16px 15px", boxShadow: "0 22px 54px rgba(20,19,15,.35)",
+      }}
+      aria-hidden
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8 }}>
+          <span style={{ font: "400 8px/1 'Roboto Mono', monospace", letterSpacing: ".26em", color: "rgba(242,241,238,.5)" }}>{t.channel}</span>
+          <span style={{ font: "italic 300 22px/1 Roboto, sans-serif", color: "var(--s-paper)" }}>06</span>
+        </span>
+        <span style={{ font: "400 8px/1 'Roboto Mono', monospace", letterSpacing: ".18em", color: "var(--s-amber)" }}>{t.ofNine}</span>
+      </div>
+      <div style={{ marginTop: 10, borderRadius: 8, overflow: "hidden", height: 118 }}>
+        <img className="s-img" src={IMG.geraldine8} alt="" />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
+        <span style={{ font: "700 12px/1 Roboto, sans-serif", color: "var(--s-paper)", letterSpacing: ".04em" }}>GÉRALDINE</span>
+        <span style={{ display: "inline-flex", gap: 5 }}>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} style={{ width: 5, height: 5, borderRadius: "50%", background: i === 2 ? "var(--s-amber-deep)" : "rgba(242,241,238,.25)" }} />
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** A Recall card (cream, the number and the dot) — the object she lays on the reader. */
+function RecallCard({ n, w = 78, h = 52, size = 20, rotate = 0 }: { n: string; w?: number; h?: number; size?: number; rotate?: number }) {
+  return (
+    <span
+      style={{
+        width: w, height: h, borderRadius: Math.round(h / 6.5), background: "var(--s-cream)", border: "1px solid rgba(20,19,15,.2)",
+        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, transform: rotate ? `rotate(${rotate}deg)` : undefined, flex: "none",
+      }}
+      aria-hidden
+    >
+      <span style={{ font: `700 ${size}px/1 Archivo, sans-serif`, color: "var(--s-ink-hex)" }}>{n}</span>
+      <span style={{ width: Math.max(3, size * 0.22), height: Math.max(3, size * 0.22), borderRadius: "50%", background: "var(--s-red)" }} />
+    </span>
+  );
+}
+
+/** The dock: a dark pill with the amber light and the wordmark. */
+function Dock({ w = 120 }: { w?: number }) {
+  return (
+    <span
+      style={{ width: w, height: 34, borderRadius: 999, background: "var(--s-ink-hex)", display: "inline-flex", alignItems: "center", gap: 8, padding: "0 14px", boxSizing: "border-box", boxShadow: "0 14px 30px rgba(20,19,15,.3)" }}
+      aria-hidden
+    >
+      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--s-amber-deep)", boxShadow: "0 0 8px var(--s-amber-deep)" }} />
+      <span style={{ font: "600 10px/1 Archivo, sans-serif", letterSpacing: ".08em", color: "rgba(242,241,238,.9)" }}>RECALL</span>
+    </span>
+  );
+}
+
+/* ── the page ────────────────────────────────────────────────────────── */
 
 export function LandingPage() {
   const navigate = useNavigate();
   const [lang] = useLang();
-  const t = COPY[lang];
+  const t: Copy = COPY[lang];
+  const request = () => navigate("/request");
 
   return (
     /*
-      An ordinary anchor scroll, deliberately not a smooth one.
-
-      `scroll-smooth` was tried first and is why this comment exists: inside
-      a nested scroll container it makes the anchor land *nowhere* in some
-      engines — the animation is scheduled and never advances, so clicking
-      "How it works" moved the page nine pixels and stopped. Instant landing
-      is what the mission asks for anyway ("transitions beyond an ordinary
-      anchor scroll" are out of scope) and it is the behaviour that can
-      actually be verified. If the owner wants the glide, it wants a probe
-      on a real browser first, not a class.
+      Its own scroll container, as before: App's <main> is overflow-hidden
+      (the kiosk's rule), so this page scrolls inside it. Ordinary anchor
+      scrolling, deliberately not smooth — inside a nested scroller the
+      animation was observed landing nowhere (see the previous page's note).
     */
-    <div
-      className="scroll-thin flex h-full flex-col overflow-y-auto"
-      style={{ background: "var(--bg-deep)" }}
-    >
-      <header
-        className="flex h-[84px] flex-none items-center justify-between px-6 md:px-14"
-        style={{ borderBottom: RULE }}
-      >
-        <div className="flex items-baseline gap-3.5">
-          <span className="text-[17px] font-medium">Recall</span>
-          <span className="hidden text-[13px] font-light italic text-fg-faint sm:inline">
-            A living archive
-          </span>
-        </div>
-
-        {/* Postcards and Pricing stay visible at phone width (launch sweep): a
-              stranger arriving on a phone had no way to reach the price, and
-              every competitor puts it on the first screen. */}
-        <nav className="flex items-center gap-3.5 sm:gap-5 md:gap-[26px]">
-          <a
-            href="#how"
-            className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
-            style={{ color: "rgba(var(--ink),.65)" }}
-          >
-            {t.nav.how}
-          </a>
-          <a
-            href="#privacy"
-            className="hidden text-[14px] leading-none transition-colors hover:text-fg sm:inline"
-            style={{ color: "rgba(var(--ink),.65)" }}
-          >
-            {t.nav.privacy}
-          </a>
-          {/* The two pages the launch adds (backlog #2, #3). */}
-          <button
-            type="button"
-            onClick={() => navigate("/postcards")}
-            className="text-[14px] leading-none transition-colors hover:text-fg"
-            style={{ color: "rgba(var(--ink-cream),.75)" }}
-          >
-            {t.nav.postcards}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/pricing")}
-            className="text-[14px] leading-none transition-colors hover:text-fg"
-            style={{ color: "rgba(var(--ink-cream),.75)" }}
-          >
-            {t.nav.pricing}
-          </button>
-          <LangToggle />
-          {/*
-            One door, and it is sign-in (M148).
-
-            This said "Sign in with a code" and led to public code entry,
-            which taught the wrong model: a code is not a credential, it is
-            how an invited person *claims a seat they were already given*.
-            Signing in is the family email and password; the code is entered
-            in-app afterwards. The emailed `/join?t=…` link is untouched and
-            still lands invitees exactly where it always did.
-          */}
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-            className="rounded-full px-5 py-2.5 text-[13px] leading-none transition-colors hover:border-fg"
-            style={{ border: "1px solid rgba(var(--ink),.3)" }}
-          >
+    <div className="site scroll-thin h-full overflow-y-auto">
+      {/* ── Nav ─────────────────────────────────────────────────────────── */}
+      <nav className="s-wrap" style={{ padding: "26px var(--s-gutter)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
+        <a href="#top" style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
+          <Wordmark />
+          <span style={{ font: "italic 300 12px/1 Roboto, sans-serif", color: "rgba(20,19,15,.55)" }}>{t.tagline}</span>
+        </a>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px 26px", flexWrap: "wrap" }}>
+          <a href="#how" style={{ font: "400 14px/1 Roboto, sans-serif" }}>{t.nav.how}</a>
+          <a href="#privacy" style={{ font: "400 14px/1 Roboto, sans-serif" }}>{t.nav.privacy}</a>
+          <a href="#postcards" style={{ font: "400 14px/1 Roboto, sans-serif" }}>{t.nav.postcards}</a>
+          <a href="#pricing" style={{ font: "400 14px/1 Roboto, sans-serif" }}>{t.nav.pricing}</a>
+          <SiteLang />
+          <button type="button" onClick={() => navigate("/login")} style={{ padding: "10px 20px", border: "1px solid rgba(20,19,15,.3)", borderRadius: 999, font: "500 14px/1 Roboto, sans-serif" }}>
             {t.nav.signIn}
           </button>
-        </nav>
-      </header>
+        </div>
+      </nav>
 
-      {/*
-       * No `min-h-0` here. That is the kiosk's fixed-viewport idiom — it lets a
-       * panel shrink below its content so a screen never scrolls. This page is
-       * the opposite: on a phone the hero is taller than the viewport and the
-       * page must grow and scroll, not compress and overlap.
-       */}
-      {/*
-       * The hero holds the first screen on a desktop, so the sections below
-       * are genuinely below it — reached by scrolling, which is the whole
-       * point of the anchors resolving somewhere new. It was `lg:flex-1`,
-       * which filled the leftover space of a page that had none to spare
-       * once real sections arrived.
-       */}
-      <div className="flex flex-col items-center gap-12 px-6 py-14 md:px-24 lg:min-h-[calc(100vh-84px)] lg:flex-row lg:gap-20 lg:py-0">
-        <div className="flex w-full flex-none flex-col gap-[30px] lg:w-[560px]">
-          <p className={EYEBROW}>{t.hero.eyebrow}</p>
-
-          <h1
-            className="text-[38px] font-bold leading-[1.12] md:text-[52px]"
-            style={{ letterSpacing: "-.015em", textWrap: "balance" }}
-          >
-            {t.hero.title}
+      {/* ── 01 Hero ─────────────────────────────────────────────────────── */}
+      <section id="top" className="s-wrap" style={{ padding: "64px var(--s-gutter) 90px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))", gap: 56, alignItems: "center" }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ margin: 0, font: "600 clamp(38px,4.6vw,62px)/1.08 Archivo, sans-serif", letterSpacing: "-.015em", textWrap: "pretty" }}>
+            {t.hero.title}<span className="s-dot" />
           </h1>
-
-          <p
-            className="text-[17px] leading-[1.65] text-fg-muted"
-            style={{ textWrap: "pretty" }}
-          >
-            {t.hero.lead}
-          </p>
-
-          {/*
-            Three doors, and none of them is "create an archive" (M44).
-
-            Family creation is invitation-only now, so a button promising it
-            to anyone who presses would be a promise the transaction refuses
-            to keep. Asking is what a stranger can actually do here, and it
-            is stated as such rather than dressed up as sign-up.
-          */}
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => navigate("/request")}
-              className="rounded-[12px] bg-accent px-8 py-[17px] text-[15px] font-medium leading-none text-accent-foreground transition-opacity hover:opacity-90"
-            >
-              {t.hero.request}
-            </button>
-            {/*
-              "I have an invitation" also pointed at public code entry, so
-              the landing offered two ways to type a code and no way to sign
-              in. An invited person does not arrive here at all — they arrive
-              by the link in their email — and anyone who *does* land here
-              with an invitation still needs to sign in first. One door.
-            */}
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              className="rounded-[12px] px-8 py-[17px] text-[15px] leading-none transition-colors hover:border-fg"
-              style={{ border: "1px solid rgba(var(--ink),.3)" }}
-            >
-              Sign in
-            </button>
+          <p style={{ margin: "24px 0 0", font: "400 18px/1.65 Roboto, sans-serif", color: "rgba(20,19,15,.68)", maxWidth: "52ch", textWrap: "pretty" }}>{t.hero.lead}</p>
+          <div style={{ display: "flex", gap: 12, marginTop: 32, flexWrap: "wrap" }}>
+            <button type="button" className="s-btn s-btn--dark" onClick={request}>{t.hero.request}</button>
+            <a href="#how" className="s-btn s-btn--line">{t.hero.how}</a>
           </div>
-
-          <p className="text-[13px] leading-[1.6]" style={{ color: "rgba(var(--ink),.4)" }}>
-            {/*
-              It said "no password", which is not true (M69). The family
-              credential *is* a password — it opens the chooser, and a PIN
-              says which of you is here. What is true, and is the actual
-              promise worth making, is that joining costs you a code and a
-              PIN rather than a form.
-            */}
-            {t.hero.invited}
-          </p>
+          <div style={{ marginTop: 26, font: "400 11px/1.7 'Roboto Mono', monospace", letterSpacing: ".14em", color: "rgba(20,19,15,.5)" }}>
+            {t.hero.mono[0]}<br />{t.hero.mono[1]}
+          </div>
         </div>
 
-        <figure className="flex w-full min-w-0 flex-1 flex-col gap-3.5">
-          {/*
-           * The caption names an invented family, and must keep doing so
-           * (M84). It read "ON THE SCREEN AT CHRISTINE'S" — mock copy, not
-           * live state, but a real person's name on a public marketing page
-           * that anyone who finds the domain can read. The M57 sweep that
-           * took her name out of the product missed this one because it is
-           * not product copy; it is an advertisement.
-           *
-           * Reserved for a real photograph of the display in a living room.
-           * The design leaves it empty on purpose: a rendering of the product
-           * would undersell the one thing this page is selling, which is a
-           * screen sitting in somebody's actual home.
-           */}
-          <div
-            className="flex h-[280px] items-center justify-center rounded-[18px] md:h-[460px]"
-            style={{ border: RULE, background: "rgba(var(--ink),.03)" }}
-          >
-            <span className="px-8 text-center text-[13px] text-fg-faint">
-              {t.hero.figure}
-            </span>
+        <div style={{ minWidth: 0, position: "relative", paddingBottom: 56 }}>
+          {/* Reserved, as the design reserves it, for a photograph of the
+              screen in a real living room. A rendering would undersell the
+              one thing the page is selling. */}
+          <div style={{ borderRadius: 24, overflow: "hidden", aspectRatio: "4 / 3.1", background: "var(--s-slot)" }}>
+            <div className="s-slot" style={{ width: "100%", height: "100%" }}>{t.hero.slot}</div>
           </div>
-          <figcaption
-            className="text-center font-mono text-[12px] leading-[1.5]"
-            style={{ color: "rgba(var(--ink),.35)" }}
-          >
-            {t.hero.caption}
-          </figcaption>
-        </figure>
-      </div>
+          <ChannelCard t={t.hero} />
+          <div style={{ position: "absolute", right: "clamp(-6px,-0.5vw,-10px)", bottom: 0, maxWidth: "46%", display: "flex", flexDirection: "column", alignItems: "center" }} aria-hidden>
+            <span style={{ display: "inline-flex", transform: "rotate(-7deg) translateY(6px)", boxShadow: "0 10px 26px rgba(20,19,15,.3)", borderRadius: 8 }}>
+              <RecallCard n="06" />
+            </span>
+            <Dock />
+            <div style={{ marginTop: 9, font: "400 8.5px/1 'Roboto Mono', monospace", letterSpacing: ".16em", color: "rgba(20,19,15,.45)", textAlign: "center" }}>{t.hero.cardOpens}</div>
+          </div>
+        </div>
+      </section>
 
-      {/* ── How it works ─────────────────────────────────────────────────── */}
-      <section
-        id="how"
-        className="flex-none px-6 py-16 md:px-14 md:py-24"
-        style={{ borderTop: RULE }}
-      >
-        <p className={SECTION_LABEL}>{t.how.label}</p>
-        <h2
-          className="mt-5 max-w-[720px] text-[30px] font-bold leading-[1.15] md:text-[40px]"
-          style={{ letterSpacing: "-.015em", textWrap: "balance" }}
-        >
-          {t.how.title}
-        </h2>
-        <p
-          className="mt-4 max-w-[620px] text-[16px] leading-[1.65] text-fg-muted"
-          style={{ textWrap: "pretty" }}
-        >
-          {t.how.lead}
-        </p>
-
-        <div className="mt-12 grid gap-px overflow-hidden rounded-[18px] md:mt-16 md:grid-cols-3"
-          style={{ background: "rgba(var(--ink),.12)", border: RULE }}
-        >
-          {t.steps.map((step) => {
-            const Icon = step.icon;
+      {/* ── 02 The problem ──────────────────────────────────────────────── */}
+      <section className="s-wrap s-section s-rule">
+        <div className="s-eyebrow">{t.problem.eyebrow}</div>
+        <h2 className="s-h2" style={{ maxWidth: "22ch" }}>{t.problem.title}</h2>
+        <p className="s-lead" style={{ maxWidth: "56ch" }}>{t.problem.lead}</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 30 }}>
+          {t.problem.steps.map((step, i, arr) => {
+            const fade = [1, 0.8, 0.62, 0.45, 0.35][i];
+            const line = [0.3, 0.26, 0.22, 0.18, 0.25][i];
+            const last = i === arr.length - 1;
             return (
-              <div
-                key={step.title}
-                className="box-border flex flex-col gap-4 px-8 py-9 md:px-9 md:py-11"
-                style={{ background: "var(--bg-deep)" }}
-              >
-                <span
-                  className="flex h-11 w-11 items-center justify-center rounded-full"
-                  style={{ border: RULE, background: "rgba(var(--ink),.03)" }}
-                >
-                  <Icon
-                    className="h-[18px] w-[18px]"
-                    strokeWidth={1.6}
-                    style={{ color: "var(--accent-soft)" }}
-                    aria-hidden
-                  />
-                </span>
-
-                <div className="flex items-baseline gap-2.5">
-                  <span
-                    className="font-mono text-[11px] leading-none tracking-[0.16em]"
-                    style={{ color: "rgba(var(--ink),.35)" }}
-                  >
-                    {step.n}
-                  </span>
-                  <h3 className="text-[21px] font-semibold" style={{ letterSpacing: "-.01em" }}>
-                    {step.title}
-                  </h3>
-                </div>
-
-                <p className="text-[15px] leading-[1.65] text-fg-muted" style={{ textWrap: "pretty" }}>
-                  {step.body}
-                </p>
-                <p
-                  className="mt-auto pt-1 text-[13px] leading-[1.6]"
-                  style={{ color: "rgba(var(--ink),.4)", textWrap: "pretty" }}
-                >
-                  {step.aside}
-                </p>
-              </div>
+              <span key={step} style={{ display: "contents" }}>
+                <span className="s-pill" style={{ borderColor: `rgba(20,19,15,${line})`, borderStyle: last ? "dashed" : "solid", color: `rgba(20,19,15,${fade})` }}>{step}</span>
+                {!last && <span style={{ color: `rgba(20,19,15,${[0.4, 0.35, 0.3, 0.25][i]})` }} aria-hidden>→</span>}
+              </span>
             );
           })}
         </div>
-      </section>
-
-      {/* ── Privacy ──────────────────────────────────────────────────────── */}
-      <section
-        id="privacy"
-        className="flex-none px-6 py-16 md:px-14 md:py-24"
-        style={{ borderTop: RULE }}
-      >
-        <div className="flex flex-col gap-12 lg:flex-row lg:gap-20">
-          <div className="lg:w-[420px] lg:flex-none">
-            <p className={SECTION_LABEL}>{t.privacy.label}</p>
-            <h2
-              className="mt-5 text-[30px] font-bold leading-[1.15] md:text-[40px]"
-              style={{ letterSpacing: "-.015em", textWrap: "balance" }}
-            >
-              {t.privacy.title}
-            </h2>
-            <p
-              className="mt-4 text-[16px] leading-[1.65] text-fg-muted"
-              style={{ textWrap: "pretty" }}
-            >
-              {t.privacy.lead}
-            </p>
-          </div>
-
-          <dl className="flex min-w-0 flex-1 flex-col">
-            {t.trust.map((item, i) => (
-              <div
-                key={item.title}
-                className="flex flex-col gap-2 py-6 first:pt-0 last:pb-0"
-                style={i > 0 ? { borderTop: RULE } : undefined}
-              >
-                <dt className="text-[17px] font-medium">{item.title}</dt>
-                <dd
-                  className="text-[15px] leading-[1.65] text-fg-muted"
-                  style={{ textWrap: "pretty" }}
-                >
-                  {item.body}
-                </dd>
-              </div>
-            ))}
-          </dl>
+        <div style={{ marginTop: 48, font: "600 clamp(24px,2.6vw,34px)/1.3 Archivo, sans-serif", letterSpacing: "-.01em" }}>
+          {t.problem.statement[0]}<br />{t.problem.statement[1]}<span className="s-dot" style={{ width: ".13em", height: ".13em", marginLeft: ".08em" }} />
         </div>
       </section>
 
-      <PublicFooter />
+      {/* ── 03 What Recall is ───────────────────────────────────────────── */}
+      <section className="s-wrap s-section s-rule">
+        <div className="s-eyebrow">{t.what.eyebrow}</div>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 32, flexWrap: "wrap" }}>
+          <h2 className="s-h2">{t.what.title}</h2>
+          <div className="s-mono">{t.what.flow}</div>
+        </div>
+        <p className="s-lead" style={{ maxWidth: "58ch" }}>{t.what.lead}</p>
+        <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", marginTop: 44 }}>
+          <div className="s-card s-card--white">
+            <div style={{ display: "flex", height: 44, alignItems: "center" }} aria-hidden>
+              {[IMG.geraldine7, IMG.christine, IMG.geraldine11].map((src, i) => (
+                <img key={src} src={src} alt="" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", border: "2px solid #F7F3EB", marginLeft: i ? -12 : 0 }} />
+              ))}
+            </div>
+            <div className="s-label" style={{ marginTop: 18 }}>{t.what.cards[0].label}</div>
+            <p style={{ margin: "10px 0 0", font: "400 14.5px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.62)" }}>{t.what.cards[0].body}</p>
+          </div>
+          <div className="s-card s-card--white">
+            <div style={{ display: "flex", gap: 8, height: 44, alignItems: "center" }} aria-hidden>
+              {["01", "02"].map((n) => (
+                <span key={n} style={{ padding: "8px 13px", border: "1px solid rgba(20,19,15,.25)", borderRadius: 10, font: "500 13px/1 'Roboto Mono', monospace" }}>{n}</span>
+              ))}
+              <span style={{ padding: "8px 13px", borderRadius: 10, background: "var(--s-ink-hex)", font: "500 13px/1 'Roboto Mono', monospace", color: "var(--s-paper)" }}>06</span>
+            </div>
+            <div className="s-label" style={{ marginTop: 18 }}>{t.what.cards[1].label}</div>
+            <p style={{ margin: "10px 0 0", font: "400 14.5px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.62)" }}>{t.what.cards[1].body}</p>
+          </div>
+          <div className="s-card s-card--white">
+            <div style={{ display: "flex", height: 44, alignItems: "center" }} aria-hidden>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "var(--s-black)", borderRadius: 8, padding: "10px 16px" }}>
+                <span style={{ font: "italic 300 17px/1 Roboto, sans-serif", color: "var(--s-paper)" }}>06</span>
+                <span style={{ font: "400 8px/1 'Roboto Mono', monospace", letterSpacing: ".2em", color: "var(--s-amber)" }}>{t.what.open}</span>
+              </span>
+            </div>
+            <div className="s-label" style={{ marginTop: 18 }}>{t.what.cards[2].label}</div>
+            <p style={{ margin: "10px 0 0", font: "400 14.5px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.62)" }}>{t.what.cards[2].body}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 04 How it works ─────────────────────────────────────────────── */}
+      <section id="how" className="s-wrap s-section s-rule">
+        <h2 className="s-h2 s-h2--tight">{t.how.title}</h2>
+        <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(270px,1fr))", marginTop: 44 }}>
+          <div className="s-card" style={{ display: "flex", flexDirection: "column" }}>
+            <div className="s-eyebrow" style={{ letterSpacing: ".2em" }}>{t.how.gather.label}</div>
+            <p style={{ margin: "14px 0 0", font: "400 15px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.68)" }}>{t.how.gather.body}</p>
+            <div style={{ display: "flex", gap: 8, marginTop: "auto", paddingTop: 22 }} aria-hidden>
+              {[IMG.geraldine8, IMG.christine, IMG.geraldine11].map((src) => (
+                <img key={src} src={src} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover" }} />
+              ))}
+              <span style={{ width: 52, height: 52, borderRadius: 10, border: "1px dashed rgba(20,19,15,.3)", display: "inline-flex", alignItems: "center", justifyContent: "center", font: "400 18px/1 Roboto, sans-serif", color: "rgba(20,19,15,.45)" }}>+</span>
+            </div>
+            <div style={{ marginTop: 14, font: "400 12.5px/1.5 Roboto, sans-serif", color: "rgba(20,19,15,.5)" }}>{t.how.gather.note}</div>
+          </div>
+
+          <div className="s-card">
+            <div className="s-eyebrow" style={{ letterSpacing: ".2em" }}>{t.how.access.label}</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 16 }}>
+              {t.how.access.rows.map((row, i) => (
+                <div key={row.k} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <span style={{ width: 88, flex: "none", display: "inline-flex", justifyContent: "center", gap: 5 }} aria-hidden>
+                    {i === 0 && ["0", "2"].map((d) => (
+                      <span key={d} style={{ padding: "7px 11px", border: "1px solid rgba(20,19,15,.3)", borderRadius: 8, font: "500 14px/1 'Roboto Mono', monospace" }}>{d}</span>
+                    ))}
+                    {i === 1 && (
+                      <>
+                        <span style={{ width: 30, height: 30, border: "1px solid rgba(20,19,15,.3)", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>◀</span>
+                        <span style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--s-ink-hex)", color: "var(--s-paper)", display: "inline-flex", alignItems: "center", justifyContent: "center", font: "500 9px/1 'Roboto Mono', monospace" }}>OK</span>
+                        <span style={{ width: 30, height: 30, border: "1px solid rgba(20,19,15,.3)", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>▶</span>
+                      </>
+                    )}
+                    {i === 2 && <RecallCard n="02" w={46} h={31} size={13} />}
+                  </span>
+                  <span>
+                    <b style={{ font: "500 12px/1 'Roboto Mono', monospace", letterSpacing: ".14em" }}>{row.k}</b>
+                    <span style={{ display: "block", font: "400 13px/1.4 Roboto, sans-serif", color: "rgba(20,19,15,.55)", marginTop: 4 }}>{row.v}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid rgba(20,19,15,.12)", font: "400 10.5px/2 'Roboto Mono', monospace", letterSpacing: ".14em", color: "rgba(20,19,15,.5)" }}>
+              {t.how.access.mono.map((line) => <span key={line} style={{ display: "block" }}>{line}</span>)}
+            </div>
+          </div>
+
+          <div className="s-card" style={{ display: "flex", flexDirection: "column" }}>
+            <div className="s-eyebrow" style={{ letterSpacing: ".2em" }}>{t.how.grow.label}</div>
+            <p style={{ margin: "14px 0 0", font: "400 15px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.68)" }}>{t.how.grow.body}</p>
+            <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: "auto", paddingTop: 22, height: 60 }} aria-hidden>
+              {[[12, "rgba(20,19,15,.1)"], [20, "rgba(20,19,15,.12)"], [16, "rgba(20,19,15,.1)"], [30, "rgba(193,59,34,.4)"], [26, "rgba(20,19,15,.12)"], [42, "rgba(193,59,34,.65)"], [36, "rgba(193,59,34,.5)"], [54, "#C13B22"]].map(([h, bg], i) => (
+                <span key={i} style={{ flex: 1, height: h as number, borderRadius: 4, background: bg as string }} />
+              ))}
+            </div>
+            <div style={{ marginTop: 14, font: "400 12.5px/1.5 Roboto, sans-serif", color: "rgba(20,19,15,.5)" }}>{t.how.grow.note}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 05 The platform (dark) ──────────────────────────────────────── */}
+      <section className="s-dark">
+        <div className="s-wrap" style={{ paddingTop: 96, paddingBottom: 96 }}>
+          <h2 style={{ margin: 0, font: "600 clamp(28px,3.2vw,44px)/1.18 Archivo, sans-serif", letterSpacing: "-.01em", maxWidth: "24ch", textWrap: "pretty" }}>{t.platform.title}</h2>
+          <p style={{ margin: "18px 0 0", font: "400 16px/1.6 Roboto, sans-serif", color: "rgba(242,241,238,.6)", maxWidth: "52ch" }}>{t.platform.lead}</p>
+
+          <div style={{ marginTop: 44, background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 22, padding: "22px 24px" }} aria-hidden>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 2, padding: 4, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 999, flexWrap: "wrap" }}>
+                {t.platform.tabs.map((tab, i) => (
+                  <span key={tab} style={{ padding: "8px 14px", borderRadius: 999, font: `${i === 1 ? 500 : 400} 12px/1 Roboto, sans-serif`, background: i === 1 ? "var(--s-paper)" : undefined, color: i === 1 ? "#141311" : "rgba(242,241,238,.7)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    {tab}
+                    {i === 3 && <span style={{ padding: "2px 6px", borderRadius: 999, background: "rgba(200,121,65,.18)", font: "500 9px/1 'Roboto Mono', monospace", color: "var(--s-amber)" }}>15</span>}
+                  </span>
+                ))}
+              </div>
+              <span style={{ padding: "9px 18px", borderRadius: 999, background: "var(--s-paper)", font: "500 12px/1 Roboto, sans-serif", color: "#141311" }}>{t.platform.add}</span>
+            </div>
+            <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 14, marginTop: 20 }}>
+              {t.platform.tiles.map((tile) => (
+                <div key={tile.n} style={{ border: "1px solid rgba(255,255,255,.1)", borderRadius: 14, overflow: "hidden" }}>
+                  <img src={tile.img} alt="" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} />
+                  <div style={{ padding: "12px 14px" }}>
+                    <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                      <span style={{ font: "300 22px/1 Roboto, sans-serif", color: "var(--s-paper)" }}>{tile.n}</span>
+                      <span style={{ font: "500 13px/1 Roboto, sans-serif", color: "var(--s-paper)" }}>{tile.name}</span>
+                    </span>
+                    <span style={{ display: "block", font: "400 8.5px/1 'Roboto Mono', monospace", letterSpacing: ".12em", color: "var(--s-amber)", marginTop: 8 }}>{tile.meta}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 14, marginTop: 16 }}>
+            {t.platform.features.map((f) => (
+              <div key={f.label} style={{ border: "1px solid rgba(255,255,255,.12)", borderRadius: 18, padding: 22 }}>
+                <div style={{ font: "500 11px/1 'Roboto Mono', monospace", letterSpacing: ".18em", color: "var(--s-amber)" }}>{f.label}</div>
+                <p style={{ margin: "12px 0 0", font: "400 14px/1.6 Roboto, sans-serif", color: "rgba(242,241,238,.62)" }}>{f.body}</p>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 16, display: "inline-flex", alignItems: "baseline", gap: 12, border: "1px dashed rgba(255,255,255,.2)", borderRadius: 12, padding: "12px 18px", flexWrap: "wrap" }}>
+            <span style={{ font: "400 10px/1 'Roboto Mono', monospace", letterSpacing: ".18em", color: "rgba(242,241,238,.5)" }}>{t.platform.ai.label}</span>
+            <span style={{ font: "400 12.5px/1.5 Roboto, sans-serif", color: "rgba(242,241,238,.5)" }}>{t.platform.ai.body}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 06 What lives inside ────────────────────────────────────────── */}
+      <section className="s-wrap s-section">
+        <h2 className="s-h2 s-h2--tight">{t.inside.title}</h2>
+        <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14, marginTop: 40 }}>
+          {t.inside.tiles.map((tile) => (
+            <div key={tile.label} style={{ border: "1px solid rgba(20,19,15,.14)", borderRadius: 16, overflow: "hidden", background: "rgba(255,255,255,.5)" }}>
+              {"img" in tile && tile.img ? (
+                <img src={tile.img} alt="" style={{ width: "100%", height: 110, objectFit: "cover", display: "block" }} />
+              ) : (
+                <div style={{ height: 110, background: "repeating-linear-gradient(45deg, rgba(20,19,15,.05) 0 10px, rgba(20,19,15,.1) 10px 20px)", display: "flex", alignItems: "center", justifyContent: "center", font: "400 9px/1 'Roboto Mono', monospace", letterSpacing: ".16em", color: "rgba(20,19,15,.5)" }}>
+                  {"placeholder" in tile ? tile.placeholder : ""}
+                </div>
+              )}
+              <div style={{ padding: "14px 16px" }}>
+                <div className="s-label s-label--16" style={{ fontSize: 11 }}>{tile.label}</div>
+                <p style={{ margin: "8px 0 0", font: "400 12.5px/1.5 Roboto, sans-serif", color: "rgba(20,19,15,.55)" }}>{tile.body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 28 }}>
+          {t.inside.tags.map((tag) => <span key={tag} className="s-tag">{tag}</span>)}
+        </div>
+        <p style={{ margin: "26px 0 0", font: "400 16px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.68)", maxWidth: "54ch" }}>{t.inside.lead}</p>
+      </section>
+
+      {/* ── 07 Person / family split ────────────────────────────────────── */}
+      <section className="s-wrap" style={{ paddingBottom: 90 }}>
+        <h2 className="s-h2 s-h2--mid" style={{ margin: "0 0 36px", maxWidth: "26ch" }}>{t.split.title}</h2>
+        <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))" }}>
+          <div style={{ background: "var(--s-cream)", borderRadius: 22, padding: "36px 34px" }}>
+            <div className="s-eyebrow" style={{ letterSpacing: ".22em" }}>{t.split.person.label}</div>
+            <div style={{ marginTop: 22, font: "300 clamp(20px,2vw,26px)/1.75 Roboto, sans-serif", color: "var(--s-ink-hex)" }}>
+              {t.split.person.lines.map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
+            </div>
+            <div style={{ marginTop: 18, font: "400 11px/2.1 'Roboto Mono', monospace", letterSpacing: ".14em", color: "rgba(20,19,15,.5)" }}>
+              {t.split.person.mono.map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
+            </div>
+          </div>
+          <div className="s-dark" style={{ borderRadius: 22, padding: "36px 34px" }}>
+            <div style={{ font: "400 11px/1 'Roboto Mono', monospace", letterSpacing: ".22em", color: "var(--s-amber)" }}>{t.split.family.label}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px", marginTop: 16 }}>
+              {t.split.family.items.map((item, i) => (
+                <span key={item} style={{ padding: "11px 0", borderBottom: i < 6 ? "1px solid rgba(255,255,255,.1)" : undefined, font: "400 14px/1.4 Roboto, sans-serif", color: "rgba(242,241,238,.78)" }}>{item}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 08 Postcards ────────────────────────────────────────────────── */}
+      <section id="postcards" style={{ background: "var(--s-cream)" }}>
+        <div className="s-wrap s-section" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 48, alignItems: "center" }}>
+          <div>
+            <h2 className="s-h2 s-h2--mid s-h2--tight">{t.postcards.title}</h2>
+            <p style={{ margin: "20px 0 0", font: "400 16px/1.65 Roboto, sans-serif", color: "rgba(20,19,15,.68)", maxWidth: "46ch" }}>{t.postcards.lead}</p>
+            <Link to="/postcards" className="s-btn s-btn--line s-btn--sm" style={{ marginTop: 28, borderColor: "rgba(20,19,15,.35)" }}>{t.postcards.cta}</Link>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 280, position: "relative" }} aria-hidden>
+            <div style={{ width: "min(320px,72%)", aspectRatio: "62 / 44", background: "var(--s-card)", borderRadius: 6, boxShadow: "0 16px 40px rgba(20,19,15,.25)", transform: "rotate(-4deg)", position: "relative", overflow: "hidden" }}>
+              <img src={IMG.sicily} alt="" style={{ position: "absolute", left: 8, right: 8, top: 8, height: "66%", width: "calc(100% - 16px)", objectFit: "cover" }} />
+              <div style={{ position: "absolute", left: 12, right: 12, bottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ font: "400 8px/1 'Roboto Mono', monospace", letterSpacing: ".2em", color: "rgba(20,19,15,.6)" }}>{t.postcards.caption}</span>
+                <span style={{ font: "700 20px/1 Archivo, sans-serif", color: "var(--s-ink-hex)" }}>02</span>
+              </div>
+            </div>
+            <div style={{ width: "min(300px,66%)", aspectRatio: "62 / 44", background: "var(--s-card)", borderRadius: 6, boxShadow: "0 16px 40px rgba(20,19,15,.25)", transform: "rotate(4deg) translateY(26px)", position: "absolute", right: 0, bottom: 0, padding: 16, boxSizing: "border-box" }}>
+              <div style={{ font: "400 7px/1 'Roboto Mono', monospace", letterSpacing: ".22em", color: "var(--s-red)" }}>{t.postcards.channel}</div>
+              <div style={{ display: "inline-flex", alignItems: "baseline", gap: 4, marginTop: 5 }}>
+                <span style={{ font: "700 26px/1 Archivo, sans-serif", color: "var(--s-ink-hex)" }}>02</span>
+                <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--s-red)" }} />
+              </div>
+              <div style={{ font: "600 13px/1.2 Archivo, sans-serif", marginTop: 6 }}>{t.postcards.cardTitle}</div>
+              <div style={{ font: "italic 500 11px/1.4 'Cormorant Garamond', serif", color: "rgba(20,19,15,.7)", marginTop: 6 }}>{t.postcards.from}</div>
+              <div style={{ position: "absolute", right: 14, top: 12, width: 34, height: 42, background: "var(--s-red-deep)", transform: "rotate(5deg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span style={{ font: "italic 600 18px/1 'Cormorant Garamond', serif", color: "var(--s-cream)" }}>R</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 09 Privacy ──────────────────────────────────────────────────── */}
+      <section id="privacy" className="s-wrap s-section">
+        <div className="s-eyebrow">{t.privacy.eyebrow}</div>
+        <h2 className="s-h2">{t.privacy.title}</h2>
+        <p className="s-lead s-lead--16" style={{ maxWidth: "52ch" }}>{t.privacy.lead}</p>
+        <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", marginTop: 40 }}>
+          {t.privacy.cards.map((c) => (
+            <div key={c.label} style={{ border: "1px solid rgba(20,19,15,.14)", borderRadius: 18, padding: 24 }}>
+              <div className="s-label s-label--16">{c.label}</div>
+              <p style={{ margin: "12px 0 0", font: "400 14px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.6)" }}>{c.body}</p>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 28, font: "400 11px/1.7 'Roboto Mono', monospace", letterSpacing: ".16em", color: "rgba(20,19,15,.5)" }}>{t.privacy.mono}</div>
+      </section>
+
+      {/* ── 10 Pricing ──────────────────────────────────────────────────── */}
+      <section id="pricing" className="s-wrap" style={{ paddingBottom: 90 }}>
+        <h2 className="s-h2 s-h2--tight">{t.pricing.title}</h2>
+        <p className="s-lead s-lead--16" style={{ maxWidth: "52ch" }}>{t.pricing.lead}</p>
+        <div className="s-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", marginTop: 40 }}>
+          <div style={{ border: "1px solid rgba(20,19,15,.16)", borderRadius: 22, padding: 32, background: "rgba(255,255,255,.55)" }}>
+            <div className="s-label">{t.pricing.digital.label}</div>
+            <p style={{ margin: "14px 0 0", font: "400 15px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.65)" }}>{t.pricing.digital.body}</p>
+            <div style={{ marginTop: 24 }}>
+              <span style={{ font: "600 30px/1 Archivo, sans-serif" }}>{t.pricing.digital.price}</span>
+              <span style={{ font: "400 14px/1 Roboto, sans-serif", color: "rgba(20,19,15,.55)" }}> {t.pricing.digital.per}</span>
+            </div>
+            <div style={{ font: "400 11px/1.5 'Roboto Mono', monospace", letterSpacing: ".14em", color: "rgba(20,19,15,.5)", marginTop: 9 }}>{t.pricing.digital.mono}</div>
+          </div>
+          <div style={{ border: "1px solid rgba(20,19,15,.3)", borderRadius: 22, padding: 32, background: "var(--s-cream)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <span className="s-label">{t.pricing.dock.label}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 12px", borderRadius: 999, background: "var(--s-ink-hex)" }} aria-hidden>
+                <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--s-amber-deep)" }} />
+                <span style={{ font: "600 9px/1 Archivo, sans-serif", letterSpacing: ".08em", color: "var(--s-paper)" }}>RECALL</span>
+              </span>
+            </div>
+            <p style={{ margin: "14px 0 0", font: "400 15px/1.6 Roboto, sans-serif", color: "rgba(20,19,15,.65)" }}>{t.pricing.dock.body}</p>
+            <div style={{ marginTop: 24 }}>
+              <span style={{ font: "600 30px/1 Archivo, sans-serif" }}>{t.pricing.dock.price}</span>
+              <span style={{ font: "400 14px/1 Roboto, sans-serif", color: "rgba(20,19,15,.55)" }}> {t.pricing.dock.per}</span>
+            </div>
+            <div style={{ font: "400 11px/1.5 'Roboto Mono', monospace", letterSpacing: ".14em", color: "rgba(20,19,15,.5)", marginTop: 9 }}>{t.pricing.dock.mono}</div>
+          </div>
+        </div>
+        <div style={{ marginTop: 16, border: "1px solid rgba(20,19,15,.16)", borderRadius: 22, padding: "26px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, flexWrap: "wrap", background: "rgba(255,255,255,.55)" }}>
+          <div>
+            <span style={{ font: "600 26px/1 Archivo, sans-serif" }}>{t.pricing.bar.price}</span>
+            <span style={{ font: "400 14px/1 Roboto, sans-serif", color: "rgba(20,19,15,.55)" }}> {t.pricing.bar.per}</span>
+            <div style={{ font: "400 11px/1.8 'Roboto Mono', monospace", letterSpacing: ".12em", color: "rgba(20,19,15,.5)", marginTop: 8 }}>
+              {t.pricing.bar.mono}<br />{t.pricing.bar.includes}
+            </div>
+          </div>
+          <button type="button" className="s-btn s-btn--dark s-btn--sm" onClick={request}>{t.pricing.cta}</button>
+        </div>
+      </section>
+
+      {/* ── 11 Invitation ───────────────────────────────────────────────── */}
+      <section id="invite" style={{ maxWidth: 760, margin: "0 auto", padding: "20px var(--s-gutter) 100px", textAlign: "center" }}>
+        <h2 style={{ margin: 0, font: "600 clamp(28px,3.2vw,40px)/1.2 Archivo, sans-serif", letterSpacing: "-.01em" }}>{t.invite.title}</h2>
+        <p style={{ margin: "18px auto 0", font: "400 16px/1.65 Roboto, sans-serif", color: "rgba(20,19,15,.68)", maxWidth: "48ch" }}>{t.invite.lead}</p>
+        <button type="button" className="s-btn s-btn--dark" style={{ marginTop: 28 }} onClick={request}>{t.invite.cta}</button>
+        <div style={{ marginTop: 16, font: "italic 300 13.5px/1.5 Roboto, sans-serif", color: "rgba(20,19,15,.5)" }}>{t.invite.note}</div>
+      </section>
+
+      {/* ── 12 Final CTA + footer ───────────────────────────────────────── */}
+      <section className="s-dark">
+        <div className="s-wrap" style={{ paddingTop: 100, paddingBottom: 56, textAlign: "center" }}>
+          <h2 style={{ margin: "0 auto", font: "600 clamp(30px,3.6vw,50px)/1.15 Archivo, sans-serif", letterSpacing: "-.01em", maxWidth: "20ch", textWrap: "pretty" }}>{t.final.title}</h2>
+          <p style={{ margin: "20px auto 0", font: "400 16px/1.65 Roboto, sans-serif", color: "rgba(242,241,238,.62)", maxWidth: "50ch" }}>{t.final.lead}</p>
+          <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 32, flexWrap: "wrap" }}>
+            <button type="button" className="s-btn s-btn--light" onClick={request}>{t.final.cta}</button>
+            <a href="#how" className="s-btn s-btn--ghost">{t.final.how}</a>
+          </div>
+          <div style={{ marginTop: 40, font: "400 11px/1 'Roboto Mono', monospace", letterSpacing: ".3em", color: "rgba(242,241,238,.45)" }}>{t.final.mono}</div>
+
+          <footer style={{ marginTop: 72, paddingTop: 26, borderTop: "1px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap", textAlign: "left" }}>
+            <Wordmark size={15} light />
+            <span style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
+              {[["#how", t.nav.how], ["#privacy", t.nav.privacy], ["#postcards", t.nav.postcards], ["#pricing", t.nav.pricing]].map(([href, label]) => (
+                <a key={href} href={href} style={{ font: "400 12.5px/1 Roboto, sans-serif", color: "rgba(242,241,238,.6)" }}>{label}</a>
+              ))}
+              {/* The pages every public page owes a stranger (WER XII.6, GDPR Art. 13). */}
+              <Link to="/privacy" style={{ font: "400 12.5px/1 Roboto, sans-serif", color: "rgba(242,241,238,.6)" }}>{t.final.legal.privacy}</Link>
+              <Link to="/terms" style={{ font: "400 12.5px/1 Roboto, sans-serif", color: "rgba(242,241,238,.6)" }}>{t.final.legal.terms}</Link>
+              <Link to="/help" style={{ font: "400 12.5px/1 Roboto, sans-serif", color: "rgba(242,241,238,.6)" }}>{t.final.legal.help}</Link>
+            </span>
+            <span style={{ font: "400 11px/1 'Roboto Mono', monospace", color: "rgba(242,241,238,.4)" }}>{t.final.copyright}</span>
+          </footer>
+          <p style={{ margin: "18px 0 0", font: "400 11px/1.7 'Roboto Mono', monospace", letterSpacing: ".06em", color: "rgba(242,241,238,.4)", textAlign: "left" }}>
+            {SELLER.tradeName} · {t.final.runBy} {SELLER.operator} {t.final.from} {lang === "nl" ? SELLER.regionNl : SELLER.region} ·{" "}
+            <a href={`mailto:${SELLER.email}`} style={{ color: "rgba(242,241,238,.6)" }}>{SELLER.email}</a>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
