@@ -4,10 +4,18 @@ import "./onboarding/site.css";
 import { HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Wordmark } from "@/components/Wordmark";
-import { useDoorTheme } from "@/lib/useWorkspaceTheme";
 
 /**
- * One door, one credential, one form (M136, frame P1).
+ * One door, one credential, one form — design 27h, "inverted split: blurred
+ * photograph".
+ *
+ * A PUBLIC PAGE HAS A FIXED DESIGN (owner, 17 Sep 2026: "the public pages,
+ * they don't need to be influenced by other teams — they have fixed
+ * designs"). This page used to take the signed-in profile's workspace colour,
+ * which was wrong twice over: nothing has identified the person standing
+ * here, so there is no "their colour" to use, and a front door that changes
+ * palette depending on who last used the browser is not a front door. Ink,
+ * paper and the vermillion are written here and nowhere else.
  *
  * This page has lost its switcher. M111 merged two unrelated credential
  * systems into one page but kept a toggle on it — "I'm on my own device" or
@@ -47,14 +55,51 @@ import { useDoorTheme } from "@/lib/useWorkspaceTheme";
  * layout leans on it, so turning it on later adds a row and moves nothing.
  */
 
-/* The fill is an ink wash, not a white one: this card is white now. */
+/* The door's own palette — fixed, because the door is public. */
+const INK = "#121110";
+const PAPER = "#f7f3eb";
+const VERMILLION = "#c13b22";
+const ON_INK = "#f7f3eb";
+
+/*
+  The photograph behind the ink panel (27h).
+
+  It is blurred to 42px under the same angled scrim the display puts behind
+  every channel, so the door already feels like the product before anyone is
+  through it. Unreadable on purpose: at that radius it is warmth and colour,
+  not a picture of anybody — which is the only way a face belongs on a page
+  that has not identified its reader. This one is already published on
+  recall.family, so the door discloses nothing the marketing site does not.
+*/
+const DOOR_PHOTO = "/site/geraldine-8.jpg";
+
+/*
+  A ruled line, not a box (27e).
+
+  The frame draws each field as a single hairline under the text, which is
+  what a form printed on paper looks like — and this door is the paper half
+  of an inverted split. The line thickens and takes the accent on focus, so
+  where you are is never in doubt without adding a second shape to the page.
+*/
 const FIELD =
-  "w-full rounded-md border border-input bg-black/[0.03] px-4 py-3.5 text-base outline-none focus:border-accent";
+  "w-full border-0 border-b bg-transparent px-0 pb-2.5 pt-1 text-[17px] outline-none transition-colors";
+const FIELD_LINE = { borderColor: "rgba(20,19,15,.22)", color: INK };
+const CAPS =
+  "font-mono text-[10.5px] uppercase tracking-[0.2em]";
+
+/*
+  The numeral, and why it is a number at all.
+
+  Recall's whole vocabulary is two-digit channels — the display answers to
+  them, the cards in the house are printed with them. So the door carries one
+  as its mark. It stands for nothing and opens nothing, which is why it is
+  hidden from a screen reader: it is the product's handwriting, not an
+  instruction.
+*/
+const DOOR_NUMERAL = "06";
 
 export function SignInPage() {
   const navigate = useNavigate();
-  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
-  const { attrs: doorAttrs } = useDoorTheme();
   const { signInFamily } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -82,231 +127,221 @@ export function SignInPage() {
 
   return (
     /*
-      Two columns on a desktop, stacked on a phone. The frame is 1440-wide
-      and centres the pair; below `lg` the left column's argument sits above
-      the card rather than beside it, because a 430px column and a 480px card
-      cannot share a phone.
+      An inverted split (27e): the dark half carries the product, the paper
+      half carries the one thing to do. Below `lg` the two stack — the dark
+      block becomes a short head and the form sits under it, because a
+      half-screen of numeral above a keyboard is not a door, it is an
+      obstacle.
+
+      Nothing here reads a token. See the note at the top of the file: this
+      is a public page and its palette is written down, not inherited.
     */
     <div
-      /* The door is light now (owner, 17 Sep 2026), in the website's own
-         palette — and still hard-coded rather than themed, which is what
-         M220 was actually protecting: surface and ink agree whatever the
-         device or the person's workspace colour says. */
-      {...doorAttrs}
-      style={{ background: "var(--ground)" }}
-      className="door-contrast flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
+      className="h-full overflow-y-auto p-0 lg:p-[18px]"
+      style={{ background: "#e8e6e1" }}
     >
-      {/*
-        The mark sits centred at the top of the door, with help in the
-        corner beside it — three columns, so the wordmark is centred on the
-        page rather than on whatever is left over after the help icon.
-
-        It is the real wordmark now (design 16a–16f): RECALL in Roboto Bold
-        with the dot after the last L. The dot is `--accent`, which on this
-        light door resolves to the website's vermillion and in the dark
-        workspace to amber — one component, the right colour in each place.
-        The italic "A living archive" line that used to sit beside it is
-        gone from here: 16f is explicit that beside the mark, the dot and
-        the tagline compete for the same spot.
-      */}
-      <div className="grid flex-none grid-cols-[1fr_auto_1fr] items-center">
-        <span aria-hidden />
-        <Wordmark size={20} style={{ color: "var(--fg)" }} />
-        {/*
-          Help stays top right, out of the one action's way — as a mark, not
-          a sentence.
-
-          It used to read "Need help? recall.family/help", which on a phone
-          wrapped onto two lines and crowded the wordmark beside it: the
-          longest text on the screen was the least important thing on it, and
-          it spelled out a URL nobody was going to retype. The icon says the
-          same thing in the corner where help always lives, and carries its
-          words in the accessible name instead.
-        */}
-        <a
-          href="/help"
-          aria-label="Need help?"
-          title="Need help?"
-          className="-mr-2 flex h-11 w-11 flex-none items-center justify-center justify-self-end rounded-full transition-[color] hover:text-fg"
-          style={{ color: "rgba(var(--ink-cream),.55)" }}
+      <div
+        className="grid min-h-full overflow-hidden rounded-none lg:min-h-[calc(100vh-36px)] lg:grid-cols-2 lg:rounded-[28px]"
+      >
+        {/* ── the dark half ───────────────────────────────────────────── */}
+        <div
+          className="relative isolate flex flex-col justify-between gap-10 overflow-hidden px-7 pb-10 pt-8 lg:px-[clamp(40px,4.4vw,72px)] lg:pb-[clamp(40px,4vw,64px)] lg:pt-[clamp(36px,3.6vw,56px)]"
+          style={{ background: INK, color: ON_INK }}
         >
-          <HelpCircle className="h-[22px] w-[22px]" strokeWidth={1.8} aria-hidden />
-        </a>
-      </div>
+          {/* The photograph, then the scrim, then everything else. Both are
+              behind the content and neither can be clicked through to. */}
+          <img
+            src={DOOR_PHOTO}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover"
+            style={{ filter: "blur(42px) saturate(1.05)", transform: "scale(1.16)" }}
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10"
+            style={{
+              background:
+                "linear-gradient(196deg, rgba(18,17,16,.62) 0%, rgba(18,17,16,.82) 54%, rgba(18,17,16,.95) 100%)",
+            }}
+          />
 
-      {/*
-        Centred across, never centred down (the phone overlap).
+          <Wordmark size={19} style={{ color: ON_INK }} />
 
-        This was `justify-center` in both directions. On a column flex whose
-        content is taller than the box, centring spills the overflow *equally
-        at both ends* — and a scroll container cannot scroll above its own
-        start, so the top of the overflow is not merely ugly, it is
-        unreachable. At 375x667 the headline sat at y=-6, forty-seven pixels
-        of it underneath the wordmark, with `scrollTop` already 0.
+          <div className="lg:pb-[6vh]">
+            <div
+              aria-hidden
+              className="font-light italic leading-[0.82]"
+              style={{
+                font: "300 italic clamp(64px,11vw,150px)/0.82 Roboto, Helvetica, Arial, sans-serif",
+                color: ON_INK,
+                opacity: .94,
+                letterSpacing: "-.02em",
+              }}
+            >
+              {DOOR_NUMERAL}
+            </div>
+            <div
+              className={`mt-6 lg:mt-9 ${CAPS}`}
+              style={{ color: ON_INK, opacity: .66 }}
+            >
+              A living archive
+            </div>
+            <p
+              className="mt-3 max-w-[18ch] text-[22px] font-light leading-[1.2] lg:mt-4 lg:text-[clamp(24px,2.1vw,30px)]"
+              style={{ color: ON_INK, letterSpacing: "-.015em" }}
+            >
+              All in one place, within reach.
+            </p>
+          </div>
 
-        Below `lg` the page is a scrolling column and belongs at the top; the
-        centring that matters there is horizontal, which `items-center`
-        already does. `lg:justify-center` keeps the desktop's two columns
-        centred across the frame, which is the axis it was written for.
-      */}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-start gap-5 py-4 lg:flex-row lg:justify-center lg:gap-20 lg:py-10">
-        <div className="w-full max-w-[430px] flex-none">
-          <h1
-            className="text-[29px] font-light leading-[1.08] lg:text-[52px] lg:leading-[1.05]"
-            style={{ color: "var(--fg)", letterSpacing: "-.02em" }}
+          <div
+            className="font-mono text-[10.5px] uppercase leading-[1.9] tracking-[0.18em]"
+            style={{ color: ON_INK, opacity: .55 }}
           >
-            One archive,
+            Nothing is public.
             <br />
-            one family key.
-          </h1>
-          <p
-            className="mt-2.5 max-w-[360px] text-[13px] leading-[1.5] lg:mt-5 lg:text-[14px] lg:leading-[1.6]"
-            style={{ color: "rgba(var(--ink-cream),.6)" }}
-          >
-            Sign in with your family email and password. Everyone picks their own
-            profile on the next screen.
-          </p>
-          {/*
-            9a draws a live families count here, on a hairline rule. It is not
-            rendered: the number must be real at page load, and nothing serves
-            it publicly today. Frame 9c — this page without the row — is what
-            ships until it is both real and reassuring. Adding it later is one
-            row; the composition does not lean on it.
-          */}
+            One archive. One family.
+          </div>
         </div>
 
+        {/* ── the paper half ──────────────────────────────────────────── */}
         <div
-          className="w-full max-w-[480px] flex-none rounded-[26px] p-[22px_20px_20px] lg:p-[38px_40px_34px]"
-          style={{
-            background: "var(--card)",
-            border: "1px solid var(--line)",
-            boxShadow: "0 24px 60px rgba(20,19,15,.10)",
-          }}
+          className="relative flex flex-col justify-center px-7 pb-12 pt-10 lg:px-[clamp(44px,5vw,96px)] lg:py-16"
+          style={{ background: PAPER }}
         >
-          <h2 className="text-[20px] font-medium" style={{ color: "var(--fg)" }}>
-            Sign in
-          </h2>
+          {/*
+            Help stays in the corner where help always lives — as a mark, not
+            a sentence. It is the one thing on this page that is not in the
+            frame, and it earns its place: a family that cannot get through
+            this door has nowhere else to ask.
+          */}
+          <a
+            href="/help"
+            aria-label="Need help?"
+            title="Need help?"
+            className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full transition-colors lg:right-6 lg:top-6"
+            style={{ color: "rgba(20,19,15,.42)" }}
+          >
+            <HelpCircle className="h-[21px] w-[21px]" strokeWidth={1.8} aria-hidden />
+          </a>
 
-          <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4 lg:mt-[22px] lg:gap-[22px]">
-            <div className="flex flex-col gap-[9px]">
-              <label className="label-caps" htmlFor="email">
-                Family email
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoFocus
-                required
-                autoComplete="email"
-                inputMode="email"
-                spellCheck={false}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={FIELD}
-              />
-            </div>
+          <div className="w-full max-w-[430px]">
+            <h1
+              className="text-[30px] font-semibold leading-[1.1] lg:text-[34px]"
+              style={{ color: INK, letterSpacing: "-.02em" }}
+            >
+              Sign in
+            </h1>
+            <p className="mt-2.5 text-[15px] leading-[1.55]" style={{ color: "rgba(20,19,15,.62)" }}>
+              With your family email and password.
+            </p>
 
-            <div className="flex flex-col gap-[9px]">
-              <label className="label-caps" htmlFor="password">
-                Family password
-              </label>
-              <span className="relative block">
+            <form onSubmit={handleSubmit} className="mt-9 flex flex-col gap-7">
+              <div className="flex flex-col gap-2.5">
+                <label className={CAPS} htmlFor="email" style={{ color: "rgba(20,19,15,.5)" }}>
+                  Family email
+                </label>
                 <input
-                  id="password"
-                  type={reveal ? "text" : "password"}
+                  id="email"
+                  type="email"
+                  autoFocus
                   required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={FIELD}
-                  /*
-                    Room for the reveal control, so a long password runs to
-                    the edge of the text and stops — never underneath the
-                    word that is sitting on top of it.
-                  */
-                  style={{ paddingRight: 74 }}
+                  autoComplete="email"
+                  inputMode="email"
+                  spellCheck={false}
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onFocus={(e) => (e.currentTarget.style.borderColor = VERMILLION)}
+                  onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(20,19,15,.22)")}
+                  className={`${FIELD} placeholder:text-[color:rgba(20,19,15,.34)]`}
+                  style={FIELD_LINE}
                 />
-                {/* Typing a shared password on a shared machine is exactly when
-                    people mistype it — the frame gives them a way to look. */}
-                <button
-                  type="button"
-                  onClick={() => setReveal((r) => !r)}
-                  aria-label={reveal ? "Hide the password" : "Show the password"}
-                  /*
-                    A hit area, not just a word (M218).
+              </div>
 
-                    This measured 31x19 — under WCAG's 24x24 floor, on the
-                    control someone reaches for at the moment the password is
-                    already going wrong, one-handed. The padding grows the
-                    target while `right-2` holds the visible text exactly
-                    where it was: the weight is deliberate and should not
-                    compete with Sign in, so the fix is area, not type size.
-                  */
-                  className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center px-3 py-3 text-[12.5px]"
-                  style={{ color: "var(--fg-quiet)" }}
-                >
-                  {reveal ? "Hide" : "Show"}
-                </button>
-              </span>
+              <div className="flex flex-col gap-2.5">
+                <label className={CAPS} htmlFor="password" style={{ color: "rgba(20,19,15,.5)" }}>
+                  Family password
+                </label>
+                <span className="relative block">
+                  <input
+                    id="password"
+                    type={reveal ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onFocus={(e) => (e.currentTarget.style.borderColor = VERMILLION)}
+                    onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(20,19,15,.22)")}
+                    className={FIELD}
+                    /* Room for the reveal control, so a long password runs to
+                       the edge of the text and stops — never underneath the
+                       word sitting on top of it. */
+                    style={{ ...FIELD_LINE, paddingRight: 72 }}
+                  />
+                  {/*
+                    A hit area, not just a word (M218). This measured 31x19
+                    before — under WCAG's 24x24 floor, on the control someone
+                    reaches for at the moment the password is already going
+                    wrong, one-handed. The padding grows the target while the
+                    visible word stays exactly where the frame puts it.
+                  */}
+                  <button
+                    type="button"
+                    onClick={() => setReveal((r) => !r)}
+                    aria-label={reveal ? "Hide the password" : "Show the password"}
+                    className={`absolute bottom-1 right-0 flex items-center px-2 py-2.5 ${CAPS}`}
+                    style={{ color: "rgba(20,19,15,.45)" }}
+                  >
+                    {reveal ? "Hide" : "Show"}
+                  </button>
+                </span>
+              </div>
 
               {/*
-                Under the field, not above it.
-
-                It sat in the label row, so the recovery route was offered
-                before the password had been typed — an answer arriving ahead
-                of the question, level with the field's own name. Underneath,
-                it reads in the order the trouble happens: try, then fail,
-                then here is the way out. `self-start` keeps the underline the
-                width of the words, and the padded row gives it a hit area a
-                thumb can find on the screen where it is needed most.
+                Only present when there is an error. A reserved always-there
+                line read as a stray gap between the password and the button;
+                the layout shift on failure is the smaller cost, because
+                failure is the rare path and the resting page is what
+                everyone sees.
               */}
-              <button
-                type="button"
-                onClick={() => navigate("/forgot-password")}
-                /* Right-aligned under the field it rescues — off the reading
-                   line of the labels, where a stray link read as clutter. */
-                className="-my-1 self-end py-1 text-[12.5px] underline underline-offset-2"
-                style={{ color: "var(--fg-quiet)" }}
-              >
-                Forgotten it?
-              </button>
-            </div>
+              {error && (
+                <p role="alert" className="text-[14px] leading-[1.45]" style={{ color: "#a6301b" }}>
+                  {error}
+                </p>
+              )}
 
-            {/*
-              Only present when there is an error. The reserved always-there
-              line read as a stray gap between the password and the button —
-              the layout shift on failure is the smaller cost here, because
-              failure is the rare path and the resting page is what everyone
-              sees.
-            */}
-            {error && (
-              <p role="alert" className="text-sm leading-[1.45] text-destructive-soft">
-                {error}
+              {/*
+                The button and the way out, on one line (27e). "Forgotten it?"
+                reads in the order the trouble happens — try, fail, then here
+                is the door out — and sitting beside the action rather than
+                under the field keeps the form to two ruled lines.
+              */}
+              <div className="mt-1 flex flex-wrap items-center gap-x-7 gap-y-3">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="pressable rounded-full px-9 py-[15px] text-[15px] font-medium leading-none transition-opacity hover:opacity-90 disabled:opacity-40"
+                  style={{ background: VERMILLION, color: PAPER }}
+                >
+                  {busy ? "Signing in…" : "Sign in"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/forgot-password")}
+                  className="py-1 text-[14.5px]"
+                  style={{ color: "rgba(20,19,15,.6)" }}
+                >
+                  Forgotten it?
+                </button>
+              </div>
+
+              <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: "rgba(20,19,15,.5)" }}>
+                Profiles and PINs come after this — the family key only opens the door.
               </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy}
-              /* The one pressable thing on the page reads as one (owner:
-                 "edit how the sign in button looks"): the workspace's pill
-                 shape, a real height, and a press that answers the finger.
-                 Amber stays — it is the corridor's single call to action. */
-              className="pressable w-full rounded-full bg-accent px-8 py-[17px] text-[15.5px] font-medium leading-none text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
-            >
-              {busy ? "Signing in…" : "Sign in"}
-            </button>
-
-            <p
-              className="text-center text-[12px] leading-[1.6]"
-              /* --fg-hint, not a hand-written .38: at that alpha this line
-                 measured 2.45:1 on the light door and 3.3:1 in dark. It is a
-                 sentence a family reads, not a decoration. */
-              style={{ color: "var(--fg-hint)" }}
-            >
-              Profiles and PINs come after this — the family key only opens the door.
-            </p>
-          </form>
+            </form>
+          </div>
         </div>
       </div>
     </div>
