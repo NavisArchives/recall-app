@@ -79,7 +79,7 @@ export function SiteNav() {
           Without it the Sign in button runs under the switch as soon as the
           window narrows to about the column's own width.
         */
-        padding: "26px calc(var(--s-gutter) + 74px) 26px var(--s-gutter)",
+        padding: "26px calc(var(--s-gutter) + 62px) 26px var(--s-gutter)",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -143,7 +143,8 @@ export function SiteNav() {
         for.
       */}
       <div className="absolute" style={{ top: 22, right: "clamp(12px, 1.6vw, 26px)" }}>
-        <LangToggle tone="ink" orientation="vertical" />
+        {/* A dropdown is a column by nature now, so the orientation prop is gone. */}
+        <LangToggle tone="ink" />
       </div>
     </div>
   );
