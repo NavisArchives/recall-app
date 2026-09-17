@@ -391,3 +391,85 @@
   .s-postcards { height: auto; display: grid; gap: 30px; padding: 14px; }
   .s-postcards .s-postcard { position: static; width: auto; }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   The archive service page's grids ("Recall Archive Service v2.dc.html").
+
+   The design is drawn at one width and has no narrow variant, and its column
+   tracks are stated in minimums — `minmax(300px,.95fr) minmax(0,1.05fr)` is
+   600px of minimum on a 375px phone, which overflows rather than wraps. Each
+   grid is named here so it can collapse to one column, which is the only
+   thing the design does not say and the page cannot ship without.
+   ───────────────────────────────────────────────────────────────────────── */
+.s-svc-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+.s-svc-two {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+}
+.s-svc-flow {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) clamp(60px, 6vw, 96px) minmax(280px, 1fr);
+  gap: clamp(12px, 1.6vw, 24px);
+  align-items: center;
+}
+.s-svc-flow--wide {
+  grid-template-columns: minmax(280px, 1fr) clamp(76px, 8vw, 120px) minmax(300px, 1fr);
+}
+.s-svc-price {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.3fr);
+  align-items: stretch;
+}
+.s-svc-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.9fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+
+/* The two diagrams are absolutely positioned inside a box whose height is a
+   vw clamp, so on a phone they need a floor of their own or the cards land on
+   top of each other. */
+.s-svc-diagram { position: relative; min-height: clamp(360px, 34vw, 440px); }
+.s-svc-pile { position: relative; min-height: clamp(320px, 30vw, 380px); }
+
+@media (max-width: 900px) {
+  .s-svc-hero,
+  .s-svc-two,
+  .s-svc-flow,
+  .s-svc-flow--wide,
+  .s-svc-price,
+  .s-svc-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(26px, 6vw, 44px);
+  }
+
+  /* The hinge between two panels points down rather than across once they are
+     stacked. It keeps its words — they are the three verbs the page sells. */
+  .s-svc-flow .s-svc-arrow { transform: rotate(90deg); }
+
+  /* The rule between the price and its list is a vertical one; stacked, it
+     becomes the line above the list. */
+  .s-svc-price > * { padding-left: 0 !important; padding-right: 0 !important; }
+  .s-svc-price > .s-price-list {
+    border-left: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding-top: clamp(26px, 6vw, 40px);
+  }
+
+  .s-svc-diagram { min-height: 420px; }
+  .s-svc-pile { min-height: 340px; }
+}
+
+/* The hero is a full screen on a laptop; on a short phone it takes the height
+   it needs instead, so the nav, the questions and the button are never cut. */
+@media (max-width: 760px) {
+  .s-svc-screen { min-height: 0 !important; }
+}
