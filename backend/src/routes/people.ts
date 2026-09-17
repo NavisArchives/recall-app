@@ -2,7 +2,9 @@ import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { requireRole, actingProfile, requireDevice, requireArchive } from "../middleware/auth.js";
-import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES } from "../services/accessCodes.js";
+import { CAN_MANAGE_PEOPLE, CAN_DELETE, ROLES,
+  CAN_OPEN_ADMIN,
+} from "../services/accessCodes.js";
 import {
   PERSON_COLUMNS,
   PERSON_MEMBER_COLUMNS,
@@ -402,6 +404,50 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
  * costs you nothing you cannot undo in one press, and there are real reasons
  * to do it — a helper who is not family, a carer who would rather not appear.
  */
+/**
+ * The colour a person works in (058, owner 17 Sep 2026).
+ *
+ * `requireRole(CAN_OPEN_ADMIN)` — anyone who can open the workspace, admin or
+ * co-author — and then the row must be *their own*: the id in the path is
+ * compared to the person the session resolved to, so nobody can repaint a
+ * colleague's workspace. That is the whole authorisation story; there is no
+ * admin override, because this is a preference, not an administration.
+ *
+ * Dark is the default and stays it (the column's own default). Her display
+ * never reads this column.
+ */
+const WORKSPACE_THEMES = ["dark", "paper", "blue", "green"] as const;
+
+peopleRouter.patch("/:id/theme", requireRole(CAN_OPEN_ADMIN), async (req, res) => {
+  const { workspace_theme } = req.body ?? {};
+  if (typeof workspace_theme !== "string" || !(WORKSPACE_THEMES as readonly string[]).includes(workspace_theme)) {
+    return res.status(400).json({ error: "That is not one of the workspace colours." });
+  }
+
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  // Your own row only. `req.profile` is what the session resolved to after
+  // the database re-read it, never a claim from the token alone.
+  if (req.profile?.personId !== req.params.id) {
+    return res.status(403).json({ error: "You can only change your own workspace colour." });
+  }
+
+  const { data, error } = await supabase
+    .from("people")
+    .update({ workspace_theme, updated_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .select("id, workspace_theme")
+    .maybeSingle();
+
+  if (error) return fail(res, 500, "The workspace colour could not be saved.", error);
+  if (!data) return res.status(404).json({ error: "Person not found." });
+
+  res.json({ id: data.id, workspace_theme: data.workspace_theme });
+});
+
 peopleRouter.patch("/:id/visibility", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { show_on_display } = req.body;
   if (typeof show_on_display !== "boolean") {

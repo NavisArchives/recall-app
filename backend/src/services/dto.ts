@@ -26,7 +26,12 @@ export const PERSON_COLUMNS =
   whether a face appears on her screen is not a contact detail, and the
   display itself must be able to read it.
 */
-export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status, joined_at, show_on_display`;
+/*
+  `workspace_theme` (058) rides here too: it is a preference about the
+  workspace, not a contact detail, and the person signing in has to be able
+  to read their own. No display route selects these columns.
+*/
+export const PERSON_MEMBER_COLUMNS = `${PERSON_COLUMNS}, role, status, joined_at, show_on_display, workspace_theme`;
 
 /*
   `locked_until` rides with the admin columns (frame 12m). A lockout is NOT a
