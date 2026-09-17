@@ -9,6 +9,7 @@ import { TABS } from "@/components/admin/TabNav";
 import { Sheet, SheetCancel } from "./Sheet";
 import { AddFlow, type AddTarget } from "./AddFlow";
 import type { Channel } from "@/types";
+import { Wordmark } from "@/components/Wordmark";
 
 /*
  * The phone shell (wireframes-mobile.md, Part 1; frames 16a and 16g).
@@ -114,7 +115,7 @@ export function MobileShell() {
           }}
         >
           <div className="flex items-baseline gap-2">
-            <span className="text-[16px] font-semibold tracking-[-0.01em]">Recall</span>
+            <Wordmark size={16} />
             <span className="hidden text-[11px] font-light italic text-fg-faint min-[360px]:inline">
               A living archive
             </span>

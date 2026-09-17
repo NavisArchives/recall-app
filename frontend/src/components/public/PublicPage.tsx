@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { LangToggle } from "@/components/login/LangToggle";
 import { PublicFooter } from "./PublicFooter";
+import { Wordmark } from "@/components/Wordmark";
 
 /**
  * The frame the secondary public pages share: the same 84px header the
@@ -29,7 +30,7 @@ export function PublicPage({
         style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
       >
         <button type="button" onClick={() => navigate("/")} className="flex items-baseline gap-3.5">
-          <span className="text-[17px] font-medium">Recall</span>
+          <Wordmark size={17} />
           <span className="hidden text-[13px] font-light italic text-fg-faint sm:inline">
             A living archive
           </span>

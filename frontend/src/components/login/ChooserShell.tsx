@@ -1,6 +1,7 @@
 import "@/pages/onboarding/site.css";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, LogOut } from "lucide-react";
+import { Wordmark } from "@/components/Wordmark";
 
 /**
  * The one frame every profile selector is drawn in (owner-directed, frame 2a).
@@ -97,9 +98,7 @@ export function ChooserHeader({
           className="flex items-baseline gap-2.5 rounded-full px-5 py-[11px]"
           style={{ border: "1px solid rgba(var(--ink),.13)" }}
         >
-          <span className="text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
-            Recall
-          </span>
+          <Wordmark size={16} style={{ color: "var(--cream)" }} />
           <span className="text-[11px] font-light italic" style={{ color: "rgba(var(--ink-cream),.6)" }}>
             A living archive
           </span>

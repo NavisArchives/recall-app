@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useLang, type Lang } from "@/lib/publicLang";
 import { SELLER } from "@/lib/seller";
 import "./site.css";
+import { Wordmark as SharedWordmark } from "@/components/Wordmark";
 
 /**
  * The front door — "Recall Website.dc.html" (Claude Design project
@@ -304,15 +305,13 @@ type Copy = (typeof COPY)[Lang];
 /* ── small drawings the design repeats ───────────────────────────────── */
 
 /** The wordmark: RECALL, tracked, with the red dot on its baseline. */
+/*
+  The site's lockup is the product's lockup — one mark, drawn by one
+  component (design 16a–16f). This wrapper only chooses the ink; the shape,
+  the tracking and the dot's size live in components/Wordmark.
+*/
 function Wordmark({ size = 18, light = false }: { size?: number; light?: boolean }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "baseline", gap: 2.5 }}>
-      <span style={{ font: `600 ${size}px/1 Archivo, sans-serif`, letterSpacing: ".06em", color: light ? "var(--s-paper)" : "var(--s-ink-hex)" }}>
-        RECALL
-      </span>
-      <span style={{ display: "inline-block", width: size * 0.18, height: size * 0.18, borderRadius: "50%", background: "var(--s-red)" }} />
-    </span>
-  );
+  return <SharedWordmark size={size} style={{ color: light ? "var(--s-paper)" : "var(--s-ink-hex)" }} />;
 }
 
 /** The design's EN / NL pill, wired to the same store every public page reads. */

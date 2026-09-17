@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Wordmark } from "@/components/Wordmark";
 
 /**
  * The shared furniture of the onboarding screens (frames 11a–11e): a thin
@@ -25,7 +26,7 @@ export function OnboardingChrome({
         style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
       >
         <div className="flex items-baseline gap-3.5">
-          <span className="text-[17px] font-medium">Recall</span>
+          <Wordmark size={17} />
           <span className="text-[13px] font-light italic text-fg-faint">A living archive</span>
         </div>
         {step && (
