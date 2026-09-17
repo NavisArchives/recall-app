@@ -144,8 +144,15 @@ export const SETTINGS_ADMIN_COLUMNS =
 
 export const CHANNEL_COLUMNS =
   "id, number, title, description, content_type, date, author_id, created_by, privacy_level, created_at";
+/*
+  `taken_precision` travels with `taken_on` everywhere (059). A date without
+  it is a date whose day may be invented: every upload path writes the first
+  of the month because the field is a month picker, so a reader that prints
+  the day is stating something the family never said. The two columns are one
+  fact and must not be selected apart.
+*/
 export const MEDIA_FILE_COLUMNS =
-  "id, channel_id, storage_path, file_type, display_order, caption, taken_on";
+  "id, channel_id, storage_path, file_type, display_order, caption, taken_on, taken_precision, place_id";
 
 interface PersonRow {
   profile_picture_path?: string | null;

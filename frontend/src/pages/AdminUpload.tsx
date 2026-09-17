@@ -398,6 +398,10 @@ export function AdminUpload() {
           form.append("files", item.file);
           form.append("captions", item.caption);
           form.append("taken_on", type !== "instruction" && item.taken_on ? `${item.taken_on}-01` : "");
+          /* The field is a month picker, so the day in that string is
+             padding, not a fact (059). Say so, rather than leaving a reader
+             to infer a day nobody chose. */
+          form.append("taken_precision", "month");
         });
         /*
           The voice rides in the same request as the picture, so a mid-way
@@ -976,7 +980,13 @@ export function AdminUpload() {
               setDragOver(false);
               acceptFiles(e.dataTransfer.files);
             }}
-            className="pressable flex flex-none cursor-pointer items-center justify-center gap-3 rounded-[16px] p-[18px]"
+            /* It is a big target when the list is empty and a slim bar once
+               it is not (owner: "there's a lot of white space"). The page is
+               for the photographs; the invitation to add more should not keep
+               a third of the height after they are in. */
+            className={`pressable flex flex-none cursor-pointer items-center justify-center gap-3 rounded-[16px] ${
+              items.length ? "py-2.5" : "p-[18px]"
+            }`}
             style={{
               border: `1px dashed rgba(var(--ink),${dragOver ? ".6" : ".25"})`,
               background: dragOver ? "rgba(var(--accent-channels),.08)" : undefined,
@@ -1078,7 +1088,7 @@ export function AdminUpload() {
             </div>
           )}
 
-          <div className="flex flex-none items-baseline justify-between">
+          <div className="-mb-1 flex flex-none items-baseline justify-between">
             <span className={CAPS} style={LABEL_COLOR}>
               {mediaWord.toUpperCase()} — {items.length}
             </span>
