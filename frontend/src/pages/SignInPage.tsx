@@ -4,6 +4,7 @@ import "./onboarding/site.css";
 import { HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Wordmark } from "@/components/Wordmark";
+import { useDoorTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * One door, one credential, one form (M136, frame P1).
@@ -52,6 +53,8 @@ const FIELD =
 
 export function SignInPage() {
   const navigate = useNavigate();
+  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
+  const { attrs: doorAttrs } = useDoorTheme();
   const { signInFamily } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -89,7 +92,9 @@ export function SignInPage() {
          palette — and still hard-coded rather than themed, which is what
          M220 was actually protecting: surface and ink agree whatever the
          device or the person's workspace colour says. */
-      className="door flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
+      {...doorAttrs}
+      style={{ background: "var(--ground)" }}
+      className="door-contrast flex h-full flex-col overflow-y-auto px-5 pb-4 pt-4 lg:px-[34px] lg:pb-[30px] lg:pt-[26px]"
     >
       {/*
         The mark sits centred at the top of the door, with help in the
@@ -238,7 +243,7 @@ export function SignInPage() {
                     compete with Sign in, so the fix is area, not type size.
                   */
                   className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center px-3 py-3 text-[12.5px]"
-                  style={{ color: "rgba(var(--ink-cream),.5)" }}
+                  style={{ color: "var(--fg-quiet)" }}
                 >
                   {reveal ? "Hide" : "Show"}
                 </button>
@@ -261,7 +266,7 @@ export function SignInPage() {
                 /* Right-aligned under the field it rescues — off the reading
                    line of the labels, where a stray link read as clutter. */
                 className="-my-1 self-end py-1 text-[12.5px] underline underline-offset-2"
-                style={{ color: "rgba(var(--ink-cream),.5)" }}
+                style={{ color: "var(--fg-quiet)" }}
               >
                 Forgotten it?
               </button>
@@ -294,7 +299,10 @@ export function SignInPage() {
 
             <p
               className="text-center text-[12px] leading-[1.6]"
-              style={{ color: "rgba(var(--ink-cream),.38)" }}
+              /* --fg-hint, not a hand-written .38: at that alpha this line
+                 measured 2.45:1 on the light door and 3.3:1 in dark. It is a
+                 sentence a family reads, not a decoration. */
+              style={{ color: "var(--fg-hint)" }}
             >
               Profiles and PINs come after this — the family key only opens the door.
             </p>

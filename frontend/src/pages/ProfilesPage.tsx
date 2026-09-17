@@ -236,7 +236,7 @@ export function ProfilesPage() {
 
   if (isLoading) {
     return (
-      <div {...themeAttrs} className="flex h-dvh items-center justify-center text-fg-muted" style={GROUND}>
+      <div {...themeAttrs} className="door-contrast flex h-dvh items-center justify-center text-fg-muted" style={GROUND}>
         Loading…
       </div>
     );
@@ -257,7 +257,7 @@ export function ProfilesPage() {
   // ------------------------------------------------------------ PIN entry
   if (selected) {
     return (
-      <div {...themeAttrs} className="flex h-dvh flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9" style={GROUND}>
+      <div {...themeAttrs} className="door-contrast flex h-dvh flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9" style={GROUND}>
         <ChooserHeader
           onBack={() => {
             setSelected(null);

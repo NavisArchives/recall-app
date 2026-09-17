@@ -19,6 +19,7 @@ import {
 } from "@/components/login/ChooserShell";
 import { Monitor } from "lucide-react";
 import { useIsMobile } from "@/mobile/useIsMobile";
+import { useDoorTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * Who is this, signed in from somewhere else — frames 2a/2b (M108, absorbing
@@ -93,6 +94,8 @@ function Face({
 }
 
 export function FamilyProfilesPage() {
+  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
+  const { attrs: doorAttrs } = useDoorTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const { refresh, profile: signedIn, signOut } = useAuth();
@@ -202,7 +205,7 @@ export function FamilyProfilesPage() {
     const first = selected.name.trim().split(/\s+/)[0];
 
     return (
-      <div className="flex h-full flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9">
+      <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast flex h-full flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9">
         {/* The chooser's own header, unchanged — picking a profile must not
             rearrange the top of the page (owner). The circled back-arrow is
             "back to profiles"; it replaces the old text link and the
@@ -269,7 +272,7 @@ export function FamilyProfilesPage() {
   // ------------------------------------------------------- phone: the list
   if (compact) {
     return (
-      <div className="mx-auto flex h-full w-full max-w-[420px] flex-col px-6">
+      <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast mx-auto flex h-full w-full max-w-[420px] flex-col px-6">
         <div className="flex-none pb-7 pt-10 text-center">
           {cameFrom && (
             <button
@@ -362,7 +365,7 @@ export function FamilyProfilesPage() {
               style={{ border: "1px dashed rgba(var(--ink),.25)" }}
             >
               <span
-                className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-xl font-light"
+                className="door-contrast flex h-11 w-11 flex-none items-center justify-center rounded-full text-xl font-light"
                 style={{ border: "1px dashed rgba(var(--ink),.3)", color: "rgba(var(--ink-cream),.6)" }}
               >
                 +

@@ -27,6 +27,24 @@ export function isWorkspaceTheme(value: unknown): value is WorkspaceTheme {
   return typeof value === "string" && (WORKSPACE_THEMES as readonly string[]).includes(value);
 }
 
+/**
+ * The cached colour, or null when this browser has never been told one.
+ *
+ * The difference matters on the doors that come BEFORE a profile is unlocked.
+ * "Nothing stored" and "dark was chosen" are two different answers there:
+ * the first should open the light door the owner drew, the second should
+ * honour the choice. `cachedWorkspaceTheme` cannot tell them apart because it
+ * folds both into "dark".
+ */
+export function cachedWorkspaceThemeOrNull(): WorkspaceTheme | null {
+  try {
+    const stored = localStorage.getItem(CACHE_KEY);
+    return isWorkspaceTheme(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The cached colour for the first paint, or dark when there is nothing to go on. */
 export function cachedWorkspaceTheme(): WorkspaceTheme {
   try {

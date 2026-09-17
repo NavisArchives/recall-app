@@ -122,7 +122,7 @@ export function PinInput({
                 shown === "error"
                   ? "1.5px solid var(--destructive-soft)"
                   : i === active
-                    ? "1.5px solid rgba(200,121,65,.65)"
+                    ? "1.5px solid rgba(var(--accent-channels),.65)"
                     : "1px solid rgba(var(--ink),.14)",
             }}
           >

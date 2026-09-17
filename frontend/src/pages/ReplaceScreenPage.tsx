@@ -7,6 +7,7 @@ import {
   useFitsKiosk,
   useIsHandheld,
 } from "@/lib/kioskFit";
+import { useDoorTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * The last step of the trusted-device replacement ceremony (M117), opened
@@ -20,6 +21,8 @@ import {
  */
 export function ReplaceScreenPage() {
   const navigate = useNavigate();
+  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
+  const { attrs: doorAttrs } = useDoorTheme();
   const [params] = useSearchParams();
   const { completeScreenReplacement } = useAuth();
   const token = params.get("t") ?? "";
@@ -67,7 +70,7 @@ export function ReplaceScreenPage() {
   }
 
   return (
-    <div className="flex h-full flex-col items-center justify-center px-6">
+    <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast flex h-full flex-col items-center justify-center px-6">
       <div className="w-full max-w-[380px] text-center">
         <p className="text-2xl font-bold tracking-tight">Recall</p>
 

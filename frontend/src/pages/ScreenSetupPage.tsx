@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { BackButton, GROUND } from "@/components/login/ChooserShell";
 import { Wordmark } from "@/components/Wordmark";
+import { useDoorTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * Handing this machine the family's screen.
@@ -48,6 +49,8 @@ const FIELD =
 
 export function ScreenSetupPage() {
   const navigate = useNavigate();
+  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
+  const { attrs: doorAttrs } = useDoorTheme();
   const { pairScreen } = useAuth();
   const { subjectName } = useDisplay();
   const who = subjectName?.trim() || null;
@@ -79,7 +82,8 @@ export function ScreenSetupPage() {
 
   return (
     <div
-      className="door flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:px-10"
+      {...doorAttrs}
+      className="door-contrast flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:px-10"
       style={GROUND}
     >
       <div className="flex flex-none items-center gap-3">

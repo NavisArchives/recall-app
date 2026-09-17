@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mail } from "lucide-react";
 import { api } from "@/lib/api";
+import { useDoorTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * "I've forgotten the family password" (M136, frame P1b).
@@ -23,6 +24,8 @@ const FIELD =
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
+  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
+  const { attrs: doorAttrs } = useDoorTheme();
 
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -85,7 +88,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex h-full flex-col items-center justify-center px-6">
+    <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast flex h-full flex-col items-center justify-center px-6">
       <div className="w-full max-w-[380px]">
         <p className="text-center text-2xl font-bold tracking-tight">Recall</p>
 
@@ -108,8 +111,8 @@ export function ForgotPasswordPage() {
           */
           <div className="flex flex-col items-center">
             <span
-              className="flex h-[76px] w-[76px] items-center justify-center rounded-full"
-              style={{ background: "rgba(200,121,65,.14)", border: "1px solid rgba(200,121,65,.35)" }}
+              className="door-contrast flex h-[76px] w-[76px] items-center justify-center rounded-full"
+              style={{ background: "rgba(var(--accent-channels),.14)", border: "1px solid rgba(var(--accent-channels),.35)" }}
             >
               <Mail size={30} strokeWidth={1.5} style={{ color: "var(--accent)" }} aria-hidden />
             </span>
@@ -137,7 +140,7 @@ export function ForgotPasswordPage() {
 
             <div
               className="mt-[26px] w-full rounded-[16px] p-4"
-              style={{ border: "1px solid rgba(200,121,65,.35)", background: "rgba(200,121,65,.07)" }}
+              style={{ border: "1px solid rgba(var(--accent-channels),.35)", background: "rgba(var(--accent-channels),.07)" }}
             >
               <p className="text-[14px] font-medium leading-[1.4]" style={{ color: "var(--accent-soft)" }}>
                 A new password signs everyone out

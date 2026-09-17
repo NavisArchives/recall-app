@@ -34,7 +34,7 @@ export function PinCard({
         className="pointer-events-none absolute -inset-6 -z-10"
         style={{
           background:
-            "radial-gradient(60% 55% at 50% 22%, rgba(200,121,65,.10), transparent 70%)",
+            "radial-gradient(60% 55% at 50% 22%, rgba(var(--accent-channels),.10), transparent 70%)",
         }}
       />
       <div
