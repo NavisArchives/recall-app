@@ -41,7 +41,15 @@ export function PublicHeader() {
       className="flex h-[84px] flex-none items-center justify-between px-6 md:px-14"
       style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
     >
-      <button type="button" onClick={() => navigate("/")} className="flex items-baseline gap-3.5">
+      {/*
+        `/welcome`, not `/` (owner, 18 Sep 2026: "pressing on the logo brings
+        you back to the welcome page — that should not bring you back to the
+        root"). Both render the landing page, but `/` also forwards a paired
+        machine to her display, so on any laptop that has been paired the logo
+        used to open Christine's screen. `/welcome` is the landing page and
+        only ever the landing page.
+      */}
+      <button type="button" onClick={() => navigate("/welcome")} className="flex items-baseline gap-3.5">
         <Wordmark size={17} />
         <span className="hidden text-[13px] font-light italic text-fg-faint sm:inline">
           {TAGLINE[lang]}
