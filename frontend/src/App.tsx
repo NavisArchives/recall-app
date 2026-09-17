@@ -207,6 +207,34 @@ function FrontDoor() {
   // before her display resolves would be the same intrusion, briefly.
   if (loading) return null;
   if (!hasDevice) return <LandingPage />;
+  return <Navigate to="/vision" replace />;
+}
+
+/**
+ * `/vision` — her screen, at an address of its own (owner, 18 Sep 2026).
+ *
+ * THE DISPLAY USED TO LIVE AT `/`, and that one fact caused the bug the owner
+ * kept hitting: `/` was the marketing page for a stranger and the kiosk for a
+ * trusted machine, so pressing the logo on a public page — which went to `/` —
+ * dropped anyone on a paired laptop straight into Christine's display. Their
+ * own machine is paired, so it happened to them every time.
+ *
+ * The two products have two addresses now. `/` is the front door and only
+ * ever decides *where you go*; the display renders here and nowhere else.
+ *
+ * `/` STILL REDIRECTS HERE for a paired machine, which is what keeps her
+ * physical screen working: it is pointed at the site root, and after this it
+ * arrives at `/vision` by itself rather than needing to be re-pointed. The
+ * screen has no address bar, so the redirect is invisible where it matters.
+ *
+ * A browser with no device session has no business here at all — it would be
+ * an empty kiosk — so it goes to the door instead.
+ */
+function Vision() {
+  const { hasDevice, loading } = useAuth();
+
+  if (loading) return null;
+  if (!hasDevice) return <Navigate to="/login" replace />;
   return (
     <Display>
       <Home />
@@ -249,7 +277,7 @@ function Admin({ children, adminOnly = false }: { children: React.ReactNode; adm
 
 function App() {
   const { pathname } = useLocation();
-  const { role, loading, hasDevice } = useAuth();
+  const { role, loading } = useAuth();
 
   // Level 1 and level 2 are deliberately bare: no clock, no channel number,
   // nothing about who lives here before the machine is trusted. The
@@ -270,8 +298,13 @@ function App() {
    * renders nothing during `loading`, and a header floating above an empty
    * body is the flash that gives the collision away.
    */
+  /*
+    `/` is one product again (18 Sep 2026). It is the landing page, or a
+    redirect to `/vision` for a paired machine — either way it never draws the
+    kiosk, so it is always bare. The display's chrome now belongs to
+    `/vision`, which is not in the list below and therefore keeps it.
+  */
   const onFrontDoor = pathname === "/";
-  const frontDoorIsDisplay = onFrontDoor && !loading && hasDevice;
 
   const chromeless =
     pathname.startsWith("/login") ||
@@ -303,8 +336,8 @@ function App() {
     // path — an exact match covered only the older component gallery, and
     // the header drew straight over the new one.
     pathname.startsWith("/dev/") ||
-    // The landing stands alone; the kiosk keeps its chrome.
-    (onFrontDoor && !frontDoorIsDisplay) ||
+    // The landing stands alone; the kiosk keeps its chrome, at /vision.
+    onFrontDoor ||
     onAdmin;
 
   // Only Christine's own use of her screen is measured. Someone signed in to
@@ -390,6 +423,7 @@ function App() {
 
           {/* The front door, or her display — decided by the device session. */}
           <Route path="/" element={<FrontDoor />} />
+          <Route path="/vision" element={<Vision />} />
           <Route path="/request" element={<RequestInvitePage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/postcards" element={<PostcardsPage />} />

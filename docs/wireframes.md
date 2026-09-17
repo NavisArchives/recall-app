@@ -157,7 +157,16 @@ amber **"4 OF 9"** counter.
 
 ---
 
-## `/` — Home
+## `/vision` — Home
+
+> Her screen moved off `/` on 18 Sep 2026. `/` was two products — the
+> marketing page for a stranger, the kiosk for a paired machine — so pressing
+> the logo on a public page opened Christine's display on any laptop that had
+> been paired. `/` is the front door now and only decides where you go: a
+> paired machine is redirected here, everyone else gets the landing page.
+> `/welcome` is the landing page unconditionally, and is what every public
+> logo links to.
+
 
 ```
 │              Good evening, Christine          │  greeting flips at 18:00
@@ -374,7 +383,7 @@ last time it can be read.
 
 Ranked by how much they would improve the product:
 
-1. **`/` Home.** The screen Christine sees most, and the plainest. Flat black,
+1. **`/vision` Home.** The screen Christine sees most, and the plainest. Flat black,
    no photograph, two generic cards. It should feel like walking into a room
    that knows her.
 2. **`/overview`.** Currently an undifferentiated grid. Wants to feel like

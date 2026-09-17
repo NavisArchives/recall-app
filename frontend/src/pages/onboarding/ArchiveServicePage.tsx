@@ -686,14 +686,14 @@ export function ArchiveServicePage() {
             className="s-wrap flex flex-wrap items-center justify-between gap-6"
             style={{ padding: "24px calc(var(--s-gutter) + 62px) 24px var(--s-gutter)" }}
           >
-            <a href="/" style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
+            <a href="/welcome" style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
               <Wordmark size={18} style={{ color: CREAM }} />
               <span style={{ font: "italic 300 12px/1 Roboto, sans-serif", color: "rgba(242,241,238,.7)" }}>
                 {t.tagline}
               </span>
             </a>
             <div className="flex flex-wrap items-center gap-[26px]">
-              <a href="/#how" className="s-nav-link">
+              <a href="/welcome#how" className="s-nav-link">
                 {t.navHow}
               </a>
               {/* The page you are on is not a link. */}
