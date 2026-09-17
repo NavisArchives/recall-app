@@ -139,7 +139,17 @@
         screens are one object rather than a paper contents page bolted to
         two dark ones.
       */
-      .sheet { position: relative; min-height: 100vh; background: var(--dark); animation: ed-in .5s ease both; }
+      /*
+        Fades, never slides — and that is load-bearing, not taste.
+
+        `ed-in` animates `transform`, and an element with a transform
+        animation becomes the containing block for its `position: fixed`
+        descendants. So the blurred ground underneath stopped being fixed,
+        scrolled with the page, and at the bottom of a long overview its own
+        unwashed edge appeared as a dark green band below everything. An
+        opacity-only animation leaves the ground where it belongs.
+      */
+      .sheet { position: relative; min-height: 100vh; background: var(--dark); animation: ed-fade .5s ease both; }
       .topbar { position: relative; border-bottom: 1px solid rgba(247,243,235,.16); }
       .topbar .row {
         max-width: 1440px; margin: 0 auto; padding: 20px clamp(20px, 3.4vw, 56px);
@@ -177,25 +187,43 @@
       }
       .card .shot img, .card .shot video { width: 100%; height: 100%; object-fit: cover; }
       /*
-        A white chip with a black number, not the other way round. The dark
-        chip was near-black on a photograph on a dark page — three dark things
-        stacked, and the number was the one that lost.
+        The number, not a badge holding the number.
+
+        It was a white rounded rectangle with a black numeral in it, and a
+        chip is the dated part of that — a 2015 shape. The product already has
+        a way of doing this: the chapter opening leads with a large light
+        numeral, and the login door does the same. So the card does too. The
+        numeral sits on the photograph with a short gradient under it for
+        legibility, and nothing is drawn around it.
       */
+      .card .shot::after {
+        content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
+        background: linear-gradient(to top, rgba(11,11,12,.72), rgba(11,11,12,0));
+        pointer-events: none;
+      }
       .card .no {
-        position: absolute; left: 14px; top: 14px; padding: 8px 13px; border-radius: 10px;
-        background: var(--paper); font: 500 16px/1 var(--mono); color: var(--ink);
+        position: absolute; left: 16px; bottom: 11px; z-index: 1;
+        font: 300 clamp(30px, 3vw, 40px)/1 var(--mono); letter-spacing: -.02em;
+        color: var(--paper);
       }
       .card .name { font: 600 clamp(20px, 1.8vw, 24px)/1.18 var(--sans); letter-spacing: -.012em; margin-top: 18px; color: var(--paper); }
       .card .meta { font: 400 10.5px/1 var(--mono); letter-spacing: .16em; color: rgba(247,243,235,.72); margin-top: 11px; }
       .card .about { font: 400 15.5px/1.65 var(--sans); color: rgba(247,243,235,.78); margin-top: 13px; max-width: 44ch; }
       .card:hover .name, .card:focus-visible .name { color: var(--plate-no); }
 
-      .people {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px;
-        /* No rule above the contributors: the band under "De kanalen"
-           already draws one, and a second a screen later only repeats it.
-           The space does the separating. */
+      /*
+        A rule, the word, then the faces. The rule came off earlier because it
+        was a bare line repeating the one above the grid; with a label on it
+        it is a section heading rather than a second divider.
+      */
+      .peopleband {
         margin-top: clamp(64px, 7vw, 104px); padding-top: 26px;
+        border-top: 1px solid rgba(247,243,235,.2);
+        font: 400 11px/1 var(--mono); letter-spacing: .3em; color: rgba(247,243,235,.74);
+      }
+      .people {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: clamp(18px, 2vw, 28px); margin-top: clamp(26px, 3vw, 38px);
       }
       .people .one { display: flex; align-items: center; gap: 14px; }
       .people .face { width: 46px; height: 46px; border-radius: 50%; flex: none; overflow: hidden; background: var(--backing); }
@@ -207,7 +235,7 @@
 
       /* ── 3 · one channel, in her screen's own language ───────────────── */
       .chdark { position: relative; min-height: 100vh; background: var(--dark); animation: ed-fade .5s ease both; }
-      .bgphoto { position: fixed; inset: 0; pointer-events: none; }
+      .bgphoto { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
       .bgphoto .blur {
         position: absolute; inset: -60px; background-color: var(--backing);
         background-size: cover; background-position: center;
@@ -404,7 +432,7 @@
             archiveOf: "Les archives de",
             madePrefix: "RÉALISÉ EN",
             offline1: "TOUT EST SUR CETTE CLÉ", offline2: "AUCUNE CONNEXION N’EST NÉCESSAIRE",
-            overview: "APERÇU", chapters: "Les canaux",
+            overview: "APERÇU", chapters: "Les canaux", contributors: "CONTRIBUTEURS",
             hint1: "CLIQUEZ SUR UN CANAL", hint2: "POUR L’OUVRIR",
             back: "RETOUR",
             plate: "PHOTO ", empty: "Rien encore dans ce canal.",
@@ -425,7 +453,7 @@
             archiveOf: "Het archief van",
             madePrefix: "GEMAAKT IN",
             offline1: "ALLES STAAT OP DEZE STICK", offline2: "ER IS GEEN INTERNET NODIG",
-            overview: "OVERZICHT", chapters: "De kanalen",
+            overview: "OVERZICHT", chapters: "De kanalen", contributors: "BIJDRAGERS",
             hint1: "KLIK EEN KANAAL", hint2: "OM HET TE OPENEN",
             back: "TERUG",
             plate: "FOTO ", empty: "Nog niets in dit kanaal.",
@@ -446,7 +474,7 @@
             archiveOf: "The archive of",
             madePrefix: "MADE IN",
             offline1: "EVERYTHING IS ON THIS DRIVE", offline2: "NO INTERNET IS NEEDED",
-            overview: "OVERVIEW", chapters: "The channels",
+            overview: "OVERVIEW", chapters: "The channels", contributors: "CONTRIBUTORS",
             hint1: "CLICK A CHANNEL", hint2: "TO OPEN IT",
             back: "BACK",
             plate: "PHOTOGRAPH ", empty: "Nothing in this channel yet.",
@@ -701,6 +729,7 @@
           }
 
           if (data.contributors.length) {
+            put(main, el("div", "peopleband", t().contributors));
             var people = put(main, el("div", "people"));
             data.contributors.forEach(function (person) {
               var one = put(people, el("div", "one"));
