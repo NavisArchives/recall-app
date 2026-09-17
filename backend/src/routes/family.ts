@@ -34,6 +34,7 @@ import {
   type FamilySession,
 } from "../services/familyAuth.js";
 import { sendFamilyRecoveryEmail, sendScreenReplacementEmail } from "../services/email.js";
+import { renewalDeadline } from "../services/deviceSession.js";
 
 export const familyRouter = Router();
 
@@ -225,6 +226,8 @@ async function becomeFamilyScreen(
     archive_id: archiveId,
     is_trusted: true,
     trusted_at: new Date().toISOString(),
+    // 056: the renewal cadence starts the moment a screen becomes hers.
+    session_expires_at: renewalDeadline(),
   });
 
   if (insertError) {

@@ -113,7 +113,8 @@ export const OWNER_INSTALLATION_COLUMNS = "id, archive_id, is_trusted, last_used
  * and whether it is hardware they may not retire.
  */
 export const FAMILY_SCREEN_COLUMNS =
-  "id, name, is_trusted, is_recall_device, trusted_at, last_used_at, software_version";
+  "id, name, is_trusted, is_recall_device, trusted_at, last_used_at, software_version, " +
+  "session_expires_at, renewal_notified_at";
 export const OWNER_ACTIVITY_COLUMNS = "id, archive_id, action_type, created_at";
 export const OWNER_VISIT_COLUMNS = "id, archive_id, started_at";
 

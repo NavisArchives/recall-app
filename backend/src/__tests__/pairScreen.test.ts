@@ -108,6 +108,13 @@ describe("pairing a screen on a family with none", () => {
     expect(payload.is_trusted).toBe(true);
     expect(payload.archive_id).toBe(ARCHIVE_A);
 
+    // 056: the renewal cadence starts the moment a screen becomes hers —
+    // ~90 days out, never left null for the notice logic to trip on.
+    const expiresAt = Date.parse(payload.session_expires_at as string);
+    const daysOut = (expiresAt - Date.now()) / 86_400_000;
+    expect(daysOut).toBeGreaterThan(89);
+    expect(daysOut).toBeLessThan(91);
+
     // Both sessions left on the browser: the machine's, and hers.
     const cookies = cookiesOf(res);
     expect(cookies.some((c) => c.startsWith("recall_device="))).toBe(true);

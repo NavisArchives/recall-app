@@ -11,6 +11,7 @@ import {
 } from "../services/media.js";
 import { readUpload, upload, uploadGate } from "../middleware/upload.js";
 import { fail } from "../lib/errors.js";
+import { maybeNotifyRenewal, renewScreen } from "../services/deviceSession.js";
 import {
   CONSENT_COLUMNS,
   FAMILY_SCREEN_COLUMNS,
@@ -292,12 +293,24 @@ settingsRouter.get("/screens", requireRole(CAN_MANAGE_PEOPLE), async (req, res) 
   const archive = requireArchive(req, res);
   if (!archive) return;
 
+  interface ScreenRow {
+    id: string;
+    name: string;
+    is_trusted: boolean;
+    is_recall_device: boolean;
+    trusted_at: string | null;
+    last_used_at: string | null;
+    software_version: string | null;
+    session_expires_at: string | null;
+    renewal_notified_at: string | null;
+  }
   const { data, error } = await supabase
     .from("installations")
-    .select(FAMILY_SCREEN_COLUMNS)
+    .select(FAMILY_SCREEN_COLUMNS as string)
     .eq("archive_id", archive)
     .eq("is_trusted", true)
-    .order("trusted_at", { ascending: true });
+    .order("trusted_at", { ascending: true })
+    .returns<ScreenRow[]>();
 
   /*
     A failed read is a failure, not an empty house (M221).
@@ -308,6 +321,33 @@ settingsRouter.get("/screens", requireRole(CAN_MANAGE_PEOPLE), async (req, res) 
   */
   if (error) return fail(res, 503, "The screens could not be read.", error);
 
+  /*
+    The 14-day nudge rides on this read (056, deviceSession.ts). Fired after
+    the response is prepared, never awaited by it: a mail failure must not
+    turn "here are your screens" into an error the admin has to puzzle over.
+  */
+  const trusted = (data ?? [])[0];
+  if (trusted) {
+    void (async () => {
+      const { data: family } = await supabase
+        .from("families")
+        .select("email, display_name")
+        .eq("archive_id", archive)
+        .maybeSingle();
+      if (!family?.email) return;
+      await maybeNotifyRenewal(
+        archive,
+        {
+          id: trusted.id,
+          session_expires_at: trusted.session_expires_at,
+          renewal_notified_at: trusted.renewal_notified_at,
+        },
+        family.email as string,
+        (family.display_name as string | null) || "there"
+      );
+    })().catch((err) => console.error("[settings] renewal notice check failed:", err));
+  }
+
   res.json(
     (data ?? []).map((row) => ({
       id: row.id,
@@ -316,8 +356,30 @@ settingsRouter.get("/screens", requireRole(CAN_MANAGE_PEOPLE), async (req, res) 
       trusted_at: row.trusted_at,
       last_used_at: row.last_used_at,
       software_version: row.software_version,
+      session_expires_at: row.session_expires_at ?? null,
     }))
   );
+});
+
+/**
+ * Renews the trusted screen's session (056, owner: "the admin can prolong it
+ * remotely"). `requireRole` + archive-scoped, deliberately never reachable
+ * by the device cookie itself — a device that could renew its own session
+ * would be a lapsed or revoked screen extending its own life. Only someone
+ * who can manage people, on a session the row still recognises, may bump it.
+ */
+settingsRouter.post("/screens/renew", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { data, error } = await renewScreen(archive);
+  if (error) return fail(res, 500, "The screen could not be renewed.", error);
+  if (!data) {
+    return res.status(404).json({ error: "No trusted screen is paired to this archive." });
+  }
+
+  logActivity(req.profile, "screen_renewed", `${actorName(req.profile)} renewed the family screen`);
+  res.json({ id: data.id, session_expires_at: data.session_expires_at });
 });
 
 /**

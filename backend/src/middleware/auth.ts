@@ -22,8 +22,23 @@ export const PROFILE_COOKIE = "recall_profile";
  * Switching profiles replaces only the profile session, which is what lets
  * someone walk up to her PC, add a memory, and leave without signing the
  * whole installation out.
+ *
+ * THIS WAS 30 DAYS, AND NOTHING RE-SIGNED IT (056, stability sweep 17 Sep
+ * 2026). Every paired screen expired on day 31 with no recovery but a
+ * manual re-pair — found independently by five review sweeps, confirmed live
+ * against Andy's own screen. deviceGuard already re-reads the installations
+ * row on every request (revoked_at, is_trusted) and refuses a revoked or
+ * unknown device regardless of what the JWT claims — the project's "the row
+ * decides" — so the JWT's own crypto lifetime was never the real security
+ * boundary, only an accidental one. It is raised here, well past a year, so
+ * it structurally cannot be the thing that blanks her screen; the owner's
+ * 90-day renewal cadence (installations.session_expires_at) is a courtesy
+ * reminder layered on top — see services/deviceSession.ts — never an
+ * enforcement date. A revoked device is caught earlier in `deviceGuard`,
+ * before this ceiling is ever consulted, so raising it does not extend a
+ * device that has actually lost trust.
  */
-const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 30;
+const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 400;
 
 const PROFILE_TTL_SECONDS: Record<Role, number> = {
   user: 60 * 60 * 24 * 365,
