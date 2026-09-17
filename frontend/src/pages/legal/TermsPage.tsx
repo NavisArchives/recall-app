@@ -63,9 +63,9 @@ export function TermsPage() {
         <Clause n="04" title="Prijzen en betaling">
           <p>
             Alle prijzen op <Link to="/pricing" className="underline underline-offset-2">recall.family/pricing</Link> zijn
-            totaalprijzen in euro, <strong>inclusief 21% btw</strong>. Beide configuraties kosten €25 per maand, of €275 per
-            jaar met één maand gratis; de Recall Dock voegt een eenmalige kost voor het toestel toe, vermeld op je factuur vóór
-            je iets betaalt. Geen verborgen kosten.
+            totaalprijzen in euro, <strong>inclusief 21% btw</strong>. Er is een eenmalige installatiekost bij de start:
+            <strong>€75</strong> voor Recall, <strong>€490</strong> voor de Recall Dock, waarbij het toestel zelf inbegrepen
+            is. Daarna kosten beide configuraties €25 per maand, of €275 per jaar met één maand gratis. Geen verborgen kosten.
           </p>
           <p>
             Je betaalt per factuur, via overschrijving; er worden op deze site geen kaartgegevens gevraagd. Het archief wordt
@@ -210,9 +210,9 @@ dienst (*) herroep/herroepen (*):
       <Clause n="04" title="Prices and payment">
         <p>
           All prices on <Link to="/pricing" className="underline underline-offset-2">recall.family/pricing</Link> are total
-          prices in euro, <strong>including 21% VAT</strong>. Both configurations cost €25 a month, or €275 a year with one
-          month free; the Recall Dock adds a one-time device charge, stated on your invoice before you pay anything. No
-          hidden costs.
+          prices in euro, <strong>including 21% VAT</strong>. There is a one-time setup fee at the start:
+          <strong>€75</strong> for Recall, <strong>€490</strong> for the Recall Dock, which includes the device itself.
+          After that both configurations cost €25 a month, or €275 a year with one month free. No hidden costs.
         </p>
         <p>
           You pay by invoice, by bank transfer; no card details are asked for on this site. The archive is activated when the

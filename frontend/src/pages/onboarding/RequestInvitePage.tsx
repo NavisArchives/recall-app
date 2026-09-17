@@ -41,6 +41,7 @@ const COPY = {
     how: "HOW YOU WOULD LIKE TO PAY",
     periods: {
       monthly: { name: "Monthly", line: "€25 a month, incl. VAT" },
+      setup: "Plus a one-time setup fee — €75 for Recall, €490 for the Recall Dock.",
       yearly: { name: "Yearly", line: "€275 a year — one month free" },
     },
     send: "Send",
@@ -67,6 +68,7 @@ const COPY = {
     how: "HOE JE WILT BETALEN",
     periods: {
       monthly: { name: "Maandelijks", line: "€25 per maand, incl. btw" },
+      setup: "Plus een eenmalige installatiekost — €75 voor Recall, €490 voor de Recall Dock.",
       yearly: { name: "Jaarlijks", line: "€275 per jaar — één maand gratis" },
     },
     send: "Versturen",
@@ -194,6 +196,9 @@ export function RequestInvitePage() {
                 </label>
               ))}
             </div>
+            {/* The setup fee is the same whichever period they pick, so it
+                belongs under the pair rather than inside either choice. */}
+            <p className="mt-1 text-[12.5px] leading-[1.55] text-fg-faint">{t.periods.setup}</p>
           </fieldset>
 
           <p role="alert" className="h-5 text-sm text-destructive-soft" style={{ visibility: error ? "visible" : "hidden" }}>

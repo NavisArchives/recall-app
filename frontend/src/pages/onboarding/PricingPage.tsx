@@ -27,9 +27,11 @@ const COPY = {
     title: "One archive, two ways to hold it.",
     lead:
       "Both are the same archive and the same loop — a card in the letterbox, memories on the screen. The difference is whether Recall runs on the screen you already own, or arrives with its own dock.",
-    perMonth: "/ month",
-    yearly: "or €275 a year — one month free",
-    vat: "incl. 21% VAT",
+    setupLabel: "one-time setup",
+    /* Said once, under both cards, because it IS once: the monthly price is
+       the same either way, and printing it on each card made the two look
+       like different subscriptions when the only difference is the setup. */
+    monthly: "Then €25 a month for either one, incl. 21% VAT — or €275 a year with one month free.",
     arrives: "What arrives",
     tiers: [
       {
@@ -38,7 +40,8 @@ const COPY = {
         who: "For the screen you already have",
         arrives: "A printed card in the post every month, addressed to them",
         hardware: "Nothing to install. Recall runs on their television or a screen in the room, opened with a number.",
-        device: null as string | null,
+        setup: "€75",
+        device: "Set up on a screen you already have" as string | null,
       },
       {
         key: "dock",
@@ -46,7 +49,8 @@ const COPY = {
         who: "The complete physical experience",
         arrives: "The dock, delivered to the door — and the same monthly card",
         hardware: "A media hub with a keyboard and a connected-card reader. A card laid on it opens its channel.",
-        device: "+ the Dock, one-time — price confirmed at your invoice" as string | null,
+        setup: "€490",
+        device: "The Dock included, yours to keep" as string | null,
       },
     ],
     includes: "Both include",
@@ -59,7 +63,8 @@ const COPY = {
     smallPrint: "The small print, in full",
     promises: [
       "Every price is the total you pay, including 21% VAT. No hidden costs, no minimum term.",
-      "€25 a month, or €275 a year with one month free. Cancel any month by email; it ends at the end of the paid period.",
+      "A one-time setup fee of €75 for Recall, or €490 for the Recall Dock, invoiced once at the start.",
+      "€25 a month after that, or €275 a year with one month free. Cancel any month by email; it ends at the end of the paid period.",
       "30-day guarantee: stop within 30 days of your first payment and everything comes back.",
       "On a death, billing stops the day you tell us. You receive the whole archive as a download within 14 days.",
       "Payment is by invoice after your request is approved — no card details on this site. The Dock is invoiced only when it is ready to ship, with a date.",
@@ -74,9 +79,8 @@ const COPY = {
     title: "Eén archief, twee manieren om het vast te houden.",
     lead:
       "Beide zijn hetzelfde archief en dezelfde kringloop — een kaart in de brievenbus, herinneringen op het scherm. Het verschil: draait Recall op het scherm dat je al hebt, of komt het met zijn eigen dock.",
-    perMonth: "/ maand",
-    yearly: "of €275 per jaar — één maand gratis",
-    vat: "incl. 21% btw",
+    setupLabel: "eenmalige installatie",
+    monthly: "Daarna €25 per maand voor allebei, incl. 21% btw — of €275 per jaar met één maand gratis.",
     arrives: "Wat er toekomt",
     tiers: [
       {
@@ -93,7 +97,8 @@ const COPY = {
         who: "De volledige fysieke ervaring",
         arrives: "De dock, tot aan de deur — en dezelfde maandelijkse kaart",
         hardware: "Een mediahub met klavier en lezer voor verbonden kaarten. Een kaart erop gelegd opent haar kanaal.",
-        device: "+ de dock, eenmalig — prijs bevestigd op je factuur" as string | null,
+        setup: "€490",
+        device: "Met de dock erbij, van jou" as string | null,
       },
     ],
     includes: "Beide omvatten",
@@ -106,7 +111,8 @@ const COPY = {
     smallPrint: "De kleine lettertjes, voluit",
     promises: [
       "Elke prijs is het totaal dat je betaalt, inclusief 21% btw. Geen verborgen kosten, geen minimumduur.",
-      "€25 per maand, of €275 per jaar met één maand gratis. Maandelijks opzegbaar per mail; het eindigt op het einde van de betaalde periode.",
+      "Een eenmalige installatiekost van €75 voor Recall, of €490 voor de Recall Dock, één keer gefactureerd bij de start.",
+      "Daarna €25 per maand, of €275 per jaar met één maand gratis. Maandelijks opzegbaar per mail; het eindigt op het einde van de betaalde periode.",
       "30 dagen garantie: stop binnen 30 dagen na je eerste betaling en je krijgt alles terug.",
       "Bij een overlijden stopt de facturatie de dag dat je het ons zegt. Binnen 14 dagen krijg je het volledige archief als download.",
       "Betalen gaat per factuur nadat je aanvraag is goedgekeurd — geen kaartgegevens op deze site. De dock wordt pas gefactureerd wanneer ze verzendklaar is, met een datum.",
@@ -170,18 +176,16 @@ export function PricingPage() {
             >
               <h2 className="text-[17px] font-medium">{tier.name}</h2>
               <p className="mt-1 text-[13px] text-fg-faint">{tier.who}</p>
+              {/* The number that actually differs. The monthly price is the
+                  same for both and is stated once, under the pair. */}
               <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-[36px] font-light leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  €25
+                  {tier.setup}
                 </span>
-                <span className="text-[14px] text-fg-muted">{t.perMonth}</span>
-                <span className="text-[12px] text-fg-faint">{t.vat}</span>
-              </p>
-              <p className="mt-1.5 text-[12.5px] leading-[1.5]" style={{ color: "var(--accent-soft)" }}>
-                {t.yearly}
+                <span className="text-[14px] text-fg-muted">{t.setupLabel}</span>
               </p>
               {tier.device && (
-                <p className="mt-1 font-mono text-[11px] leading-[1.5] tracking-[0.06em] text-fg-faint">
+                <p className="mt-1.5 font-mono text-[11px] leading-[1.5] tracking-[0.06em] text-fg-faint">
                   {tier.device}
                 </p>
               )}
@@ -198,7 +202,9 @@ export function PricingPage() {
           ))}
         </div>
 
-        <div className="mt-10 rounded-[18px] p-6" style={{ border: "1px solid rgba(var(--ink),.14)" }}>
+        <p className="mt-6 text-[15px] leading-[1.6] text-fg-muted">{t.monthly}</p>
+
+        <div className="mt-8 rounded-[18px] p-6" style={{ border: "1px solid rgba(var(--ink),.14)" }}>
           <p className="font-mono text-[11px] tracking-[0.18em] text-accent">{t.includes}</p>
           <ul className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
             {t.included.map((line) => (

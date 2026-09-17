@@ -16,11 +16,18 @@ import { Wordmark as SharedWordmark } from "@/components/Wordmark";
  * picture of the product, never as live data.
  *
  * Two things differ from the design file on purpose, both the owner's own
- * later calls: the pricing section carries the two configurations decided
- * on 17 Sep (Recall and Recall Dock, €25/month or €275/year, the Dock's
- * device price confirmed at invoice) in the design's layout, not the €49 /
- * €390 / ~€20 of the mock; and the footer carries the legal links and the
- * seller line every public page owes (WER XII.6) beside the design's own.
+ * later calls: the pricing section carries the two configurations and the
+ * prices decided on 17 Sep, in the design's layout rather than the mock's
+ * €49 / €390 / ~€20; and the footer carries the legal links and the seller
+ * line every public page owes (WER XII.6) beside the design's own.
+ *
+ * WHAT THE PRICES SAY, AND WHY THEY SIT WHERE THEY DO. The one-time setup
+ * is what actually differs between the two — €75 on a screen you already
+ * have, €490 with the Dock in the box — so it is the big number on each
+ * card. The €25 a month is the same either way, so it is stated ONCE, in
+ * the bar under the pair. It used to be the headline on both cards and in
+ * the bar, which printed the same figure three times and hid the one number
+ * a family is actually choosing between.
  *
  * Every string exists in both languages (public pages are bilingual since
  * 28 Aug); the design only wrote the English, so the Dutch is the Flemish a
@@ -144,9 +151,9 @@ const COPY = {
     pricing: {
       title: "Start with the screen you already have.",
       lead: "Recall is software-first. It does not require buying a dedicated television or computer.",
-      digital: { label: "RECALL · DIGITAL", body: "Use Recall on an existing screen with simple physical controls.", price: "€25", per: "/ month", mono: "OR €275 A YEAR · ONE MONTH FREE" },
-      dock: { label: "RECALL DOCK", body: "For families who want the complete physical experience, add the dedicated Recall hardware: a media hub with a keyboard and a connected-card reader.", price: "€25", per: "/ month", mono: "+ THE DOCK, ONE-TIME · PRICE CONFIRMED AT YOUR INVOICE" },
-      bar: { price: "€25", per: "/ month", mono: "OR €275 A YEAR · INCL. 21% VAT · CANCEL ANY MONTH · INVOICED", includes: "ARCHIVE · FAMILY WORKSPACE · POSTCARDS · A PERSON TO EMAIL" },
+      digital: { label: "RECALL · DIGITAL", body: "Use Recall on an existing screen with simple physical controls.", price: "€75", per: "one-time setup", mono: "ON A SCREEN YOU ALREADY HAVE" },
+      dock: { label: "RECALL DOCK", body: "For families who want the complete physical experience, add the dedicated Recall hardware: a media hub with a keyboard and a connected-card reader.", price: "€490", per: "one-time setup", mono: "THE DOCK INCLUDED · YOURS TO KEEP" },
+      bar: { price: "€25", per: "/ month", mono: "THE SAME FOR BOTH · OR €275 A YEAR · INCL. 21% VAT · CANCEL ANY MONTH · INVOICED", includes: "ARCHIVE · FAMILY WORKSPACE · POSTCARDS · A PERSON TO EMAIL" },
       cta: "Request an invitation",
     },
     invite: {
@@ -275,9 +282,9 @@ const COPY = {
     pricing: {
       title: "Begin met het scherm dat je al hebt.",
       lead: "Recall is eerst en vooral software. Je hoeft geen aparte televisie of computer te kopen.",
-      digital: { label: "RECALL · DIGITAAL", body: "Gebruik Recall op een bestaand scherm, met eenvoudige fysieke bediening.", price: "€25", per: "/ maand", mono: "OF €275 PER JAAR · ÉÉN MAAND GRATIS" },
-      dock: { label: "RECALL DOCK", body: "Voor families die de volledige fysieke ervaring willen: de Recall-hardware erbij — een mediahub met klavier en lezer voor verbonden kaarten.", price: "€25", per: "/ maand", mono: "+ DE DOCK, EENMALIG · PRIJS BEVESTIGD OP JE FACTUUR" },
-      bar: { price: "€25", per: "/ maand", mono: "OF €275 PER JAAR · INCL. 21% BTW · MAANDELIJKS OPZEGBAAR · PER FACTUUR", includes: "ARCHIEF · FAMILIERUIMTE · POSTKAARTEN · EEN MENS DIE JE KUNT MAILEN" },
+      digital: { label: "RECALL · DIGITAAL", body: "Gebruik Recall op een bestaand scherm, met eenvoudige fysieke bediening.", price: "€75", per: "eenmalige installatie", mono: "OP EEN SCHERM DAT JE AL HEBT" },
+      dock: { label: "RECALL DOCK", body: "Voor families die de volledige fysieke ervaring willen: de Recall-hardware erbij — een mediahub met klavier en lezer voor verbonden kaarten.", price: "€490", per: "eenmalige installatie", mono: "MET DE DOCK ERBIJ · VAN JOU" },
+      bar: { price: "€25", per: "/ maand", mono: "VOOR BEIDE HETZELFDE · OF €275 PER JAAR · INCL. 21% BTW · MAANDELIJKS OPZEGBAAR · PER FACTUUR", includes: "ARCHIEF · FAMILIERUIMTE · POSTKAARTEN · EEN MENS DIE JE KUNT MAILEN" },
       cta: "Vraag een uitnodiging aan",
     },
     invite: {
