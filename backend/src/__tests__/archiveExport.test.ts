@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { inflateRawSync } from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
@@ -153,6 +154,7 @@ function world(isOwner = true) {
         archived_at: null,
       },
     ],
+    places: [{ id: "pl-1", name: "Oostende" }],
     media_files: [
       {
         id: "m1",
@@ -162,6 +164,8 @@ function world(isOwner = true) {
         file_type: "image",
         caption: "Maria en Jan op het stadhuis",
         taken_on: "1961-06-03",
+        taken_precision: "day",
+        place_id: "pl-1",
         display_order: 1,
         created_by: ME,
         archived_at: null,
@@ -239,6 +243,52 @@ function storedEntry(zip: Buffer, name: string): Buffer | null {
     return zip.subarray(start, start + size);
   }
   return null;
+}
+
+
+/**
+ * The page's own inline data, read back out of the zip.
+ *
+ * The page is deflated rather than stored, so this inflates it — worth the
+ * six lines, because the alternative is asserting on what `gatherArchive`
+ * returned and calling that the page. The page is what the family opens; a
+ * test that never reads it cannot see a template that dropped a field.
+ */
+function pageData(zip: Buffer, subject = "Christine"): Record<string, any> {
+  const name = `Het archief van ${subject}/Begin hier.html`;
+  /*
+    Read through the CENTRAL DIRECTORY, not the local header.
+
+    archiver writes the zip as a stream, so it does not know a file's
+    compressed size when it writes that file's local header — it puts zeroes
+    there and follows the data with a descriptor. The central directory at
+    the end is the copy that carries real sizes, which is why every real
+    unzip reads it too.
+  */
+  for (let i = zip.length - 22; i >= 0; i -= 1) {
+    if (zip.readUInt32LE(i) !== 0x02014b50) continue;
+    const method = zip.readUInt16LE(i + 10);
+    const compressed = zip.readUInt32LE(i + 20);
+    const nameLength = zip.readUInt16LE(i + 28);
+    const extraLength = zip.readUInt16LE(i + 30);
+    const commentLength = zip.readUInt16LE(i + 32);
+    const offset = zip.readUInt32LE(i + 42);
+    const entry = zip.subarray(i + 46, i + 46 + nameLength).toString("utf8");
+    if (entry !== name) {
+      i -= nameLength + extraLength + commentLength;
+      continue;
+    }
+    const localName = zip.readUInt16LE(offset + 26);
+    const localExtra = zip.readUInt16LE(offset + 28);
+    const from = offset + 30 + localName + localExtra;
+    const bytes = zip.subarray(from, from + compressed);
+    const html = (method === 0 ? bytes : inflateRawSync(bytes)).toString("utf8");
+    const open = html.indexOf('<script id="archive-data" type="application/json">');
+    const jsonFrom = html.indexOf(">", open) + 1;
+    const jsonTo = html.indexOf("</script>", jsonFrom);
+    return JSON.parse(html.slice(jsonFrom, jsonTo));
+  }
+  throw new Error(`no ${name} in the zip`);
 }
 
 async function exportZip(): Promise<Buffer> {
@@ -350,6 +400,55 @@ describe("the page works on a kitchen table", () => {
     expect(href.startsWith("/")).toBe(false);
     expect(href).not.toContain(" ");
     expect(decodeURIComponent(href)).toBe("Foto's/21 - Onze bruiloft/01 - Maria en Jan.jpg");
+  });
+});
+
+describe("what the page is given to print (design “Recall Archief Editie”)", () => {
+  it("hands over the date AND how much of it is real, never a sentence", async () => {
+    const data = pageData(await exportZip());
+    const wedding = data.channels.find((c: any) => c.number === 21);
+    const dated = wedding.items.find((i: any) => i.caption === "Maria en Jan op het stadhuis");
+
+    /*
+      The page reads in Dutch or in English, so a date baked here in one of
+      them would stay in that language when the reader changed it — and a
+      date printed to the day when only a month was chosen states something
+      the family never said, on the copy that outlives the software.
+    */
+    expect(dated.taken_on).toBe("1961-06-03");
+    expect(dated.precision).toBe("day");
+
+    const undated = wedding.items.find((i: any) => i.caption === null && i.kind === "image");
+    expect(undated.taken_on).toBeNull();
+    // No date means no precision to state: the two are one fact.
+    expect(undated.precision).toBeNull();
+
+    // And nothing anywhere is a formatted month.
+    expect(JSON.stringify(data)).not.toContain("JUNI");
+  });
+
+  it("carries where it was taken, by the archive's own name for the place", async () => {
+    const data = pageData(await exportZip());
+    const wedding = data.channels.find((c: any) => c.number === 21);
+    const dated = wedding.items.find((i: any) => i.caption === "Maria en Jan op het stadhuis");
+    expect(dated.place).toBe("Oostende");
+
+    const without = wedding.items.find((i: any) => i.caption === null && i.kind === "image");
+    expect(without.place).toBeNull();
+  });
+
+  it("tells each chapter what kind of thing it is, and gives the archive a face", async () => {
+    const data = pageData(await exportZip());
+    const wedding = data.channels.find((c: any) => c.number === 21);
+    expect(wedding.content_type).toBe("album");
+
+    // The cover is the first photograph in channel order — not a portrait,
+    // and never a recording.
+    const firstPicture = data.channels
+      .flatMap((c: any) => c.items)
+      .find((i: any) => i.kind === "image");
+    expect(data.cover).toBe(firstPicture.href);
+    expect(data.made_iso).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
 
