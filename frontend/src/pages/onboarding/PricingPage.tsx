@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
+import "./site.css";
 import { LangToggle } from "@/components/login/LangToggle";
 import { BackCircle } from "@/components/BackCircle";
 import { PublicFooter } from "@/components/public/PublicFooter";
@@ -180,7 +181,7 @@ export function PricingPage() {
   const t = COPY[lang];
 
   return (
-    <div className="scroll-thin flex h-full flex-col overflow-y-auto">
+    <div className="site scroll-thin flex h-full flex-col overflow-y-auto">
       <header
         className="flex h-[84px] flex-none items-center justify-between px-6 md:px-14"
         style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
