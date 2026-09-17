@@ -3,14 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Select } from "@/components/admin/Select";
-import {
-  OnboardingChrome,
-  PrimaryButton,
-  CodeBoxes,
-  LABEL,
-  INPUT,
-  INPUT_BORDER,
-} from "@/components/onboarding/bits";
+import { OnboardingChrome, PrimaryButton, CodeBoxes, LABEL, INPUT, INPUT_BORDER, SecondaryButton } from "@/components/onboarding/bits";
 import { useLang } from "@/lib/publicLang";
 import { CONSENT_BASES, CONSENT_COPY, type ConsentBasis } from "@/lib/consent";
 
@@ -508,13 +501,12 @@ export function SignUpPage() {
             {checking || busy ? "Checking…" : error || " "}
           </p>
 
-          <div className="flex gap-8 text-[13px] text-fg-muted">
-            <button type="button" onClick={() => setStep("who")} className="hover:text-fg">
-              ← Use a different address
-            </button>
-            <button type="button" onClick={() => void sendCode()} className="hover:text-fg">
-              Resend the code
-            </button>
+          {/* Two real controls. They were bare words with an arrow typed in
+              front of one of them, which read as unfinished next to the
+              primary button above. */}
+          <div className="flex flex-wrap gap-3">
+            <SecondaryButton onClick={() => setStep("who")}>Use a different address</SecondaryButton>
+            <SecondaryButton onClick={() => void sendCode()}>Resend the code</SecondaryButton>
           </div>
         </div>
       )}
@@ -613,13 +605,7 @@ export function SignUpPage() {
             </PrimaryButton>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setStep("verify")}
-            className="text-[13px] text-fg-muted hover:text-fg"
-          >
-            ← Back
-          </button>
+          <SecondaryButton onClick={() => setStep("verify")}>Back</SecondaryButton>
         </div>
       )}
 
@@ -690,18 +676,18 @@ export function SignUpPage() {
               </div>
             ))}
 
-            <button
-              type="button"
-              onClick={() =>
-                setInvites((list) => [
-                  ...list,
-                  { name: "", email: "", relationship: INVITE_RELATIONS[0] },
-                ])
-              }
-              className="px-[18px] text-left text-[13px] text-fg-muted hover:text-fg"
-            >
-              + Add another person
-            </button>
+            <div>
+              <SecondaryButton
+                onClick={() =>
+                  setInvites((list) => [
+                    ...list,
+                    { name: "", email: "", relationship: INVITE_RELATIONS[0] },
+                  ])
+                }
+              >
+                + Add another person
+              </SecondaryButton>
+            </div>
           </div>
 
           <p
@@ -723,13 +709,9 @@ export function SignUpPage() {
                     })()}
               </PrimaryButton>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate("/admin", { replace: true })}
-              className="text-[13px] text-fg-muted hover:text-fg"
-            >
+            <SecondaryButton onClick={() => navigate("/admin", { replace: true })}>
               Skip for now
-            </button>
+            </SecondaryButton>
           </div>
         </div>
       )}

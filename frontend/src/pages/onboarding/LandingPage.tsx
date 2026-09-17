@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { LANGS, useLang, type Lang } from "@/lib/publicLang";
+import { useLang, type Lang } from "@/lib/publicLang";
+import { LangToggle } from "@/components/login/LangToggle";
 import { SELLER, sellerRegion } from "@/lib/seller";
 import "./site.css";
 import { Wordmark as SharedWordmark } from "@/components/Wordmark";
@@ -452,22 +453,15 @@ function Wordmark({ size = 18, light = false }: { size?: number; light?: boolean
   return <SharedWordmark size={size} style={{ color: light ? "var(--s-paper)" : "var(--s-ink-hex)" }} />;
 }
 
-/** The design's EN / NL pill, wired to the same store every public page reads. */
-function SiteLang() {
-  const [lang, set] = useLang();
-  return (
-    <span className="s-lang" role="radiogroup" aria-label="Language">
-      {/* From LANGS, not a pair written here — the pair is how French went
-          missing from this switch while the page itself had already been
-          translated. */}
-      {LANGS.map((l) => (
-        <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => set(l)}>
-          {l}
-        </button>
-      ))}
-    </span>
-  );
-}
+/*
+  The language switch is the shared one (components/login/LangToggle).
+
+  This page kept its own — a `.s-lang` span with bare buttons in it — which is
+  how the landing page ended up with a cramped three-up switch and a red focus
+  ring round the chosen language while every other public page wore the
+  redrawn control. Same shape everywhere, or it drifts again.
+*/
+const SiteLang = LangToggle;
 
 /** The dark "channel card" on the wall — a picture of the display, not the display. */
 function ChannelCard({ t }: { t: Copy["hero"] }) {
