@@ -88,6 +88,9 @@ interface DoorRequest {
   note: string | null;
   status: "pending" | "invited" | "dismissed";
   created_at: string;
+  /** 057 — which configuration and billing they chose on the request page. */
+  interested_tier?: "digital" | "dock" | null;
+  billing_period?: "monthly" | "yearly" | null;
 }
 
 interface FoundingInvitation {
@@ -321,6 +324,13 @@ function Doorstep() {
                 <span className="flex-none text-xs text-fg-faint">{when(r.created_at)}</span>
               </div>
               {r.name && <p className="text-xs text-fg-faint">{r.email}</p>}
+              {(r.interested_tier || r.billing_period) && (
+                <p className="mt-1 font-mono text-[10px] tracking-[0.14em]" style={{ color: "var(--accent-soft)" }}>
+                  {r.interested_tier === "dock" ? "RECALL DOCK" : r.interested_tier === "digital" ? "RECALL" : ""}
+                  {r.interested_tier && r.billing_period ? " · " : ""}
+                  {r.billing_period ? r.billing_period.toUpperCase() : ""}
+                </p>
+              )}
               {r.note && <p className="mt-1 text-[13px] leading-[1.5] text-fg-muted">{r.note}</p>}
               <div className="mt-2 flex gap-4">
                 <button

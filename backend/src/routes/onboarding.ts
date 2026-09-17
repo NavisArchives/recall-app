@@ -174,18 +174,26 @@ onboardingRouter.post("/founding/check", publicLimiter, async (req, res) => {
  * that is invisible from out here.
  */
 onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
-  const { email, name, note } = req.body ?? {};
+  const { email, name, note, interested_tier, billing_period } = req.body ?? {};
   const ALWAYS = { ok: true } as const;
 
   if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
     return res.status(400).json({ error: "A valid email address is required." });
   }
 
+  // 057: which of the two configurations they asked about, and how they'd
+  // pay. Both optional — a form that omits them (or an older client) still
+  // records the request; the owner just sees less about it.
+  const tier = interested_tier === "digital" || interested_tier === "dock" ? interested_tier : null;
+  const period = billing_period === "monthly" || billing_period === "yearly" ? billing_period : null;
+
   const row = {
     email: email.trim().toLowerCase(),
     name: typeof name === "string" ? name.trim().slice(0, 120) || null : null,
     note: typeof note === "string" ? note.trim().slice(0, 1000) || null : null,
     status: "pending",
+    interested_tier: tier,
+    billing_period: period,
   };
   const { error } = await supabase
     .from("invitation_requests")

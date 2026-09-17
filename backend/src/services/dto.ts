@@ -74,7 +74,7 @@ export const PERSON_SELF_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_num
  * the disclosure happens at the database, not at the component.
  */
 export const OWNER_FAMILY_COLUMNS =
-  "id, archive_id, display_name, email, created_at, platform_owner, subscription, payment_state, tier, invoice_number, invoice_amount_cents, invoiced_at, paid_at, activated_at, paused_at";
+  "id, archive_id, display_name, email, created_at, platform_owner, subscription, payment_state, tier, invoice_number, invoice_amount_cents, invoiced_at, paid_at, activated_at, paused_at, billing_period";
 
 /**
  * What a family may read about its own money (055): the state, the tier,
@@ -82,7 +82,7 @@ export const OWNER_FAMILY_COLUMNS =
  * invoiced or paused family sees what is owed without emailing anyone.
  */
 export const FAMILY_PAYMENT_COLUMNS =
-  "payment_state, tier, invoice_number, invoice_amount_cents, invoiced_at, paid_at, activated_at, paused_at";
+  "payment_state, tier, invoice_number, invoice_amount_cents, invoiced_at, paid_at, activated_at, paused_at, billing_period";
 
 /** One declaration of her word (054), as the archive's admins read it. */
 export const CONSENT_COLUMNS =
