@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import { LangToggle } from "@/components/login/LangToggle";
+import { BackCircle } from "@/components/BackCircle";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
@@ -42,7 +43,7 @@ const COPY = {
       "Parce que le courrier, ses mains le connaissent déjà. Une carte, on la tient dans la main, on la pose debout, on la retrouve le dimanche. Elle ne lui demande rien de neuf à apprendre — elle lui demande ce qu'elle fait depuis toujours : lire le nombre, et regarder.",
     cta: "Voir ce que coûte Recall",
     request: "Demander une invitation",
-    back: "← Retour",
+    back: "Retour",
   },
   en: {
     eyebrow: "THE POSTCARD",
@@ -74,7 +75,7 @@ const COPY = {
       "Because post is something her hands already know. A card can be held, propped up, found again on Sunday. It doesn't ask her to learn anything — it asks her to do what she has done all her life: read the number, and look.",
     cta: "See what Recall costs",
     request: "Request an invitation",
-    back: "← Back",
+    back: "Back",
   },
   nl: {
     eyebrow: "DE POSTKAART",
@@ -106,7 +107,7 @@ const COPY = {
       "Omdat post iets is wat haar handen al kennen. Een kaart kun je vasthouden, rechtzetten, zondag opnieuw vinden. Ze vraagt haar niets nieuws te leren — alleen wat ze heel haar leven al doet: het getal lezen, en kijken.",
     cta: "Bekijk wat Recall kost",
     request: "Vraag een uitnodiging aan",
-    back: "← Terug",
+    back: "Terug",
   },
 } as const;
 
@@ -127,19 +128,16 @@ export function PostcardsPage() {
             A living archive
           </span>
         </button>
-        <div className="flex items-center gap-4">
-          <LangToggle />
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="text-[14px] leading-none text-fg-muted transition-colors hover:text-fg"
-          >
-            {t.back}
-          </button>
-        </div>
+        <LangToggle />
       </header>
 
-      <div className="mx-auto w-full max-w-[880px] px-6 py-14 md:px-10">
+      {/* Under the rule, aligned with the wordmark above it — not a third
+          thing in the corner beside the language switch. */}
+      <div className="flex-none px-6 pt-6 md:px-14">
+        <BackCircle label={t.back} />
+      </div>
+
+      <div className="mx-auto w-full max-w-[880px] px-6 pb-14 pt-8 md:px-10">
         <p className="font-mono text-[11px] leading-none tracking-[0.18em] text-accent">
           {t.eyebrow}
         </p>

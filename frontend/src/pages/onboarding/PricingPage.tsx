@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import { LangToggle } from "@/components/login/LangToggle";
+import { BackCircle } from "@/components/BackCircle";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
@@ -69,7 +70,7 @@ const COPY = {
     ],
     cta: "Demander une invitation",
     note: "Recall est uniquement sur invitation. Faites la demande, dites laquelle des deux vous voulez et comment vous souhaitez payer, et une personne vous répond.",
-    back: "← Retour",
+    back: "Retour",
   },
   en: {
     eyebrow: "WHAT RECALL COSTS",
@@ -121,7 +122,7 @@ const COPY = {
     ],
     cta: "Request an invitation",
     note: "Recall is invitation-only. Ask, say which of the two you want and how you would like to pay, and a person gets back to you.",
-    back: "← Back",
+    back: "Back",
   },
   nl: {
     eyebrow: "WAT RECALL KOST",
@@ -169,7 +170,7 @@ const COPY = {
     ],
     cta: "Vraag een uitnodiging aan",
     note: "Recall is enkel op uitnodiging. Vraag het aan, zeg welke van de twee je wilt en hoe je wilt betalen, en een mens antwoordt je.",
-    back: "← Terug",
+    back: "Terug",
   },
 };
 
@@ -190,19 +191,16 @@ export function PricingPage() {
             A living archive
           </span>
         </button>
-        <div className="flex items-center gap-4">
-          <LangToggle />
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="text-[14px] leading-none text-fg-muted transition-colors hover:text-fg"
-          >
-            {t.back}
-          </button>
-        </div>
+        <LangToggle />
       </header>
 
-      <div className="mx-auto w-full max-w-[1080px] px-6 py-14 md:px-10">
+      {/* Under the rule, aligned with the wordmark above it — not a third
+          thing in the corner beside the language switch. */}
+      <div className="flex-none px-6 pt-6 md:px-14">
+        <BackCircle label={t.back} />
+      </div>
+
+      <div className="mx-auto w-full max-w-[1080px] px-6 pb-14 pt-8 md:px-10">
         <p className="font-mono text-[11px] leading-none tracking-[0.18em] text-accent">
           {t.eyebrow}
         </p>

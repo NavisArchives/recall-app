@@ -701,15 +701,35 @@
           return m;
         }
 
+        /*
+          Two arrows, and they are not the same mark.
+
+          FORWARD is the long flat arrow the cover was drawn with — it belongs
+          to "Open het archief", a one-off invitation.
+
+          BACK is the house shape: a rule with a chevron head on a 24 grid,
+          the same path the workspace's back circle draws. It used to be the
+          flat arrow here too, which the owner spotted straight away — the way
+          back is the same gesture everywhere in the product, so it is the
+          same drawing.
+        */
         function arrow(back) {
           var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          svg.setAttribute("width", "22"); svg.setAttribute("height", "10");
-          svg.setAttribute("viewBox", "0 0 22 10"); svg.setAttribute("fill", "none");
-          svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "1.4");
+          var size = back ? "15" : "22";
+          svg.setAttribute("width", size);
+          svg.setAttribute("height", back ? "15" : "10");
+          svg.setAttribute("viewBox", back ? "0 0 24 24" : "0 0 22 10");
+          svg.setAttribute("fill", "none");
+          svg.setAttribute("stroke", "currentColor");
+          svg.setAttribute("stroke-width", back ? "1.8" : "1.4");
+          svg.setAttribute("stroke-linecap", "round");
+          svg.setAttribute("stroke-linejoin", "round");
           svg.setAttribute("aria-hidden", "true");
-          var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          path.setAttribute("d", back ? "M22 5H2M6 1L2 5l4 4" : "M0 5h20M16 1l4 4-4 4");
-          svg.appendChild(path);
+          (back ? ["M19 12H5", "M12 19l-7-7 7-7"] : ["M0 5h20M16 1l4 4-4 4"]).forEach(function (d) {
+            var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", d);
+            svg.appendChild(path);
+          });
           return svg;
         }
 
