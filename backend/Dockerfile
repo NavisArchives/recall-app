@@ -10,6 +10,11 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
+# `npm run build` compiles AND carries src/templates into dist (M241).
+# The build script refuses to finish if no template lands, which is how
+# this missing COPY was caught rather than shipping a route that throws
+# ENOENT the first time the owner presses Export.
+COPY scripts ./scripts
 RUN npm run build
 
 FROM node:22-slim

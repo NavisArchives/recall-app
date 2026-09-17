@@ -132,9 +132,10 @@ export function extensionFor(storagePath: string, fileType: string): string {
  */
 export async function gatherArchive(archiveId: string): Promise<{
   subjectName: string;
+  contributorCount: number;
   channels: ExportChannel[];
 }> {
-  const [{ data: settings }, { data: channelRows, error: channelError }] = await Promise.all([
+  const [{ data: settings }, { data: channelRows, error: channelError }, { count: people }] = await Promise.all([
     supabase.from("settings").select("display_name").eq("archive_id", archiveId).maybeSingle(),
     supabase
       .from("channels")
@@ -142,6 +143,13 @@ export async function gatherArchive(archiveId: string): Promise<{
       .eq("archive_id", archiveId)
       .is("archived_at", null)
       .order("number", { ascending: true }),
+    // Only the count: the overview shows how many people fed the archive, and
+    // nothing about who they are belongs in a file that leaves the platform.
+    supabase
+      .from("people")
+      .select("id", { count: "exact", head: true })
+      .eq("archive_id", archiveId)
+      .is("archived_at", null),
   ]);
   if (channelError) throw channelError;
 
@@ -149,6 +157,7 @@ export async function gatherArchive(archiveId: string): Promise<{
   if (channels.length === 0) {
     return {
       subjectName: (settings as { display_name?: string } | null)?.display_name ?? "de familie",
+      contributorCount: people ?? 0,
       channels: [],
     };
   }
@@ -173,6 +182,7 @@ export async function gatherArchive(archiveId: string): Promise<{
 
   return {
     subjectName: (settings as { display_name?: string } | null)?.display_name ?? "de familie",
+    contributorCount: people ?? 0,
     channels: channels.map((c) => ({ ...c, media: byChannel.get(c.id) ?? [] })),
   };
 }
@@ -204,6 +214,16 @@ export function escapeHtml(raw: string): string {
 /** A relative href the page can follow from beside it, on any OS. */
 export function relativeHref(...segments: string[]): string {
   return segments.map((s) => encodeURIComponent(s)).join("/");
+}
+
+/** "AUGUSTUS 1978" — the archive card beside a plate, in the design's voice. */
+export function dutchStamp(iso: string | null): string | null {
+  if (!iso) return null;
+  const at = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return null;
+  return at
+    .toLocaleDateString("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" })
+    .toUpperCase();
 }
 
 interface PageChannel {
@@ -296,7 +316,7 @@ export async function streamArchiveExport(
   archiveId: string,
   now: Date
 ): Promise<void> {
-  const { subjectName, channels } = await gatherArchive(archiveId);
+  const { subjectName, contributorCount, channels } = await gatherArchive(archiveId);
   const root = safeName(`${ROOT_PREFIX} ${subjectName}`, ROOT_PREFIX);
 
   const archive = archiver("zip", { zlib: { level: 6 } });
@@ -345,7 +365,7 @@ export async function streamArchiveExport(
         kind: item.file_type,
         href: relativeHref(MEDIA_DIR, folder, name),
         caption: item.caption,
-        taken_on: item.taken_on,
+        taken_on: dutchStamp(item.taken_on),
       });
       fileCount += 1;
     }
@@ -364,11 +384,24 @@ export async function streamArchiveExport(
   }
 
   const madeOn = now.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
+  const madeIn = `GEMAAKT IN ${now
+    .toLocaleDateString("nl-NL", { month: "long", year: "numeric" })
+    .toUpperCase()}`;
   const template = await readFile(path.join(here, "..", "templates", "export", "begin-hier.html"), "utf8");
   const page = template
     .replace(/\{\{SUBJECT\}\}/g, escapeHtml(subjectName))
     .replace(/\{\{MADE_ON\}\}/g, escapeHtml(madeOn))
-    .replace(/\{\{ARCHIVE_JSON\}\}/g, inlineJson({ subject: subjectName, made_on: madeOn, channels: pageChannels }));
+    .replace(
+      /\{\{ARCHIVE_JSON\}\}/g,
+      inlineJson({
+        subject: subjectName,
+        made_on: madeOn,
+        made_in: madeIn,
+        photo_count: fileCount,
+        contributor_count: contributorCount,
+        channels: pageChannels,
+      })
+    );
 
   archive.append(page, { name: `${root}/${PAGE_NAME}` });
   archive.append(
