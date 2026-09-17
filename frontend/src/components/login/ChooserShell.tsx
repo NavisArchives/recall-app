@@ -2,6 +2,7 @@ import "@/pages/onboarding/site.css";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, LogOut } from "lucide-react";
 import { Wordmark } from "@/components/Wordmark";
+import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * The one frame every profile selector is drawn in (owner-directed, frame 2a).
@@ -21,7 +22,20 @@ import { Wordmark } from "@/components/Wordmark";
  * surface, so ink and ground agree whatever the device says. The amber bloom
  * belonged to the dark room and does not survive the move.
  */
-export const GROUND = { background: "#F7F3EB" } as const;
+/*
+  The chooser's ground follows the workspace's colour (owner, 17 Sep 2026).
+
+  It was a fixed `#F7F3EB` with the `.door` palette pinned on top, so someone
+  who had chosen Blue signed in, met an amber-and-paper chooser, and only
+  reached their own colour one screen later. The theme is the person's, not
+  the page's, and it should hold from the door to the dashboard.
+
+  Dark is included: with no theme attribute this resolves to the dark room's
+  own ground, which is what somebody on Dark asked for. The PUBLIC sign-in
+  page is deliberately not part of this — nobody is identified there yet, so
+  there is no "their colour" to honour, and it keeps the light door.
+*/
+export const GROUND = { background: "var(--ground)" } as const;
 
 /** The way back — an arrow in a soft grey disc (owner-directed), never a word. */
 export function BackButton({ onClick }: { onClick: () => void }) {
@@ -137,6 +151,7 @@ export function ChooserShell({
   corner?: ReactNode;
   children: ReactNode;
 }) {
+  const { attrs } = useWorkspaceTheme();
   return (
     /*
       The kiosk never scrolls; a phone must (owner: "the profile selector on
@@ -145,7 +160,7 @@ export function ChooserShell({
       column scrolls ITSELF inside that fixed box, and from `md` up the TV
       rule returns.
     */
-    <div className="door flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
+    <div {...attrs} className="flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
       <ChooserHeader onBack={onBack} screen={screen} />
 
       {/* the question and the profiles */}
@@ -175,8 +190,11 @@ export function ChooserShell({
         <div className="flex justify-start">{corner}</div>
 
         <div className="flex items-center justify-center gap-5">
+        {/* --fg-hint, not --fg-dim: this page can be dark again now that it
+            follows the person's colour, and the dim step measures 4.1:1 on
+            the dark ground. */}
         {footNote && (
-          <p className="text-[12px]" style={{ color: "var(--fg-dim)" }}>
+          <p className="text-[12px]" style={{ color: "var(--fg-hint)" }}>
             {footNote}
           </p>
         )}
@@ -310,7 +328,7 @@ export function SubjectCard({
       <span className={TILE_CHIP} style={{ background: "rgba(200,121,65,.16)", color: "var(--accent-soft)" }}>
         MAIN SCREEN
       </span>
-      <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "var(--fg-dim)" }}>
+      <span className="max-w-[220px] text-center text-[11px] leading-[1.5]" style={{ color: "var(--fg-hint)" }}>
         Back to her channels, just as she left them.
       </span>
     </button>
