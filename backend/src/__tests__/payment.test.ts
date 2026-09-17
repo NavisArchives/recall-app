@@ -48,9 +48,9 @@ function session(archiveId: string, role = "admin") {
 function inState(state: string, extra: Record<string, unknown> = {}) {
   return {
     payment_state: state,
-    tier: state === "none" ? null : "archive",
+    tier: state === "none" ? null : "digital",
     invoice_number: state === "none" ? null : "R-2026-0001",
-    invoice_amount_cents: state === "none" ? null : 4900,
+    invoice_amount_cents: state === "none" ? null : 2500,
     invoiced_at: state === "none" ? null : "2026-09-10T00:00:00.000Z",
     paid_at: state === "active" ? "2026-09-12T00:00:00.000Z" : null,
     activated_at: state === "active" ? "2026-09-12T00:00:00.000Z" : null,
@@ -89,14 +89,14 @@ describe("who may move a family's money", () => {
     const res = await request(app)
       .post("/api/owner/families/fam-1/invoice")
       .set("Cookie", session(MINE))
-      .send({ tier: "archive" });
+      .send({ tier: "digital" });
     expect(res.status).toBe(404);
     expect(updates()).toHaveLength(0);
   });
 
   it("nobody anonymous moves anything", async () => {
     for (const path of ["/invoice", "/paid", "/pause", "/resume", "/close"]) {
-      const res = await request(app).post(`/api/owner/families/fam-1${path}`).send({ tier: "archive" });
+      const res = await request(app).post(`/api/owner/families/fam-1${path}`).send({ tier: "digital" });
       expect(res.status).toBe(404);
     }
     expect(updates()).toHaveLength(0);
@@ -108,16 +108,16 @@ describe("invoicing", () => {
     const res = await request(app)
       .post("/api/owner/families/fam-1/invoice")
       .set("Cookie", session(MINE))
-      .send({ tier: "archive" });
+      .send({ tier: "digital" });
 
     expect(res.status).toBe(201);
     expect(recorder.forTable("rpc:next_invoice_number")).toHaveLength(1);
     const [update] = updates();
     expect(update?.payload).toMatchObject({
       payment_state: "invoiced",
-      tier: "archive",
+      tier: "digital",
       invoice_number: "R-2026-0001",
-      invoice_amount_cents: 4900,
+      invoice_amount_cents: 2500,
     });
     // Keyed on the state it leaves: only a family with nothing running.
     expect(update?.filters).toEqual(
@@ -139,9 +139,9 @@ describe("invoicing", () => {
     const priced = await request(app)
       .post("/api/owner/families/fam-1/invoice")
       .set("Cookie", session(MINE))
-      .send({ tier: "dock", amount_cents: 49000 });
+      .send({ tier: "dock", amount_cents: 46500 });
     expect(priced.status).toBe(201);
-    expect(updates()[0]?.payload).toMatchObject({ invoice_amount_cents: 49000 });
+    expect(updates()[0]?.payload).toMatchObject({ invoice_amount_cents: 49000 }); // 46500 device + 2500 default monthly
   });
 
   it("refuses to invoice a family that already has one — 409, no number minted, no write", async () => {
@@ -149,7 +149,7 @@ describe("invoicing", () => {
     const res = await request(app)
       .post("/api/owner/families/fam-1/invoice")
       .set("Cookie", session(MINE))
-      .send({ tier: "archive" });
+      .send({ tier: "digital" });
     expect(res.status).toBe(409);
     expect(res.body.code).toBe("wrong_state");
     expect(updates()).toHaveLength(0);
@@ -163,7 +163,7 @@ describe("the moves after the invoice", () => {
     const res = await request(app).post("/api/owner/families/fam-1/paid").set("Cookie", session(MINE));
     expect(res.status).toBe(200);
     const [update] = updates();
-    expect(update?.payload).toMatchObject({ payment_state: "active", subscription: "archive", paused_at: null });
+    expect(update?.payload).toMatchObject({ payment_state: "active", subscription: "digital", paused_at: null });
     expect((update?.payload as Record<string, unknown>).paid_at).toBeTruthy();
     expect((update?.payload as Record<string, unknown>).activated_at).toBeTruthy();
     expect(update?.filters).toEqual(
@@ -234,9 +234,10 @@ describe("the printed invoice", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       invoice_number: "R-2026-0001",
-      amount_cents: 4900,
-      monthly_cents: 2000,
-      tier_label: "Recall Archive",
+      amount_cents: 2500,
+      monthly_cents: 2500,
+      yearly_cents: 27500,
+      tier_label: "Recall",
       due_at: "2026-09-24T00:00:00.000Z",
       buyer: { family_name: "Huizenga", admin_name: "Andy", address: "Kerkstraat 1, 8000 Brugge" },
       for_whom: "Christine",
@@ -263,7 +264,7 @@ describe("what the family reads about its own money", () => {
     theirs("invoiced");
     const res = await request(app).get("/api/family/payment").set("Cookie", session(THEIRS, "co_author"));
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ payment_state: "invoiced", invoice_number: "R-2026-0001", invoice_amount_cents: 4900 });
+    expect(res.body).toMatchObject({ payment_state: "invoiced", invoice_number: "R-2026-0001", invoice_amount_cents: 2500 });
     expect(res.body.due_at).toBe("2026-09-24T00:00:00.000Z");
     const q = recorder.forTable("families").find((x) => x.op === "select");
     expect(q?.filters).toEqual(expect.arrayContaining([{ method: "eq", column: "archive_id", value: THEIRS }]));

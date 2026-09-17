@@ -4,95 +4,116 @@ import { LangToggle } from "@/components/login/LangToggle";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
 /**
- * The four configurations (backlog #2, priced by 15-product-ladder.md).
+ * Two ways to hold it (owner, 17 Sep 2026).
  *
- * The ladder's own rules, kept: every tier has a card arriving in the post,
- * so no tier is labelled "with postcards" — the ladder is frequency and
- * access method. The up-front price is real; the monthly shows the ladder's
- * pinned figure as "from €X — confirmed at your invoice" (owner, 28 Aug:
- * hold the public commitment until he confirms). "Connected" is the word
- * for NFC — never the product name.
+ * The four-tier ladder is retired. There is Recall — the archive on the
+ * screen a family already owns — and Recall Dock, the same archive with the
+ * physical media hub, keyboard and connected-card reader. A reader or a
+ * keyboard on its own becomes a package on top of Recall later, never a
+ * separate priced tier. Both cost the same subscription: €25 a month, or
+ * €275 a year (one month free), incl. 21% VAT. Only the Dock adds a
+ * one-time device charge — and that charge has no settled price yet
+ * (15-product-ladder: settle the real production cost before a number goes
+ * on a page), so it reads "confirmed at your invoice" rather than a number
+ * nobody can stand behind.
+ *
+ * Payment is by invoice, by hand, because the first families are few and
+ * known. The page says so instead of dressing a request up as a checkout.
  */
 
 const COPY = {
   en: {
     eyebrow: "WHAT RECALL COSTS",
-    title: "One archive, four ways to hold it.",
+    title: "One archive, two ways to hold it.",
     lead:
-      "Every configuration is the same archive and the same subscription loop — a card in the letterbox, memories on the screen. What changes is the hardware in the room and how often something arrives.",
-    once: "one-time · incl. 21% VAT · setup and your first memories",
-    monthly: (n: number) => `then from €${n}/month incl. VAT — confirmed at your invoice`,
-    askUs: "Ask us",
-    inDevelopment: "In development. The price is confirmed when it ships — not before.",
+      "Both are the same archive and the same loop — a card in the letterbox, memories on the screen. The difference is whether Recall runs on the screen you already own, or arrives with its own dock.",
+    perMonth: "/ month",
+    yearly: "or €275 a year — one month free",
+    vat: "incl. 21% VAT",
     arrives: "What arrives",
-    includes: "Every configuration includes",
+    tiers: [
+      {
+        key: "digital",
+        name: "Recall",
+        who: "For the screen you already have",
+        arrives: "A printed card in the post every month, addressed to them",
+        hardware: "Nothing to install. Recall runs on their television or a screen in the room, opened with a number.",
+        device: null as string | null,
+      },
+      {
+        key: "dock",
+        name: "Recall Dock",
+        who: "The complete physical experience",
+        arrives: "The dock, delivered to the door — and the same monthly card",
+        hardware: "A media hub with a keyboard and a connected-card reader. A card laid on it opens its channel.",
+        device: "+ the Dock, one-time — price confirmed at your invoice" as string | null,
+      },
+    ],
+    includes: "Both include",
     included: [
       "The personal archive — channels, photographs, films, stories",
       "The family workspace, from any phone or laptop",
       "A card in the post, addressed to them, opening a channel on their screen",
       "Storage, updates and a person to email",
     ],
-    tiers: [
-      { name: "Recall Archive", price: 49, monthly: 20,
-        arrives: "One printed card a month", hardware: "Their own screen — nothing to install" },
-      { name: "Recall Control", price: 160, monthly: 20,
-        arrives: "One printed card a month", hardware: "The Recall Control — one remote, made simple" },
-      { name: "Recall Connect", price: 200, monthly: 29,
-        arrives: "One card a week", hardware: "Control + the connected-card reader" },
-      { name: "Recall Dock", price: null, monthly: null,
-        arrives: "One connected card a week", hardware: "Computer, reader and control in one dock" },
-    ],
-    cta: "Request an invitation",
-    note: "Recall is invitation-only. Payment is by invoice after your invitation is approved — no card details on this site.",
     smallPrint: "The small print, in full",
     promises: [
       "Every price is the total you pay, including 21% VAT. No hidden costs, no minimum term.",
-      "Fixed monthly price. Cancel any month by email; it ends at the end of the paid month.",
-      "30-day guarantee: stop within 30 days of your first payment and everything comes back, the one-time amount included.",
+      "€25 a month, or €275 a year with one month free. Cancel any month by email; it ends at the end of the paid period.",
+      "30-day guarantee: stop within 30 days of your first payment and everything comes back.",
       "On a death, billing stops the day you tell us. You receive the whole archive as a download within 14 days.",
-      "Setup is included. Recall works with the screen you already own; hardware arrives by post, from Flanders.",
+      "Payment is by invoice after your request is approved — no card details on this site. The Dock is invoiced only when it is ready to ship, with a date.",
       "The legal 14-day right of withdrawal applies as well. Terms and the model form are on the terms page.",
     ],
+    cta: "Request an invitation",
+    note: "Recall is invitation-only. Ask, say which of the two you want and how you would like to pay, and a person gets back to you.",
     back: "← Back",
   },
   nl: {
     eyebrow: "WAT RECALL KOST",
-    title: "Eén archief, vier manieren om het vast te houden.",
+    title: "Eén archief, twee manieren om het vast te houden.",
     lead:
-      "Elke configuratie is hetzelfde archief en dezelfde kringloop — een kaart in de brievenbus, herinneringen op het scherm. Wat verschilt, is de apparatuur in de kamer en hoe vaak er iets toekomt.",
-    once: "eenmalig · incl. 21% btw · opstart en de eerste herinneringen",
-    monthly: (n: number) => `daarna vanaf €${n}/maand incl. btw — bevestigd op je factuur`,
-    askUs: "Vraag ernaar",
-    inDevelopment: "In ontwikkeling. De prijs wordt bevestigd wanneer het verzendklaar is — niet eerder.",
+      "Beide zijn hetzelfde archief en dezelfde kringloop — een kaart in de brievenbus, herinneringen op het scherm. Het verschil: draait Recall op het scherm dat je al hebt, of komt het met zijn eigen dock.",
+    perMonth: "/ maand",
+    yearly: "of €275 per jaar — één maand gratis",
+    vat: "incl. 21% btw",
     arrives: "Wat er toekomt",
-    includes: "Elke configuratie omvat",
+    tiers: [
+      {
+        key: "digital",
+        name: "Recall",
+        who: "Voor het scherm dat je al hebt",
+        arrives: "Elke maand een gedrukte kaart met de post, aan haar gericht",
+        hardware: "Niets te installeren. Recall draait op haar televisie of een scherm in de kamer, geopend met een nummer.",
+        device: null as string | null,
+      },
+      {
+        key: "dock",
+        name: "Recall Dock",
+        who: "De volledige fysieke ervaring",
+        arrives: "De dock, tot aan de deur — en dezelfde maandelijkse kaart",
+        hardware: "Een mediahub met klavier en lezer voor verbonden kaarten. Een kaart erop gelegd opent haar kanaal.",
+        device: "+ de dock, eenmalig — prijs bevestigd op je factuur" as string | null,
+      },
+    ],
+    includes: "Beide omvatten",
     included: [
       "Het persoonlijke archief — kanalen, foto's, films, verhalen",
       "De familieruimte, vanop elke telefoon of laptop",
       "Een kaart met de post, aan haar gericht, die een kanaal op haar scherm opent",
       "Opslag, updates en een mens die je kunt mailen",
     ],
-    tiers: [
-      { name: "Recall Archive", price: 49, monthly: 20,
-        arrives: "Eén gedrukte kaart per maand", hardware: "Hun eigen scherm — niets te installeren" },
-      { name: "Recall Control", price: 160, monthly: 20,
-        arrives: "Eén gedrukte kaart per maand", hardware: "De Recall Control — één afstandsbediening, eenvoudig gemaakt" },
-      { name: "Recall Connect", price: 200, monthly: 29,
-        arrives: "Eén kaart per week", hardware: "Control + de lezer voor verbonden kaarten" },
-      { name: "Recall Dock", price: null, monthly: null,
-        arrives: "Eén verbonden kaart per week", hardware: "Computer, lezer en bediening in één dock" },
-    ],
-    cta: "Vraag een uitnodiging aan",
-    note: "Recall is enkel op uitnodiging. Betalen gaat per factuur nadat je uitnodiging is goedgekeurd — geen kaartgegevens op deze site.",
     smallPrint: "De kleine lettertjes, voluit",
     promises: [
       "Elke prijs is het totaal dat je betaalt, inclusief 21% btw. Geen verborgen kosten, geen minimumduur.",
-      "Vaste maandprijs. Maandelijks opzegbaar per mail; het eindigt op het einde van de betaalde maand.",
-      "30 dagen garantie: stop binnen 30 dagen na je eerste betaling en je krijgt alles terug, ook het eenmalige bedrag.",
+      "€25 per maand, of €275 per jaar met één maand gratis. Maandelijks opzegbaar per mail; het eindigt op het einde van de betaalde periode.",
+      "30 dagen garantie: stop binnen 30 dagen na je eerste betaling en je krijgt alles terug.",
       "Bij een overlijden stopt de facturatie de dag dat je het ons zegt. Binnen 14 dagen krijg je het volledige archief als download.",
-      "Installatie inbegrepen. Recall werkt op het scherm dat je al hebt; apparatuur komt met de post, vanuit Vlaanderen.",
+      "Betalen gaat per factuur nadat je aanvraag is goedgekeurd — geen kaartgegevens op deze site. De dock wordt pas gefactureerd wanneer ze verzendklaar is, met een datum.",
       "Het wettelijke herroepingsrecht van 14 dagen geldt daarbovenop. Voorwaarden en modelformulier staan op de voorwaardenpagina.",
     ],
+    cta: "Vraag een uitnodiging aan",
+    note: "Recall is enkel op uitnodiging. Vraag het aan, zeg welke van de twee je wilt en hoe je wilt betalen, en een mens antwoordt je.",
     back: "← Terug",
   },
 };
@@ -140,32 +161,29 @@ export function PricingPage() {
           {t.lead}
         </p>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
           {t.tiers.map((tier) => (
             <div
-              key={tier.name}
+              key={tier.key}
               className="flex flex-col rounded-[18px] p-6"
               style={{ border: "1px solid rgba(var(--ink),.14)", background: "rgba(var(--ink),.03)" }}
             >
               <h2 className="text-[17px] font-medium">{tier.name}</h2>
-              {/* A tier without a settled cost shows no number (15-product-ladder:
-                  "settle the real production cost before this number goes on a
-                  page"). The Dock lands above its old price at 1–10 units. */}
-              {tier.price === null ? (
-                <>
-                  <p className="mt-4 text-[28px] font-light leading-none">{t.askUs}</p>
-                  <p className="mt-1.5 text-[12px] leading-[1.5] text-fg-faint">{t.inDevelopment}</p>
-                </>
-              ) : (
-                <>
-                  <p className="mt-4 text-[36px] font-light leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
-                    €{tier.price}
-                  </p>
-                  <p className="mt-1.5 text-[12px] leading-[1.5] text-fg-faint">{t.once}</p>
-                  <p className="mt-1 text-[12.5px] leading-[1.5]" style={{ color: "var(--accent-soft)" }}>
-                    {t.monthly(tier.monthly as number)}
-                  </p>
-                </>
+              <p className="mt-1 text-[13px] text-fg-faint">{tier.who}</p>
+              <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-[36px] font-light leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  €25
+                </span>
+                <span className="text-[14px] text-fg-muted">{t.perMonth}</span>
+                <span className="text-[12px] text-fg-faint">{t.vat}</span>
+              </p>
+              <p className="mt-1.5 text-[12.5px] leading-[1.5]" style={{ color: "var(--accent-soft)" }}>
+                {t.yearly}
+              </p>
+              {tier.device && (
+                <p className="mt-1 font-mono text-[11px] leading-[1.5] tracking-[0.06em] text-fg-faint">
+                  {tier.device}
+                </p>
               )}
               <div className="mt-5 flex flex-col gap-2 border-t border-line-soft pt-5 text-[13.5px] leading-[1.55]">
                 <p>

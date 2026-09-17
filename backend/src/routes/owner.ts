@@ -400,7 +400,7 @@ ownerRouter.get("/door", async (_req, res) => {
   const [requests, invitations] = await Promise.all([
     supabase
       .from("invitation_requests")
-      .select("id, email, name, note, status, created_at")
+      .select("id, email, name, note, status, created_at, interested_tier, billing_period")
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
@@ -835,14 +835,28 @@ const TRANSITIONS: Record<string, { from: string; to: string; patch?: () => Reco
  * page's, in cents, incl. 21% VAT; a tier with no settled price (the Dock)
  * must be given an amount by hand.
  */
-const TIERS = ["archive", "control", "connect", "dock"] as const;
+/*
+ * Two configurations (owner, 17 Sep 2026 — the four-tier ladder is retired).
+ * A reader or a keyboard bought alone is a package on top of Recall,
+ * offered later — never a separate priced tier. Both cost the same
+ * subscription; only the Dock adds a one-time device charge, and that
+ * charge has no settled price yet (doc 15's own instruction: settle the
+ * real production cost before a number goes on a page), so `once: null`
+ * means the owner must type it by hand on the first Dock invoice.
+ */
+const TIERS = ["digital", "dock"] as const;
 type Tier = (typeof TIERS)[number];
-export const TIER_PRICES: Record<Tier, { once: number | null; monthly: number | null; label: string }> = {
-  archive: { once: 4900, monthly: 2000, label: "Recall Archive" },
-  control: { once: 16000, monthly: 2000, label: "Recall Control" },
-  connect: { once: 20000, monthly: 2900, label: "Recall Connect" },
-  dock: { once: null, monthly: null, label: "Recall Dock" },
+export const TIER_PRICES: Record<
+  Tier,
+  { once: number | null; monthly: number; yearly: number; label: string }
+> = {
+  digital: { once: 0, monthly: 2500, yearly: 27500, label: "Recall" },
+  dock: { once: null, monthly: 2500, yearly: 27500, label: "Recall Dock" },
 };
+type BillingPeriod = "monthly" | "yearly";
+function periodPrice(price: (typeof TIER_PRICES)[Tier], period: BillingPeriod): number {
+  return period === "yearly" ? price.yearly : price.monthly;
+}
 
 const PAYMENT_MOVES: Record<
   string,
@@ -880,11 +894,17 @@ ownerRouter.post("/families/:id/invoice", async (req, res) => {
   if (typeof tier !== "string" || !(TIERS as readonly string[]).includes(tier)) {
     return res.status(400).json({ error: "Which configuration is being invoiced?" });
   }
+  const period: BillingPeriod = req.body?.billing_period === "yearly" ? "yearly" : "monthly";
   const price = TIER_PRICES[tier as Tier];
-  const amount = Number.isInteger(req.body?.amount_cents) ? (req.body.amount_cents as number) : price.once;
-  if (amount === null || amount < 0) {
-    return res.status(400).json({ error: "This configuration has no settled price. Give the amount." });
+
+  // `amount_cents`, when given, is the ONE-TIME device charge only — the
+  // subscription for the chosen period is added on top, never overridden by
+  // hand, so the invoice always carries the real €25/mo or €275/yr figure.
+  const deviceCharge = Number.isInteger(req.body?.amount_cents) ? (req.body.amount_cents as number) : price.once;
+  if (deviceCharge === null || deviceCharge < 0) {
+    return res.status(400).json({ error: "This configuration has no settled device price. Give the amount." });
   }
+  const amount = deviceCharge + periodPrice(price, period);
 
   const { data: before, error: readError } = await supabase
     .from("families")
@@ -908,6 +928,7 @@ ownerRouter.post("/families/:id/invoice", async (req, res) => {
     .update({
       payment_state: "invoiced",
       tier,
+      billing_period: period,
       invoice_number: number,
       invoice_amount_cents: amount,
       invoiced_at: new Date().toISOString(),
@@ -992,6 +1013,7 @@ ownerRouter.get("/families/:id/invoice", async (req, res) => {
 
   const tier = (family.tier as Tier | null) ?? null;
   const price = tier ? TIER_PRICES[tier] : null;
+  const period = (family.billing_period as BillingPeriod | null) ?? "monthly";
   res.json({
     invoice_number: family.invoice_number,
     invoiced_at: family.invoiced_at,
@@ -1003,7 +1025,9 @@ ownerRouter.get("/families/:id/invoice", async (req, res) => {
     tier,
     tier_label: price?.label ?? null,
     amount_cents: family.invoice_amount_cents,
+    billing_period: period,
     monthly_cents: price?.monthly ?? null,
+    yearly_cents: price?.yearly ?? null,
     buyer: {
       family_name: family.display_name,
       email: family.email,

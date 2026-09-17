@@ -23,14 +23,20 @@ export interface FamilyPayment {
   paid_at: string | null;
   activated_at: string | null;
   paused_at: string | null;
+  billing_period?: "monthly" | "yearly" | null;
 }
 
-const TIERS: { key: string; label: string; once: number | null; monthly: number | null }[] = [
-  { key: "archive", label: "Recall Archive", once: 4900, monthly: 2000 },
-  { key: "control", label: "Recall Control", once: 16000, monthly: 2000 },
-  { key: "connect", label: "Recall Connect", once: 20000, monthly: 2900 },
-  { key: "dock", label: "Recall Dock", once: null, monthly: null },
+/*
+ * Two configurations (owner, 17 Sep 2026): the same €25/month or €275/year
+ * subscription for both; only the Dock adds a one-time device charge, and
+ * that has no settled price yet, so it is typed by hand on the invoice.
+ * Mirrors TIER_PRICES in backend/src/routes/owner.ts.
+ */
+const TIERS: { key: string; label: string; once: number | null; monthly: number; yearly: number }[] = [
+  { key: "digital", label: "Recall", once: 0, monthly: 2500, yearly: 27500 },
+  { key: "dock", label: "Recall Dock", once: null, monthly: 2500, yearly: 27500 },
 ];
+type Period = "monthly" | "yearly";
 
 export function euros(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) return "—";
@@ -61,8 +67,10 @@ export function PaymentCell({
 }) {
   const queryClient = useQueryClient();
   const [invoicing, setInvoicing] = useState(false);
-  const [tier, setTier] = useState("archive");
-  const [amount, setAmount] = useState("49");
+  const [tier, setTier] = useState("digital");
+  const [period, setPeriod] = useState<Period>("monthly");
+  // The one-time device charge only — the subscription is added by the server.
+  const [device, setDevice] = useState("0");
   const [printing, setPrinting] = useState(false);
 
   const move = useMutation({
@@ -76,9 +84,11 @@ export function PaymentCell({
 
   if (isPlatformRow) return <span className="text-fg-faint">—</span>;
 
-  const chosen = TIERS.find((t) => t.key === tier);
-  const cents = Math.round(Number(amount.replace(",", ".")) * 100);
-  const amountOk = Number.isFinite(cents) && cents >= 0;
+  const chosen = TIERS.find((t) => t.key === tier) ?? TIERS[0];
+  const deviceCents = Math.round(Number(device.replace(",", ".")) * 100);
+  const deviceOk = Number.isFinite(deviceCents) && deviceCents >= 0 && (chosen.once !== null || device.trim() !== "");
+  const subscriptionCents = period === "yearly" ? chosen.yearly : chosen.monthly;
+  const totalCents = (Number.isFinite(deviceCents) ? deviceCents : 0) + subscriptionCents;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -95,7 +105,8 @@ export function PaymentCell({
       )}
       {payment.state === "active" && payment.paid_at && (
         <span className="text-[11px] text-fg-faint">
-          {TIERS.find((t) => t.key === payment.tier)?.label ?? payment.tier} · paid {day(payment.paid_at)}
+          {TIERS.find((t) => t.key === payment.tier)?.label ?? payment.tier}
+          {payment.billing_period ? ` · ${payment.billing_period}` : ""} · paid {day(payment.paid_at)}
         </span>
       )}
 
@@ -141,8 +152,8 @@ export function PaymentCell({
           style={{ border: "1px solid rgba(var(--ink),.14)" }}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!amountOk) return;
-            move.mutate({ action: "invoice", body: { tier, amount_cents: cents } });
+            if (!deviceOk) return;
+            move.mutate({ action: "invoice", body: { tier, billing_period: period, amount_cents: deviceCents } });
           }}
         >
           <label className="flex flex-col gap-1 text-[11px] text-fg-faint">
@@ -152,36 +163,47 @@ export function PaymentCell({
               onChange={(e) => {
                 const next = TIERS.find((t) => t.key === e.target.value);
                 setTier(e.target.value);
-                if (next?.once !== null && next?.once !== undefined) setAmount(String(next.once / 100));
+                setDevice(next?.once === null ? "" : String((next?.once ?? 0) / 100));
               }}
               className="rounded-[8px] bg-transparent px-2 py-1.5 text-[13px]"
               style={{ border: "1px solid var(--line)" }}
             >
               {TIERS.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
-                  {t.once !== null ? ` · ${euros(t.once)}` : " · price by hand"}
-                </option>
+                <option key={t.key} value={t.key}>{t.label}</option>
               ))}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-fg-faint">
-            AMOUNT INCL. VAT
+            BILLING
+            <select
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as Period)}
+              className="rounded-[8px] bg-transparent px-2 py-1.5 text-[13px]"
+              style={{ border: "1px solid var(--line)" }}
+            >
+              <option value="monthly">Monthly · {euros(chosen.monthly)}</option>
+              <option value="yearly">Yearly · {euros(chosen.yearly)}</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-[11px] text-fg-faint">
+            DEVICE, ONE-TIME
             <input
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              value={device}
+              onChange={(e) => setDevice(e.target.value)}
               inputMode="decimal"
+              placeholder={chosen.once === null ? "agreed price" : "0"}
               className="w-24 rounded-[8px] bg-transparent px-2 py-1.5 font-mono text-[13px]"
               style={{ border: "1px solid var(--line)" }}
             />
           </label>
-          <Btn type="submit" busy={move.isPending} disabled={!amountOk}>
+          <span className="font-mono text-[11px] text-fg-faint">= {euros(totalCents)} incl. VAT</span>
+          <Btn type="submit" busy={move.isPending} disabled={!deviceOk}>
             Issue invoice
           </Btn>
           <Btn onClick={() => setInvoicing(false)}>Cancel</Btn>
-          {chosen?.once === null && (
+          {chosen.once === null && (
             <span className="basis-full text-[11px]" style={{ color: "var(--accent-soft)" }}>
-              The Dock has no settled price; type the amount you agreed.
+              The Dock has no settled price; type the device amount you agreed. The subscription is added on top.
             </span>
           )}
         </form>
@@ -249,7 +271,9 @@ interface InvoicePayload {
   tier: string | null;
   tier_label: string | null;
   amount_cents: number | null;
+  billing_period: "monthly" | "yearly";
   monthly_cents: number | null;
+  yearly_cents: number | null;
   buyer: { family_name: string; email: string; admin_name: string | null; address: string | null };
   for_whom: string | null;
 }
@@ -386,11 +410,14 @@ function InvoiceSheet({ familyId, onClose }: { familyId: string; onClose: () => 
               <tbody>
                 <tr style={{ borderBottom: "1px solid #ddd" }}>
                   <td style={{ padding: "12px 0" }}>
-                    {data.tier_label ?? "Recall"} — setup and first memories
+                    {data.tier_label ?? "Recall"} — {data.billing_period === "yearly" ? "first year" : "first month"}
+                    {data.tier === "dock" ? ", incl. the Recall Dock" : ""}
                     {data.for_whom ? `, for ${data.for_whom}` : ""}
                     <br />
                     <span style={{ color: "#555", fontSize: 12 }}>
-                      One-time. Then {euros(data.monthly_cents)}/month incl. VAT, invoiced monthly, cancel any month.
+                      {data.billing_period === "yearly"
+                        ? `Then ${euros(data.yearly_cents)} a year incl. VAT (one month free), invoiced yearly, cancel any time.`
+                        : `Then ${euros(data.monthly_cents)}/month incl. VAT, invoiced monthly, cancel any month.`}
                     </span>
                   </td>
                   <td style={{ padding: "12px 0", textAlign: "right", fontFamily: "'Roboto Mono', monospace" }}>{euros(data.amount_cents)}</td>
