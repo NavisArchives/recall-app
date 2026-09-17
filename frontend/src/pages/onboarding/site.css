@@ -32,12 +32,75 @@
   --accent: var(--s-red);
   --s-gutter: clamp(20px, 5vw, 64px);
 
+  /*
+    THE WORKSPACE'S TOKENS, RESTATED IN THIS PALETTE.
+
+    Everything public is `.site` now, and the pages under it were written
+    against the workspace's names — `text-fg-muted`, `rgba(var(--ink),.22)`,
+    `var(--card)`. Those names resolve to the DARK room unless something
+    redefines them, which is why /terms, /pricing and /postcards were
+    near-black pages wearing the landing page's furniture.
+
+    A custom property resolves where it is DECLARED, not where it is used, so
+    restating the base here re-points every one of those names for the whole
+    subtree at once. That is the one edit; the pages themselves keep the
+    classes they were written with.
+
+    The owner's rule, 17 Sep 2026: "none of the public pages should have a
+    dark theme, there is no theme on the public page, it all has the same
+    look and feel as the landing page."
+  */
+  --ink: var(--s-ink);
+  --ink-cream: var(--s-ink);
+  --ground: var(--s-ground);
+  --background: var(--s-ground);
+  --bg-deep: var(--s-ground);
+  --card: #fbfaf7;
+  --card-foreground: var(--s-ink-hex);
+  --fg: var(--s-ink-hex);
+  --foreground: var(--s-ink-hex);
+  --fg-muted: rgba(20, 19, 15, 0.68);
+  --fg-soft: rgba(20, 19, 15, 0.62);
+  --fg-faint: rgba(20, 19, 15, 0.55);
+  --fg-quiet: rgba(20, 19, 15, 0.5);
+  --fg-dim: rgba(20, 19, 15, 0.45);
+  --fg-hint: rgba(20, 19, 15, 0.4);
+  --line: rgba(20, 19, 15, 0.18);
+  --line-soft: rgba(20, 19, 15, 0.1);
+  --border: rgba(20, 19, 15, 0.18);
+  --input: rgba(20, 19, 15, 0.18);
+  --muted: rgba(20, 19, 15, 0.05);
+  --muted-foreground: rgba(20, 19, 15, 0.6);
+  --cream: var(--s-ink-hex);
+  --on-cream: var(--s-ground);
+  --accent-soft: var(--s-red-deep);
+  --accent-foreground: #f7f3eb;
+  --accent-tint: rgba(193, 59, 34, 0.12);
+  --accent-channels: 193, 59, 34;
+  --chip-on: var(--s-red);
+  --on-chip-on: #f7f3eb;
+  --primary: var(--s-red);
+  --panel-dialog: #fbfaf7;
+  --panel-menu: #fbfaf7;
+  --panel-field: #fbfaf7;
+  --destructive-soft: #a6301b;
+
   background: var(--s-ground);
   color: var(--s-ink-hex);
   font-family: Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
 }
+/*
+  Native controls take the site's red, not the operating system's blue.
+  `accent-color` is the one line that does it for radios, checkboxes and
+  range inputs at once, and it keeps them native — which is what a form
+  control should stay.
+*/
+.site input[type="radio"],
+.site input[type="checkbox"] { accent-color: var(--s-red); }
+.site ::selection { background: rgba(193, 59, 34, 0.18); }
+
 .site a { color: inherit; text-decoration: none; }
 .site a:hover { color: var(--s-red); }
 .site button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }

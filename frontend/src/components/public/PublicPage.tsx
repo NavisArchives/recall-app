@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import "@/pages/onboarding/site.css";
 import { LangToggle } from "@/components/login/LangToggle";
 import { PublicFooter } from "./PublicFooter";
 import { Wordmark } from "@/components/Wordmark";
@@ -33,7 +34,10 @@ export function PublicPage({
 }) {
   const navigate = useNavigate();
   return (
-    <div className="scroll-thin flex h-full flex-col overflow-y-auto">
+    /* `.site` is the landing page's palette, and every public page wears it
+       now — the ground, the ink and the red are the same object on all of
+       them, and none of them reads a workspace token any more. */
+    <div className="site scroll-thin flex h-full flex-col overflow-y-auto">
       <header
         className="flex h-[84px] flex-none items-center justify-between px-6 md:px-14"
         style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
