@@ -260,3 +260,129 @@
   background: #f7f3eb;
   color: #14130f;
 }
+
+/* ── the nav, riding the hero's dark ground ───────────────────────────── */
+/*
+  Both of these could have been inline styles on the bar, and were, until the
+  hover states went missing: an inline colour cannot be overridden by a
+  `:hover` rule, so the bar had no feedback at all — and the one rule that did
+  reach it, `.site a:hover`, turns a link the site red, which against the
+  hero's near-black is a change nobody can see. On this bar a link lifts to
+  amber, the same hover the dark panels use (.s-dark).
+*/
+.site .s-nav-link { font: 400 14px/1 Roboto, sans-serif; color: rgba(242, 241, 238, 0.82); }
+.site .s-nav-link:hover { color: var(--s-amber); }
+
+/* the nav's pill is smaller than the kit's smallest; the design's own size */
+.site .s-btn--nav { padding: 10px 20px; font-size: 14px; }
+
+/* ── 02 The problem ───────────────────────────────────────────────────────
+   Two things this section needs that no inline style can express, so they
+   live here. Both are named for the section: the rest of the page builds its
+   columns with `repeat(auto-fit, …)`, and neither of these can.
+*/
+
+/*
+  The head: the sentence wide, the paragraph narrower beside it, in the
+  design's own proportion. It cannot be an auto-fit grid, because auto-fit
+  needs identical tracks and would square the two columns up. Below 760px the
+  right column's 280px floor leaves the heading about 30px of the width, so
+  the pair stacks instead.
+*/
+.s-problem-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.95fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+  margin-top: 20px;
+}
+@media (max-width: 760px) {
+  .s-problem-head { grid-template-columns: minmax(0, 1fr); }
+}
+
+/*
+  The scattered field. Its items sit at percentage positions but are drawn at
+  fixed pixel sizes, so on a phone each print takes roughly three times the
+  share of the width it takes on a laptop, and the right-hand ones run off the
+  page. The field is one composed picture rather than a list of things, so it
+  shrinks whole: the inner layer keeps the drawn geometry at 160% of the
+  width, and the wrapper scales it back to fit. The wrapper's own height
+  follows the same ratio (400 × 0.625 = 250) so the scaled picture leaves no
+  empty band beneath it.
+*/
+.s-problem-field {
+  position: relative;
+  min-height: 400px;
+  margin-top: clamp(40px, 4.5vw, 64px);
+}
+.s-problem-field > .s-problem-field-inner { position: absolute; inset: 0; }
+@media (max-width: 760px) {
+  .s-problem-field { min-height: 250px; overflow: hidden; }
+  .s-problem-field > .s-problem-field-inner {
+    inset: 0 auto auto 0;
+    width: 160%;
+    height: 400px;
+    transform: scale(0.625);
+    transform-origin: top left;
+  }
+}
+
+/* ── 04 What they see: the picture of the display ─────────────────────── */
+/*
+  The mock is a 16/10 set, which is the shape a television is, and inside it
+  the caption column sits beside the photograph.
+
+  Below 720px there is no width left to do both. The design's own numbers —
+  a 20px title and a 13.5px caption in a column roughly a third of a 335px
+  screen — either spill out under the screen's `overflow:hidden` or have to
+  be shrunk to a size nobody can read, and a picture of an unreadable screen
+  is an argument against the product. So on a phone the mock stops holding
+  the television shape: the photograph goes on top, the caption reads under
+  it at the size it has on a desktop, and the set grows as tall as it needs.
+  It is still a picture of the display; it is no longer a picture of the
+  whole set.
+
+  The ratio lives here rather than inline because an inline value would beat
+  the media query that has to remove it.
+*/
+.s-screen { aspect-ratio: 16 / 10; }
+.s-screen-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+
+@media (max-width: 720px) {
+  .s-screen { aspect-ratio: auto; }
+  .s-screen-body { grid-template-columns: minmax(0, 1fr); }
+  /* The photograph leads; without the grid row to stretch into it needs a
+     shape of its own. */
+  .s-screen-still { order: -1; aspect-ratio: 4 / 3; }
+}
+
+/* ── 08 Postcards: the pair of printed cards ──────────────────────────── */
+/*
+  The design lays the written card across the photograph card — one tilted
+  -4deg, the other +3deg — and the overlap only reads while the column is wide
+  enough to hold both. The cards are sized as a percentage of the column, but
+  the type inside them is not and the stamp is a flat 60px, so in a narrow
+  column the written card grows tall and squeezed until it swallows the
+  photograph underneath it.
+
+  Under 560px the pair comes out of the overlap and sits one above the other,
+  tilt kept. 560 rather than this file's usual 720: the column only gets
+  cramped once the written card falls under about 300px wide, which is a
+  one-column layout at roughly 500px of viewport, and above that the overlap
+  is still the design's picture.
+
+  Position, width and tilt live here rather than inline for the same reason as
+  the sections above: an inline value would beat the media query that has to
+  undo it.
+*/
+.s-postcards { position: relative; height: clamp(360px, 36vw, 480px); }
+.s-postcards .s-postcard { position: absolute; box-sizing: border-box; }
+.s-postcards .s-postcard--photo { left: 2%; top: 4%; width: 64%; transform: rotate(-4deg); }
+.s-postcards .s-postcard--note { right: 0; bottom: 2%; width: 66%; transform: rotate(3deg); }
+
+@media (max-width: 560px) {
+  /* 14px of room on every side: a tilted card's corners swing about 7px past
+     its own box, and the section clips its overflow for the blurred ground. */
+  .s-postcards { height: auto; display: grid; gap: 30px; padding: 14px; }
+  .s-postcards .s-postcard { position: static; width: auto; }
+}
