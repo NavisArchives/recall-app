@@ -146,6 +146,11 @@
 .site .s-btn--ghost { border: 1px solid rgba(242, 241, 238, 0.35); color: var(--s-paper); }
 .site .s-btn--ghost:hover { color: var(--s-paper); border-color: rgba(242, 241, 238, 0.7); }
 .site .s-btn--sm { padding: 14px 26px; font-size: 14px; }
+/* The red call to action — the hero's "Request an invitation" and the send on
+   the form it leads to are the same button, so they are the same class. */
+.site .s-btn--red { background: var(--s-red); color: var(--s-paper); }
+.site .s-btn--red:hover { color: var(--s-paper); background: var(--s-red-deep); }
+.site .s-btn--block { display: flex; align-items: center; justify-content: center; width: 100%; }
 
 /* ── surfaces ─────────────────────────────────────────────────────────── */
 .s-card { border: 1px solid rgba(var(--s-ink), 0.14); border-radius: 20px; padding: 26px; }

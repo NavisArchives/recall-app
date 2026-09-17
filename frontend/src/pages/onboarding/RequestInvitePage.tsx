@@ -27,6 +27,7 @@ type Period = "monthly" | "yearly";
 
 const COPY = {
   fr: {
+    eyebrow: "INVITATION",
     title: "Demander une invitation",
     lead: "Quatre choses, et une personne les lit. Rien n’est facturé sur cette page.",
     yourEmail: "VOTRE E-MAIL",
@@ -57,6 +58,7 @@ const COPY = {
     failed: "Cela n’a pas pu être envoyé.",
   },
   en: {
+    eyebrow: "INVITATION",
     title: "Ask for an invitation",
     lead: "Four things, and a person reads them. Nothing is charged on this page.",
     yourEmail: "YOUR EMAIL",
@@ -87,6 +89,7 @@ const COPY = {
     failed: "That could not be sent.",
   },
   nl: {
+    eyebrow: "UITNODIGING",
     title: "Vraag een uitnodiging aan",
     lead: "Vier dingen, en een mens leest ze. Op deze pagina wordt niets aangerekend.",
     yourEmail: "JE E-MAIL",
@@ -129,7 +132,7 @@ const CAPS = "block font-mono text-[10px] tracking-[0.16em]";
 const FIELD =
   "mt-2 h-[52px] w-full rounded-[10px] border bg-transparent px-[18px] text-[16px] outline-none transition-colors";
 const CHOICE =
-  "flex cursor-pointer items-start gap-3 rounded-[14px] border px-3.5 py-3 text-left transition-colors";
+  "flex cursor-pointer items-start gap-3 rounded-[14px] border px-3.5 py-2.5 text-left transition-colors";
 
 /* The rule takes the accent while you are in the field, and gives it back. */
 const ruleOn = (e: { currentTarget: { style: CSSStyleDeclaration } }) => {
@@ -186,9 +189,16 @@ export function RequestInvitePage() {
     return (
       <OnboardingChrome tone="paper">
         <div className="w-[460px] max-w-full text-center">
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.01em]" style={{ color: INK }}>
+          <h1
+            style={{
+              margin: 0,
+              font: "600 clamp(24px, 2.6vw, 32px)/1.16 Archivo, sans-serif",
+              letterSpacing: "-.01em",
+              color: INK,
+            }}
+          >
             {t.thanks}
-            <span style={{ color: RUST }}>.</span>
+            <span className="s-dot" />
           </h1>
           <p className="mt-3 text-[15px] leading-[1.6]" style={{ color: MUTED }}>{t.arrived}</p>
           <div className="mt-7 flex justify-center">
@@ -201,16 +211,31 @@ export function RequestInvitePage() {
 
   return (
     <OnboardingChrome tone="paper" back={t.back}>
-      <div className="flex w-[880px] max-w-full flex-col gap-3.5">
+      <div className="flex w-[880px] max-w-full flex-col gap-3">
+        {/*
+          The page opens the way every section of the landing page does: a red
+          mono eyebrow, then the heading in Archivo. It was Roboto bold with
+          no eyebrow, which read as a form from a different product once the
+          front page was redrawn.
+        */}
         <div className="text-center">
+          <div className="s-eyebrow">{t.eyebrow}</div>
           {/* The full stop is the wordmark's, and the title earns it: this is
               the one sentence on the page that is a statement rather than a
               field. */}
-          <h1 className="text-[26px] font-bold leading-[1.15] tracking-[-0.01em] sm:text-[30px]" style={{ color: INK }}>
+          <h1
+            className="mt-3"
+            style={{
+              margin: "10px 0 0",
+              font: "600 clamp(24px, 2.3vw, 30px)/1.14 Archivo, sans-serif",
+              letterSpacing: "-.01em",
+              color: INK,
+            }}
+          >
             {t.title}
-            <span style={{ color: RUST }}>.</span>
+            <span className="s-dot" />
           </h1>
-          <p className="mt-1.5 text-[14px] leading-[1.45]" style={{ color: MUTED }}>
+          <p className="mx-auto mt-1.5 max-w-[46ch] text-[14px] leading-[1.45]" style={{ color: MUTED }}>
             {t.lead}
           </p>
         </div>
@@ -227,11 +252,10 @@ export function RequestInvitePage() {
             taller half instead of the sum of both. Below `md` it stacks
             again — a phone scrolls, and that is what a phone is for.
           */
-          className="grid grid-cols-1 gap-x-8 gap-y-4 rounded-[22px] p-5 md:grid-cols-2 md:p-6"
-          style={{ background: "#fbfaf7", border: `1px solid ${LINE}`, boxShadow: "0 18px 44px rgba(20,19,15,.06)" }}
+          className="s-card s-card--white grid grid-cols-1 gap-x-8 gap-y-3.5 p-4 md:grid-cols-2 md:p-5"
         >
           {/* Left: the three things they write. */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3.5">
             <label>
               <span className={CAPS} style={{ color: FAINT }}>{t.yourEmail}</span>
               <input
@@ -319,7 +343,7 @@ export function RequestInvitePage() {
           {/* Right: the two things they choose, and the send. Recorded with
               the request so the owner's doorstep shows it and the first
               invoice needs no second conversation. */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3.5">
           <fieldset>
             <legend className={`${CAPS} mb-2`} style={{ color: FAINT }}>{t.which}</legend>
             <div className="flex flex-col gap-2.5">
@@ -385,11 +409,12 @@ export function RequestInvitePage() {
             </p>
           )}
 
+          {/* The same button the front page invites you with, so pressing
+              through from there lands on the same object. */}
           <button
             type="submit"
             disabled={busy}
-            className="flex h-[54px] w-full items-center justify-center rounded-full text-[15px] font-medium transition-[filter] hover:brightness-110 disabled:opacity-40"
-            style={{ background: RUST, color: "#f7f3eb" }}
+            className="s-btn s-btn--red s-btn--block disabled:opacity-40"
           >
             {busy ? t.sending : t.send}
           </button>

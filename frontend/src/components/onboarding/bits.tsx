@@ -88,7 +88,7 @@ export function OnboardingChrome({
       </header>
 
       {back && (
-        <div className="flex-none px-6 pt-4 md:px-14">
+        <div className="flex-none px-6 pt-3 md:px-14">
           <BackCircle label={back} size={40} />
         </div>
       )}
@@ -104,7 +104,7 @@ export function OnboardingChrome({
         container, which centres a short page and lets a tall one begin at the
         top where it can be read.
       */}
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6 py-4">
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6 py-3">
         <div className="flex min-h-full w-full items-center justify-center">{children}</div>
       </div>
     </div>
