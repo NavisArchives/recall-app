@@ -1,5 +1,13 @@
 const backendUrl = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:4000";
 
+/**
+ * The same origin the fetch helpers use, for the rare link the browser should
+ * follow itself — a streamed download that must not be held in the tab's
+ * memory (M241's archive export). Exported so nobody writes a second copy of
+ * this line that can drift from it.
+ */
+export const API_ORIGIN = backendUrl;
+
 /*
   What a person reads when the request never reached a server.
 

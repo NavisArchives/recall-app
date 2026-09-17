@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, API_ORIGIN } from "@/lib/api";
 import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
@@ -929,6 +929,43 @@ function DeviceRequests() {
   );
 }
 
+/**
+ * The drive the family keeps (M241).
+ *
+ * The Recall Archive home visit ends with a memory stick, and this is what
+ * fills it: one zip with every photograph, every recording and a page that
+ * reads them without Recall and without a subscription.
+ *
+ * A plain link, not a fetch. The response is a stream that can run to
+ * hundreds of megabytes, and the browser's own download handles that — and
+ * shows its own progress — where an in-page fetch would hold the whole
+ * archive in the tab's memory first. `download` is absent on purpose: the
+ * filename comes from the server's Content-Disposition, which is where the
+ * date in it is decided.
+ *
+ * The platform owner's own row owns no archive (M55), so it has nothing to
+ * export and says so instead of offering a button that would 409.
+ */
+function ExportArchiveButton({
+  familyId,
+  isPlatformRow,
+}: {
+  familyId: string;
+  isPlatformRow: boolean;
+}) {
+  if (isPlatformRow) return <span className="text-fg-faint">—</span>;
+  return (
+    <a
+      href={`${API_ORIGIN}/api/owner/families/${familyId}/export`}
+      className="pressable inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] leading-none"
+      style={{ border: "1px solid rgba(var(--ink),.2)" }}
+      title="One zip: every photograph, every recording, and a page that opens without Recall"
+    >
+      Export archive
+    </a>
+  );
+}
+
 export function OwnerDashboard() {
   const navigate = useNavigate();
 
@@ -1142,6 +1179,7 @@ export function OwnerDashboard() {
               <th className={HEAD}>SCREEN</th>
               <th className={HEAD}>LAST ACTIVITY</th>
               <th className={HEAD}>PLAN</th>
+              <th className={HEAD}>ARCHIVE</th>
             </tr>
           </thead>
           <tbody>
@@ -1203,6 +1241,12 @@ export function OwnerDashboard() {
                         paused_at: null,
                       }
                     }
+                  />
+                </td>
+                <td className={CELL}>
+                  <ExportArchiveButton
+                    familyId={f.family_id}
+                    isPlatformRow={f.is_platform_owner}
                   />
                 </td>
               </tr>
