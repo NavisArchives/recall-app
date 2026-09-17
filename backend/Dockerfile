@@ -11,10 +11,13 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
 # `npm run build` compiles AND carries src/templates into dist (M241).
+# The step lives in build/, not scripts/: .gcloudignore excludes scripts/
+# on purpose — those are operator seeders the image must never carry — and
+# a build step hidden in there is a build step Cloud Build cannot see.
 # The build script refuses to finish if no template lands, which is how
 # this missing COPY was caught rather than shipping a route that throws
 # ENOENT the first time the owner presses Export.
-COPY scripts ./scripts
+COPY build ./build
 RUN npm run build
 
 FROM node:22-slim
