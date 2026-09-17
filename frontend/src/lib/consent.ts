@@ -9,8 +9,24 @@
  */
 export const CONSENT_TEXT_VERSION = "2026-09-16";
 
+/*
+  FRENCH ARRIVED WITHOUT A NEW VERSION, deliberately.
+
+  A signature is identified by (text_version, lang) together, and the
+  declaration itself did not change — a third rendering of the same words was
+  added. No existing row is touched and no earlier wording is borrowed for a
+  later signature. Widening the wording, in any language, still means a new
+  version string.
+
+  The French below is a translation of the English, using the Belgian legal
+  terms: "administrateur de la personne" for bewind over de persoon, "mandat
+  extrajudiciaire" for zorgvolmacht. It is the one string set in this product
+  where a mistranslation has legal consequence, and it is worth a Belgian
+  lawyer's eye before it meets a real family.
+*/
+
 export type ConsentBasis = "self" | "guardian" | "care_mandate";
-export type ConsentLang = "en" | "nl";
+export type ConsentLang = "en" | "nl" | "fr";
 
 export const CONSENT_COPY: Record<
   ConsentLang,
@@ -27,6 +43,33 @@ export const CONSENT_COPY: Record<
     why: string;
   }
 > = {
+  fr: {
+    title: "Sa parole",
+    lead: "Montrer la vie de quelqu’un sur son écran demande son accord — ou celui de la personne qui peut légalement décider pour elle. Indiquez ce qui s’applique. C’est conservé avec les archives et peut être retiré à tout moment.",
+    bases: {
+      self: {
+        label: "Elle donne son accord elle-même",
+        hint: "Elle comprend ce que sont ces archives et elle les veut.",
+      },
+      guardian: {
+        label: "Je suis son administrateur de la personne (bewind over de persoon)",
+        hint: "L’ordonnance du juge de paix couvre les décisions concernant sa personne.",
+      },
+      care_mandate: {
+        label: "Je dispose d’un mandat extrajudiciaire (zorgvolmacht) qui le couvre",
+        hint: "Un mandat notarié ou enregistré pour les affaires personnelles, actuellement en vigueur.",
+      },
+    },
+    agree:
+      "Je déclare que ceci est exact, que j’ai lu la politique de confidentialité, et que les photos, films et récits placés dans ces archives peuvent être montrés sur son écran à la maison.",
+    agreeSelf:
+      "J’accepte que les photos, films et récits placés dans ces archives soient montrés sur mon écran à la maison, et j’ai lu la politique de confidentialité.",
+    signer: "Signé par",
+    printTitle: "Déclaration de consentement",
+    signature: "Signature",
+    date: "Date",
+    why: "Pourquoi nous le demandons : être le sujet d’archives Recall dit quelque chose sur sa santé, et la loi considère cela comme une donnée sensible qui exige un oui explicite.",
+  },
   en: {
     title: "Her word",
     lead: "Showing someone's life on her screen needs her agreement — or that of whoever may lawfully decide for her. Say which applies. It is recorded with the archive and can be withdrawn at any time.",
