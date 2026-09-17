@@ -6,6 +6,7 @@ import archiver from "archiver";
 import { supabase } from "../config/supabase.js";
 import { openMedia } from "./mediaCache.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "./media.js";
+import { PLACE_COLUMNS } from "./dto.js";
 
 /**
  * The archive they keep (M241).
@@ -54,6 +55,15 @@ export interface ExportMedia {
   file_type: string;
   caption: string | null;
   taken_on: string | null;
+  /*
+    How much of `taken_on` the family actually told us (059). The page prints
+    the month when that is all it was given, and never invents a day — the
+    stick is the copy that outlives the software, so a date it states wrongly
+    is wrong for good.
+  */
+  taken_precision: "year" | "month" | "day" | null;
+  /** Where it was taken, as the archive's own name for the place (059). */
+  place: string | null;
   display_order: number;
   created_by: string | null;
 }
@@ -205,18 +215,48 @@ export async function gatherArchive(archiveId: string): Promise<{
    */
   const { data: mediaRows, error: mediaError } = await supabase
     .from("media_files")
-    .select("id, channel_id, storage_path, file_type, caption, taken_on, display_order, created_by")
+    .select(
+      "id, channel_id, storage_path, file_type, caption, taken_on, taken_precision, place_id, display_order, created_by"
+    )
     .eq("archive_id", archiveId)
     .in("channel_id", channelIds)
     .is("archived_at", null)
     .order("display_order", { ascending: true });
   if (mediaError) throw mediaError;
 
+  /*
+    The places, by name (059).
+
+    One read for the whole archive rather than one per photograph, and
+    archive-scoped like everything else. A photograph whose place row has
+    since been deleted simply has no place — the same as one that never had
+    one, which is the state most of them are in.
+  */
+  const placeIds = [
+    ...new Set(
+      ((mediaRows ?? []) as { place_id: string | null }[])
+        .map((row) => row.place_id)
+        .filter((id): id is string => !!id)
+    ),
+  ];
+  const places = new Map<string, string>();
+  if (placeIds.length) {
+    const { data: placeRows, error: placeError } = await supabase
+      .from("places")
+      .select(PLACE_COLUMNS)
+      .eq("archive_id", archiveId)
+      .in("id", placeIds);
+    if (placeError) throw placeError;
+    for (const row of (placeRows ?? []) as unknown as { id: string; name: string }[]) {
+      places.set(row.id, row.name);
+    }
+  }
+
   const byChannel = new Map<string, ExportMedia[]>();
   const tally = new Map<string, { photos: number; voices: number }>();
-  for (const row of (mediaRows ?? []) as (ExportMedia & { channel_id: string })[]) {
+  for (const row of (mediaRows ?? []) as (ExportMedia & { channel_id: string; place_id: string | null })[]) {
     const list = byChannel.get(row.channel_id) ?? [];
-    list.push(row);
+    list.push({ ...row, place: row.place_id ? places.get(row.place_id) ?? null : null });
     byChannel.set(row.channel_id, list);
     if (row.created_by) {
       const count = tally.get(row.created_by) ?? { photos: 0, voices: 0 };
@@ -284,7 +324,25 @@ interface PageChannel {
   title: string;
   description: string | null;
   date: string | null;
-  items: { kind: string; href: string; caption: string | null; taken_on: string | null }[];
+  /** album / video / instruction / stories — the word the chapter head prints. */
+  content_type: string;
+  items: {
+    kind: string;
+    href: string;
+    caption: string | null;
+    /*
+      The raw date and its precision, NOT a formatted string.
+
+      The page can be read in Dutch or in English, and a date baked here in
+      one of them would stay in that language when the reader changed it. The
+      page formats with Intl, which every browser that can open the file has
+      built in, and prints only as much of the date as `precision` says was
+      actually chosen.
+    */
+    taken_on: string | null;
+    precision: string | null;
+    place: string | null;
+  }[];
 }
 
 export function readmeText(subjectName: string, madeOn: string, counts: { channels: number; files: number; missing: number }): string {
@@ -418,7 +476,9 @@ export async function streamArchiveExport(
         kind: item.file_type,
         href: relativeHref(MEDIA_DIR, folder, name),
         caption: item.caption,
-        taken_on: dutchStamp(item.taken_on),
+        taken_on: item.taken_on,
+        precision: item.taken_on ? item.taken_precision ?? "month" : null,
+        place: item.place,
       });
       fileCount += 1;
     }
@@ -432,6 +492,7 @@ export async function streamArchiveExport(
       title: channel.title,
       description: channel.description,
       date: channel.date,
+      content_type: channel.content_type,
       items,
     });
   }
@@ -496,6 +557,23 @@ export async function streamArchiveExport(
         made_on: madeOn,
         made_in: madeIn,
         made_in_short: monthYear,
+        /*
+          The stamp as a date, not as a sentence. The page can be read in
+          Dutch or English and formats this itself; `made_in` above stays for
+          the README and for anything that wants the Dutch wording as written.
+        */
+        made_iso: now.toISOString().slice(0, 10),
+        /*
+          The face of the whole thing: the first photograph in the archive,
+          in channel order. Not the subject's own portrait — this is the
+          archive's cover, and the first thing her family chose to put in it
+          says more about it than a profile picture does. Null when there are
+          no photographs at all, and the cover then stands on its own.
+        */
+        cover:
+          pageChannels
+            .flatMap((c) => c.items)
+            .find((i) => i.kind === "image")?.href ?? null,
         photo_count: pageChannels.reduce(
           (n, c) => n + c.items.filter((i) => i.kind !== "audio").length,
           0
