@@ -31,7 +31,9 @@ function Pill({
   return (
     <div
       style={{
-        ...(width ? { width, flex: "none" } : null),
+        /* A width is a preference, not a floor: the pill may shrink and it
+           may wrap, but it may never push a neighbour out of the row. */
+        ...(width ? { width, maxWidth: "100%", flex: "0 1 auto", minWidth: 0 } : null),
         ...(pushRight ? { marginLeft: "auto" } : null),
       }}
     >
@@ -172,7 +174,14 @@ export function OverviewMasthead() {
         </div>
       </div>
 
-      <div className="mt-6 flex items-end gap-3.5">
+      {/*
+        Wraps rather than overlaps (owner, 17 Sep 2026). A 390px ask bar and
+        four fixed-width pills on one non-wrapping row ran out of space below
+        about 1100px and painted over each other — the counts sat on top of
+        the search field. The row now wraps and the ask bar gives up width
+        first, so the group reflows instead of colliding.
+      */}
+      <div className="mt-6 flex flex-wrap items-end gap-x-3.5 gap-y-4">
         {/*
           The ask bar opens the ask flow (8c→8a→8b, M104 arrived). It spent
           its holder period as a disabled input registered under
@@ -185,7 +194,7 @@ export function OverviewMasthead() {
           type="button"
           onClick={() => navigate("/admin/ask")}
           aria-label={subject ? `Ask about ${subject}'s archive` : "Ask about this archive"}
-          className="flex h-[52px] w-[390px] flex-none items-center gap-2.5 rounded-full pl-5 pr-1.5 text-left"
+          className="flex h-[52px] w-full min-w-[220px] max-w-[390px] flex-1 items-center gap-2.5 rounded-full pl-5 pr-1.5 text-left"
           style={{ background: "rgba(var(--ink),.06)", border: "1px solid rgba(var(--ink),.14)" }}
         >
           <Search size={15} strokeWidth={1.7} style={{ color: "var(--fg-soft)" }} aria-hidden />
