@@ -54,7 +54,7 @@ async function warmDevice() {
         id: "11111111-1111-1111-1111-111111111111",
         archive_id: ARCHIVE_A,
         revoked_at: null,
-        is_trusted: false,
+        is_trusted: true,
       },
     ],
     people: [],

@@ -177,7 +177,7 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
     .maybeSingle();
 
   if (error) return fail(res, 500, "Could not sign in.", error);
-  if (!person || person.status === "deactivated") {
+  if (!person || person.status !== "active") {
     return res.status(404).json({ error: "Profile not found." });
   }
 
@@ -297,9 +297,13 @@ authRouter.get("/session", async (req, res) => {
         role: acting.role,
       }
     : null;
-  const claimIsProfileCookie = !!acting && !(family?.personId && family.role);
+  const claimIsProfileCookie = !!readProfile(req) && !(family?.personId && family.role);
 
   let person: { personId: string; name: string; role: Role; theme: string } | null = null;
+
+  if (!claim && claimIsProfileCookie) {
+    clearSessions(res, { device: false });
+  }
 
   if (claim) {
     let query = supabase
@@ -357,7 +361,24 @@ authRouter.get("/session", async (req, res) => {
  */
 authRouter.post("/profiles/sign-out", async (req, res) => {
   const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
-  if (family?.personId) await demoteSession(res, family);
+  if (family?.personId && !(await demoteSession(res, family))) {
+    clearSessions(res);
+    return res.status(503).json({ error: "Sign-out could not be completed. Please try again." });
+  }
+  const profile = !family?.personId ? readProfile(req) : null;
+  if (profile) {
+    let revoke = supabase
+      .from("people")
+      .update({ profile_sessions_valid_from: new Date().toISOString() })
+      .eq("id", profile.personId);
+    if (profile.archiveId) revoke = revoke.eq("archive_id", profile.archiveId);
+    const { error } = await revoke;
+    if (error) {
+      console.error("[auth] could not revoke profile session during sign-out:", error.message);
+      clearSessions(res, { device: false });
+      return res.status(503).json({ error: "Sign-out could not be completed. Please try again." });
+    }
+  }
   clearSessions(res, { device: false });
   res.json({ ok: true });
 });
@@ -374,7 +395,7 @@ authRouter.post("/profiles/sign-out", async (req, res) => {
  */
 authRouter.post("/sign-out", async (req, res) => {
   const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
-  if (family) await revokeSession(family.id);
+  let revoked = family ? await revokeSession(family.id) : true;
 
   /*
    * The machine's own row closes too (M111, in M89's spirit).
@@ -398,9 +419,16 @@ authRouter.post("/sign-out", async (req, res) => {
     // Scoped when the cookie names its archive; the id alone is already a
     // signed claim, but a query that can say which family it means, says so.
     if (device.archiveId) unTrust = unTrust.eq("archive_id", device.archiveId);
-    await unTrust;
+    const { error } = await unTrust;
+    if (error) {
+      console.error("[auth] could not revoke installation during sign-out:", error.message);
+      revoked = false;
+    }
   }
 
   clearSessions(res);
+  if (!revoked) {
+    return res.status(503).json({ error: "Sign-out could not be completed. Please try again." });
+  }
   res.json({ ok: true });
 });

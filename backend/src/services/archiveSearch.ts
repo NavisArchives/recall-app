@@ -1,5 +1,7 @@
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
+import type { ProfileSession } from "../middleware/auth.js";
+import { readableChannelIds } from "./channelVisibility.js";
 
 /**
  * M104 — the ask bar's roots: read-only retrieval over one archive.
@@ -222,13 +224,17 @@ type Candidate = Omit<SearchSnippet, "matched_terms" | "matches">;
 
 const MAX_RESULTS = 20;
 
-export async function searchArchive(archiveId: string, query: string): Promise<SearchResult> {
+export async function searchArchive(
+  archiveId: string,
+  query: string,
+  profile: ProfileSession
+): Promise<SearchResult> {
   const wanted = terms(query);
 
   const [channelsRes, mediaRes, peopleRes] = await Promise.all([
     supabase
       .from("channels")
-      .select("id, number, title, description, date")
+      .select("id, number, title, description, date, created_by, privacy_level")
       .eq("archive_id", archiveId)
       .is("archived_at", null),
     supabase
@@ -258,6 +264,8 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
     title: string;
     description: string | null;
     date: string | null;
+    created_by: string | null;
+    privacy_level: number;
   }[];
   const media = (mediaRes.data ?? []) as {
     id: string;
@@ -273,12 +281,14 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
     birthday: string | null;
   }[];
 
-  const channelById = new Map(channels.map((c) => [c.id, c]));
+  const readable = await readableChannelIds(archiveId, channels, profile, false);
+  const visibleChannels = channels.filter((channel) => readable.has(channel.id));
+  const channelById = new Map(visibleChannels.map((c) => [c.id, c]));
 
   // The corpus: every snippet built from named text fields and nothing else.
   const candidates: Candidate[] = [];
 
-  for (const c of channels) {
+  for (const c of visibleChannels) {
     const text = [c.title, c.description, c.date].filter(Boolean).join(" — ");
     candidates.push({
       source: "channel",
@@ -368,8 +378,8 @@ export async function searchArchive(archiveId: string, query: string): Promise<S
     },
     results,
     corpus: {
-      channels: channels.length,
-      captioned_photos: media.filter((m) => !!m.caption?.trim()).length,
+      channels: visibleChannels.length,
+      captioned_photos: media.filter((m) => !!m.caption?.trim() && channelById.has(m.channel_id)).length,
       people: people.length,
       voice_notes: {
         available: false,

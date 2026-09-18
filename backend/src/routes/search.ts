@@ -21,7 +21,7 @@ searchRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   if (q.length > 500) return res.status(400).json({ error: "That question is too long." });
 
   try {
-    res.json(await searchArchive(archive, q));
+    res.json(await searchArchive(archive, q, req.profile!));
   } catch (err) {
     fail(res, 500, "The archive could not be searched right now.", err);
   }

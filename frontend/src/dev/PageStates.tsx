@@ -158,6 +158,13 @@ export const PAGES: PageEntry[] = [
     load: () => import("@/pages/owner/OwnerDashboard").then((m) => named("OwnerDashboard", m)) },
 ];
 
+// Lazy component identities are created once at module load. Creating them
+// inside Frame would reset page state on each render and violates React's
+// static component rule.
+const PAGE_COMPONENTS = new Map(
+  PAGES.map((page) => [page.name, lazy(page.load)] as const)
+);
+
 const BASE = "/dev/pages";
 
 /** The route as the nested `<Routes>` sees it — `/admin` already consumed. */
@@ -242,7 +249,7 @@ class Caught extends Component<{ children: ReactNode; label: string }, { error: 
  * seeing is the cold one.
  */
 function Frame({ page, mode, role }: { page: PageEntry; mode: StubMode; role: StubRole }) {
-  const Page = useMemo(() => lazy(page.load), [page]);
+  const Page = PAGE_COMPONENTS.get(page.name)!;
 
   const client = useMemo(
     () =>
@@ -291,6 +298,8 @@ function Frame({ page, mode, role }: { page: PageEntry; mode: StubMode; role: St
         <Caught label={`${page.name}:${mode}:${role}`}>
           <Suspense fallback={<p className="p-6 text-fg-muted">Loading the page…</p>}>
             <Routes>
+              {/* Components are lazy-created once in PAGE_COMPONENTS above. */}
+              {/* eslint-disable-next-line react-hooks/static-components */}
               <Route path={relative(page.path)} element={<Page />} />
             </Routes>
           </Suspense>

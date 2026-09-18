@@ -968,6 +968,7 @@ function ExportArchiveButton({
 
 export function OwnerDashboard() {
   const navigate = useNavigate();
+  const { attrs } = useWorkspaceTheme();
 
   const {
     data: health,
@@ -1036,8 +1037,6 @@ export function OwnerDashboard() {
     */
     return <OwnerDoor waiting={isPending && !isError} outage={isError && !isGenuinelyMissing(error)} />;
   }
-
-  const { attrs } = useWorkspaceTheme();
 
   return (
     /*

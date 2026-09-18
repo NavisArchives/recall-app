@@ -374,7 +374,11 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   }
 
   const subjectName =
-    about === "me" ? your_name.trim() : (subject?.full_name as string | undefined)?.trim();
+    about === "me"
+      ? your_name.trim()
+      : typeof subject?.full_name === "string"
+        ? subject.full_name.trim()
+        : "";
   if (!subjectName) {
     return res.status(400).json({ error: "The person's name is required." });
   }

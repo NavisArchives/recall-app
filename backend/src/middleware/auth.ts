@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { supabase } from "../config/supabase.js";
 import { readFamilySession, clearFamilyCookie, FAMILY_COOKIE } from "../services/familyAuth.js";
+import { PROFILE_AUTH_COLUMNS } from "../services/dto.js";
 
 export type Role = "user" | "admin" | "co_author";
 
@@ -70,6 +71,8 @@ export interface ProfileSession {
   name: string;
   role: Role;
   archiveId?: string;
+  /** Millisecond-resolution revocation boundary for this local profile session. */
+  sessionStartedAt?: number;
 }
 
 declare global {
@@ -127,6 +130,21 @@ function issuedAt(req: Request, cookie: string): number | null {
   try {
     const payload = jwt.verify(token, env.sessionSecret);
     const iat = typeof payload === "object" && payload ? (payload as { iat?: number }).iat : undefined;
+    return typeof iat === "number" ? iat * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function profileIssuedAt(req: Request): number | null {
+  const token = req.cookies?.[PROFILE_COOKIE];
+  if (!token) return null;
+  try {
+    const payload = jwt.verify(token, env.sessionSecret);
+    if (typeof payload !== "object" || !payload) return null;
+    const startedAt = (payload as { sessionStartedAt?: number }).sessionStartedAt;
+    if (typeof startedAt === "number") return startedAt;
+    const iat = (payload as { iat?: number }).iat;
     return typeof iat === "number" ? iat * 1000 : null;
   } catch {
     return null;
@@ -200,6 +218,12 @@ async function familyCutoff(archiveId: string | undefined): Promise<Cutoff> {
 /** A token issued before the family's last password reset is stale (M159). */
 function stalePassword(iat: number | null, cutoff: number | null): boolean {
   return iat !== null && cutoff !== null && iat < cutoff;
+}
+
+function profileSessionRevoked(iat: number | null, raw: unknown): boolean {
+  if (iat === null || typeof raw !== "string") return false;
+  const cutoff = Date.parse(raw);
+  return !Number.isNaN(cutoff) && iat < cutoff;
 }
 
 // ---------------------------------------------------------------- device
@@ -431,6 +455,7 @@ function deviceGuard(allowChooserStage: boolean) {
         return res.status(401).json({ error: "This device is not authorised." });
       }
       console.error("[auth] database unreachable, using last verified state:", error.message);
+      device.isTrusted = known.trusted === true;
       req.device = device;
       req.archiveId = device.archiveId ?? known.archiveId;
       return next();
@@ -553,7 +578,7 @@ export function requireArchive(req: Request, res: Response): string | null {
 
 export function issueProfileCookie(res: Response, session: ProfileSession) {
   const ttl = PROFILE_TTL_SECONDS[session.role];
-  res.cookie(PROFILE_COOKIE, sign(session, ttl), {
+  res.cookie(PROFILE_COOKIE, sign({ ...session, sessionStartedAt: Date.now() }, ttl), {
     httpOnly: true,
     sameSite: "strict",
     secure: env.isProduction,
@@ -632,7 +657,25 @@ export async function actingProfile(
    */
   const cutoff = await familyCutoff(profile.archiveId ?? scope ?? undefined);
   if (cutoff.readFailed || stalePassword(issuedAt(req, PROFILE_COOKIE), cutoff.at)) return null;
-  return profile;
+
+  let personQuery = supabase
+    .from("people")
+    .select(PROFILE_AUTH_COLUMNS)
+    .eq("id", profile.personId);
+  const expectedArchive = profile.archiveId ?? scope ?? undefined;
+  if (expectedArchive) personQuery = personQuery.eq("archive_id", expectedArchive);
+  const { data: person, error } = await personQuery.maybeSingle();
+  if (error || !person || person.archived_at || person.status !== "active") return null;
+  if (profileSessionRevoked(profileIssuedAt(req), person.profile_sessions_valid_from)) {
+    return null;
+  }
+
+  return {
+    personId: person.id as string,
+    name: person.name as string,
+    role: person.role as Role,
+    archiveId: (person.archive_id as string | null) ?? expectedArchive,
+  };
 }
 
 /**
@@ -715,12 +758,39 @@ export function requireRole(allowed: Role[]) {
 
     const device = readDevice(req);
     if (!device) return res.status(401).json({ error: "This device is not authorised." });
+    if (!device.archiveId) {
+      clearSessions(res);
+      return res.status(401).json({ error: "Please sign in again on this device." });
+    }
 
-    const { data, error } = await supabase
-      .from("people")
-      .select("id, name, role, status, archived_at, archive_id")
-      .eq("id", claim.personId)
+    // Management never uses the display's offline grace. A revoked, missing,
+    // unreachable, or cross-archive installation must stop writes immediately.
+    const { data: installation, error: installationError } = await supabase
+      .from("installations")
+      .select("archive_id, revoked_at")
+      .eq("id", device.installationId)
+      .eq("archive_id", device.archiveId)
       .maybeSingle();
+    if (installationError) {
+      console.error("[auth] could not verify management device:", installationError.message);
+      return res.status(503).json({ error: "Verification is not possible right now." });
+    }
+    if (!installation || installation.revoked_at) {
+      clearSessions(res);
+      return res.status(401).json({ error: "This device is not authorised." });
+    }
+    const installationArchive = (installation.archive_id as string | null) ?? undefined;
+    if (device.archiveId && installationArchive && device.archiveId !== installationArchive) {
+      clearSessions(res);
+      return res.status(401).json({ error: "This device is not authorised." });
+    }
+
+    let personQuery = supabase
+      .from("people")
+      .select(PROFILE_AUTH_COLUMNS)
+      .eq("id", claim.personId);
+    if (installationArchive) personQuery = personQuery.eq("archive_id", installationArchive);
+    const { data, error } = await personQuery.maybeSingle();
 
     // Management fails closed when the database cannot be reached. Christine's
     // display does not come through here, so her screen is unaffected.
@@ -756,6 +826,10 @@ export function requireRole(allowed: Role[]) {
             : "This profile is deactivated.",
       });
     }
+    if (profileSessionRevoked(profileIssuedAt(req), data.profile_sessions_valid_from)) {
+      clearSessions(res, { device: false });
+      return res.status(401).json({ error: "Your session has expired." });
+    }
     if (!allowed.includes(data.role as Role)) {
       return res.status(403).json({ error: "You do not have permission for this action." });
     }
@@ -764,7 +838,7 @@ export function requireRole(allowed: Role[]) {
     // family it does not belong to. A profile and an installation that
     // disagree are not a session at all.
     const archiveId = (data.archive_id as string | null) ?? undefined;
-    if (device.archiveId && archiveId && device.archiveId !== archiveId) {
+    if (installationArchive && archiveId && installationArchive !== archiveId) {
       return res.status(403).json({ error: "This device belongs to another archive." });
     }
 
@@ -794,7 +868,7 @@ export function requireRole(allowed: Role[]) {
 
     req.device = device;
     req.profile = { personId: data.id, name: data.name as string, role: data.role as Role, archiveId };
-    req.archiveId = archiveId ?? device.archiveId;
+    req.archiveId = archiveId ?? installationArchive;
     next();
   };
 }
@@ -837,14 +911,10 @@ export function requirePlatformOwner() {
      * guard exists for the one row it could never find.
      */
     const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
-    const archiveId = family?.archiveId ?? readProfile(req)?.archiveId;
-    if (!family?.familyId && !archiveId) return nothingHere();
+    if (!family?.familyId) return nothingHere();
 
     const query = supabase.from("families").select("id, platform_owner");
-    const { data, error } = await (family?.familyId
-      ? query.eq("id", family.familyId)
-      : query.eq("archive_id", archiveId!)
-    ).maybeSingle();
+    const { data, error } = await query.eq("id", family.familyId).maybeSingle();
 
     if (error) {
       console.error("[auth] could not verify the platform owner:", error.message);

@@ -323,7 +323,7 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
   const archive = requireArchive(req, res);
   if (!archive) return;
 
-  if (role !== "admin" && (await wouldLeaveNoAdmin(archive, req.params.id))) {
+  if (role !== "admin" && (await wouldLeaveNoAdmin(archive, req.params.id as string))) {
     return res.status(400).json({ error: NO_ADMIN_LEFT });
   }
 
@@ -373,7 +373,7 @@ peopleRouter.patch("/:id/status", requireRole(CAN_MANAGE_PEOPLE), async (req, re
   const archive = requireArchive(req, res);
   if (!archive) return;
 
-  if (status !== "active" && (await wouldLeaveNoAdmin(archive, req.params.id))) {
+  if (status !== "active" && (await wouldLeaveNoAdmin(archive, req.params.id as string))) {
     return res.status(400).json({ error: NO_ADMIN_LEFT });
   }
 
@@ -618,7 +618,7 @@ peopleRouter.delete("/:id", requireRole(CAN_DELETE), async (req, res) => {
     archive the last admin — including the caller — and leave the family with
     an archive nobody can manage.
   */
-  if (await wouldLeaveNoAdmin(archive, req.params.id)) {
+  if (await wouldLeaveNoAdmin(archive, req.params.id as string)) {
     return res.status(400).json({ error: NO_ADMIN_LEFT });
   }
 

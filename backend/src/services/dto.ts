@@ -64,6 +64,10 @@ export const PERSON_ADMIN_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_nu
  * "my info".
  */
 export const PERSON_SELF_COLUMNS = `${PERSON_MEMBER_COLUMNS}, email, contact_number, address`;
+
+/** Authentication state reloaded for every privileged device/profile read. */
+export const PROFILE_AUTH_COLUMNS =
+  "id, name, role, status, archived_at, archive_id, profile_sessions_valid_from";
 /**
  * Everything the platform owner's dashboard may ever learn about a family
  * (M55), written here so the whole disclosure can be read in one place.
@@ -216,4 +220,3 @@ export const CARD_COLUMNS =
   "kind, state, media_file_id, from_person_id, to_person_id, " +
   "recurrence, photo_mode, next_send_at, sent_at, delivered_at, returned_at, failed_at, " +
   "shipping_reference, shipping_carrier";
-

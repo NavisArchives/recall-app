@@ -61,10 +61,8 @@ const INSTALL = "aaaaaaaa-0000-0000-0000-0000000000f1";
 const ME = "aaaaaaaa-0000-0000-0000-0000000000ad";
 
 function session(archiveId: string, role = "admin") {
-  return [
-    `recall_device=${jwt.sign({ installationId: INSTALL, archiveId }, SECRET, { expiresIn: 3600 })}`,
-    `recall_profile=${jwt.sign({ personId: ME, name: "Andy", role, archiveId }, SECRET, { expiresIn: 3600 })}`,
-  ];
+  void archiveId, role;
+  return ["recall_family=owner-session-token"];
 }
 
 const CH_WEDDING = "ch-0000-0000-0000-000000000001";
@@ -83,8 +81,20 @@ function world(isOwner = true) {
         platform_owner: isOwner,
         subscription: null,
         payment_state: "active",
+        status: "active",
+        session_version: 1,
       },
     ],
+    family_sessions: [{
+      id: "owner-session",
+      family_id: "fam-1",
+      archive_id: MINE,
+      person_id: null,
+      role: null,
+      session_version: 1,
+      expires_at: "2099-01-01T00:00:00.000Z",
+      revoked_at: null,
+    }],
     people: [
       {
         id: ME,
