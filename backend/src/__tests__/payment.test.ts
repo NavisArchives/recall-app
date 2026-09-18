@@ -36,6 +36,7 @@ function device(archiveId: string) {
   return [`recall_device=${jwt.sign({ installationId: INSTALL, archiveId }, SECRET, { expiresIn: 3600 })}`];
 }
 function session(archiveId: string, role = "admin") {
+  if (archiveId === MINE) return ["recall_family=owner-session-token"];
   return [
     ...device(archiveId),
     `recall_profile=${jwt.sign({ personId: ME, name: "Andy", role, archiveId }, SECRET, {
@@ -71,8 +72,20 @@ function world(isOwner: boolean, payment: Record<string, unknown> = inState("non
         platform_owner: isOwner,
         subscription: null,
         ...payment,
+        status: "active",
+        session_version: 1,
       },
     ],
+    family_sessions: [{
+      id: "owner-session",
+      family_id: "fam-1",
+      archive_id: MINE,
+      person_id: null,
+      role: null,
+      session_version: 1,
+      expires_at: "2099-01-01T00:00:00.000Z",
+      revoked_at: null,
+    }],
     people: [{ id: ME, archive_id: MINE, name: "Andy", role: "admin", status: "active", archived_at: null }],
     installations: [{ id: INSTALL, archive_id: MINE, is_trusted: true, revoked_at: null }],
     "rpc:next_invoice_number": ["R-2026-0001"],
@@ -223,9 +236,21 @@ describe("the printed invoice", () => {
           display_name: "Huizenga",
           email: "andy@example.invalid",
           platform_owner: true,
+          status: "active",
+          session_version: 1,
           ...inState("invoiced"),
         },
       ],
+      family_sessions: [{
+        id: "owner-session",
+        family_id: "fam-1",
+        archive_id: MINE,
+        person_id: null,
+        role: null,
+        session_version: 1,
+        expires_at: "2099-01-01T00:00:00.000Z",
+        revoked_at: null,
+      }],
       people: [{ id: ME, archive_id: MINE, name: "Andy", role: "admin", address: "Kerkstraat 1, 8000 Brugge", status: "active", archived_at: null }],
       installations: [{ id: INSTALL, archive_id: MINE, is_trusted: true, revoked_at: null }],
       settings: [{ archive_id: MINE, display_name: "Christine" }],

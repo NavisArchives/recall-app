@@ -96,11 +96,12 @@ function world(over: Record<string, unknown[]> = {}) {
 function routePeopleSelect(): RecordedQuery | undefined {
   return recorder
     .forTable("people")
-    .find(
+    .filter(
       (q) =>
         q.op === "select" &&
         q.filters.some((f) => f.method === "eq" && f.column === "archive_id")
-    );
+    )
+    .at(-1);
 }
 
 beforeEach(() => world());

@@ -440,7 +440,7 @@ mediaFilesRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) 
 
   if (people !== undefined) {
     try {
-      await setMediaPeople(archive, req.params.id, people as string[], req.profile?.personId ?? null);
+      await setMediaPeople(archive, req.params.id as string, people as string[], req.profile?.personId ?? null);
     } catch (err) {
       return fail(res, 500, "The people could not be saved.", err);
     }

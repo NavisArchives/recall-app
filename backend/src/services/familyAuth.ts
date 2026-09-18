@@ -293,20 +293,30 @@ export async function readFamilySession(token: string | undefined): Promise<Fami
  * is (pairing, installation sign-in) use this instead of resolving first:
  * a stale key is evicted for being presented, not for being believable.
  */
-export async function revokeSessionByToken(token: string): Promise<void> {
-  await supabase
+export async function revokeSessionByToken(token: string): Promise<boolean> {
+  const { error } = await supabase
     .from("family_sessions")
     .update({ revoked_at: new Date().toISOString() })
     .eq("token_hash", hashToken(token))
     .is("revoked_at", null);
+  if (error) {
+    console.error("[family] could not revoke presented session:", error.message);
+    return false;
+  }
+  return true;
 }
 
-export async function revokeSession(sessionId: string): Promise<void> {
-  await supabase
+export async function revokeSession(sessionId: string): Promise<boolean> {
+  const { error } = await supabase
     .from("family_sessions")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", sessionId)
     .is("revoked_at", null);
+  if (error) {
+    console.error("[family] could not revoke session:", error.message);
+    return false;
+  }
+  return true;
 }
 
 /** Sign out everywhere: every remote session for this family, at once. */

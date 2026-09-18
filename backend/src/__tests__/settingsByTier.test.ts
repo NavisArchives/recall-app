@@ -86,6 +86,10 @@ describe("GET /api/settings chooses its columns by who is asking", () => {
   });
 
   it("a family member reads what the Settings page shows about her, not where the cards go", async () => {
+    recorder.responses.people = [
+      { id: AUNT, archive_id: ARCHIVE, name: "Aunt", role: "user", status: "active", archived_at: null },
+      { id: ADMIN, archive_id: ARCHIVE, name: "Claire", role: "admin", status: "active", archived_at: null },
+    ];
     const cols = await settingsColumns(withProfile(AUNT, "user"));
     expect(cols).toContain("birth_date");
     expect(cols).not.toContain("delivery_address");

@@ -46,14 +46,8 @@ const INSTALL = "aaaaaaaa-0000-0000-0000-0000000000f1";
 const ME = "aaaaaaaa-0000-0000-0000-0000000000ad";
 
 function session(archiveId: string) {
-  return [
-    `recall_device=${jwt.sign({ installationId: INSTALL, archiveId }, SECRET, { expiresIn: 3600 })}`,
-    `recall_profile=${jwt.sign(
-      { personId: ME, name: "Andy", role: "admin", archiveId },
-      SECRET,
-      { expiresIn: 3600 }
-    )}`,
-  ];
+  void archiveId;
+  return ["recall_family=owner-session-token"];
 }
 
 /** The signed-in family is, or is not, the platform owner. */
@@ -67,8 +61,20 @@ function asOwner(isOwner: boolean, over: Record<string, unknown[]> = {}) {
         email: "andy@example.invalid",
         created_at: "2026-01-01T00:00:00.000Z",
         platform_owner: isOwner,
+        status: "active",
+        session_version: 1,
       },
     ],
+    family_sessions: [{
+      id: "owner-session",
+      family_id: "fam-1",
+      archive_id: MINE,
+      person_id: null,
+      role: null,
+      session_version: 1,
+      expires_at: "2099-01-01T00:00:00.000Z",
+      revoked_at: null,
+    }],
     installations: [{ id: INSTALL, archive_id: MINE, revoked_at: null, is_trusted: true }],
     people: [
       {

@@ -24,6 +24,7 @@ import { withSnapshot } from "../services/snapshot.js";
 import { RESERVED_CHANNEL_NUMBERS } from "../lib/channelNumbers.js";
 import { logActivity, actorName, channelLabel } from "../services/activityLog.js";
 import { evaluateChannel } from "../services/suggestions.js";
+import { mayReadChannel, readableChannelIds } from "../services/channelVisibility.js";
 
 /**
  * The photographs, dressed for a client (059).
@@ -78,7 +79,6 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
   if (!archive) return;
   // Family-session members are people, not the display (M125/F39).
   const profile = await actingProfile(req);
-  const isCoAuthor = profile?.role === "co_author";
 
   // media_count lets the admin dashboard show totals without a second request.
   let query = supabase
@@ -129,21 +129,13 @@ channelsRouter.get("/", requireDevice, async (req, res) => {
     };
   });
 
-  if (isCoAuthor) {
-    const { data: grants } = await supabase
-      .from("channel_access")
-      .select("channel_id")
-      .eq("person_id", profile!.personId);
-
-    const granted = new Set((grants ?? []).map((g) => g.channel_id));
-
-    rows = rows.filter(
-      (c) =>
-        c.created_by === profile!.personId ||
-        c.privacy_level === 3 ||
-        (c.privacy_level === 2 && granted.has(c.id))
-    );
-  }
+  const readable = await readableChannelIds(
+    archive,
+    rows,
+    profile,
+    req.device?.isTrusted === true && !profile
+  );
+  rows = rows.filter((channel) => readable.has(channel.id));
 
   res.json(rows);
 });
@@ -155,6 +147,8 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
   if (!Number.isInteger(number)) {
     return res.status(400).json({ error: "Invalid channel number." });
   }
+
+  const profile = await actingProfile(req);
 
   // Kept as a snapshot so a Supabase outage shows Christine the archive she
   // saw yesterday rather than an error. Media URLs point at this backend and
@@ -225,6 +219,16 @@ channelsRouter.get("/:number", requireDevice, async (req, res) => {
   }
 
   if (!result.data) return res.status(404).json({ error: "Channel not found." });
+  if (
+    !(await mayReadChannel(
+      archive,
+      result.data,
+      profile,
+      req.device?.isTrusted === true && !profile
+    ))
+  ) {
+    return res.status(404).json({ error: "Channel not found." });
+  }
   res.json(result.stale ? { ...result.data, stale: true } : result.data);
 });
 
@@ -342,17 +346,7 @@ channelsRouter.get("/detail/:id", requireRole(CAN_WRITE_CONTENT), async (req, re
    */
   const isAdmin = req.profile!.role === "admin";
   const mine = channel.created_by === req.profile!.personId;
-  let mayRead = isAdmin || mine || channel.privacy_level === 3;
-
-  if (!mayRead && channel.privacy_level === 2) {
-    const { data: grant } = await supabase
-      .from("channel_access")
-      .select("channel_id")
-      .eq("channel_id", channel.id)
-      .eq("person_id", req.profile!.personId)
-      .maybeSingle();
-    mayRead = !!grant;
-  }
+  const mayRead = await mayReadChannel(archive, channel, req.profile!, false);
 
   // A channel they may not see is not "forbidden", it simply is not there —
   // the same answer a stranger's channel gives.
@@ -580,7 +574,7 @@ channelsRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
   if (tags !== undefined) {
     try {
       const ids = await resolveTags(archive, tags as string[], req.profile?.personId ?? null);
-      await setChannelTags(archive, req.params.id, ids);
+      await setChannelTags(archive, req.params.id as string, ids);
     } catch (err) {
       return fail(res, 500, "The tags could not be saved.", err);
     }

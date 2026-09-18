@@ -695,8 +695,11 @@ familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
 
 familyRouter.post("/logout", async (req, res) => {
   const session = await currentSession(req);
-  if (session) await revokeSession(session.id);
+  const revoked = session ? await revokeSession(session.id) : true;
   clearFamilyCookie(res);
+  if (!revoked) {
+    return res.status(503).json({ error: "Sign-out could not be completed. Please try again." });
+  }
   res.json({ ok: true });
 });
 

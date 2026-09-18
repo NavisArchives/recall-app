@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice, requireDeviceOrChooser, requireRole, archiveOf } from "../middleware/auth.js";
+import { requireDevice, requireDeviceOrChooser, requireRole, archiveOf, actingProfile } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE } from "../services/accessCodes.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "../services/media.js";
 import { openMedia, cacheStats } from "../services/mediaCache.js";
 import { hotGet, hotPut, coalesce, resizeImage, THUMB_WIDTHS } from "../services/mediaHotCache.js";
 import { rememberMedia, lookupMedia } from "../services/mediaIndex.js";
+import { mayReadChannel } from "../services/channelVisibility.js";
 
 export const mediaRouter = Router();
 
@@ -234,9 +235,42 @@ async function serve(
 // profile, so this is the guard that lets her screen work while still keeping
 // the archive off the open internet.
 mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
+  const archive = archiveOf(req);
+  const profile = await actingProfile(req);
+  const trustedDisplay = req.device?.isTrusted === true && !profile;
+
+  // A trusted display must be able to use its local media index offline. Every
+  // person-facing request, however, re-authorizes the media's parent channel
+  // before either a memoized path or cached bytes can be served.
+  if (!trustedDisplay) {
+    if (!archive || !profile) return res.status(404).json({ error: "Media not found." });
+
+    const { data: media, error: mediaError } = await supabase
+      .from("media_files")
+      .select("id, channel_id")
+      .eq("id", req.params.id)
+      .eq("archive_id", archive)
+      .is("archived_at", null)
+      .maybeSingle();
+    if (mediaError) return res.status(503).json({ error: "Media unavailable." });
+    if (!media?.channel_id) return res.status(404).json({ error: "Media not found." });
+
+    const { data: channel, error: channelError } = await supabase
+      .from("channels")
+      .select("id, created_by, privacy_level")
+      .eq("id", media.channel_id)
+      .eq("archive_id", archive)
+      .is("archived_at", null)
+      .maybeSingle();
+    if (channelError) return res.status(503).json({ error: "Media unavailable." });
+    if (!channel || !(await mayReadChannel(archive, channel, profile, false))) {
+      return res.status(404).json({ error: "Media not found." });
+    }
+  }
+
   const w = Number(req.query.w);
   const width = THUMB_WIDTHS.has(w) ? w : undefined;
-  await serve(res, await resolve(req.params.id, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archiveOf(req)), width);
+  await serve(res, await resolve(req.params.id as string, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archive), width);
 });
 
 /**
@@ -249,7 +283,7 @@ mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
 mediaRouter.get("/person/:id/photo", requireDeviceOrChooser, async (req, res) => {
   await serve(
     res,
-    await resolve(req.params.id, "people", "profile_picture_path", PROFILE_PICTURES_BUCKET, archiveOf(req))
+    await resolve(req.params.id as string, "people", "profile_picture_path", PROFILE_PICTURES_BUCKET, archiveOf(req))
   );
 });
 

@@ -7,8 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { WorkspaceTheme } from "@/lib/workspaceTheme";
+import { clearSessionCache } from "@/lib/sessionCache";
 
 export type Role = "user" | "admin" | "co_author";
 
@@ -107,16 +109,20 @@ export function isSubjectDevice(): boolean {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<SessionResponse>({ device: false, family: false, profile: null });
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
+    // Requests and cached payloads belong to the identity that started them.
+    // Session changes must not let a later family/profile observe those rows.
+    await clearSessionCache(queryClient);
     try {
       setState(await api.get<SessionResponse>("/auth/session"));
     } catch {
       setState({ device: false, family: false, profile: null });
     }
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     refresh().finally(() => setLoading(false));

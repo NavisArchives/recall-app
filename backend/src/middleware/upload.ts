@@ -48,6 +48,10 @@ export class UploadBudgetExceededError extends Error {
  * the failure mode neither is allowed to have alone.
  */
 export const MAX_REQUEST_BYTES = 200 * 1024 * 1024;
+export const MAX_UPLOAD_FILES = 20;
+// The richest current form sends five bounded metadata fields per file plus
+// the channel id. Keep this tied to the advertised file limit.
+export const MAX_UPLOAD_FIELDS = MAX_UPLOAD_FILES * 5 + 1;
 const MAX_CONCURRENT_UPLOADS = 4;
 
 const UPLOAD_DIR = path.resolve(process.cwd(), ".cache/uploads");
@@ -106,8 +110,8 @@ export const upload = multer({
   storage: boundedDiskStorage,
   limits: {
     fileSize: 50 * 1024 * 1024,
-    files: 20,
-    fields: 20,
+    files: MAX_UPLOAD_FILES,
+    fields: MAX_UPLOAD_FIELDS,
   },
 });
 

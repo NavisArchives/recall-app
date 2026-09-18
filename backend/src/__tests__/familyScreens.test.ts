@@ -140,7 +140,9 @@ describe("a family can see which machines are its screens", () => {
   it("asks only for this archive's screens, and only for trusted ones", async () => {
     await list(admin);
 
-    const read = recorder.forTable("installations").find((q) => q.op === "select");
+    const read = recorder
+      .forTable("installations")
+      .find((q) => q.op === "select" && q.filters.some((f) => f.column === "is_trusted"));
     expect(read?.filters).toEqual(
       expect.arrayContaining([
         { method: "eq", column: "archive_id", value: ARCHIVE },
