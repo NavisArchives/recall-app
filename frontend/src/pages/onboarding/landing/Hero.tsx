@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Wordmark } from "@/components/Wordmark";
 import { useLang } from "@/lib/publicLang";
 import { BARCELONA } from "./archive";
+import { TitleDot } from "./TitleDot";
 
 /**
  * Section 01 — the hero, from "Recall Website v3.dc.html".
@@ -118,8 +119,7 @@ export function Hero() {
             textWrap: "pretty",
           }}
         >
-          {t.title}
-          <span className="s-dot" style={{ width: ".14em", height: ".14em", marginLeft: ".1em" }} />
+          <TitleDot text={t.title} size=".14em" />
         </h1>
         <p
           style={{
