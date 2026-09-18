@@ -473,3 +473,31 @@
 @media (max-width: 760px) {
   .s-svc-screen { min-height: 0 !important; }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Two more of the front page's grids ("Recall Website v3.dc.html").
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The three how-it-works cards already collapse on their own `auto-fit`; the
+   class is the hook for the one thing auto-fit cannot do, which is keep the
+   middle card's routing diagram from being squeezed below its own drawing. */
+.s-how-grid > * { min-width: 0; }
+
+/* Four months, four bars. They sit side by side on a laptop and fold to two
+   rows on a phone — at 375px, four columns leave 78px each and the counts
+   (14, 63, 118, 204) stop being the point. */
+.s-months > * { flex: 1 1 0; }
+@media (max-width: 640px) {
+  .s-months {
+    flex-wrap: wrap;
+    row-gap: clamp(22px, 6vw, 34px);
+  }
+  .s-months > * { flex: 1 1 calc(50% - 16px); }
+}
+
+/* The workspace picture's tab row. Five pills overflow a phone, so below the
+   breakpoint it becomes something you can push sideways rather than something
+   with its last tab sliced off. */
+.s-ws-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+.s-ws-tabs::-webkit-scrollbar { display: none; }
+.s-ws-tabs > * { flex: none; }

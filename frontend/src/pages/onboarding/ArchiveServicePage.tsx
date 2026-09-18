@@ -710,7 +710,12 @@ export function ArchiveServicePage() {
               </button>
             </div>
           </nav>
-          <div className="absolute" style={{ top: 22, right: "clamp(23px, 1.6vw, 31px)" }}>
+          {/* Glass takes its tint from the text colour around it; on this
+              dark band that has to be stated. */}
+          <div
+            className="absolute"
+            style={{ top: 22, right: "clamp(23px, 1.6vw, 31px)", color: CREAM }}
+          >
             <LangToggle />
           </div>
         </div>

@@ -4,17 +4,24 @@ import { LANGS, useLang } from "@/lib/publicLang";
 /**
  * FR · NL · EN — the one control the public pages share for language.
  *
- * Closed, it is a single disc showing the language you are reading in. Open,
- * a white capsule grows downward with all three inside it as grey circles
- * (owner, 17 Sep 2026: "don't like the black design — do full white with
- * greyish circles").
+ * Closed, it is a single disc showing the language you are reading in. Open, a
+ * capsule grows downward with all three inside it, the current one ringed in
+ * the accent.
  *
- * IT LOST ITS `tone` PROP, and that is the point of the change rather than a
- * side effect. There used to be a dark treatment for the landing page's nav
- * and a light one for the paper pages, which meant one control with two
- * appearances and a prop somebody had to remember to pass — it shipped once
- * with nobody passing it at all. White with grey circles reads on both
- * grounds, so there is one drawing now and no prop to forget.
+ * IT IS GLASS (owner, 18 Sep 2026: "give it a modern, semi transparent
+ * design"). Everything it draws is `color-mix` against `currentColor` over a
+ * `backdrop-filter`, so the control has no colours of its own: it takes a
+ * tint from the text colour it stands in and blurs whatever is behind it. The
+ * white capsule this replaces was opaque, which was right when the public
+ * pages were all paper and wrong the moment the front page grew a dark hero
+ * for it to sit on.
+ *
+ * WHICH MEANS THE GROUND SETS `color`, and the default is the safe one. On a
+ * paper page it inherits the page's ink and is correct with nothing passed. A
+ * dark section sets `color: #F2F1EE` on the wrapper — SiteNav and the archive
+ * service's nav both do. Forgetting it does not fail silently the way the old
+ * `tone` prop did: it draws ink on near-black, which is visible immediately
+ * rather than in a screenshot three weeks later.
  *
  * It reads from LANGS rather than a list written here, so adding a fourth
  * language is one edit in publicLang and not a hunt for every place that
@@ -32,24 +39,11 @@ const SIZE = 40;
 const PAD = 6;
 const GAP = 8;
 
-/* Warm greys, not neutral ones: the whole site is built on a warm near-black
-   and a warm paper, and a true grey reads blue beside them. */
-const SHELL = "#fdfcfa";
-const SHELL_LINE = "rgba(20,19,15,.14)";
-const DISC_ON = "#d9d5cd";
-const DISC_OFF = "#edebe6";
-/*
-  The rings carry the shape, so they are not hairlines.
+/* Every value is a proportion of the text colour, so one set of numbers works
+   on paper and on near-black. */
+const tint = (pct: number) => `color-mix(in srgb, currentColor ${pct}%, transparent)`;
 
-  Measured on the paper pages: the grey disc against the page came out at
-  1.32:1 and a grey circle against the white capsule at 1.16:1 — the letters
-  inside are at 12-15:1 and identify each control perfectly well, but at those
-  fills you could not see there WAS a control until you looked for it. The
-  trigger's ring is the stronger of the two because it is the one that has to
-  be findable on a page that is nearly the same colour as it.
-*/
-const DISC_LINE = "rgba(20,19,15,.2)";
-const TRIGGER_LINE = "rgba(20,19,15,.34)";
+const GLASS = "blur(14px) saturate(1.35)";
 
 export function LangToggle() {
   const [lang, setLang] = useLang();
@@ -111,11 +105,12 @@ export function LangToggle() {
             Toggling the border width instead would move the disc by a pixel
             on every open.
           */
-          border: `1px solid ${open ? SHELL_LINE : "transparent"}`,
-          background: open ? SHELL : "transparent",
-          /* The capsule hangs over a photograph on the landing page; without
-             a shadow a white shape on a dark picture looks pasted on. */
-          boxShadow: open ? "0 14px 34px rgba(11,11,12,.28)" : "none",
+          border: `1px solid ${open ? tint(20) : "transparent"}`,
+          background: open ? tint(7) : "transparent",
+          backdropFilter: open ? GLASS : undefined,
+          WebkitBackdropFilter: open ? GLASS : undefined,
+          /* A shadow only where there is a panel to lift off the page. */
+          boxShadow: open ? "0 14px 34px rgba(11,11,12,.22)" : "none",
         }}
       >
         <button
@@ -129,9 +124,14 @@ export function LangToggle() {
           className="pressable inline-flex flex-none items-center justify-center uppercase transition-colors"
           style={{
             ...disc,
-            background: DISC_ON,
-            border: `1px solid ${TRIGGER_LINE}`,
-            color: "#14130f",
+            background: tint(10),
+            backdropFilter: GLASS,
+            WebkitBackdropFilter: GLASS,
+            /* The one place the control is not made of its own text colour:
+               the language you are reading in wears the accent, which is what
+               tells you the ring means "this one" and not "press here". */
+            border: `1.5px solid var(--s-red, #c13b22)`,
+            color: "currentColor",
           }}
         >
           {lang}
@@ -159,9 +159,11 @@ export function LangToggle() {
                   className="pressable inline-flex flex-none items-center justify-center uppercase transition-colors"
                   style={{
                     ...disc,
-                    background: DISC_OFF,
-                    border: `1px solid ${DISC_LINE}`,
-                    color: "rgba(20,19,15,.62)",
+                    background: tint(6),
+                    backdropFilter: GLASS,
+                    WebkitBackdropFilter: GLASS,
+                    border: `1px solid ${tint(26)}`,
+                    color: tint(72),
                   }}
                 >
                   {l}
