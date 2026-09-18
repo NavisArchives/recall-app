@@ -56,8 +56,8 @@ const CREAM = "#F2F1EE";
 
 const PHOTO = {
   hero: "/site/geraldine-11.jpg",
-  work: "/site/geraldine-7.jpg",
-  scan: "/site/geraldine-8.jpg",
+  work: "/site/geraldine-11.jpg",
+  scan: "/site/christine-window.jpg",
   window: "/site/christine-window.jpg",
   holiday: "/site/sicily.jpg",
 } as const;
