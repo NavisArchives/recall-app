@@ -68,7 +68,21 @@ const COPY = {
  */
 export function HeroGround({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden" style={{ background: "var(--s-dark)" }}>
+    /*
+      IT FILLS THE SCREEN (owner, 18 Sep 2026). The hero is the first thing a
+      stranger sees and it should be the only thing, so the dark band is a full
+      viewport tall and the section inside it takes the space the nav does not.
+      `min-h`, not `h`: on a phone the hero's own content is taller than the
+      screen and must be allowed to grow rather than be clipped.
+
+      `dvh` rather than `vh` — on iOS `100vh` counts the address bar that is
+      not actually there, so a `vh` hero is cut off at the bottom until you
+      scroll. `dvh` is the height the page really has.
+    */
+    <div
+      className="relative flex flex-col overflow-hidden"
+      style={{ background: "var(--s-dark)", minHeight: "100dvh" }}
+    >
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           className="absolute inset-0"
@@ -101,7 +115,10 @@ export function Hero() {
   return (
     <section
       id="top"
-      className="s-wrap relative grid items-center"
+      /* `flex-1` so the hero takes whatever the nav leaves and centres in it,
+         which is what makes the band exactly one screen rather than one screen
+         plus however tall the content happens to be. */
+      className="s-wrap relative grid flex-1 items-center"
       style={{
         gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))",
         gap: 56,
