@@ -1,121 +1,115 @@
-import type { CSSProperties, ReactNode } from "react";
-import { Link } from "react-router-dom";
-
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { Wordmark } from "@/components/Wordmark";
 import { useLang } from "@/lib/publicLang";
 
 /**
- * Section 10 — Pricing, from the owner's design ("Recall Website.dc.html",
- * design project 6d67cd0d, 17 Sep 2026).
+ * Section 10 — pricing, from "Recall Website v3.dc.html".
  *
- * The section makes one argument and the layout carries it: the monthly fee
- * is the same whichever way you start, so €25 a month is said ONCE, at the
- * top, in the biggest type on the page. The two cards below it differ in
+ * The section makes one argument and the layout carries it: the monthly fee is
+ * the same whichever way you start, so €25 a month is said ONCE, beside the
+ * heading, in the biggest type on the page. The two cards below differ in
  * exactly one number — the one-time setup — and that is the number each card
  * puts in its own large type. The owner's decision, 17 Sep 2026: €25 must not
  * be printed three times.
  *
- * Full height and vertically centred, like the design's other full-screen
- * sections, so the two cards land together rather than arriving one at a time
- * on a scroll.
+ * v3 sharpens the lead. "You don't need the Dock to use Recall" is now the
+ * first sentence rather than an implication of the layout, because needing the
+ * hardware is the misreading this section exists to prevent.
+ *
+ * Both buttons go to /request. The design points them at an `#invite` anchor
+ * that does not exist on the page; asking for an invitation is a route.
  */
 
-/*
-  Figures and product names, kept out of COPY.
-
-  They are identical in all three languages, and holding them here means a
-  price can only be wrong in one place rather than three. "RECALL · DIGITAL"
-  and "RECALL DOCK" are product names, so they are not translated either.
-*/
-const PRICE = {
-  month: "€25",
-  year: "€275",
-  digital: "€75",
-  dock: "€490",
-} as const;
-
-const PLAN_NAME = {
-  digital: "RECALL · DIGITAL",
-  dock: "RECALL DOCK",
-} as const;
+const PRICE = { month: "€25", year: "€275", digital: "€75", dock: "€490" } as const;
+const PLAN = { digital: "RECALL · DIGITAL", dock: "RECALL DOCK" } as const;
 
 const COPY = {
   fr: {
     eyebrow: "PRIX",
     title: "Commencez avec l’écran que vous avez déjà.",
-    lead: "Recall est avant tout un logiciel. Pas de nouvelle télévision, pas de nouvel ordinateur — une seule installation, puis un abonnement mensuel unique, quelle que soit la façon dont vous commencez.",
+    lead: "Vous n’avez pas besoin du Dock pour utiliser Recall. Cela peut commencer sur une télévision déjà présente ; le Dock est pour les personnes qui profitent de commandes plus simples. Une seule installation, puis un abonnement mensuel unique, quelle que soit la façon dont vous commencez.",
     perMonth: "par mois",
-    fineYear: "OU {year} PAR AN · TVA 21% COMPRISE",
-    fineTerms: "RÉSILIABLE CHAQUE MOIS · SUR FACTURE",
+    fine: ["OU {year} PAR AN · TVA 21% COMPRISE", "RÉSILIABLE CHAQUE MOIS · SUR FACTURE"],
     setup: "installation unique",
-    cta: "Demander une invitation",
+    cta: "Parlons de Recall",
     digital: {
       body: "Utilisez Recall sur la télévision ou l’écran déjà présent dans la pièce, avec des commandes physiques simples.",
       note: "SUR UN ÉCRAN QUE VOUS AVEZ DÉJÀ",
       items: [
         "Nous l’installons avec vous, à distance",
         "Des cartes pour chaque canal",
-        "Fonctionne avec la télécommande qu’ils connaissent déjà",
+        "Des commandes physiques simples, aucune navigation d’application",
       ],
     },
     dock: {
-      body: "L’expérience physique complète : un boîtier média avec un clavier et un lecteur de cartes connecté.",
-      note: "LE DOCK INCLUS · VOUS LE GARDEZ",
+      body: "L’expérience physique complète : un hub média avec un clavier et un lecteur de cartes connectées.",
+      note: "LE DOCK COMPRIS · IL VOUS APPARTIENT",
       items: [
-        "Tout ce que comprend Digital",
+        "Tout ce que contient Digital",
         "Le dock, le clavier et le lecteur",
-        "Livré configuré, prêt à brancher",
+        "Livré installé et prêt à brancher",
       ],
     },
-    includesLabel: "L’ABONNEMENT MENSUEL COMPREND",
-    includes: ["L’ARCHIVE", "L’ESPACE DE TRAVAIL FAMILIAL", "LES CARTES POSTALES", "QUELQU’UN À QUI ÉCRIRE"],
+    includesLabel: "{month} PAR MOIS COMPREND",
+    includes: [
+      "LES ARCHIVES",
+      "L’ESPACE DE LA FAMILLE",
+      "LES CARTES POSTALES",
+      "UNE PERSONNE À QUI ÉCRIRE",
+      "VOS PHOTOS, EXPORTABLES À TOUT MOMENT",
+    ],
   },
   nl: {
     eyebrow: "PRIJZEN",
-    title: "Begin met het scherm dat u al heeft.",
-    lead: "Recall is in de eerste plaats software. Geen nieuwe televisie, geen nieuwe computer — één installatie en daarna één maandelijks bedrag, hoe u ook begint.",
+    title: "Begin met het scherm dat je al hebt.",
+    lead: "Je hebt de Dock niet nodig om Recall te gebruiken. Het kan beginnen op een televisie die er al staat; de Dock is voor mensen die baat hebben bij eenvoudigere bediening. Eén installatie, daarna één maandelijks abonnement, hoe je ook begint.",
     perMonth: "per maand",
-    fineYear: "OF {year} PER JAAR · INCL. 21% BTW",
-    fineTerms: "MAANDELIJKS OPZEGBAAR · MET FACTUUR",
+    fine: ["OF {year} PER JAAR · INCL. 21% BTW", "MAANDELIJKS OPZEGBAAR · MET FACTUUR"],
     setup: "eenmalige installatie",
-    cta: "Vraag een uitnodiging aan",
+    cta: "Praat met ons over Recall",
     digital: {
       body: "Gebruik Recall op de televisie of het scherm dat al in de kamer staat, met eenvoudige fysieke bediening.",
-      note: "OP EEN SCHERM DAT U AL HEEFT",
+      note: "OP EEN SCHERM DAT JE AL HEBT",
       items: [
-        "Wij zetten het samen met u op, op afstand",
+        "Wij installeren het samen met jou, op afstand",
         "Kaarten voor elk kanaal",
-        "Werkt met de afstandsbediening die ze al kennen",
+        "Eenvoudige fysieke bediening, geen app-navigatie",
       ],
     },
     dock: {
-      body: "De volledige fysieke ervaring: een mediahub met een toetsenbord en een aangesloten kaartlezer.",
-      note: "HET DOCK INBEGREPEN · BLIJFT VAN U",
+      body: "De volledige fysieke ervaring: een mediahub met een toetsenbord en een verbonden kaartlezer.",
+      note: "DE DOCK INBEGREPEN · VAN JOU",
       items: [
         "Alles uit Digital",
-        "Het dock, het toetsenbord en de lezer",
+        "De dock, het toetsenbord en de lezer",
         "Geleverd, ingesteld en klaar om in te pluggen",
       ],
     },
-    includesLabel: "HET MAANDBEDRAG OMVAT",
-    includes: ["HET ARCHIEF", "DE FAMILIEWERKRUIMTE", "POSTKAARTEN", "IEMAND OM TE MAILEN"],
+    includesLabel: "{month} PER MAAND OMVAT",
+    includes: [
+      "HET ARCHIEF",
+      "DE WERKRUIMTE VAN DE FAMILIE",
+      "POSTKAARTEN",
+      "EEN MENS OM TE MAILEN",
+      "JE FOTO’S, ALTIJD EXPORTEERBAAR",
+    ],
   },
   en: {
     eyebrow: "PRICING",
     title: "Start with the screen you already have.",
-    lead: "Recall is software-first. No new television, no new computer — one setup, then a single monthly fee whichever way you start.",
+    lead: "You don’t need the Dock to use Recall. It can begin on a television already in the home; the Dock is for people who benefit from simpler controls. One setup, then a single monthly fee whichever way you start.",
     perMonth: "a month",
-    fineYear: "OR {year} A YEAR · INCL. 21% VAT",
-    fineTerms: "CANCEL ANY MONTH · INVOICED",
+    fine: ["OR {year} A YEAR · INCL. 21% VAT", "CANCEL ANY MONTH · INVOICED"],
     setup: "one-time setup",
-    cta: "Request an invitation",
+    cta: "Talk to us about Recall",
     digital: {
       body: "Use Recall on the television or screen already in the room, with simple physical controls.",
       note: "ON A SCREEN YOU ALREADY HAVE",
       items: [
         "We set it up with you, remotely",
         "Cards for every channel",
-        "Works with the remote they already know",
+        "Simple physical controls, no app navigation",
       ],
     },
     dock: {
@@ -127,108 +121,40 @@ const COPY = {
         "Delivered set up and ready to plug in",
       ],
     },
-    includesLabel: "THE MONTHLY FEE INCLUDES",
-    includes: ["THE ARCHIVE", "THE FAMILY WORKSPACE", "POSTCARDS", "A PERSON TO EMAIL"],
+    includesLabel: "{month} A MONTH INCLUDES",
+    includes: [
+      "THE ARCHIVE",
+      "THE FAMILY WORKSPACE",
+      "POSTCARDS",
+      "A PERSON TO EMAIL",
+      "YOUR PHOTOS, EXPORTABLE ANY TIME",
+    ],
   },
 } as const;
 
-/* ── the two rooms a card can be in ──────────────────────────────────────── */
+const MONO = "'Roboto Mono', monospace";
+const CREAM = "#F2F1EE";
 
-type Tone = {
-  card: CSSProperties;
-  name: string;
-  body: string;
-  rule: string;
-  price: string;
-  setup: string;
-  note: string;
-  item: string;
-  tick: string;
-};
-
-/*
-  The card is written out here rather than built from `.s-card`: the design
-  gives it a 24px radius against the kit's 20, a padding that clamps, and two
-  different grounds. Overriding three of the class's four properties would
-  read as a fight with the kit rather than a use of it — so the shell is one
-  local object and the two tones say only how they differ.
-*/
-const CARD_BASE: CSSProperties = {
-  borderRadius: 24,
-  padding: "clamp(26px,2.6vw,36px)",
-  display: "flex",
-  flexDirection: "column",
-  boxSizing: "border-box",
-};
-
-const TONES: Record<"light" | "dark", Tone> = {
-  light: {
-    card: { border: "1px solid rgba(var(--s-ink), .14)", background: "rgba(255,255,255,.62)" },
-    name: "rgba(var(--s-ink), .8)",
-    body: "rgba(var(--s-ink), .72)",
-    rule: "1px solid rgba(var(--s-ink), .14)",
-    price: "inherit",
-    setup: "rgba(var(--s-ink), .68)",
-    note: "rgba(var(--s-ink), .62)",
-    item: "rgba(var(--s-ink), .78)",
-    tick: "var(--s-red)",
-  },
-  dark: {
-    card: {
-      border: "1px solid rgba(255,255,255,.16)",
-      /*
-        The design's #14130F is the page's own ink, not the display's black
-        (--s-dark, #131110). The dock card is the page turned over, so it
-        takes the ink — which is also why it is not `.s-dark`.
-      */
-      background: "var(--s-ink-hex)",
-      color: "var(--s-paper)",
-      boxShadow: "0 30px 70px rgba(20,19,15,.3)",
-    },
-    name: "rgba(242,241,238,.86)",
-    body: "rgba(242,241,238,.78)",
-    rule: "1px solid rgba(255,255,255,.16)",
-    price: "var(--s-paper)",
-    setup: "rgba(242,241,238,.74)",
-    note: "rgba(242,241,238,.7)",
-    item: "rgba(242,241,238,.82)",
-    tick: "var(--s-amber)",
-  },
-};
-
-/**
- * The tick beside an included item.
- *
- * The stroke is set in `style` and not as the `stroke` attribute: var() is
- * not substituted in presentation attributes, so a token written there is
- * dropped and the tick loses its colour.
- */
-function Tick({ color }: { color: string }) {
+function Tick({ dark }: { dark: boolean }) {
   return (
     <svg
-      aria-hidden="true"
-      width="13"
-      height="13"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
-      style={{
-        flex: "none",
-        // Optical, not vertical-align: it lines the tick up with the x-height
-        // of the first line of the label beside it.
-        marginTop: 3,
-        fill: "none",
-        stroke: color,
-        strokeWidth: 2.6,
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
-      }}
+      fill="none"
+      stroke={dark ? "#C87941" : "var(--s-red)"}
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-[3px] flex-none"
+      aria-hidden
     >
-      <polyline points="4 12.5 9.5 18 20 6.5" />
+      <path d="M20 6L9 17l-5-5" />
     </svg>
   );
 }
 
 function Plan({
-  tone,
   name,
   badge,
   body,
@@ -236,175 +162,206 @@ function Plan({
   setup,
   note,
   items,
+  dark,
   cta,
 }: {
-  tone: Tone;
   name: string;
-  /** The dock card wears the mark; the digital one does not. */
   badge?: ReactNode;
   body: string;
   price: string;
   setup: string;
   note: string;
   items: readonly string[];
+  dark: boolean;
   cta: ReactNode;
 }) {
+  const ink = dark ? CREAM : "var(--s-ink-hex)";
+  const muted = dark ? "rgba(242,241,238,0.78)" : "rgba(var(--s-ink),0.72)";
+  const line = dark ? "rgba(255,255,255,.16)" : "rgba(var(--s-ink),0.14)";
+
   return (
-    <div style={{ ...CARD_BASE, ...tone.card }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <h3 style={{ margin: 0, font: "500 11.5px/1 'Roboto Mono', monospace", letterSpacing: ".2em", color: tone.name }}>
+    <div
+      className="flex flex-col"
+      style={{
+        border: `1px solid ${line}`,
+        borderRadius: 24,
+        padding: "clamp(26px,2.6vw,36px)",
+        background: dark ? "#141311" : "rgba(255,255,255,.4)",
+      }}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span
+          style={{
+            font: `500 11.5px/1 ${MONO}`,
+            letterSpacing: ".2em",
+            color: dark ? "rgba(242,241,238,0.86)" : "rgba(var(--s-ink),0.8)",
+          }}
+        >
           {name}
-        </h3>
+        </span>
         {badge}
       </div>
-
-      {/*
-        The floor is the design's: it holds the rule below at the same height
-        in both cards when one description runs a line shorter than the other.
-      */}
-      <p style={{ margin: "16px 0 0", font: "400 15px/1.6 Roboto, sans-serif", color: tone.body, minHeight: "3.2em" }}>
+      <p style={{ margin: "16px 0 0", font: "400 15px/1.6 Roboto, sans-serif", color: muted, minHeight: "3.2em" }}>
         {body}
       </p>
 
-      <div style={{ marginTop: 26, paddingTop: 24, borderTop: tone.rule }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 9, flexWrap: "wrap" }}>
-          <span style={{ font: "600 clamp(34px,3.6vw,46px)/1 Archivo, sans-serif", letterSpacing: "-.02em", color: tone.price }}>
+      <div style={{ marginTop: 26, paddingTop: 24, borderTop: `1px solid ${line}` }}>
+        <div className="flex items-baseline gap-[9px]">
+          <span
+            style={{
+              font: "600 clamp(34px,3.6vw,46px)/1 Archivo, sans-serif",
+              letterSpacing: "-.02em",
+              color: ink,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
             {price}
           </span>
-          <span style={{ font: "400 14px/1 Roboto, sans-serif", color: tone.setup }}>{setup}</span>
+          <span
+            style={{
+              font: "400 14px/1 Roboto, sans-serif",
+              color: dark ? "rgba(242,241,238,0.74)" : "rgba(var(--s-ink),0.68)",
+            }}
+          >
+            {setup}
+          </span>
         </div>
-        <div style={{ font: "400 10.5px/1 'Roboto Mono', monospace", letterSpacing: ".14em", color: tone.note, marginTop: 11 }}>
+        <div
+          style={{
+            font: `400 10.5px/1 ${MONO}`,
+            letterSpacing: ".14em",
+            color: dark ? "rgba(242,241,238,0.7)" : "rgba(var(--s-ink),0.62)",
+            marginTop: 11,
+          }}
+        >
           {note}
         </div>
       </div>
 
-      {/* A real list: three things are included, and a screen reader should
-          be told how many before reading them. */}
-      <ul style={{ listStyle: "none", margin: "24px 0 0", padding: 0, display: "grid", gap: 11 }}>
+      <div className="mt-6 grid gap-[11px]">
         {items.map((item) => (
-          <li key={item} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-            <Tick color={tone.tick} />
-            <span style={{ font: "400 14px/1.55 Roboto, sans-serif", color: tone.item }}>{item}</span>
-          </li>
+          <div key={item} className="flex items-start gap-2.5">
+            <Tick dark={dark} />
+            <span
+              style={{
+                font: "400 14px/1.55 Roboto, sans-serif",
+                color: dark ? "rgba(242,241,238,0.82)" : "rgba(var(--s-ink),0.78)",
+              }}
+            >
+              {item}
+            </span>
+          </div>
         ))}
-      </ul>
+      </div>
 
-      {/* `margin-top:auto` is what keeps the two buttons on one line across
-          the pair however far the lists above them differ in height. */}
       <div style={{ marginTop: "auto", paddingTop: 26 }}>{cta}</div>
     </div>
   );
 }
 
-/* ── the section ─────────────────────────────────────────────────────────── */
-
 export function Pricing() {
+  const navigate = useNavigate();
   const [lang] = useLang();
   const t = COPY[lang];
+  const ask = () => navigate("/request");
 
   return (
     <section
       id="pricing"
-      aria-labelledby="pricing-title"
-      className="s-rule"
-      style={{ minHeight: "100vh", boxSizing: "border-box", display: "flex", alignItems: "center" }}
+      className="s-rule flex items-center"
+      style={{ minHeight: "100vh", boxSizing: "border-box" }}
     >
       <div
-        className="s-wrap"
-        style={{ width: "100%", paddingTop: "clamp(56px,7vw,96px)", paddingBottom: "clamp(56px,7vw,96px)" }}
+        className="s-wrap w-full"
+        style={{ paddingTop: "clamp(56px,7vw,96px)", paddingBottom: "clamp(56px,7vw,96px)" }}
       >
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 28, flexWrap: "wrap" }}>
+        <div className="flex flex-wrap items-end justify-between gap-7">
           <div style={{ minWidth: 0 }}>
             <div className="s-eyebrow">{t.eyebrow}</div>
-            <h2 id="pricing-title" className="s-h2" style={{ maxWidth: "18ch" }}>
+            <h2 className="s-h2" style={{ maxWidth: "18ch" }}>
               {t.title}
             </h2>
-            <p className="s-lead s-lead--16" style={{ maxWidth: "48ch" }}>
+            <p
+              style={{
+                margin: "18px 0 0",
+                font: "400 16px/1.7 Roboto, sans-serif",
+                color: "rgba(var(--s-ink),0.72)",
+                maxWidth: "48ch",
+              }}
+            >
               {t.lead}
             </p>
           </div>
 
-          {/*
-            The monthly fee, said once for the whole section. It sits beside
-            the heading rather than inside either card because it belongs to
-            neither: both cards buy the same €25 a month.
-          */}
+          {/* The monthly fee, said once for the whole section. It belongs to
+              neither card: both buy the same €25 a month. */}
           <div style={{ textAlign: "right" }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>
-              <span style={{ font: "600 clamp(52px,6vw,84px)/0.9 Archivo, sans-serif", letterSpacing: "-.035em", color: "var(--s-red)" }}>
+            <div className="mt-3.5 flex items-baseline justify-end gap-2.5">
+              <span
+                style={{
+                  font: "600 clamp(52px,6vw,84px)/0.9 Archivo, sans-serif",
+                  letterSpacing: "-.035em",
+                  color: "var(--s-red)",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
                 {PRICE.month}
               </span>
               <span style={{ font: "500 clamp(16px,1.5vw,20px)/1 Roboto, sans-serif", color: "var(--s-red)" }}>
                 {t.perMonth}
               </span>
             </div>
-            <div style={{ font: "400 10.5px/1.9 'Roboto Mono', monospace", letterSpacing: ".12em", color: "rgba(var(--s-ink), .62)", marginTop: 14 }}>
-              {/* The figure is substituted rather than written into each
+            <div
+              style={{
+                font: `400 10.5px/1.9 ${MONO}`,
+                letterSpacing: ".12em",
+                color: "rgba(var(--s-ink),0.62)",
+                marginTop: 14,
+              }}
+            >
+              {/* The figures are substituted rather than written into each
                   language, so the three tables cannot drift apart on a price. */}
-              {t.fineYear.replace("{year}", PRICE.year)}
+              {t.fine[0].replace("{year}", PRICE.year)}
               <br />
-              {t.fineTerms}
+              {t.fine[1]}
             </div>
           </div>
         </div>
 
         <div
+          className="grid"
           style={{
-            display: "grid",
-            /*
-              The design says minmax(310px,1fr). `min(310px,100%)` is the same
-              two columns at every width the design was drawn at, and stops the
-              single column overflowing on a 320px phone, where 310px plus the
-              gutters is wider than the screen.
-            */
+            /* `min(310px,100%)` is the design's two columns at every width it
+               was drawn at, and stops the single column overflowing on a 320px
+               phone, where 310px plus the gutters is wider than the screen. */
             gridTemplateColumns: "repeat(auto-fit, minmax(min(310px, 100%), 1fr))",
             gap: "clamp(16px,2vw,24px)",
-            marginTop: "clamp(36px,4vw,54px)",
+            marginTop: "clamp(36px,4vw,56px)",
           }}
         >
           <Plan
-            tone={TONES.light}
-            name={PLAN_NAME.digital}
+            name={PLAN.digital}
             body={t.digital.body}
             price={PRICE.digital}
             setup={t.setup}
             note={t.digital.note}
             items={t.digital.items}
+            dark={false}
             cta={
-              <Link
-                to="/request"
-                className="s-btn s-btn--sm s-btn--line"
-                style={{ display: "block", textAlign: "center", borderColor: "rgba(var(--s-ink), .28)" }}
-              >
+              <button type="button" className="s-btn s-btn--line s-btn--sm s-btn--block" onClick={ask}>
                 {t.cta}
-              </Link>
+              </button>
             }
           />
-
           <Plan
-            tone={TONES.dark}
-            name={PLAN_NAME.dock}
+            name={PLAN.dock}
             badge={
               <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  background: "rgba(255,255,255,.1)",
-                  border: "1px solid rgba(255,255,255,.18)",
-                  /*
-                    The design draws a dot and the letters R-E-C-A-L-L by hand;
-                    this is the shared mark instead. Its dot is `--accent`, and
-                    on this near-black card the site's red is the one colour
-                    that disappears — so the token is restated as the deep
-                    amber the design itself uses here, exactly as the dark
-                    workspace restates it.
-                  */
-                  ["--accent" as string]: "var(--s-amber-deep)",
-                } as CSSProperties}
+                className="inline-flex items-center gap-[7px]"
+                style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,.08)" }}
               >
-                <Wordmark size={10} />
+                <span className="block h-[5px] w-[5px] rounded-full" style={{ background: "#C87941" }} />
+                <Wordmark size={9} style={{ color: CREAM }} />
               </span>
             }
             body={t.dock.body}
@@ -412,41 +369,29 @@ export function Pricing() {
             setup={t.setup}
             note={t.dock.note}
             items={t.dock.items}
+            dark
             cta={
-              /*
-                The filled red button states its own colour inline: `.site
-                a:hover` repaints a link the site red, which on this button
-                would be red on red. An inline colour cannot be overridden by
-                that rule, which is the point.
-              */
-              <Link
-                to="/request"
-                className="s-btn s-btn--sm"
-                style={{ display: "block", textAlign: "center", background: "var(--s-red)", color: "var(--s-ground)" }}
-              >
+              <button type="button" className="s-btn s-btn--red s-btn--sm s-btn--block" onClick={ask}>
                 {t.cta}
-              </Link>
+              </button>
             }
           />
         </div>
 
         <div
-          className="s-rule"
+          className="s-rule flex flex-wrap items-center"
           style={{
-            display: "flex",
-            alignItems: "center",
             gap: "clamp(18px,3vw,44px)",
-            flexWrap: "wrap",
             marginTop: "clamp(28px,3vw,40px)",
             paddingTop: 24,
-            font: "400 10.5px/1 'Roboto Mono', monospace",
+            font: `400 10.5px/1 ${MONO}`,
             letterSpacing: ".14em",
-            color: "rgba(var(--s-ink), .66)",
+            color: "rgba(var(--s-ink),0.66)",
           }}
         >
-          <span>{t.includesLabel}</span>
+          <span>{t.includesLabel.replace("{month}", PRICE.month)}</span>
           {t.includes.map((item) => (
-            <span key={item} style={{ color: "rgba(var(--s-ink), .8)" }}>
+            <span key={item} style={{ color: "rgba(var(--s-ink),0.8)" }}>
               {item}
             </span>
           ))}

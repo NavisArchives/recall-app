@@ -1,55 +1,81 @@
-import { Fragment, type CSSProperties } from "react";
-
 import { useLang } from "@/lib/publicLang";
-import "../site.css";
 
 /**
- * 02 — The problem.
+ * Section 02 — the problem, from "Recall Website v3.dc.html".
  *
- * Built from the owner's design ("Recall Website.dc.html", design
- * project 6d67cd0d, 17 Sep 2026), section "02 The problem".
+ * v3 turned this section around. It used to open by describing the state of
+ * the world; it now opens by describing what the reader is already doing —
+ * "You may already be doing this for them" over five errands they will
+ * recognise. The argument is the same and lands harder: the memories are not
+ * lost, the route to them is.
  *
- * The middle of the section is a composed picture, not a random scatter: a
- * field of photo prints, note cards and voice notes drifting away from the
- * eye, over thin lines that all converge on one horizontal rule. Every
- * position, rotation and opacity below is the design's own. They fade as they
- * fall, which is the whole argument — the further from the front of your mind
- * a thing is, the fainter the route back to it.
+ * Underneath, the thing itself. A scattered field of photographs, notes and
+ * tapes, each hanging by a thin line from one horizontal rule — a life's
+ * worth of material, and every piece of it reachable only by going down a
+ * wire. Then the five questions that journey actually asks, as a chain, with
+ * the last one red because it is the one people give up on.
+ *
+ * THE SCATTER IS DATA, not twelve hand-placed spans. The design repeats one
+ * card twelve times at different angles, opacities and offsets, so it is a
+ * list here; a thirteenth is one line, and none of them can drift out of the
+ * rhythm the design set.
  */
 
 const COPY = {
   fr: {
-    eyebrow: "LE PROBLÈME",
-    heading: "Notre monde numérique est éparpillé et difficile à parcourir.",
-    lead: "Rien n’a été perdu. Tout est simplement réparti entre des téléphones, des ordinateurs, des comptes et des tiroirs — et chaque chemin pour y revenir vous demande de vous souvenir de l’endroit où vous l’avez rangé.",
-    reach: "POUR RETROUVER LA MOINDRE CHOSE",
-    // The narrow no-break space before a French question mark is deliberate,
-    // and written as an escape so it cannot be mistaken for a plain space.
+    eyebrow: "CELA VOUS PARLE ?",
+    heading: "Vous le faites peut-être déjà pour eux.",
+    errands: [
+      "Retrouver des photos quand ils les demandent.",
+      "Ouvrir la bonne application.",
+      "Expliquer où se trouve quelque chose.",
+      "Renvoyer la même information.",
+      "Rappeler sur quel bouton appuyer.",
+    ],
+    nothingLost:
+      "Rien de ce qui compte n’a disparu. C’est le chemin pour y accéder qui est devenu trop difficile.",
+    reach: "POUR ATTEINDRE QUOI QUE CE SOIT",
     questions: [
-      "QU’EST-CE QUE JE VEUX ?",
-      "OÙ EST-CE ?",
-      "QUEL APPAREIL ?",
-      "QUELLE APPLICATION ?",
-      "COMMENT Y ARRIVER ?",
+      "QUE VEUX-JE ?",
+      "OÙ EST-CE ?",
+      "QUEL APPAREIL ?",
+      "QUELLE APPLI ?",
+      "COMMENT J’Y ARRIVE ?",
     ],
   },
   nl: {
-    eyebrow: "HET PROBLEEM",
-    heading: "Onze digitale wereld ligt verspreid en is moeilijk te doorzoeken.",
-    lead: "Er is niets verloren. Het staat gewoon verspreid over telefoons, laptops, accounts en laden — en elke weg terug vraagt u om te onthouden waar u het hebt opgeborgen.",
-    reach: "OM ER IETS VAN TERUG TE VINDEN",
+    eyebrow: "KLINKT DIT BEKEND?",
+    heading: "Misschien doe je dit al voor hen.",
+    errands: [
+      "Foto’s zoeken wanneer ze erom vragen.",
+      "De juiste app openen.",
+      "Uitleggen waar iets staat.",
+      "Dezelfde informatie opnieuw sturen.",
+      "Eraan herinneren op welke knop te drukken.",
+    ],
+    nothingLost:
+      "Niets van wat telt is verdwenen. De weg ernaartoe is te moeilijk geworden.",
+    reach: "OM ER IETS VAN TE BEREIKEN",
     questions: [
       "WAT WIL IK?",
       "WAAR STAAT HET?",
       "WELK TOESTEL?",
       "WELKE APP?",
-      "HOE GERAAK IK ERBIJ?",
+      "HOE GERAAK IK ER?",
     ],
   },
   en: {
-    eyebrow: "THE PROBLEM",
-    heading: "Our digital world is scattered and hard to navigate.",
-    lead: "Nothing has been lost. It is simply spread across phones, laptops, accounts and drawers — and every route back to it asks you to remember where you put it.",
+    eyebrow: "DOES THIS SOUND FAMILIAR?",
+    heading: "You may already be doing this for them.",
+    errands: [
+      "Finding photographs when they ask.",
+      "Opening the right app.",
+      "Explaining where something is.",
+      "Sending the same information again.",
+      "Reminding them which button to press.",
+    ],
+    nothingLost:
+      "Nothing that matters has disappeared. The route to it has become too difficult.",
     reach: "TO REACH ANY OF IT",
     questions: [
       "WHAT DO I WANT?",
@@ -61,43 +87,40 @@ const COPY = {
   },
 } as const;
 
-/* ── the field ──────────────────────────────────────────────────────────── */
+type Piece =
+  | { kind: "photo"; src: string; w: number; h: number }
+  | { kind: "note"; w: number; h: number }
+  | { kind: "tape"; w: number; h: number };
 
-type Place = { left: string; top: string; rotate: number; opacity: number };
+interface Scattered {
+  left: number;
+  top: number;
+  rot: number;
+  op: number;
+  piece: Piece;
+}
 
-type Scrap =
-  | (Place & { kind: "photo"; src: string; w: number; h: number })
-  | (Place & { kind: "note"; w: number; h: number })
-  | (Place & { kind: "voice"; w: number });
-
-/**
- * The scatter, in the design's order — front row first, then the middle band,
- * then the two that have nearly gone. Two photographs appear twice at
- * different sizes and opacities; that is the design's doing, and it reads as
- * the same picture filed in two places, which is the point of the section.
- */
-const SCRAPS: Scrap[] = [
-  { kind: "photo", src: "/site/geraldine-8.jpg", w: 104, h: 75, left: "2%", top: "6%", rotate: -6, opacity: 1 },
-  { kind: "note", w: 64, h: 70, left: "17%", top: "0%", rotate: 4, opacity: 0.96 },
-  { kind: "photo", src: "/site/christine-window.jpg", w: 92, h: 66, left: "31%", top: "11%", rotate: 5, opacity: 0.97 },
-  { kind: "voice", w: 120, left: "52%", top: "2%", rotate: -4, opacity: 0.94 },
-  { kind: "photo", src: "/site/geraldine-11.jpg", w: 96, h: 69, left: "70%", top: "9%", rotate: 6, opacity: 0.92 },
-  { kind: "voice", w: 112, left: "0%", top: "44%", rotate: 5, opacity: 0.88 },
-  { kind: "photo", src: "/site/geraldine-7.jpg", w: 88, h: 63, left: "20%", top: "48%", rotate: -5, opacity: 0.9 },
-  { kind: "note", w: 58, h: 64, left: "44%", top: "43%", rotate: 7, opacity: 0.86 },
-  { kind: "photo", src: "/site/geraldine-11.jpg", w: 92, h: 66, left: "58%", top: "47%", rotate: -3, opacity: 0.8 },
-  { kind: "note", w: 60, h: 66, left: "82%", top: "40%", rotate: -6, opacity: 0.74 },
-  { kind: "photo", src: "/site/geraldine-8.jpg", w: 86, h: 62, left: "10%", top: "78%", rotate: 3, opacity: 0.62 },
-  { kind: "voice", w: 108, left: "36%", top: "80%", rotate: -2, opacity: 0.52 },
+/* Straight from the design: twelve pieces, their angles and how far each has
+   faded. The order is the order they are drawn, so the later, fainter ones
+   sit under the earlier ones where they overlap. */
+const SCATTER: Scattered[] = [
+  { left: 2, top: 6, rot: -6, op: 1, piece: { kind: "photo", src: "/site/geraldine-8.jpg", w: 104, h: 75 } },
+  { left: 17, top: 0, rot: 4, op: 0.96, piece: { kind: "note", w: 64, h: 70 } },
+  { left: 31, top: 11, rot: 5, op: 0.97, piece: { kind: "photo", src: "/site/christine-window.jpg", w: 92, h: 66 } },
+  { left: 52, top: 2, rot: -4, op: 0.94, piece: { kind: "tape", w: 120, h: 30 } },
+  { left: 70, top: 9, rot: 6, op: 0.92, piece: { kind: "photo", src: "/site/geraldine-11.jpg", w: 96, h: 69 } },
+  { left: 0, top: 44, rot: 5, op: 0.88, piece: { kind: "tape", w: 112, h: 30 } },
+  { left: 20, top: 48, rot: -5, op: 0.9, piece: { kind: "photo", src: "/site/geraldine-7.jpg", w: 88, h: 63 } },
+  { left: 44, top: 43, rot: 7, op: 0.86, piece: { kind: "note", w: 58, h: 64 } },
+  { left: 58, top: 47, rot: -3, op: 0.8, piece: { kind: "photo", src: "/site/geraldine-11.jpg", w: 92, h: 66 } },
+  { left: 82, top: 40, rot: -6, op: 0.74, piece: { kind: "note", w: 60, h: 66 } },
+  { left: 10, top: 78, rot: 3, op: 0.62, piece: { kind: "photo", src: "/site/geraldine-8.jpg", w: 86, h: 62 } },
+  { left: 36, top: 80, rot: -2, op: 0.52, piece: { kind: "tape", w: 108, h: 30 } },
 ];
 
-/**
- * The lines behind the scatter, in the SVG's own 0–100 grid. The viewBox is
- * stretched (`preserveAspectRatio="none"`), so an x here is a percentage of
- * the field's width and a y a percentage of its height — which is how the
- * lines and the tick marks below stay on the same rule at any size.
- */
-const LINES = [
+/* The wires. Each is a line down to the rule at 36%; the last two come up
+   from below and bend, because their pieces lie under it. */
+const WIRES = [
   "M7.2 16.6 V36",
   "M20.4 10 V36",
   "M35.7 20.5 V36",
@@ -112,95 +135,46 @@ const LINES = [
   "M41.4 81 V70 H47.1 V36",
 ];
 
-/** The horizontal rule every line runs to. */
-const RULE = "M5.6 36 H85.2";
+const JOINTS = [7.2, 20.4, 35.7, 58, 74.9, 5.6, 24.5, 47.1, 62.7, 85.2, 14.4, 41.4];
 
-/**
- * The tick marks on the rule. Ten sit where a line meets it; the last two
- * (14.4, 41.4) sit above the two elbowed lines instead of at their ends. That
- * is how the design draws it, and it keeps the rule evenly punctuated.
- */
-const NODES = [7.2, 20.4, 35.7, 58, 74.9, 5.6, 24.5, 47.1, 62.7, 85.2, 14.4, 41.4];
-
-/** Bar heights of a voice note's waveform, in px. */
-const WAVE = [5, 18, 12, 14, 16, 8, 18, 9, 16, 15, 10];
-/** The first four bars are red: the chip is drawn part-way through playing. */
-const WAVE_PLAYED = 4;
-
-/** Line widths inside a note card, as percentages of the card's width. */
 const NOTE_LINES = [100, 86, 94, 62, 80, 50];
+const TAPE_BARS = [5, 18, 12, 14, 16, 8, 18, 9, 16, 15, 10];
 
-const SCRAP_FRAME: CSSProperties = {
-  position: "absolute",
-  boxShadow: "0 12px 28px rgba(var(--s-ink), .16)",
-  background: "#fbf8f1",
-  border: "1px solid rgba(var(--s-ink), 0.12)",
-  borderRadius: 4,
-  padding: 5,
-};
-
-function ScrapContents({ scrap }: { scrap: Scrap }) {
-  if (scrap.kind === "photo") {
+function Piece({ piece }: { piece: Piece }) {
+  if (piece.kind === "photo") {
     return (
       <span
-        style={{
-          display: "block",
-          width: scrap.w,
-          height: scrap.h,
-          overflow: "hidden",
-          background: "var(--s-slot)",
-        }}
+        className="block overflow-hidden"
+        style={{ width: piece.w, height: piece.h, background: "var(--s-slot)" }}
       >
-        <img src={scrap.src} alt="" loading="lazy" className="s-img" />
+        <img src={piece.src} alt="" className="block h-full w-full object-cover" />
       </span>
     );
   }
-
-  if (scrap.kind === "note") {
+  if (piece.kind === "note") {
     return (
       <span
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 5,
-          width: scrap.w,
-          height: scrap.h,
-          padding: "9px 8px",
-          boxSizing: "border-box",
-          background: "#fff",
-        }}
+        className="box-border flex flex-col gap-[5px]"
+        style={{ width: piece.w, height: piece.h, padding: "9px 8px", background: "#fff" }}
       >
-        {NOTE_LINES.map((pct, i) => (
-          <span key={i} style={{ height: 2, width: `${pct}%`, background: "rgba(var(--s-ink), 0.2)" }} />
+        {NOTE_LINES.map((w, i) => (
+          <span key={i} className="block h-[2px]" style={{ width: `${w}%`, background: "rgba(20,19,15,0.2)" }} />
         ))}
       </span>
     );
   }
-
   return (
     <span
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 7,
-        width: scrap.w,
-        height: 30,
-        padding: "0 9px",
-        boxSizing: "border-box",
-        background: "#fff",
-      }}
+      className="box-border flex items-center gap-[7px]"
+      style={{ width: piece.w, height: piece.h, padding: "0 9px", background: "#fff" }}
     >
-      <span style={{ width: 14, height: 14, borderRadius: "50%", background: "var(--s-red)", flex: "none" }} />
-      <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
-        {WAVE.map((h, i) => (
+      <span className="h-3.5 w-3.5 flex-none rounded-full" style={{ background: "var(--s-red)" }} />
+      <span className="flex items-center gap-[2px]">
+        {TAPE_BARS.map((h, i) => (
           <span
             key={i}
-            style={{
-              width: 2,
-              height: h,
-              borderRadius: 1,
-              background: i < WAVE_PLAYED ? "var(--s-red)" : "rgba(var(--s-ink), 0.28)",
-            }}
+            className="block w-[2px] rounded-[1px]"
+            style={{ height: h, background: i < 4 ? "var(--s-red)" : "rgba(20,19,15,0.28)" }}
           />
         ))}
       </span>
@@ -208,189 +182,164 @@ function ScrapContents({ scrap }: { scrap: Scrap }) {
   );
 }
 
-/* ── the question chain ─────────────────────────────────────────────────── */
-
-function Question({ text, answered = false }: { text: string; answered?: boolean }) {
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        padding: "13px 21px",
-        borderRadius: 999,
-        background: answered ? "var(--s-red)" : "#fff",
-        border: answered ? "1px solid var(--s-red)" : "1px solid rgba(var(--s-ink), 0.16)",
-        fontFamily: "'Roboto Mono', monospace",
-        fontSize: 12,
-        fontWeight: answered ? 500 : 400,
-        lineHeight: 1,
-        letterSpacing: ".1em",
-        color: answered ? "var(--s-ground)" : "rgba(var(--s-ink), 0.84)",
-        whiteSpace: "nowrap",
-        boxShadow: answered ? "none" : "0 4px 12px rgba(var(--s-ink), .06)",
-      }}
-    >
-      {text}
-    </span>
-  );
-}
-
-function Arrow() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="24"
-      height="8"
-      viewBox="0 0 24 8"
-      // stroke is set in `style`, not as a presentation attribute: var() is
-      // not substituted in presentation attributes, so the token would be
-      // dropped and the arrow would lose its colour entirely.
-      style={{ flex: "none", fill: "none", stroke: "rgba(var(--s-ink), 0.3)", strokeWidth: 1.3 }}
-    >
-      <path d="M0 4h20M17 1l3 3-3 3" />
-    </svg>
-  );
-}
-
-/* ── the section ────────────────────────────────────────────────────────── */
-
 export function Problem() {
   const [lang] = useLang();
   const t = COPY[lang];
 
   return (
-    <section className="s-wrap s-section s-rule">
+    <section className="s-wrap s-rule" style={{ paddingTop: 90, paddingBottom: 90 }}>
       <div className="s-eyebrow">{t.eyebrow}</div>
 
-      <div className="s-problem-head">
-        <h2 className="s-h2 s-h2--tight" style={{ maxWidth: "18ch" }}>
-          {t.heading}
-        </h2>
-        {/*
-          Not `.s-lead--16`: in this grid the paragraph is set beside the
-          heading with `align-items:start`, so it must begin at the same line
-          and carry no top margin. The design also runs it a touch looser and
-          a touch darker than the shared lead.
-        */}
-        <p
+      <div className="s-problem-head" style={{ marginTop: 20 }}>
+        <h2
           style={{
             margin: 0,
-            fontFamily: "Roboto, sans-serif",
-            fontSize: 16,
-            fontWeight: 400,
-            lineHeight: 1.7,
-            color: "rgba(var(--s-ink), 0.72)",
-            maxWidth: "40ch",
+            font: "600 clamp(30px,3.4vw,46px)/1.15 Archivo, sans-serif",
+            letterSpacing: "-.01em",
+            maxWidth: "18ch",
             textWrap: "pretty",
           }}
         >
-          {t.lead}
-        </p>
+          {t.heading}
+        </h2>
+        <div className="min-w-0">
+          {/* Five errands, one per line. They are a list, not a paragraph:
+              the recognition is in seeing them stack up. */}
+          <p
+            style={{
+              margin: 0,
+              font: "400 16px/1.9 Roboto, sans-serif",
+              color: "rgba(var(--s-ink),0.72)",
+              maxWidth: "40ch",
+            }}
+          >
+            {t.errands.map((line, i) => (
+              <span key={line}>
+                {i > 0 && <br />}
+                {line}
+              </span>
+            ))}
+          </p>
+          <p
+            style={{
+              margin: "20px 0 0",
+              font: "500 16px/1.7 Roboto, sans-serif",
+              color: "var(--s-ink-hex)",
+              maxWidth: "40ch",
+              textWrap: "pretty",
+            }}
+          >
+            {t.nothingLost}
+          </p>
+        </div>
       </div>
 
-      {/*
-        Decorative in full: the picture restates the sentence above it and says
-        nothing a reader would otherwise miss. Nothing inside is focusable, so
-        hiding it costs a keyboard or screen-reader visitor no route through
-        the page.
-      */}
-      <div className="s-problem-field" aria-hidden="true">
+      {/* The field. `preserveAspectRatio="none"` on the wires so they stretch
+          with the box and stay attached to the percentages the pieces sit at. */}
+      <div className="s-problem-field" style={{ marginTop: "clamp(40px,4.5vw,64px)" }}>
         <div className="s-problem-field-inner">
           <svg
-            aria-hidden="true"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
+            aria-hidden
+            className="pointer-events-none absolute inset-0 h-full w-full"
           >
-            {LINES.map((d) => (
-              <path
-                key={d}
-                d={d}
-                vectorEffect="non-scaling-stroke"
-                style={{ fill: "none", stroke: "rgba(var(--s-ink), .22)", strokeWidth: 1 }}
-              />
+            {WIRES.map((d) => (
+              <path key={d} d={d} fill="none" stroke="rgba(20,19,15,.22)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
             ))}
             <path
-              d={RULE}
+              d="M5.6 36 H85.2"
+              fill="none"
+              stroke="rgba(20,19,15,.3)"
+              strokeWidth="1.4"
               vectorEffect="non-scaling-stroke"
-              style={{ fill: "none", stroke: "rgba(var(--s-ink), .3)", strokeWidth: 1.4 }}
             />
           </svg>
 
-          {NODES.map((x, i) => (
+          {JOINTS.map((x) => (
             <span
-              key={`${x}-${i}`}
-              style={{
-                position: "absolute",
-                left: `${x}%`,
-                // 36% is where the rule sits in the SVG's stretched grid; the
-                // negative margin centres the 5px mark on it.
-                top: "36%",
-                width: 5,
-                height: 5,
-                margin: "-2.5px 0 0 -2.5px",
-                background: "rgba(var(--s-ink), .3)",
-                pointerEvents: "none",
-              }}
+              key={x}
+              aria-hidden
+              className="pointer-events-none absolute block h-[5px] w-[5px]"
+              style={{ left: `${x}%`, top: "36%", margin: "-2.5px 0 0 -2.5px", background: "rgba(20,19,15,.3)" }}
             />
           ))}
 
-          {SCRAPS.map((scrap) => (
+          {SCATTER.map((s, i) => (
             <span
-              key={`${scrap.kind}-${scrap.left}-${scrap.top}`}
+              key={i}
+              aria-hidden
+              className="absolute block"
               style={{
-                ...SCRAP_FRAME,
-                left: scrap.left,
-                top: scrap.top,
-                transform: `rotate(${scrap.rotate}deg)`,
-                opacity: scrap.opacity,
+                left: `${s.left}%`,
+                top: `${s.top}%`,
+                transform: `rotate(${s.rot}deg)`,
+                opacity: s.op,
+                background: "#FBF8F1",
+                border: "1px solid rgba(20,19,15,0.12)",
+                borderRadius: 4,
+                padding: 5,
+                boxShadow: "0 12px 28px rgba(20,19,15,.16)",
               }}
             >
-              <ScrapContents scrap={scrap} />
+              <Piece piece={s.piece} />
             </span>
           ))}
         </div>
       </div>
 
-      {/*
-        Smaller and tighter than `.s-label` (10.5px, .2em): it is a caption
-        under the picture rather than a label on a control.
-      */}
       <div
         style={{
-          fontFamily: "'Roboto Mono', monospace",
-          fontSize: 10.5,
-          fontWeight: 500,
-          lineHeight: 1,
+          font: "500 10.5px/1 'Roboto Mono', monospace",
           letterSpacing: ".2em",
           color: "var(--s-red)",
-          marginTop: "clamp(28px, 3vw, 44px)",
+          marginTop: "clamp(28px,3vw,44px)",
           textAlign: "center",
         }}
       >
         {t.reach}
       </div>
 
+      {/* The journey, said as the questions it actually asks. The last one is
+          filled because it is the one people give up on. */}
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "clamp(6px, 0.9vw, 12px)",
-          marginTop: 22,
-          flexWrap: "wrap",
-        }}
+        className="mt-[22px] flex flex-wrap items-center justify-center"
+        style={{ gap: "clamp(6px,0.9vw,12px)" }}
       >
-        {t.questions.map((text, i) => {
+        {t.questions.map((q, i) => {
           const last = i === t.questions.length - 1;
           return (
-            <Fragment key={text}>
-              <Question text={text} answered={last} />
-              {/* Each arrow is a sibling of the pills, not nested in one, so a
-                  wrapped row breaks between a pill and its arrow rather than
-                  dragging a pair off the edge. */}
-              {!last && <Arrow />}
-            </Fragment>
+            <span key={q} className="flex items-center" style={{ gap: "clamp(6px,0.9vw,12px)" }}>
+              <span
+                className="inline-flex items-center whitespace-nowrap"
+                style={{
+                  padding: "13px 21px",
+                  borderRadius: 999,
+                  background: last ? "var(--s-red)" : "#fff",
+                  border: `1px solid ${last ? "var(--s-red)" : "rgba(20,19,15,0.16)"}`,
+                  font: `${last ? 500 : 400} 12px/1 'Roboto Mono', monospace`,
+                  letterSpacing: ".1em",
+                  color: last ? "var(--s-ground)" : "rgba(20,19,15,0.84)",
+                  boxShadow: last ? "none" : "0 4px 12px rgba(20,19,15,.06)",
+                }}
+              >
+                {q}
+              </span>
+              {!last && (
+                <svg
+                  width="24"
+                  height="8"
+                  viewBox="0 0 24 8"
+                  fill="none"
+                  stroke="rgba(20,19,15,0.3)"
+                  strokeWidth="1.3"
+                  className="flex-none"
+                  aria-hidden
+                >
+                  <path d="M0 4h20M17 1l3 3-3 3" />
+                </svg>
+              )}
+            </span>
           );
         })}
       </div>

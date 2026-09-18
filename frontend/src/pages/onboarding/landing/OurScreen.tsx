@@ -1,315 +1,192 @@
 import { useLang } from "@/lib/publicLang";
+import { SHELF } from "./archive";
 
 /**
- * Section 05 — "What you see": the dark panel that shows the family
- * workspace, from "Recall Website.dc.html" (design project 6d67cd0d).
+ * Section 07 — the family's side, from "Recall Website v3.dc.html".
  *
- * The argument of the section is the contrast: the person's screen is one
- * channel at a time, and this is everything standing behind it. So the mock
- * is deliberately BUSY where the rest of the page is quiet — five tabs, a
- * count on Missions, three channels mid-edit.
+ * The counterpart to the section above it: her screen holds one photograph at
+ * a time, and this is the room where that gets decided. A picture of the
+ * workspace — the tab row, the shelf, the Add button — then four plain claims
+ * about what the family can do from anywhere, and the privacy line.
  *
- * It is a PICTURE of the workspace, never live data and never a working
- * control. Nothing in it is pressable, and the whole panel is announced as a
- * single image (see `role="img"` below).
+ * The shelf reads the shared `SHELF`, so the three channels here are the same
+ * three the rest of the page names. In the design the third is "06 The wedding
+ * day" while section 04 calls 06 something else; one archive, one 06.
+ *
+ * "SEE WHAT MATTERS" is deliberately the weakest claim on the page: it says
+ * which channels get opened and revisited, not what she felt. Insights measure
+ * visits, and a page that turns that into "we tell you what she loves" would
+ * be selling something the product does not do.
  */
-
-const IMG = {
-  sicily: "/site/sicily.jpg",
-  christine: "/site/christine-window.jpg",
-  geraldine11: "/site/geraldine-11.jpg",
-} as const;
-
-/** Keyed by channel number so the pictures cannot drift out of step with the words. */
-const TILE_IMG: Record<string, string> = {
-  "02": IMG.sicily,
-  "03": IMG.christine,
-  "06": IMG.geraldine11,
-};
-
-/*
-  The mock's two states. They live out here rather than in COPY because they
-  are layout, not language: the same tab is open and the same tab carries a
-  count in all three languages.
-*/
-const ACTIVE_TAB = 1; // Memory Shelf — the tab the picture is showing
-const BADGE_TAB = 3; // Missions — the only tab the design gives a count
-const BADGE_COUNT = "15"; // a figure, so it is the same in every language
 
 const COPY = {
   fr: {
-    eyebrow: "CE QUE VOUS VOYEZ",
-    title: "Une plateforme média simple sur leur écran. Une plateforme complexe sur la nôtre.",
-    lead: "Tout ce qui rend Recall simple pour la personne se passe en coulisses.",
-    mockLabel:
-      "Une image de l’espace de travail familial : l’onglet Armoire à souvenirs, avec trois canaux.",
-    tabs: ["Vue d’ensemble", "Armoire à souvenirs", "Cartes", "Missions", "Analyses"],
+    eyebrow: "LA FAMILLE LA FAIT VIVRE",
+    title: "Ils voient la simplicité. Vous la faites vivre.",
+    lead: "Tout ce qui est difficile se passe du côté de la famille, pour que le côté de la personne reste simple.",
+    tabs: ["Aperçu", "Étagère", "Cartes", "Missions", "Analyses"],
+    missions: "15",
     add: "+ Ajouter des souvenirs",
-    tiles: [
-      { n: "02", name: "Vacances", meta: "14 PHOTOS · 2 VOIX" },
-      { n: "03", name: "Voyage en famille en Grèce", meta: "22 PHOTOS · 1 VIDÉO" },
-      { n: "06", name: "Le jour du mariage", meta: "9 PHOTOS · 3 RÉCITS" },
+    metas: ["14 PHOTOS · 2 VOIX", "22 PHOTOS · 1 VIDÉO", "9 PHOTOS · 3 RÉCITS"],
+    cards: [
+      { name: "AJOUTER DE PARTOUT", body: "Enfants, petits-enfants et soignants contribuent à distance, depuis leur téléphone." },
+      { name: "GARDER DE L’ORDRE", body: "Photos, voix, récits et personnes restent ensemble dans des canaux qui ont du sens pour elle." },
+      { name: "VOIR CE QUI COMPTE", body: "Voyez quels canaux sont ouverts et réouverts, pour savoir quoi ajouter ensuite." },
+      { name: "CONTINUER À CONSTRUIRE", body: "De nouveaux souvenirs, récits et informations utiles peuvent être ajoutés aussi longtemps que cela compte." },
     ],
-    features: [
-      {
-        label: "MISSIONS INTELLIGENTES",
-        body: "Recall repère ce qui manque dans l’archive et en fait quelque chose que la famille peut prendre en main.",
-      },
-      {
-        label: "RECHERCHE & PERSONNES",
-        body: "Toute l’archive est consultable et intelligemment rangée — les personnes qui s’y trouvent comprises.",
-      },
-      {
-        label: "ANALYSES",
-        body: "Les familles voient quels canaux sont ouverts, combien de temps et à quelle fréquence — quel contenu compte.",
-      },
-      {
-        label: "COUCHE PHYSIQUE",
-        body: "Les cartes ouvrent des canaux. Les cartes postales ramènent des morceaux de l’archive dans le monde physique.",
-      },
-    ],
-    ai: {
-      label: "IA · EN DÉVELOPPEMENT",
-      body: "Des expériences sur mesure qui évoluent avec les capacités cognitives.",
-    },
+    privateLabel: "LEUR ARCHIVE RESTE PRIVÉE",
+    privateBody: "Seuls les membres invités de la famille voient l’espace de travail. Rien n’est public.",
   },
   nl: {
-    /* "JIJ", not "U": the rest of the Dutch on this site is informal — and
-       the section before this one says "WAT ZIJ ZIEN", so a formal "u" here
-       made two neighbours speak to the reader differently. */
-    eyebrow: "WAT JIJ ZIET",
-    title: "Een eenvoudig mediaplatform op hun scherm. Een complex platform op het onze.",
-    lead: "Alles wat Recall eenvoudig maakt voor de persoon, gebeurt achter de schermen.",
-    mockLabel:
-      "Een afbeelding van de familiewerkruimte: het tabblad Geheugenkast, met drie kanalen.",
-    tabs: ["Overzicht", "Geheugenkast", "Kaarten", "Missies", "Inzichten"],
+    eyebrow: "DE FAMILIE HOUDT HET LEVEND",
+    title: "Zij zien eenvoud. Jij houdt het levend.",
+    lead: "Alles wat moeilijk is gebeurt aan de kant van de familie, zodat de kant van de persoon eenvoudig kan blijven.",
+    tabs: ["Overzicht", "Rek", "Kaarten", "Missies", "Inzichten"],
+    missions: "15",
     add: "+ Herinneringen toevoegen",
-    tiles: [
-      { n: "02", name: "Vakanties", meta: "14 FOTO’S · 2 STEMMEN" },
-      { n: "03", name: "Familiereis naar Griekenland", meta: "22 FOTO’S · 1 VIDEO" },
-      { n: "06", name: "De trouwdag", meta: "9 FOTO’S · 3 VERHALEN" },
+    metas: ["14 FOTO’S · 2 STEMMEN", "22 FOTO’S · 1 VIDEO", "9 FOTO’S · 3 VERHALEN"],
+    cards: [
+      { name: "VOEG TOE VANAF OVERAL", body: "Kinderen, kleinkinderen en zorgverleners dragen van op afstand bij, vanaf hun eigen telefoon." },
+      { name: "HOUD HET GEORDEND", body: "Foto’s, stemmen, verhalen en mensen blijven samen in kanalen die iets voor haar betekenen." },
+      { name: "ZIE WAT TELT", body: "Zie welke kanalen geopend en heropend worden, zodat je weet wat je nog kunt toevoegen." },
+      { name: "BLIJF BOUWEN", body: "Nieuwe herinneringen, verhalen en nuttige informatie kunnen worden toegevoegd zolang het ertoe doet." },
     ],
-    features: [
-      {
-        label: "SLIMME MISSIES",
-        body: "Recall merkt wat er in het archief ontbreekt en maakt er iets van waar de familie mee aan de slag kan.",
-      },
-      {
-        label: "ZOEKEN & MENSEN",
-        body: "Het hele archief is doorzoekbaar en slim geordend — ook de mensen die erin voorkomen.",
-      },
-      {
-        label: "INZICHTEN",
-        body: "Families zien welke kanalen geopend worden, hoelang en hoe vaak — welke inhoud ertoe doet.",
-      },
-      {
-        label: "FYSIEKE LAAG",
-        body: "Kaarten openen kanalen. Postkaarten brengen stukken van het archief terug in de fysieke wereld.",
-      },
-    ],
-    ai: {
-      label: "AI · IN ONTWIKKELING",
-      body: "Ervaringen op maat die mee veranderen als de cognitieve mogelijkheden veranderen.",
-    },
+    privateLabel: "HUN ARCHIEF BLIJFT PRIVÉ",
+    privateBody: "Alleen uitgenodigde familieleden zien de werkruimte. Niets is openbaar.",
   },
   en: {
-    eyebrow: "WHAT YOU SEE",
-    title: "A simple media platform on their screen. A complex platform on ours.",
-    lead: "Everything that makes Recall simple for the person happens behind the scenes.",
-    mockLabel:
-      "A picture of the family workspace: the Memory Shelf tab, with three channels.",
+    eyebrow: "THE FAMILY KEEPS IT ALIVE",
+    title: "They see simplicity. You keep it alive.",
+    lead: "Everything difficult happens on the family side, so the person’s side can stay simple.",
     tabs: ["Overview", "Memory Shelf", "Cards", "Missions", "Insights"],
+    missions: "15",
     add: "+ Add memories",
-    tiles: [
-      { n: "02", name: "Holidays", meta: "14 PHOTOS · 2 VOICES" },
-      { n: "03", name: "Family trip to Greece", meta: "22 PHOTOS · 1 VIDEO" },
-      { n: "06", name: "The wedding day", meta: "9 PHOTOS · 3 STORIES" },
+    metas: ["14 PHOTOS · 2 VOICES", "22 PHOTOS · 1 VIDEO", "9 PHOTOS · 3 STORIES"],
+    cards: [
+      { name: "ADD FROM ANYWHERE", body: "Children, grandchildren and carers contribute remotely, from their own phones." },
+      { name: "KEEP IT ORGANISED", body: "Photos, voices, stories and people stay together in channels that mean something to her." },
+      { name: "SEE WHAT MATTERS", body: "See which channels are being opened and revisited, so you know what to add next." },
+      { name: "KEEP BUILDING", body: "New memories, stories and useful information can be added for as long as it matters." },
     ],
-    features: [
-      {
-        label: "INTELLIGENT MISSIONS",
-        body: "Recall detects what is missing in the archive and turns it into something the family can act on.",
-      },
-      {
-        label: "SEARCH & PEOPLE",
-        body: "The entire archive is searchable and intelligently organised — including the people inside it.",
-      },
-      {
-        label: "INSIGHTS",
-        body: "Families can see channel engagement, time spent and return patterns — what content matters.",
-      },
-      {
-        label: "PHYSICAL LAYER",
-        body: "Cards can open channels. Postcards can bring parts of the archive back into the physical world.",
-      },
-    ],
-    ai: {
-      label: "AI · IN DEVELOPMENT",
-      body: "Personalised experiences that adapt as cognitive abilities change.",
-    },
+    privateLabel: "THEIR ARCHIVE STAYS PRIVATE",
+    privateBody: "Only invited family members can see the workspace. Nothing is public.",
   },
 } as const;
 
-/* The paper ink at the three weights the design uses on this panel. */
-const PAPER = "#f2f1ee";
-const PAPER_SOFT = "rgba(242,241,238,.72)";
-const PAPER_TAB = "rgba(242,241,238,.75)";
+const MONO = "'Roboto Mono', monospace";
+const AMBER = "#E29A68";
+const CREAM = "#F2F1EE";
+const ACTIVE_TAB = 1;
 
 export function OurScreen() {
   const [lang] = useLang();
   const t = COPY[lang];
 
   return (
-    <section
-      className="s-dark"
-      style={{ position: "relative", overflow: "hidden", background: "var(--s-dark)" }}
-    >
-      {/*
-        The ground: a photograph blurred past recognition, warmed by an amber
-        wash and then pushed back down to near-black. It is the only section
-        with a photographic ground, which is what stops the dark panel reading
-        as a slab.
-      */}
-      <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        {/* Sits UNDER the photo, so it is what shows if the photo has not loaded. */}
+    <section className="relative overflow-hidden" style={{ background: "var(--s-dark)" }}>
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
+          className="absolute inset-0"
           style={{
-            position: "absolute",
-            inset: 0,
             background:
               "linear-gradient(118deg, rgba(200,121,65,.34) 0%, rgba(120,86,64,.34) 46%, rgba(19,17,16,.94) 100%)",
           }}
         />
-        {/* Oversized and inset past the edges: a 34px blur samples nothing at the
-            border otherwise, and the section would have a pale hairline frame. */}
         <img
-          src={IMG.geraldine11}
+          src="/site/geraldine-11.jpg"
           alt=""
-          loading="lazy"
-          style={{
-            position: "absolute",
-            inset: "-6%",
-            width: "112%",
-            height: "112%",
-            objectFit: "cover",
-            filter: "blur(34px) saturate(1.06)",
-            transform: "scale(1.08)",
-            display: "block",
-          }}
+          className="absolute block h-[112%] w-[112%] object-cover"
+          style={{ inset: "-6%", filter: "blur(34px) saturate(1.06)", transform: "scale(1.08)" }}
         />
         <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "linear-gradient(196deg, rgba(19,17,16,.62) 0%, rgba(19,17,16,.9) 82%)",
-          }}
+          className="absolute inset-0"
+          style={{ background: "linear-gradient(196deg, rgba(19,17,16,.62) 0%, rgba(19,17,16,.9) 82%)" }}
         />
       </div>
 
-      <div
-        className="s-wrap"
-        style={{ position: "relative", paddingTop: 96, paddingBottom: 96 }}
-      >
-        {/* .s-eyebrow is the red dot's red, which has too little contrast on
-            near-black. On this panel the design switches it to the amber. */}
-        <div className="s-eyebrow" style={{ color: "var(--s-amber)" }}>
-          {t.eyebrow}
-        </div>
-
-        {/* The design's ceiling is 44px, two above .s-h2--mid's; everything else
-            in the class pair is already the design's, so only the size is said
-            again here. */}
+      <div className="s-wrap relative" style={{ paddingTop: 96, paddingBottom: 96 }}>
+        <div style={{ font: `400 11px/1 ${MONO}`, letterSpacing: ".24em", color: AMBER }}>{t.eyebrow}</div>
         <h2
-          className="s-h2 s-h2--mid"
-          style={{ fontSize: "clamp(28px,3.2vw,44px)", color: PAPER, maxWidth: "24ch" }}
+          style={{
+            margin: "20px 0 0",
+            font: "600 clamp(28px,3.2vw,44px)/1.18 Archivo, sans-serif",
+            letterSpacing: "-.01em",
+            color: CREAM,
+            maxWidth: "24ch",
+            textWrap: "pretty",
+          }}
         >
           {t.title}
         </h2>
-
-        {/* .s-lead carries the ink colour for the light ground; on paper-on-dark
-            it has to be restated, or the lead renders near-black on near-black. */}
-        <p className="s-lead s-lead--16" style={{ color: PAPER_SOFT, maxWidth: "52ch" }}>
+        <p
+          style={{
+            margin: "18px 0 0",
+            font: "400 16px/1.6 Roboto, sans-serif",
+            color: "rgba(242,241,238,0.72)",
+            maxWidth: "52ch",
+          }}
+        >
           {t.lead}
         </p>
 
-        {/*
-          The workspace mock.
-
-          role="img" with one label: read element by element this is a jumble of
-          tab names and channel numbers with no reading order, and none of it is
-          real. The four blurbs below carry the meaning in prose. Nothing inside
-          is a <button> for the same reason — they are drawings of controls.
-        */}
+        {/* The workspace, as a picture of itself. */}
         <div
-          role="img"
-          aria-label={t.mockLabel}
+          className="mt-11"
           style={{
-            marginTop: 44,
             background: "rgba(255,255,255,.04)",
             border: "1px solid rgba(255,255,255,.1)",
             borderRadius: 22,
             padding: "22px 24px",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 16,
-              flexWrap: "wrap",
-            }}
-          >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Five tabs do not fit a 375px phone, and a picture of a tab bar
+                that is cut off is worse than one you can push. It scrolls
+                sideways below `sm`, the way the real tab bar does. */}
             <div
+              className="s-ws-tabs scroll-thin flex max-w-full items-center gap-[2px]"
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 2,
                 padding: 4,
                 background: "rgba(255,255,255,.05)",
                 border: "1px solid rgba(255,255,255,.08)",
                 borderRadius: 999,
-                flexWrap: "wrap",
               }}
             >
               {t.tabs.map((tab, i) => (
                 <span
                   key={tab}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap"
                   style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
                     padding: "8px 14px",
                     borderRadius: 999,
+                    background: i === ACTIVE_TAB ? CREAM : undefined,
                     font: `${i === ACTIVE_TAB ? 500 : 400} 12px/1 Roboto, sans-serif`,
-                    background: i === ACTIVE_TAB ? PAPER : undefined,
-                    color: i === ACTIVE_TAB ? "#141311" : PAPER_TAB,
+                    color: i === ACTIVE_TAB ? "#141311" : "rgba(242,241,238,.75)",
                   }}
                 >
                   {tab}
-                  {i === BADGE_TAB && (
+                  {i === 3 && (
                     <span
                       style={{
                         padding: "2px 6px",
                         borderRadius: 999,
                         background: "rgba(200,121,65,.18)",
-                        font: "500 9px/1 'Roboto Mono', monospace",
-                        color: "var(--s-amber)",
+                        font: `500 9px/1 ${MONO}`,
+                        color: AMBER,
                       }}
                     >
-                      {BADGE_COUNT}
+                      {t.missions}
                     </span>
                   )}
                 </span>
               ))}
             </div>
-
             <span
+              className="whitespace-nowrap"
               style={{
                 padding: "9px 18px",
                 borderRadius: 999,
-                background: PAPER,
+                background: CREAM,
                 font: "500 12px/1 Roboto, sans-serif",
                 color: "#141311",
               }}
@@ -319,50 +196,33 @@ export function OurScreen() {
           </div>
 
           <div
-            className="s-grid"
-            style={{
-              gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))",
-              gap: 14,
-              marginTop: 20,
-            }}
+            className="mt-5 grid gap-3.5"
+            style={{ gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))" }}
           >
-            {t.tiles.map((tile) => (
+            {SHELF.map((channel, i) => (
               <div
-                key={tile.n}
-                style={{
-                  border: "1px solid rgba(255,255,255,.1)",
-                  borderRadius: 14,
-                  overflow: "hidden",
-                }}
+                key={channel.n}
+                className="overflow-hidden"
+                style={{ border: "1px solid rgba(255,255,255,.1)", borderRadius: 14 }}
               >
                 <img
-                  src={TILE_IMG[tile.n]}
+                  src={channel.cover}
                   alt=""
-                  loading="lazy"
-                  style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }}
+                  className="block w-full object-cover"
+                  style={{ height: 96 }}
                 />
                 <div style={{ padding: "12px 14px" }}>
-                  <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                    <span style={{ font: "300 22px/1 Roboto, sans-serif", color: PAPER }}>
-                      {tile.n}
-                    </span>
-                    <span style={{ font: "500 13px/1 Roboto, sans-serif", color: PAPER }}>
-                      {tile.name}
+                  <span className="flex items-baseline gap-2">
+                    <span style={{ font: "300 22px/1 Roboto, sans-serif", color: CREAM }}>{channel.n}</span>
+                    <span style={{ font: "500 13px/1 Roboto, sans-serif", color: CREAM }}>
+                      {channel.title[lang]}
                     </span>
                   </span>
-                  {/* 8.5px is the mock's own scale, not body copy: the panel is a
-                      picture of a screen seen small, and real type here would make
-                      the tiles read as the page's content. */}
                   <span
-                    style={{
-                      display: "block",
-                      font: "400 8.5px/1 'Roboto Mono', monospace",
-                      letterSpacing: ".12em",
-                      color: "var(--s-amber)",
-                      marginTop: 8,
-                    }}
+                    className="mt-2 block"
+                    style={{ font: `400 8.5px/1 ${MONO}`, letterSpacing: ".12em", color: AMBER }}
                   >
-                    {tile.meta}
+                    {t.metas[i]}
                   </span>
                 </div>
               </div>
@@ -370,75 +230,35 @@ export function OurScreen() {
           </div>
         </div>
 
-        <div
-          className="s-grid"
-          style={{
-            gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))",
-            gap: 14,
-            marginTop: 16,
-          }}
-        >
-          {t.features.map((f) => (
+        <div className="mt-4 grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))" }}>
+          {t.cards.map((card) => (
             <div
-              key={f.label}
-              style={{
-                border: "1px solid rgba(255,255,255,.12)",
-                borderRadius: 18,
-                padding: 22,
-              }}
+              key={card.name}
+              style={{ border: "1px solid rgba(255,255,255,.12)", borderRadius: 18, padding: 22 }}
             >
-              {/* The design draws these as plain labels; they are the four
-                  sub-topics of the section, so they are real headings. */}
-              <h3
-                style={{
-                  margin: 0,
-                  font: "500 11px/1 'Roboto Mono', monospace",
-                  letterSpacing: ".18em",
-                  color: "var(--s-amber)",
-                }}
-              >
-                {f.label}
-              </h3>
+              <div style={{ font: `500 11px/1 ${MONO}`, letterSpacing: ".18em", color: AMBER }}>{card.name}</div>
               <p
                 style={{
                   margin: "12px 0 0",
                   font: "400 14px/1.6 Roboto, sans-serif",
-                  color: PAPER_SOFT,
+                  color: "rgba(242,241,238,0.72)",
                 }}
               >
-                {f.body}
+                {card.body}
               </p>
             </div>
           ))}
         </div>
 
         <div
-          style={{
-            marginTop: 16,
-            display: "inline-flex",
-            alignItems: "baseline",
-            gap: 12,
-            // Not in the design, which only ever drew this on a wide viewport:
-            // unwrapped, the sentence pushes the dashed box past the gutter.
-            flexWrap: "wrap",
-            border: "1px dashed rgba(255,255,255,.2)",
-            borderRadius: 12,
-            padding: "12px 18px",
-          }}
+          className="mt-4 inline-flex flex-wrap items-baseline gap-3"
+          style={{ border: "1px dashed rgba(255,255,255,.2)", borderRadius: 12, padding: "14px 18px" }}
         >
-          <span
-            style={{
-              font: "400 10px/1 'Roboto Mono', monospace",
-              letterSpacing: ".18em",
-              color: PAPER_SOFT,
-            }}
-          >
-            {t.ai.label}
+          <span style={{ font: `400 10px/1 ${MONO}`, letterSpacing: ".18em", color: "rgba(242,241,238,0.72)" }}>
+            {t.privateLabel}
           </span>
-          <span
-            style={{ font: "400 12.5px/1.5 Roboto, sans-serif", color: PAPER_SOFT }}
-          >
-            {t.ai.body}
+          <span style={{ font: "400 12.5px/1.5 Roboto, sans-serif", color: "rgba(242,241,238,0.72)" }}>
+            {t.privateBody}
           </span>
         </div>
       </div>
