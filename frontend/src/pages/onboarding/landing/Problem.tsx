@@ -104,17 +104,17 @@ interface Scattered {
    faded. The order is the order they are drawn, so the later, fainter ones
    sit under the earlier ones where they overlap. */
 const SCATTER: Scattered[] = [
-  { left: 2, top: 6, rot: -6, op: 1, piece: { kind: "photo", src: "/site/geraldine-8.jpg", w: 104, h: 75 } },
+  { left: 2, top: 6, rot: -6, op: 1, piece: { kind: "photo", src: "/site/geraldine-11.jpg", w: 104, h: 75 } },
   { left: 17, top: 0, rot: 4, op: 0.96, piece: { kind: "note", w: 64, h: 70 } },
   { left: 31, top: 11, rot: 5, op: 0.97, piece: { kind: "photo", src: "/site/christine-window.jpg", w: 92, h: 66 } },
   { left: 52, top: 2, rot: -4, op: 0.94, piece: { kind: "tape", w: 120, h: 30 } },
   { left: 70, top: 9, rot: 6, op: 0.92, piece: { kind: "photo", src: "/site/geraldine-11.jpg", w: 96, h: 69 } },
   { left: 0, top: 44, rot: 5, op: 0.88, piece: { kind: "tape", w: 112, h: 30 } },
-  { left: 20, top: 48, rot: -5, op: 0.9, piece: { kind: "photo", src: "/site/geraldine-7.jpg", w: 88, h: 63 } },
+  { left: 20, top: 48, rot: -5, op: 0.9, piece: { kind: "photo", src: "/site/sicily.jpg", w: 88, h: 63 } },
   { left: 44, top: 43, rot: 7, op: 0.86, piece: { kind: "note", w: 58, h: 64 } },
   { left: 58, top: 47, rot: -3, op: 0.8, piece: { kind: "photo", src: "/site/geraldine-11.jpg", w: 92, h: 66 } },
   { left: 82, top: 40, rot: -6, op: 0.74, piece: { kind: "note", w: 60, h: 66 } },
-  { left: 10, top: 78, rot: 3, op: 0.62, piece: { kind: "photo", src: "/site/geraldine-8.jpg", w: 86, h: 62 } },
+  { left: 10, top: 78, rot: 3, op: 0.62, piece: { kind: "photo", src: "/site/christine-window.jpg", w: 86, h: 62 } },
   { left: 36, top: 80, rot: -2, op: 0.52, piece: { kind: "tape", w: 108, h: 30 } },
 ];
 

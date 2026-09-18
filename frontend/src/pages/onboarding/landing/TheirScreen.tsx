@@ -28,9 +28,9 @@ const COPY = {
     hint: ["Utilisez les flèches pour", "la photo suivante"],
     position: "4 SUR 9",
     kicker: "album · ajouté par sa fille",
-    stillTitle: "MON JARDIN EN FRANCE",
+    stillTitle: "LA MAISON EN FRANCE",
     stillDate: "14 juin 1998",
-    stillBody: "Sur la Grand-Place, un après-midi de fête.",
+    stillBody: "Le premier soir, avant que personne n’ait défait ses valises.",
     who: "Sa fille",
     relation: "Fille",
   },
@@ -44,9 +44,9 @@ const COPY = {
     hint: ["Gebruik de pijlen voor", "de volgende foto"],
     position: "4 VAN 9",
     kicker: "album · toegevoegd door haar dochter",
-    stillTitle: "MIJN TUIN IN FRANKRIJK",
+    stillTitle: "HET HUIS IN FRANKRIJK",
     stillDate: "14 juni 1998",
-    stillBody: "Op de Grote Markt, een feestelijke namiddag.",
+    stillBody: "De eerste avond, voor iemand had uitgepakt.",
     who: "Haar dochter",
     relation: "Dochter",
   },
@@ -60,9 +60,9 @@ const COPY = {
     hint: ["Use the arrows for", "the next photo"],
     position: "4 OF 9",
     kicker: "album · added by her daughter",
-    stillTitle: "MY GARDEN IN FRANCE",
+    stillTitle: "THE HOUSE IN FRANCE",
     stillDate: "14 June 1998",
-    stillBody: "On the Grand-Place, a festive afternoon.",
+    stillBody: "The first evening, before anyone had unpacked.",
     who: "Her daughter",
     relation: "Daughter",
   },
@@ -72,14 +72,21 @@ const MONO = "'Roboto Mono', monospace";
 const CREAM = "#F2F1EE";
 const DIM = "rgba(242,241,238,0.72)";
 
-/* The six frames in the strip; the fourth is the one being shown. */
+/* The six frames in the strip; the fourth is the one being shown.
+   No cigarettes in the filmstrip: these are 74px but they are a picture of
+   her screen, and the point of the section is that it looks like her life.
+
+   THE CAPTION MATCHES THE PICTURE. The design captioned an interior "MY
+   GARDEN IN FRANCE / On the Grand-Place, a festive afternoon" — a garden, a
+   city square and a room, in one three-line caption. A screenshot nobody
+   believes is worse than no screenshot. */
 const STRIP = [
-  "/site/geraldine-7.jpg",
   "/site/geraldine-11.jpg",
-  "/site/geraldine-8.jpg",
+  "/site/sicily.jpg",
   "/site/christine-window.jpg",
   "/site/geraldine-11.jpg",
-  "/site/geraldine-8.jpg",
+  "/site/sicily.jpg",
+  "/site/christine-window.jpg",
 ];
 const SHOWING = 3;
 
@@ -222,7 +229,7 @@ export function TheirScreen() {
                         className="block flex-none overflow-hidden rounded-full"
                         style={{ width: 36, height: 36, border: "1px solid rgba(242,241,238,0.3)" }}
                       >
-                        <img src="/site/geraldine-7.jpg" alt="" className="block h-full w-full object-cover" />
+                        <img src="/site/geraldine-11.jpg" alt="" className="block h-full w-full object-cover" />
                       </span>
                       <span>
                         <span className="block" style={{ font: "400 12.5px/1 Roboto, sans-serif", color: CREAM }}>
@@ -239,7 +246,7 @@ export function TheirScreen() {
                   </div>
 
                   <div className="s-screen-still min-h-0 overflow-hidden" style={{ borderRadius: 12 }}>
-                    <img src="/site/geraldine-7.jpg" alt="" className="block h-full w-full object-cover" />
+                    <img src="/site/geraldine-11.jpg" alt="" className="block h-full w-full object-cover" />
                   </div>
                 </div>
 

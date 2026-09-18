@@ -37,10 +37,18 @@ export const GREECE: DemoChannel = {
   cover: "/site/geraldine-11.jpg",
 };
 
+/*
+  THE COVER IS NOT A SMOKING PHOTOGRAPH, and that is deliberate rather than
+  incidental. This one is shown at 430px in the hero of a product sold to
+  families caring for someone with dementia; two of the photographs in
+  public/site have a cigarette in them and neither belongs at that size on a
+  health page. They are still used as heavily blurred grounds, where nothing
+  is discernible, and nowhere else.
+*/
 export const BARCELONA: DemoChannel = {
   n: "06",
   title: { fr: "Notre voyage à Barcelone", nl: "Onze reis naar Barcelona", en: "Our trip to Barcelona" },
-  cover: "/site/geraldine-8.jpg",
+  cover: "/site/christine-window.jpg",
 };
 
 /** The three the workspace lists, in the order the shelf shows them. */
