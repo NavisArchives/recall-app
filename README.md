@@ -25,6 +25,23 @@ The backend is the sole trust boundary:
 
 ## Setup
 
+### Start the complete application
+
+After installing the backend and frontend dependencies once, start both from
+the repository root:
+
+```bash
+npm install
+npm run setup
+npm run dev
+```
+
+This starts the backend on http://localhost:4000 and the frontend on
+http://localhost:5173. Press Ctrl+C once to stop both processes.
+
+The project requires Node.js 22. With `nvm` installed, `nvm use` reads the
+version from `.nvmrc`.
+
 ### 1. Database
 
 In the Supabase SQL editor:
