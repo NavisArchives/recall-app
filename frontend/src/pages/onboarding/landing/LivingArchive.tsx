@@ -1,4 +1,5 @@
 import { useLang } from "@/lib/publicLang";
+import { TitleDot } from "./TitleDot";
 
 /**
  * Section 08 — a living archive, from "Recall Website v3.dc.html".
@@ -176,8 +177,7 @@ export function LivingArchive() {
               textWrap: "pretty",
             }}
           >
-            {t.not}
-            <span className="s-dot" style={{ width: ".12em", height: ".12em", marginLeft: ".06em" }} />
+            <TitleDot text={t.not} size=".12em" />
           </div>
           <div
             style={{
