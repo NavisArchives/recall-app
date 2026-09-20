@@ -501,3 +501,101 @@
 .s-ws-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
 .s-ws-tabs::-webkit-scrollbar { display: none; }
 .s-ws-tabs > * { flex: none; }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   The dark navs on a phone: one hamburger, one full-screen glass menu
+   (components/public/SiteMenu). Below 900px the row of links and the Sign
+   in pill are hidden and the burger takes the language disc's corner slot;
+   the disc itself moves inside the menu. Above it nothing changes.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The row of links in the bar (was an inline flex on both navs). */
+.s-nav-desktop { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+
+/* The page's corner, outside the column, where the switch has always stood.
+   Glass takes its tint from the text colour around it, so the dark band says
+   what that is. */
+.s-nav-corner { position: absolute; top: 22px; right: clamp(23px, 1.6vw, 31px); color: #f2f1ee; }
+.s-nav-lang { display: inline-block; }
+/* Scoped to the corner so this outranks .s-menu__disc's own display, which is
+   declared later in this file and would otherwise show the burger everywhere. */
+.s-nav-corner .s-nav-burger { display: none; }
+
+@media (max-width: 900px) {
+  .s-nav-desktop { display: none !important; }
+  .s-nav-lang { display: none; }
+  .s-nav-corner .s-nav-burger { display: inline-flex; }
+}
+
+/* A glass disc, the same drawing the language switch's trigger uses. */
+.s-menu__disc {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+}
+
+/* The overlay lives on <body>, outside .site, so its palette is stated here:
+   the page's paper on the display's black, the red dot for the mark. */
+.s-menu {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; flex-direction: column;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 clamp(20px, 5vw, 64px) 40px;
+  color: #f2f1ee;
+  background: rgba(11, 11, 12, 0.78);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(22px) saturate(1.3);
+  --accent: #c13b22;
+  animation: s-menu-in 0.22s ease;
+}
+@keyframes s-menu-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .s-menu { animation: none; } }
+
+/* The bar is the nav's height (26 + 40 + 26) so the mark and the disc sit
+   where the page's own did, and the X is exactly where the burger was. */
+.s-menu__bar { display: flex; align-items: center; justify-content: space-between; height: 92px; flex: none; }
+
+.s-menu__links { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid rgba(242, 241, 238, 0.14); }
+.s-menu__link {
+  display: block; padding: 22px 0;
+  border-bottom: 1px solid rgba(242, 241, 238, 0.14);
+  font: 400 26px/1.1 Roboto, sans-serif; letter-spacing: -0.01em;
+  color: #f2f1ee; text-decoration: none;
+}
+.s-menu__link:hover { color: #e29a68; }
+/* The page you are on is not a link (the archive service says the same). */
+.s-menu__link[aria-current="page"] { color: #e29a68; }
+
+.s-menu__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 22px 0; border-bottom: 1px solid rgba(242, 241, 238, 0.14);
+}
+.s-menu__label { font: 400 11px/1 "Roboto Mono", monospace; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(242, 241, 238, 0.6); }
+
+/* The kit's ghost pill, restated because .s-btn is scoped to .site. */
+.s-menu__btn {
+  padding: 14px 26px; border-radius: 999px;
+  border: 1px solid rgba(242, 241, 238, 0.35); background: transparent;
+  font: 500 15px/1 Roboto, sans-serif; color: #f2f1ee; white-space: nowrap;
+}
+.s-menu__btn:hover { border-color: rgba(242, 241, 238, 0.7); }
+
+/* The switch's three discs, laid flat; the one you are reading in wears the
+   accent ring, exactly as the popover's trigger does. */
+.s-menu__langs { display: flex; gap: 8px; }
+.s-menu__lang {
+  width: 40px; height: 40px; border-radius: 50%;
+  font: 400 12px/1 "Roboto Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase;
+  color: rgba(242, 241, 238, 0.72);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid rgba(242, 241, 238, 0.26);
+}
+.s-menu__lang[aria-pressed="true"] {
+  color: #f2f1ee;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 1.5px solid #c13b22;
+}

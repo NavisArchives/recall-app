@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 import { LangToggle } from "@/components/login/LangToggle";
+import { SiteMenu } from "@/components/public/SiteMenu";
 import { Wordmark } from "@/components/Wordmark";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import "./site.css";
@@ -647,7 +648,7 @@ export function ArchiveServicePage() {
   const [lang] = useLang();
   const t = COPY[lang];
 
-  const book = () => navigate("/request");
+  const book = () => navigate("/archive-service/book");
 
   const bookButton = (
     <button
@@ -692,7 +693,8 @@ export function ArchiveServicePage() {
                 {t.tagline}
               </span>
             </a>
-            <div className="flex flex-wrap items-center gap-[26px]">
+            {/* Hidden below 900px, where SiteMenu's burger takes over (site.css). */}
+            <div className="s-nav-desktop">
               <a href="/welcome#how" className="s-nav-link">
                 {t.navHow}
               </a>
@@ -712,11 +714,11 @@ export function ArchiveServicePage() {
           </nav>
           {/* Glass takes its tint from the text colour around it; on this
               dark band that has to be stated. */}
-          <div
-            className="absolute"
-            style={{ top: 22, right: "clamp(23px, 1.6vw, 31px)", color: CREAM }}
-          >
-            <LangToggle />
+          <div className="s-nav-corner">
+            <span className="s-nav-lang">
+              <LangToggle />
+            </span>
+            <SiteMenu />
           </div>
         </div>
 
