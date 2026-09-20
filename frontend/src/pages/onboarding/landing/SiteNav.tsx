@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { Wordmark } from "@/components/Wordmark";
 import { LangToggle } from "@/components/login/LangToggle";
+import { SiteMenu } from "@/components/public/SiteMenu";
 import { useLang } from "@/lib/publicLang";
 
 /**
@@ -107,7 +108,9 @@ export function SiteNav() {
           </span>
         </a>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 26, flexWrap: "wrap" }}>
+        {/* The row is a class, not an inline style, because below 900px it is
+            hidden and the phone menu (SiteMenu) takes its place. */}
+        <div className="s-nav-desktop">
           <a href="#how" className="s-nav-link">
             {t.how}
           </a>
@@ -140,17 +143,16 @@ export function SiteNav() {
         near-black hero into warm paper, so a switch pinned to the window would
         carry its treatment down over the light half.
       */}
-      <div
-        className="absolute"
-        /* The capsule is 54 wide inside a 40 slot, so it reaches 7px further
-           right than this value suggests — at 12px that left a 4px gutter on
-           a phone, against the 16px the rest of the layout keeps. */
-        /* The switch is glass and takes its tint from the text colour it
-           stands in, so the dark band has to say what that is. Without this
-           it inherits the page's ink and disappears on near-black. */
-        style={{ top: 22, right: "clamp(23px, 1.6vw, 31px)", color: "var(--s-paper)" }}
-      >
-        <LangToggle />
+      {/*
+        The same corner holds the phone menu's burger below 900px, so the one
+        control that survives on a phone stands exactly where the switch did.
+        The switch itself moves inside the menu there (site.css, .s-nav-*).
+      */}
+      <div className="s-nav-corner">
+        <span className="s-nav-lang">
+          <LangToggle />
+        </span>
+        <SiteMenu />
       </div>
     </div>
   );
