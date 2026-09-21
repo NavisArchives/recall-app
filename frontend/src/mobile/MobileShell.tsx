@@ -114,7 +114,9 @@ export function MobileShell() {
       */}
       <div
         {...attrs}
-        className="admin-contrast flex h-dvh flex-col"
+        /* `mobile-shell` scopes the phone's corner radii and date-field
+           rules in index.css to this tree alone. */
+        className="mobile-shell admin-contrast flex h-dvh flex-col"
         /* 058: the hard-coded black is the dark room's ground; a lit theme
            takes its own. Dark is byte-identical to before. */
         style={{ background: theme === "dark" ? "#0a0a0a" : "var(--ground)" }}

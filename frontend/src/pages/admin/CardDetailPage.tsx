@@ -345,7 +345,8 @@ export function CardDetailPage() {
               <button
                 type="button"
                 onClick={() => navigate(`/admin/edit-channel/${card.channel!.id}`)}
-                className="-my-3 py-3 text-[13px] underline underline-offset-2 sm:my-0 sm:py-0"
+                className="inline-flex h-8 items-center rounded-full border px-3.5 text-[12.5px] font-medium"
+                style={{ borderColor: "rgba(var(--ink),.22)" }}
               >
                 View channel
               </button>
