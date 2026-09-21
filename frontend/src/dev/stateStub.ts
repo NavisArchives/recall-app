@@ -195,6 +195,12 @@ const EMPTY_ANSWERS: Record<string, unknown> = {
     state indistinguishable from a stale queue.
   */
   "/owner/fulfilment": { queued: 0, inFlight: 0, oldest: null, cards: [] },
+  // routes/owner.ts — hardware the families asked for (052), nobody waiting.
+  // `waiting` is the route's own count of the rows, so zero beside `[]`.
+  "/owner/device-requests": { waiting: 0, requests: [] },
+  // routes/owner.ts — what has happened lately: a platform on which nothing
+  // has happened yet, from a database that answered.
+  "/owner/events": { events: [], database: "up" },
   // routes/owner.ts — the health body when the probe is up and every count
   // is a genuine zero. Zero and null are different answers on this page and
   // the difference is the whole of M221, so the *empty* state must be the
