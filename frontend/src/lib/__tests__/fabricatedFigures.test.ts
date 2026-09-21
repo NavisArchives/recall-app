@@ -463,6 +463,13 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
     "The INVITATIONS OUT half of the same pair, guarded by the same `doorFailed` " +
       "and reachable for the same reason."
   ),
+  "pages/owner/OwnerDashboard.tsx :: const events = (data?.events ?? []).slice": guarded(
+    "The console's LATELY list, the first consumer of `/owner/events`. The empty " +
+      "sentence ('New families and screens coming to life appear here') renders only " +
+      "inside `!isPending && !isError`, and the failed read says so in words first — " +
+      "and the route itself answers 503 on a failed read (M221), so `isError` is " +
+      "reachable. A platform that could not be read never looks like a quiet one."
+  ),
 
   // ── Narrowed, then counted ─────────────────────────────────────────────
   // The shape the census could not see until M221. Each one is a defaulted

@@ -1,13 +1,34 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Activity,
+  AlertTriangle,
+  Check,
+  ChevronRight,
+  Inbox,
+  LogOut,
+  MonitorSmartphone,
+  Printer,
+  Receipt,
+  Search,
+  X,
+} from "lucide-react";
 import { api, API_ORIGIN } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { OwnerSignIn } from "./OwnerSignIn";
-import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
+import { Wordmark } from "@/components/Wordmark";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
 import { PaymentCell, type FamilyPayment } from "./PaymentCell";
+import { OwnerSignIn } from "./OwnerSignIn";
+import {
+  OWNER_SWATCH,
+  OWNER_THEMES,
+  ownerThemeAttrs,
+  ownerThemeStyle,
+  useOwnerTheme,
+  type OwnerTheme,
+} from "./ownerTheme";
 
 /**
  * The platform owner's dashboard (M55) — information, never content.
@@ -110,7 +131,7 @@ interface FoundingInvitation {
   expires_at: string;
 }
 
-const HEAD = "px-3 py-2 text-left font-mono text-[10px] tracking-[0.16em] text-fg-faint";
+const HEAD = "px-3 py-2.5 text-left font-mono text-[10px] tracking-[0.16em] text-fg-faint";
 
 /** A figure, or a dash when that particular read failed (M221). */
 const count = (n: number | null) =>
@@ -124,45 +145,6 @@ function when(at: string | null) {
   if (days === 1) return "Yesterday";
   if (days < 30) return `${days} days ago`;
   return new Date(at).toLocaleDateString("en-GB", { dateStyle: "medium" });
-}
-
-/** Green, amber or red — three words, no charts. */
-function Status({
-  label,
-  state,
-  value,
-  note,
-}: {
-  label: string;
-  /** `idle` is "not answered yet" — grey, never a verdict. */
-  state: "ok" | "warn" | "bad" | "idle";
-  value: string;
-  note?: string | null;
-}) {
-  const colour =
-    state === "ok"
-      ? "var(--accent)"
-      : state === "warn"
-        ? "#d8a33c"
-        : state === "bad"
-          ? "var(--destructive-soft)"
-          : "rgba(var(--ink),.25)";
-  return (
-    <div className="flex-1 rounded-[12px] border border-line-soft px-4 py-3">
-      <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">{label}</p>
-      <p className="mt-1.5 flex items-center gap-2 text-sm">
-        <span
-          aria-hidden
-          className="inline-block h-2 w-2 flex-none rounded-full"
-          style={{ background: colour }}
-        />
-        {value}
-      </p>
-      {note && (
-        <p className="mt-1 break-words text-[11px] leading-[1.4] text-fg-faint">{note}</p>
-      )}
-    </div>
-  );
 }
 
 /**
@@ -224,8 +206,8 @@ function Doorstep() {
   const live = (data?.invitations ?? []).filter((i) => i.state === "waiting");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="flex flex-col rounded-[12px] border border-line-soft p-5">
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="owner-card flex flex-col p-5">
         <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">INVITE SOMEBODY</p>
 
         <form onSubmit={send} className="mt-3.5 flex flex-1 flex-col gap-3">
@@ -302,7 +284,7 @@ function Doorstep() {
         )}
       </div>
 
-      <div className="rounded-[12px] border border-line-soft p-5">
+      <div className="owner-card p-5">
         <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
           {/*
             The header must not contradict its own body (M221). Its sibling
@@ -361,7 +343,7 @@ function Doorstep() {
         </div>
       </div>
 
-      <div className="rounded-[12px] border border-line-soft p-5 lg:col-span-2">
+      <div className="owner-card p-5 lg:col-span-2">
         <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
           INVITATIONS OUT{doorPending || doorFailed ? "" : ` · ${live.length}`}
         </p>
@@ -494,7 +476,7 @@ function Fulfilment() {
   const cards = data?.cards ?? [];
 
   return (
-    <div className="mt-7">
+    <div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
           FULFILMENT — INTERNAL
@@ -517,9 +499,9 @@ function Fulfilment() {
       </div>
 
       {!isPending && !isError && cards.length > 0 && (
-        <div className="mt-3 rounded-[12px] border border-line-soft">
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0" style={{ background: "#161311" }}>
+        <div className="owner-card mt-3 overflow-auto">
+          <table className="w-full min-w-[820px] border-collapse">
+            <thead className="sticky top-0" style={{ background: "var(--owner-thead)" }}>
               <tr>
                 <th className={HEAD}>CARD</th>
                 <th className={HEAD}>DELIVER TO</th>
@@ -878,7 +860,7 @@ function DeviceRequests() {
   const rows = data?.requests ?? [];
 
   return (
-    <div className="mt-7">
+    <div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
           HARDWARE REQUESTS
@@ -895,9 +877,9 @@ function DeviceRequests() {
       </div>
 
       {!isPending && !isError && rows.length > 0 && (
-        <div className="mt-3 rounded-[12px] border border-line-soft">
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0" style={{ background: "#161311" }}>
+        <div className="owner-card mt-3 overflow-auto">
+          <table className="w-full min-w-[820px] border-collapse">
+            <thead className="sticky top-0" style={{ background: "var(--owner-thead)" }}>
               <tr>
                 <th className={HEAD}>DEVICE</th>
                 <th className={HEAD}>ASKED BY</th>
@@ -973,10 +955,653 @@ function ExportArchiveButton({
   );
 }
 
+/* ────────────────────────────────────────────────────────────── the console */
+
+type Tab = "overview" | "families" | "door" | "fulfilment" | "hardware";
+type FamilyFilter = "all" | "active" | "invoiced" | "noscreen" | "quiet";
+
+/** A family that has not been used for this long is worth a phone call. */
+const QUIET_DAYS = 14;
+/** The invoice sheet says "due in 14 days"; past that it is overdue here too. */
+const INVOICE_DUE_DAYS = 14;
+
+function daysSince(at: string | null | undefined): number | null {
+  if (!at) return null;
+  const ms = Date.now() - new Date(at).getTime();
+  return Number.isNaN(ms) ? null : Math.floor(ms / 86_400_000);
+}
+
+const TAB_LABEL: Record<Tab, string> = {
+  overview: "Overview",
+  families: "Families",
+  door: "Door",
+  fulfilment: "Postcards",
+  hardware: "Hardware",
+};
+
+const PLAN_LABEL: Record<FamilyPayment["state"], string> = {
+  none: "Not invoiced",
+  invoiced: "Invoiced",
+  active: "Active",
+  paused: "Paused",
+  closed: "Closed",
+};
+
+/*
+  The plan pill. Active green and paused red keep their own colours in every
+  theme (workspace-themes.css: "status pills that carry meaning"); only the
+  invoiced wash follows the accent. Same tones as PaymentCell's own pill, so
+  the table and the drawer never disagree about what a state looks like.
+*/
+function PlanBadge({ state }: { state: FamilyPayment["state"] }) {
+  const tone =
+    state === "active"
+      ? { background: "rgba(90,160,110,.18)", color: "var(--on-live, #8fd3a3)" }
+      : state === "invoiced"
+        ? { background: "var(--accent-tint)", color: "var(--accent-on-tint)" }
+        : state === "paused"
+          ? { background: "rgba(220,90,80,.16)", color: "#e8877a" }
+          : { background: "var(--owner-card-strong)", color: "var(--fg-faint)" };
+  return (
+    <span
+      className="inline-flex items-center rounded-full px-2 py-[3px] font-mono text-[9.5px] tracking-[0.14em]"
+      style={tone}
+    >
+      {PLAN_LABEL[state].toUpperCase()}
+    </span>
+  );
+}
+
+/** One figure the owner asked for by name, drawn large. */
+function Tile({
+  label,
+  value,
+  state,
+  note,
+}: {
+  label: string;
+  value: string;
+  /** `idle` is "not answered yet" — grey, never a verdict. */
+  state: "ok" | "warn" | "bad" | "idle";
+  note?: string | null;
+}) {
+  const colour =
+    state === "ok"
+      ? "var(--accent)"
+      : state === "warn"
+        ? "#d8a33c"
+        : state === "bad"
+          ? "var(--destructive-soft, #e8877a)"
+          : "rgba(var(--ink),.25)";
+  return (
+    <div className="owner-card flex min-w-0 flex-1 flex-col justify-between gap-3 px-4 py-3.5">
+      <p className="flex items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-fg-faint">
+        <span aria-hidden className="inline-block h-1.5 w-1.5 flex-none rounded-full" style={{ background: colour }} />
+        {label}
+      </p>
+      <p
+        className="truncate text-[26px] font-semibold leading-none tracking-[-0.02em]"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+        title={note ?? undefined}
+      >
+        {value}
+      </p>
+      {note && <p className="truncate text-[11px] leading-[1.4] text-fg-faint">{note}</p>}
+    </div>
+  );
+}
+
+/**
+ * The colour picker in the header. A circle showing the current swatch;
+ * pressed, it opens the five options. The word is always beside the colour.
+ */
+function ThemeMenu({ theme, onChoose }: { theme: OwnerTheme; onChoose: (t: OwnerTheme) => void }) {
+  const [open, setOpen] = useState(false);
+  const current = OWNER_SWATCH[theme];
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Colour: ${current.label}. Change the console's colour`}
+        title="Console colour"
+        className="pressable flex h-[38px] items-center gap-2.5 rounded-full pl-2 pr-3.5 text-[13px] leading-none"
+        style={{ border: "1px solid var(--owner-line)", background: "var(--owner-card)" }}
+      >
+        <span
+          aria-hidden
+          className="flex h-6 w-6 flex-none items-center justify-center rounded-full"
+          style={{ background: current.ground, border: "1px solid var(--line)" }}
+        >
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: current.accent }} />
+        </span>
+        <span className="hidden sm:inline">{current.label}</span>
+      </button>
+
+      {open && (
+        <>
+          {/* A backdrop, so a click anywhere else closes it. */}
+          <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="fixed inset-0 z-40 cursor-default" />
+          <div
+            role="menu"
+            className="absolute right-0 z-50 mt-2 w-[220px] rounded-[16px] p-2"
+            style={{
+              background: "var(--panel-menu, var(--owner-thead))",
+              border: "1px solid var(--owner-line)",
+              boxShadow: "var(--shadow-menu, 0 18px 40px rgba(0,0,0,.4))",
+            }}
+          >
+            <p className="px-2.5 pb-1.5 pt-1 font-mono text-[9.5px] tracking-[0.18em] text-fg-faint">
+              THIS DEVICE
+            </p>
+            {OWNER_THEMES.map((t) => {
+              const swatch = OWNER_SWATCH[t];
+              const active = t === theme;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => {
+                    onChoose(t);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-[13.5px]"
+                  style={{ background: active ? "var(--accent-tint)" : undefined }}
+                >
+                  <span
+                    aria-hidden
+                    className="flex h-6 w-6 flex-none items-center justify-center rounded-full"
+                    style={{ background: swatch.ground, border: "1px solid var(--line)" }}
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: swatch.accent }} />
+                  </span>
+                  <span className="flex-1">{swatch.label}</span>
+                  {active && <Check size={14} strokeWidth={2} aria-hidden style={{ color: "var(--accent)" }} />}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** One row of "Needs you": what, how many, and where to go. */
+interface Need {
+  key: string;
+  icon: React.ReactNode;
+  label: string;
+  /** null: that read failed, and the row says so instead of a number. */
+  count: number | null;
+  detail: string;
+  tone: "alarm" | "warn" | "calm";
+  go: () => void;
+}
+
+function NeedsYou({ needs, allRead }: { needs: Need[]; allRead: boolean }) {
+  const live = needs.filter((n) => n.count === null || n.count > 0);
+  return (
+    <section className="owner-card p-5">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="font-mono text-[10px] tracking-[0.18em] text-fg-faint">NEEDS YOU</p>
+        <p className="text-[12px] text-fg-faint">
+          {live.length === 0 ? (allRead ? "Nothing is waiting on you." : "Still reading…") : `${live.length} thing${live.length === 1 ? "" : "s"}`}
+        </p>
+      </div>
+      {live.length === 0 ? (
+        <p className="mt-4 text-[14px] leading-[1.6] text-fg-muted">
+          {allRead
+            ? "Nobody at the door, no cards to post, no hardware asked for, every invoice paid, every family with a screen and in use."
+            : "The queues are being read."}
+        </p>
+      ) : (
+        <ul className="mt-3 flex flex-col">
+          {live.map((n) => (
+            <li key={n.key}>
+              <button
+                type="button"
+                onClick={n.go}
+                className="pressable flex w-full items-center gap-4 rounded-[12px] px-2.5 py-3 text-left transition-colors hover:bg-[var(--owner-card-strong)]"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 flex-none items-center justify-center rounded-full"
+                  style={{
+                    background:
+                      n.tone === "alarm"
+                        ? "rgba(220,90,80,.16)"
+                        : n.tone === "warn"
+                          ? "var(--accent-tint)"
+                          : "var(--owner-card-strong)",
+                    color: n.tone === "alarm" ? "#e8877a" : n.tone === "warn" ? "var(--accent-on-tint)" : "var(--fg-muted)",
+                  }}
+                >
+                  {n.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14.5px] leading-[1.3]">{n.label}</span>
+                  <span className="block text-[12px] leading-[1.4] text-fg-faint">{n.detail}</span>
+                </span>
+                <span
+                  className="flex-none text-[22px] font-semibold leading-none tracking-[-0.02em]"
+                  style={{ fontVariantNumeric: "tabular-nums", color: n.count === null ? "var(--fg-faint)" : undefined }}
+                >
+                  {n.count === null ? "—" : n.count}
+                </span>
+                <ChevronRight size={16} strokeWidth={1.8} aria-hidden className="flex-none text-fg-faint" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** What has happened lately — `/owner/events`, which nothing rendered before. */
+interface PlatformEvent {
+  kind: "family_created" | "screen_paired";
+  at: string;
+  archive_id: string | null;
+  detail: string;
+}
+
+function RecentEvents({ enabled }: { enabled: boolean }) {
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["owner", "events"],
+    queryFn: () => api.get<{ events: PlatformEvent[]; database: string }>("/owner/events"),
+    enabled,
+    staleTime: 60_000,
+  });
+  const events = (data?.events ?? []).slice(0, 12);
+
+  return (
+    <section className="owner-card flex min-h-0 flex-col p-5">
+      <p className="font-mono text-[10px] tracking-[0.18em] text-fg-faint">LATELY</p>
+      <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+        {(isPending || isError) && (
+          <p className="py-6 text-center text-[13px] text-fg-muted">
+            {isPending ? "Reading…" : "The recent events could not be read."}
+          </p>
+        )}
+        {!isPending && !isError && events.length === 0 && (
+          <p className="py-6 text-center text-[13px] text-fg-muted">
+            New families and screens coming to life appear here.
+          </p>
+        )}
+        {events.map((e, i) => (
+          <div
+            key={`${e.kind}-${e.at}-${i}`}
+            className="flex items-baseline gap-3 border-t py-2.5 first:border-t-0"
+            style={{ borderColor: "var(--owner-line)" }}
+          >
+            <span
+              aria-hidden
+              className="relative top-[-2px] inline-block h-1.5 w-1.5 flex-none rounded-full"
+              style={{ background: e.kind === "family_created" ? "var(--accent)" : "rgba(var(--ink),.35)" }}
+            />
+            <span className="min-w-0 flex-1 truncate text-[13.5px]">
+              {e.kind === "family_created" ? `New family — ${e.detail}` : "A trusted screen was in use"}
+            </span>
+            <span className="flex-none text-[11.5px] text-fg-faint">{when(e.at)}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * One family, opened from the table. Everything that used to be crammed
+ * into a 260px cell — the invoice machine, the export — lives here with
+ * room to breathe, beside the facts the table only had space to abbreviate.
+ */
+function FamilyDrawer({ family, onClose }: { family: FamilyRow; onClose: () => void }) {
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [onClose]);
+
+  const days = daysSince(family.last_activity);
+  const facts: { label: string; value: React.ReactNode }[] = [
+    { label: "SINCE", value: new Date(family.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" }) },
+    { label: "MEMBERS", value: count(family.members) },
+    { label: "CHANNELS", value: count(family.channels) },
+    { label: "FILES", value: count(family.media_files) },
+    {
+      label: "SCREEN",
+      value:
+        family.screen_paired === null ? (
+          <span className="text-fg-faint">could not be read</span>
+        ) : family.screen_paired ? (
+          `Paired${family.screen_last_seen ? ` · seen ${when(family.screen_last_seen).toLowerCase()}` : ""}`
+        ) : (
+          <span style={{ color: "#d8a33c" }}>None paired</span>
+        ),
+    },
+    {
+      label: "LAST ACTIVITY",
+      value: family.last_activity ? when(family.last_activity) : <span className="text-fg-faint">none recorded</span>,
+    },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={family.family_name ?? family.email}>
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute inset-0 cursor-default"
+        style={{ background: "rgba(0,0,0,.45)", backdropFilter: "blur(3px)" }}
+      />
+      <aside
+        className="scroll-thin relative flex h-full w-full max-w-[460px] flex-col overflow-y-auto"
+        style={{
+          background: "var(--panel-dialog, var(--owner-thead))",
+          borderLeft: "1px solid var(--owner-line)",
+          boxShadow: "var(--shadow-dialog, 0 0 80px rgba(0,0,0,.5))",
+        }}
+      >
+        <div className="flex items-start justify-between gap-4 px-6 pt-6">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] tracking-[0.18em] text-fg-faint">FAMILY</p>
+            <h2 className="mt-1.5 truncate text-[22px] font-semibold leading-tight tracking-[-0.01em]">
+              {family.family_name || "—"}
+            </h2>
+            <p className="mt-1 truncate text-[13px] text-fg-muted">{family.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="pressable flex h-10 w-10 flex-none items-center justify-center rounded-full"
+            style={{ border: "1px solid var(--owner-line)" }}
+          >
+            <X size={16} strokeWidth={1.8} aria-hidden />
+          </button>
+        </div>
+
+        <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 px-6">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt className="font-mono text-[9.5px] tracking-[0.18em] text-fg-faint">{f.label}</dt>
+              <dd className="mt-1 text-[14px]" style={{ fontVariantNumeric: "tabular-nums" }}>
+                {f.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {days !== null && days >= QUIET_DAYS && (
+          <p className="mx-6 mt-4 rounded-[10px] px-3 py-2 text-[12.5px] leading-[1.5]" style={{ background: "var(--accent-tint)", color: "var(--accent-on-tint)" }}>
+            Quiet for {days} days. Worth a call.
+          </p>
+        )}
+
+        <div className="mx-6 mt-6 border-t pt-5" style={{ borderColor: "var(--owner-line)" }}>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-fg-faint">PLAN</p>
+          <div className="mt-3">
+            <PaymentCell
+              familyId={family.family_id}
+              isPlatformRow={family.is_platform_owner}
+              payment={
+                family.payment ?? {
+                  state: "none",
+                  tier: null,
+                  invoice_number: null,
+                  invoice_amount_cents: null,
+                  invoiced_at: null,
+                  paid_at: null,
+                  activated_at: null,
+                  paused_at: null,
+                }
+              }
+            />
+          </div>
+        </div>
+
+        <div className="mx-6 mb-8 mt-6 border-t pt-5" style={{ borderColor: "var(--owner-line)" }}>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-fg-faint">ARCHIVE</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <ExportArchiveButton familyId={family.family_id} isPlatformRow={family.is_platform_owner} />
+            <span className="text-[12px] leading-[1.5] text-fg-faint">
+              {family.is_platform_owner
+                ? "The platform row owns no archive."
+                : "One zip for the memory stick. Nothing in it is readable from this console."}
+            </span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+const FILTER_LABEL: Record<FamilyFilter, string> = {
+  all: "All",
+  active: "Active plan",
+  invoiced: "Invoiced",
+  noscreen: "No screen",
+  quiet: `Quiet ${QUIET_DAYS}d+`,
+};
+
+function passes(f: FamilyRow, filter: FamilyFilter): boolean {
+  if (f.is_platform_owner) return filter === "all";
+  switch (filter) {
+    case "all":
+      return true;
+    case "active":
+      return f.payment?.state === "active";
+    case "invoiced":
+      return f.payment?.state === "invoiced";
+    case "noscreen":
+      return f.screen_paired === false;
+    case "quiet": {
+      const d = daysSince(f.last_activity);
+      return d !== null && d >= QUIET_DAYS;
+    }
+  }
+}
+
+function FamiliesPanel({
+  families,
+  filter,
+  onFilter,
+  onOpen,
+}: {
+  families: FamilyRow[];
+  filter: FamilyFilter;
+  onFilter: (f: FamilyFilter) => void;
+  onOpen: (family: FamilyRow) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+
+  const rows = useMemo(() => {
+    const matches = families.filter(
+      (f) =>
+        passes(f, filter) &&
+        (!q || (f.family_name ?? "").toLowerCase().includes(q) || f.email.toLowerCase().includes(q))
+    );
+    /* Most recently alive first; never-seen after; the platform row last. */
+    return matches.sort((a, b) => {
+      if (a.is_platform_owner !== b.is_platform_owner) return a.is_platform_owner ? 1 : -1;
+      const at = a.last_activity ?? "";
+      const bt = b.last_activity ?? "";
+      return at < bt ? 1 : at > bt ? -1 : 0;
+    });
+  }, [families, filter, q]);
+
+  return (
+    <section className="owner-card flex min-h-0 flex-col overflow-hidden">
+      <div className="flex flex-wrap items-center gap-3 px-5 pt-4 pb-3">
+        <label className="relative min-w-0 flex-1 basis-[220px]">
+          <Search size={14} strokeWidth={1.8} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-faint" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Find a family or an email"
+            aria-label="Find a family"
+            className="h-[38px] w-full rounded-full bg-transparent pl-9 pr-4 text-[13.5px] outline-none placeholder:text-[color:var(--fg-hint)] focus:border-accent"
+            style={{ border: "1px solid var(--owner-line)" }}
+          />
+        </label>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Show">
+          {(Object.keys(FILTER_LABEL) as FamilyFilter[]).map((f) => {
+            const active = f === filter;
+            return (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => onFilter(f)}
+                className="rounded-full px-3 py-[7px] text-[12.5px] leading-none transition-colors"
+                style={{
+                  border: `1px solid ${active ? "var(--accent)" : "var(--owner-line)"}`,
+                  background: active ? "var(--accent-tint)" : undefined,
+                  color: active ? "var(--accent-on-tint)" : undefined,
+                }}
+              >
+                {FILTER_LABEL[f]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="scroll-thin min-h-0 flex-1 overflow-auto">
+        <table className="w-full min-w-[860px] border-collapse">
+          <thead className="sticky top-0 z-10" style={{ background: "var(--owner-thead)" }}>
+            <tr>
+              <th className={HEAD}>FAMILY</th>
+              <th className={HEAD}>SINCE</th>
+              <th className={`${HEAD} text-right`}>MEMBERS</th>
+              <th className={`${HEAD} text-right`}>CHANNELS</th>
+              <th className={`${HEAD} text-right`}>FILES</th>
+              <th className={HEAD}>SCREEN</th>
+              <th className={HEAD}>LAST ACTIVITY</th>
+              <th className={HEAD}>PLAN</th>
+              <th className={HEAD}>
+                <span className="sr-only">Open</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((f) => (
+              <tr
+                key={f.family_id}
+                onClick={() => onOpen(f)}
+                className="cursor-pointer border-t transition-colors hover:bg-[var(--owner-card-strong)]"
+                style={{ borderColor: "var(--owner-line)" }}
+              >
+                <td className={CELL}>
+                  <span className="flex items-center gap-2">
+                    <span className="truncate">{f.family_name || "—"}</span>
+                    {/* The platform row itself, shown rather than filtered out:
+                        seeing that exactly one row holds the flag is worth
+                        more than a tidier table. */}
+                    {f.is_platform_owner && (
+                      <span
+                        className="flex-none rounded-full px-2 py-0.5 font-mono text-[9px] tracking-[0.14em]"
+                        style={{ background: "var(--accent-tint)", color: "var(--accent-on-tint)" }}
+                      >
+                        PLATFORM
+                      </span>
+                    )}
+                  </span>
+                  <span className="block truncate text-[12px] text-fg-faint">{f.email}</span>
+                </td>
+                <td className={`${CELL} whitespace-nowrap`}>
+                  {new Date(f.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" })}
+                </td>
+                <td className={`${CELL} text-right`} style={{ fontVariantNumeric: "tabular-nums" }}>{count(f.members)}</td>
+                <td className={`${CELL} text-right`} style={{ fontVariantNumeric: "tabular-nums" }}>{count(f.channels)}</td>
+                <td className={`${CELL} text-right`} style={{ fontVariantNumeric: "tabular-nums" }}>{count(f.media_files)}</td>
+                <td className={`${CELL} whitespace-nowrap`}>
+                  {f.is_platform_owner ? (
+                    <span className="text-fg-faint">—</span>
+                  ) : f.screen_paired === null ? (
+                    <span className="text-fg-faint" title="The screens could not be read.">—</span>
+                  ) : f.screen_paired ? (
+                    <span className="inline-flex items-center gap-2" title={f.screen_last_seen ? `Seen ${when(f.screen_last_seen).toLowerCase()}` : undefined}>
+                      <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--on-live, #8fd3a3)" }} />
+                      Paired
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-2" style={{ color: "#d8a33c" }}>
+                      <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: "#d8a33c" }} />
+                      None
+                    </span>
+                  )}
+                </td>
+                <td className={`${CELL} whitespace-nowrap`}>{f.is_platform_owner ? <span className="text-fg-faint">—</span> : when(f.last_activity)}</td>
+                <td className={`${CELL} whitespace-nowrap`}>
+                  {f.is_platform_owner ? (
+                    <span className="text-fg-faint">—</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      <PlanBadge state={f.payment?.state ?? "none"} />
+                      {f.payment?.invoice_number && (
+                        <span className="font-mono text-[11px] text-fg-faint">{f.payment.invoice_number}</span>
+                      )}
+                    </span>
+                  )}
+                </td>
+                <td className={`${CELL} text-right`}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpen(f);
+                    }}
+                    aria-label={`Open ${f.family_name || f.email}`}
+                    className="pressable inline-flex h-8 w-8 items-center justify-center rounded-full"
+                    style={{ border: "1px solid var(--owner-line)" }}
+                  >
+                    <ChevronRight size={15} strokeWidth={1.8} aria-hidden />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {/* Empty states say what will appear, not "no data". Past the gate,
+            this can only be a load that succeeded with nothing in it — or a
+            filter that matched nothing. */}
+        {rows.length === 0 && (
+          <p className="px-4 py-12 text-center text-[13.5px] text-fg-muted">
+            {families.length === 0
+              ? "Every family that creates an archive will appear here, with its size and when it was last used."
+              : "No family matches that."}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function OwnerDashboard() {
   const navigate = useNavigate();
-  const { attrs } = useWorkspaceTheme();
   const { signedIn, loading: sessionLoading } = useAuth();
+  const [theme, chooseTheme] = useOwnerTheme();
+  const [tab, setTab] = useState<Tab>("overview");
+  const [filter, setFilter] = useState<FamilyFilter>("all");
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const {
     data: health,
@@ -992,43 +1617,175 @@ export function OwnerDashboard() {
     enabled: signedIn,
   });
 
-  const { data, isPending, isError, error } = useQuery({
+  const { data, isPending, isError, error, isSuccess } = useQuery({
     queryKey: ["owner", "families"],
     queryFn: () => api.get<{ families: FamilyRow[]; database: string }>("/owner/families"),
     enabled: signedIn,
   });
 
+  /*
+    The queues, read here for the overview's "Needs you" and the tab badges.
+    Same keys as the panels' own queries, so React Query holds one copy and
+    the panel and the badge can never disagree. Enabled only once the
+    families read has answered — the M191 rule: nothing about this console
+    is asked for until the door has been answered.
+  */
+  const behindDoor = signedIn && isSuccess;
+  const door = useQuery({
+    queryKey: ["owner", "door"],
+    queryFn: () => api.get<{ requests: DoorRequest[]; invitations: FoundingInvitation[] }>("/owner/door"),
+    enabled: behindDoor,
+  });
+  const queue = useQuery({
+    queryKey: ["owner", "fulfilment"],
+    queryFn: () =>
+      api.get<{ queued: number; inFlight: number; oldest: string | null; cards: QueueCard[] }>("/owner/fulfilment"),
+    staleTime: 0,
+    enabled: behindDoor,
+  });
+  const hardware = useQuery({
+    queryKey: ["owner", "device-requests"],
+    queryFn: () => api.get<{ waiting: number; requests: HardwareAsk[] }>("/owner/device-requests"),
+    staleTime: 0,
+    enabled: behindDoor,
+  });
+
+  /*
+    Written plainly rather than inside a `useMemo`, on purpose: the
+    fabricated-figures census (M205) walks `const x = data?.y ?? []` and
+    would not see the same default inside an arrow. A counted default the
+    census cannot see is a verdict nobody is forced to write, so the shape
+    stays the one it walks. The M191 gate below is what makes it safe.
+  */
   const families = data?.families ?? [];
+  const real = families.filter((f) => !f.is_platform_owner);
 
   /** A number, or a dash — never a zero invented to fill the space. */
   const num = (value: number | null | undefined) =>
     value === null || value === undefined ? "—" : String(value);
 
   // The counts are only as trustworthy as the probe that fetched them.
-  const healthState: "ok" | "idle" =
-    !isLoadingHealth && health?.database === "up" ? "ok" : "idle";
+  const healthState: "ok" | "idle" = !isLoadingHealth && health?.database === "up" ? "ok" : "idle";
 
   /*
-   * A 404 is what a non-owner gets, and it is also what an outage gets. The
-   * page says the same thing either way rather than guessing which happened
-   * — that ambiguity is the point of the 404, and inventing a friendlier
-   * explanation here would leak the distinction the backend refuses to make.
-   */
-  /*
-    Nothing paints until the answer is in (M191).
-
-    The refusal below was right and fired too late: `isError` is false while
-    the request is in flight, and the client retries once, so a family session
-    that opened this address watched the **whole platform console** render —
-    section headings, counts, and a live Send button — for the length of two
-    failed requests before it collapsed to "Nothing here." No family's data was
-    ever in it, but the shape of the console is itself something a stranger
-    should not be handed, and a button that looks pressable is worse.
-
-    So loading is treated as not-yet-allowed rather than as allowed-with-no-data.
-    The wait is the same either way for the platform owner; the difference is
-    only that nobody sees the room before the door is answered.
+    What needs the owner, from what has been read. Every count is null when
+    its read failed (M221's rule, carried up a level): the row then shows a
+    dash and says the read failed, because "0 asking at the door" on a day
+    the door could not be read is the one sentence that stops somebody
+    looking.
   */
+  const needs: Need[] = (() => {
+    const asking = door.isSuccess ? door.data.requests.filter((r) => r.status === "pending").length : null;
+    const cards = queue.isSuccess ? queue.data.cards : null;
+    const toPost = cards ? cards.filter((c) => c.state === "queued" || c.state === "printing").length : null;
+    const failed = cards ? cards.filter((c) => c.state === "failed").length : null;
+    const waitingHardware = hardware.isSuccess ? hardware.data.requests.length : null;
+    const invoiced = real.filter((f) => f.payment?.state === "invoiced");
+    const overdue = invoiced.filter((f) => (daysSince(f.payment?.invoiced_at) ?? 0) > INVOICE_DUE_DAYS).length;
+    const noScreen = real.filter((f) => f.screen_paired === false).length;
+    const screenUnknown = real.filter((f) => f.screen_paired === null).length;
+    const quiet = real.filter((f) => {
+      const d = daysSince(f.last_activity);
+      return d !== null && d >= QUIET_DAYS;
+    }).length;
+    const unread = "could not be read";
+
+    return [
+      {
+        key: "door",
+        icon: <Inbox size={16} strokeWidth={1.8} aria-hidden />,
+        label: "Asking at the door",
+        count: asking,
+        detail: asking === null ? `The door ${unread}.` : "People who asked for an invitation, with what they wrote.",
+        tone: "warn",
+        go: () => setTab("door"),
+      },
+      {
+        key: "failed",
+        icon: <AlertTriangle size={16} strokeWidth={1.8} aria-hidden />,
+        label: "Postcards that failed",
+        count: failed,
+        detail: failed === null ? `The queue ${unread}.` : "Each keeps its reason and can be retried.",
+        tone: "alarm",
+        go: () => setTab("fulfilment"),
+      },
+      {
+        key: "post",
+        icon: <Printer size={16} strokeWidth={1.8} aria-hidden />,
+        label: "Postcards to print and post",
+        count: toPost,
+        detail:
+          toPost === null
+            ? `The queue ${unread}.`
+            : queue.data?.oldest
+              ? `The oldest has waited ${waited(queue.data.oldest)}.`
+              : "Queued or being printed.",
+        tone: "warn",
+        go: () => setTab("fulfilment"),
+      },
+      {
+        key: "hardware",
+        icon: <MonitorSmartphone size={16} strokeWidth={1.8} aria-hidden />,
+        label: "Hardware asked for",
+        count: waitingHardware,
+        detail: waitingHardware === null ? `The requests ${unread}.` : "A screen, a reader and dock, or a hub.",
+        tone: "warn",
+        go: () => setTab("hardware"),
+      },
+      {
+        key: "invoiced",
+        icon: <Receipt size={16} strokeWidth={1.8} aria-hidden />,
+        label: "Invoices waiting to be paid",
+        count: invoiced.length,
+        detail: overdue > 0 ? `${overdue} past the ${INVOICE_DUE_DAYS}-day due date.` : `Due within ${INVOICE_DUE_DAYS} days of sending.`,
+        tone: overdue > 0 ? "alarm" : "calm",
+        go: () => {
+          setFilter("invoiced");
+          setTab("families");
+        },
+      },
+      {
+        key: "noscreen",
+        icon: <MonitorSmartphone size={16} strokeWidth={1.8} aria-hidden />,
+        label: "Families with no screen paired",
+        count: noScreen,
+        detail:
+          screenUnknown > 0
+            ? `Plus ${screenUnknown} whose screens could not be read.`
+            : "They signed up and never set the display up. Worth a call.",
+        tone: "warn",
+        go: () => {
+          setFilter("noscreen");
+          setTab("families");
+        },
+      },
+      {
+        key: "quiet",
+        icon: <Activity size={16} strokeWidth={1.8} aria-hidden />,
+        label: `Quiet for ${QUIET_DAYS} days or more`,
+        count: quiet,
+        detail: "No scan, visit or upload lately.",
+        tone: "calm",
+        go: () => {
+          setFilter("quiet");
+          setTab("families");
+        },
+      },
+    ];
+  })();
+
+  const allRead = door.isSuccess && queue.isSuccess && hardware.isSuccess;
+
+  /* The badge a tab wears: a count when it is known, nothing when it is not. */
+  const badge: Partial<Record<Tab, number>> = {
+    families: isSuccess ? real.length : undefined,
+    door: door.isSuccess ? door.data.requests.filter((r) => r.status === "pending").length : undefined,
+    fulfilment: queue.isSuccess ? queue.data.cards.length : undefined,
+    hardware: hardware.isSuccess ? hardware.data.requests.length : undefined,
+  };
+
+  const opened = openId ? families.find((f) => f.family_id === openId) ?? null : null;
+
   /*
     THE DOOR IS ON THIS ADDRESS TOO (owner, 21 Sep 2026: "build it so i can
     just also login here, with needing to go to the public page").
@@ -1040,275 +1797,249 @@ export function OwnerDashboard() {
     the platform owner and `next: "/profiles"` for everyone else. The only
     thing missing was a place to type it here.
 
-    So a visitor with no session gets the product's own door, unchanged and
-    whole, rendered under this address. Signing in on it goes wherever the
-    server says, which for the platform owner is the page already underneath.
-
     THIS DISCLOSES NOTHING THAT /login DOES NOT. The 404-shaped refusal this
     page is built around protects against a *signed-in family admin* who
     guesses the address — the comment at the top of this file says so, and
     that person is untouched: they have a session, so they fall straight
     through to `OwnerDoor` and its bare "Nothing here." A stranger with no
-    session now sees the public sign-in page, byte for byte the same one they
-    would have got by typing /login, so guessing this address still teaches
-    them nothing. Re-using the real door rather than writing a second form
-    here is what keeps that true — a bespoke "platform sign-in" box would
-    have announced exactly what the 404 exists to hide.
+    session sees a sign-in page that names nothing behind it (OwnerSignIn).
   */
   if (sessionLoading) return <OwnerDoor waiting outage={false} />;
   if (!signedIn) return <OwnerSignIn />;
 
   if (isPending || isError) {
     /*
-      A refusal and an outage are not the same news for the person who owns
-      the platform (M221).
-
-      The 404 has to stay ambiguous — that is the whole point of it, and the
-      paragraph above is right about why. A **503** carries no such secret:
-      the backend chose to say "I could not read the families", and it says
-      that only to a caller it has already confirmed is the platform owner.
-      Passing it through as "Nothing here." tells the one person who can act
-      on an outage that they have lost their access instead.
-
-      Found by putting this page in the states gallery and failing one query
-      at a time. It was invisible before this week for a plain reason: the
-      route used to answer 200 with an empty list, so this branch could not
-      be reached by a database failure at all.
+      Nothing paints until the answer is in (M191) — a family session that
+      opened this address must never watch the console render before it
+      collapses to "Nothing here." And a refusal and an outage are not the
+      same news for the person who owns the platform (M221): the 404 stays
+      ambiguous, a 503 does not.
     */
     return <OwnerDoor waiting={isPending && !isError} outage={isError && !isGenuinelyMissing(error)} />;
   }
 
   return (
     /*
-     * This one frames itself, deliberately (M75).
-     *
-     * `/owner` renders straight under the app's `main` — it is inside
-     * neither shell, because it belongs to no family and wears none of
-     * their furniture. So the frame is its own, like `Sheet` and `AddFlow`.
+     * This one frames itself, deliberately (M75). `/owner` renders straight
+     * under the app's `main` — inside neither shell, because it belongs to
+     * no family and wears none of their furniture.
      */
-    <div {...attrs} className="flex h-full min-h-0 flex-col px-10 pt-8" style={{ background: "var(--ground)" }}>
-      {/*
-        Stacked on a phone. Side by side, the exit button squeezed the
-        sentence into a 95px column — eight lines of two words. A
-        `flex-none` button beside flowing text will always win that fight
-        at 375px, so it takes its own row instead.
-      */}
-      <div className="flex flex-none flex-col items-start justify-between gap-3 md:flex-row md:gap-6">
-        <div>
-          <h1 className="text-[26px] font-bold tracking-[-0.01em]">Recall</h1>
-          <p className="mt-1 text-sm text-fg-muted">
-            Every family on the platform. Information only — no archive's contents are reachable
-            from this page.
-          </p>
+    <div
+      {...ownerThemeAttrs(theme)}
+      /* No `overflow-hidden` here: the glows clip inside their own wrapper,
+         the body region scrolls itself, and a clipped root cut the colour
+         menu off wherever the console was shorter than the menu. */
+      className="owner-console relative flex h-full min-h-0 flex-col"
+      style={ownerThemeStyle(theme)}
+    >
+      <style>{`
+        .owner-console .owner-card {
+          background: var(--owner-card);
+          border: 1px solid var(--owner-line);
+          border-radius: 18px;
+          backdrop-filter: blur(18px) saturate(1.25);
+          -webkit-backdrop-filter: blur(18px) saturate(1.25);
+        }
+        @keyframes ownerGlowA {
+          0%, 100% { transform: translate3d(0,0,0) scale(1); }
+          50%      { transform: translate3d(2%, 3%, 0) scale(1.06); }
+        }
+        @keyframes ownerGlowB {
+          0%, 100% { transform: translate3d(0,0,0) scale(1.04); }
+          50%      { transform: translate3d(-3%, -2%, 0) scale(1); }
+        }
+        .owner-console .owner-glow-a { animation: ownerGlowA 38s ease-in-out infinite; }
+        .owner-console .owner-glow-b { animation: ownerGlowB 46s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .owner-console .owner-glow-a, .owner-console .owner-glow-b { animation: none; }
+        }
+        .owner-console .owner-tab[aria-selected="true"] {
+          background: var(--chip-on);
+          color: var(--on-chip-on);
+        }
+      `}</style>
+
+      {/* ── the ground: the door's two lights and its graph paper ───────── */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <span
+          className="owner-glow-a absolute"
+          style={{
+            inset: "-35% 30% 45% -25%",
+            background: "radial-gradient(closest-side, var(--owner-glow-a), transparent 70%)",
+            filter: "blur(30px)",
+          }}
+        />
+        <span
+          className="owner-glow-b absolute"
+          style={{
+            inset: "50% -25% -35% 40%",
+            background: "radial-gradient(closest-side, var(--owner-glow-b), transparent 70%)",
+            filter: "blur(36px)",
+          }}
+        />
+        <span
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "linear-gradient(var(--owner-grid) 1px, transparent 1px)," +
+              "linear-gradient(90deg, var(--owner-grid) 1px, transparent 1px)",
+            backgroundSize: "64px 64px",
+            maskImage: "radial-gradient(120% 90% at 50% 40%, #000 30%, transparent 85%)",
+            WebkitMaskImage: "radial-gradient(120% 90% at 50% 40%, #000 30%, transparent 85%)",
+          }}
+        />
+        <span
+          className="absolute inset-0"
+          style={{ background: "radial-gradient(130% 100% at 50% 50%, transparent 45%, var(--owner-vignette) 100%)" }}
+        />
+      </div>
+
+      {/* ── the header ─────────────────────────────────────────────────── */}
+      {/* `z-20`: the colour menu drops out of this header over the body
+          region below, which is positioned and painted later — without a
+          stacking order the body's cards drew over the menu's tail. */}
+      <header className="relative z-20 flex flex-none flex-wrap items-center gap-3 px-5 pt-4 md:px-8 md:pt-5">
+        <div className="flex items-baseline gap-3">
+          <Wordmark size={17} style={{ color: "var(--cream)" }} />
+          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-faint">Platform</span>
         </div>
 
         {/*
-          A way out (M68).
-          
-          The page being unlinked is deliberate — families must not find it
-          (M55) — but that is about how you *arrive*. It left its one user in
-          a room with no door, which is a different thing and just an
-          oversight. Reaching it still means typing /owner.
+          The tabs, as the workspace's own pill (M106). One inverted chip
+          says where you are; the rest carry a count when it is known.
         */}
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          className="pressable order-first flex-none self-end rounded-full border border-line px-[18px] py-2.5 text-[13px] md:order-none md:self-auto"
+        <nav
+          role="tablist"
+          aria-label="Console"
+          className="scroll-thin order-last flex w-full items-center gap-[2px] overflow-x-auto rounded-full p-1 md:order-none md:mx-auto md:w-auto"
+          style={{ background: "var(--owner-card)", border: "1px solid var(--owner-line)" }}
         >
-          Leave the platform view
-        </button>
-      </div>
+          {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className="owner-tab flex flex-none items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[13px] leading-none transition-colors"
+            >
+              {TAB_LABEL[t]}
+              {badge[t] !== undefined && (
+                <span
+                  className="rounded-full px-1.5 py-[2px] font-mono text-[9.5px] leading-none"
+                  style={{
+                    background: tab === t ? "rgba(0,0,0,.12)" : "var(--owner-card-strong)",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {badge[t]}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
 
-      {/*
-        The three numbers the owner asked for by name — "the active families,
-        how many memories are created, how many subscriptions" — then the
-        database light, then errors as a quieter fourth.
-      */}
-      <div className="mt-6 flex flex-none flex-wrap gap-3">
-        <Status label="FAMILIES" state={healthState} value={num(health?.families)} />
-        <Status label="MEMORIES" state={healthState} value={num(health?.memories)} />
-        <Status
-          label="SUBSCRIPTIONS"
-          state={healthState}
-          value={num(health?.subscriptions)}
-          // Zero is the truth, not a failure: no plan exists to subscribe to
-          // yet. Said out loud so the number does not read as broken.
-          note={health?.subscriptions === 0 ? "No plans yet" : null}
-        />
-        <Status
-          /*
-           * Four outcomes, and "still asking" is one of them (M68).
-           *
-           * This used to be a bare `database === "up" ? green : red`, so a
-           * page that had not answered yet — or one being read by somebody
-           * who is not the platform owner, whose request 404s — showed a
-           * confident red "Unreachable" about a database that was perfectly
-           * fine. It reported the *frontend's* ignorance as the database's
-           * condition, which is the same mistake the backend was making from
-           * the other end.
-           */
-          label="DATABASE"
-          state={
-            isLoadingHealth
-              ? "idle"
-              : // A probe that never answered is grey, not red: `idle` is
-                // "not answered yet", which is exactly what this is. Red is
-                // reserved for a database that actually said something bad.
-                healthUnavailable
-                ? "idle"
-                : health?.database === "up"
-                  ? "ok"
-                  : health?.database === "error"
-                    ? "warn"
-                    : "bad"
-          }
-          value={
-            isLoadingHealth
-              ? "Checking…"
-              : healthUnavailable
-                ? /*
-                    "Could not check" — not "No answer" (M191).
-
-                    A failed probe used to paint the same red "No answer" as a
-                    database that is genuinely down. Those are three different
-                    facts — not allowed, genuinely empty, could not load — and
-                    this line was collapsing them into the most alarming one.
-                    It would have told the owner his database was unreachable
-                    on a day when only the probe had failed. Same rule as the
-                    admin lists: a load that did not arrive is not an answer.
-                  */
-                  "Could not check"
-                : health?.database === "up"
-                  ? "Reachable"
-                  : health?.database === "error"
-                    ? "Answering with errors"
-                    : health
-                      ? "Unreachable"
-                      : "No answer"
-          }
-          note={health?.detail ?? null}
-        />
-        <Status
-          label="ERRORS · 24H"
-          state={!health?.errors_24h ? healthState : health.errors_24h > 10 ? "bad" : "warn"}
-          value={num(health?.errors_24h)}
-        />
-      </div>
-
-      {/*
-        The page itself does not scroll; the region below it does, and each
-        list inside that scrolls within its own edges.
-      */}
-      <div className="scroll-thin mt-7 min-h-0 flex-1 overflow-y-auto pr-1">
-        <Doorstep />
-
-        <Fulfilment />
-
-        <DeviceRequests />
-
-        <div className="mt-7 rounded-[12px] border border-line-soft">
-        <table className="w-full border-collapse">
-          <thead className="sticky top-0" style={{ background: "#161311" }}>
-            <tr>
-              <th className={HEAD}>FAMILY</th>
-              <th className={HEAD}>SINCE</th>
-              <th className={HEAD}>MEMBERS</th>
-              <th className={HEAD}>CHANNELS</th>
-              <th className={HEAD}>FILES</th>
-              <th className={HEAD}>SCREEN</th>
-              <th className={HEAD}>LAST ACTIVITY</th>
-              <th className={HEAD}>PLAN</th>
-              <th className={HEAD}>ARCHIVE</th>
-            </tr>
-          </thead>
-          <tbody>
-            {families.map((f) => (
-              <tr key={f.archive_id ?? f.email} className="border-t border-line-soft">
-                <td className={CELL}>
-                  <span className="block">
-                    {f.family_name || "—"}
-                    {/*
-                      The platform row itself, shown rather than filtered out.
-                      Seeing at a glance that exactly one row holds the flag —
-                      and that it owns no archive, so it has nothing to read —
-                      is worth more than a tidier table.
-                    */}
-                    {f.is_platform_owner && (
-                      <span
-                        className="ml-2 rounded-full px-2 py-0.5 font-mono text-[9px] tracking-[0.14em]"
-                        style={{ background: "rgba(var(--accent-channels),.16)", color: "var(--accent-soft)" }}
-                      >
-                        PLATFORM
-                      </span>
-                    )}
-                  </span>
-                  <span className="block text-xs text-fg-faint">{f.email}</span>
-                </td>
-                <td className={CELL}>
-                  {new Date(f.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}
-                </td>
-                <td className={CELL}>{count(f.members)}</td>
-                <td className={CELL}>{count(f.channels)}</td>
-                <td className={CELL}>{count(f.media_files)}</td>
-                <td className={CELL}>
-                  {f.screen_paired === null ? (
-                    <span className="text-fg-faint" title="The screens could not be read.">
-                      —
-                    </span>
-                  ) : f.screen_paired ? (
-                    <span title={f.screen_last_seen ? when(f.screen_last_seen) : undefined}>
-                      Paired
-                    </span>
-                  ) : (
-                    <span className="text-fg-faint">None</span>
-                  )}
-                </td>
-                <td className={CELL}>{when(f.last_activity)}</td>
-                <td className={`${CELL} min-w-[260px]`}>
-                  <PaymentCell
-                    familyId={f.family_id}
-                    isPlatformRow={f.is_platform_owner}
-                    payment={
-                      f.payment ?? {
-                        state: "none",
-                        tier: null,
-                        invoice_number: null,
-                        invoice_amount_cents: null,
-                        invoiced_at: null,
-                        paid_at: null,
-                        activated_at: null,
-                        paused_at: null,
-                      }
-                    }
-                  />
-                </td>
-                <td className={CELL}>
-                  <ExportArchiveButton
-                    familyId={f.family_id}
-                    isPlatformRow={f.is_platform_owner}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {/* Empty states say what will appear, not "no data". Past the gate
-            above, this can only be a load that succeeded with nothing in it. */}
-        {families.length === 0 && (
-          <p className="px-4 py-10 text-center text-sm text-fg-muted">
-            Every family that creates an archive will appear here, with its size and when it was
-            last used.
-          </p>
-        )}
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeMenu theme={theme} onChoose={chooseTheme} />
+          {/* A way out (M68): the page is unlinked by design, which is about
+              how you arrive; it must not leave its one user in a room with
+              no door. */}
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="pressable flex h-[38px] items-center gap-2 rounded-full px-4 text-[13px] leading-none"
+            style={{ border: "1px solid var(--owner-line)", background: "var(--owner-card)" }}
+          >
+            <LogOut size={14} strokeWidth={1.8} aria-hidden />
+            <span className="hidden sm:inline">Leave</span>
+          </button>
         </div>
+      </header>
+
+      {/* ── the body: one region scrolls, never the page ──────────────── */}
+      <div className="scroll-thin relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5 md:px-8">
+        {tab === "overview" && (
+          <div className="flex flex-col gap-4">
+            {/*
+              The figures the owner asked for by name — "the active families,
+              how many memories are created, how many subscriptions" — then the
+              database light, then errors as a quieter fifth.
+            */}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+              <Tile label="FAMILIES" state={healthState} value={num(health?.families)} />
+              <Tile label="MEMORIES" state={healthState} value={num(health?.memories)} />
+              <Tile
+                label="SUBSCRIPTIONS"
+                state={healthState}
+                value={num(health?.subscriptions)}
+                // Zero is the truth, not a failure: no plan exists to subscribe
+                // to yet. Said out loud so the number does not read as broken.
+                note={health?.subscriptions === 0 ? "No plans yet" : null}
+              />
+              <Tile
+                /*
+                 * Four outcomes, and "still asking" is one of them (M68). A
+                 * probe that never answered is grey, not red: red is reserved
+                 * for a database that actually said something bad.
+                 */
+                label="DATABASE"
+                state={
+                  isLoadingHealth || healthUnavailable
+                    ? "idle"
+                    : health?.database === "up"
+                      ? "ok"
+                      : health?.database === "error"
+                        ? "warn"
+                        : "bad"
+                }
+                value={
+                  isLoadingHealth
+                    ? "Checking…"
+                    : healthUnavailable
+                      ? // "Could not check" — not "No answer" (M191): a load
+                        // that did not arrive is not an answer.
+                        "Could not check"
+                      : health?.database === "up"
+                        ? "Reachable"
+                        : health?.database === "error"
+                          ? "Errors"
+                          : health
+                            ? "Unreachable"
+                            : "No answer"
+                }
+                note={health?.detail ?? null}
+              />
+              <Tile
+                label="ERRORS · 24H"
+                state={!health?.errors_24h ? healthState : health.errors_24h > 10 ? "bad" : "warn"}
+                value={num(health?.errors_24h)}
+              />
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+              <NeedsYou needs={needs} allRead={allRead} />
+              <RecentEvents enabled={behindDoor} />
+            </div>
+
+            <p className="px-1 text-[12px] leading-[1.6] text-fg-faint">
+              Information only — no archive's contents are reachable from this console (M55). Storage
+              is not recorded yet. Plans are manual invoices: issue, mark paid, pause, close.
+            </p>
+          </div>
+        )}
+
+        {tab === "families" && (
+          <div className="flex h-full min-h-0 flex-col gap-3">
+            <FamiliesPanel families={families} filter={filter} onFilter={setFilter} onOpen={(f) => setOpenId(f.family_id)} />
+          </div>
+        )}
+
+        {tab === "door" && <Doorstep />}
+        {tab === "fulfilment" && <Fulfilment />}
+        {tab === "hardware" && <DeviceRequests />}
       </div>
 
-      <p className="flex-none py-4 text-xs text-fg-faint">
-        Storage size is not recorded yet — the column is here so the page needs no redesign when it
-        is. Plans are manual invoices (055): issue, mark paid, pause, close — each move refuses if
-        another tab moved the family first.
-      </p>
+      {opened && <FamilyDrawer family={opened} onClose={() => setOpenId(null)} />}
     </div>
   );
 }
