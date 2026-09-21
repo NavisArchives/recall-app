@@ -802,3 +802,60 @@
     color: rgba(var(--ink), 0.72);
   }
 }
+
+/*
+ * ── The phone's corners and its date fields (owner, 21 Sep 2026) ──────────
+ *
+ * Unlayered on purpose: these must beat Tailwind's utilities, which live in
+ * a layer, and they apply only inside the phone shell (`.mobile-shell`, set
+ * by mobile/MobileShell) so Christine's display and the desktop workspace
+ * are untouched.
+ *
+ * CORNERS. The desktop's 22–26px panels and the 24px card token read as
+ * generous on a laptop and as inflated on a phone — "looks a bit cheap" was
+ * the owner's word for the shelf, the missions and the tiles. Rather than
+ * editing every page that is shared with the desktop, the phone shell
+ * re-points the token and the handful of arbitrary radii the workspace
+ * pages use, in one place. Pills (`rounded-full`) are not touched.
+ */
+.mobile-shell {
+  --radius-card: 14px;
+}
+.mobile-shell .rounded-\[26px\],
+.mobile-shell .rounded-\[24px\],
+.mobile-shell .rounded-\[22px\],
+.mobile-shell .rounded-\[20px\],
+.mobile-shell .rounded-\[18px\] {
+  border-radius: 14px;
+}
+.mobile-shell .rounded-\[16px\] {
+  border-radius: 12px;
+}
+.mobile-shell .rounded-t-\[28px\] {
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+}
+
+/*
+ * DATE FIELDS. iOS Safari sizes `<input type="date">` and `type="month"`
+ * from its own intrinsic width and ignores the box it is given, so the DATE
+ * field on the channel editor and BORN in Settings drew past the right edge
+ * of their card. Told to be a block with no minimum width and the box's own
+ * width, it stays inside; the value is then left-aligned like every other
+ * field instead of centred, which is Safari's default for these.
+ */
+input[type="date"],
+input[type="month"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="month"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.3em;
+}

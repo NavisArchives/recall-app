@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -56,8 +57,15 @@ function MissionCard({
           {mission.status === "in_progress" ? "IN PROGRESS" : "OPEN"}
           {assigneeName ? ` · ${assigneeName.split(" ")[0].toUpperCase()}` : ""}
         </span>
-        <span className="flex-none text-[13px]" style={{ color: "var(--accent)" }}>
-          Start →
+        {/* A real pill, not a bare arrow (owner, 21 Sep 2026: "just an
+            arrow looks very old school"). A span, because the card is
+            already the button. */}
+        <span
+          className="inline-flex h-8 flex-none items-center gap-1 rounded-full pl-3.5 pr-2.5 text-[12.5px] font-medium"
+          style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}
+        >
+          Start
+          <ChevronRight size={14} strokeWidth={2} aria-hidden />
         </span>
       </span>
     </button>

@@ -601,8 +601,8 @@ export function CardsPage() {
                       link.mutate({ id: card.id, channel_id: mission.channel_id });
                     }
                   }}
-                  className="mt-auto pt-4 text-[13px] underline underline-offset-2"
-                  style={{ color: "var(--accent-soft)" }}
+                  className="mt-4 inline-flex min-h-8 items-center self-start rounded-full px-3.5 py-1.5 text-[12.5px] font-medium leading-tight"
+                  style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}
                 >
                   {linking === card.id ? "Linking…" : "Link this card to the mission's channel"}
                 </span>
@@ -610,7 +610,12 @@ export function CardsPage() {
                 /* Bottom-RIGHT (owner-directed): the reading eye finishes a
                    tile at its lower right, so the action waits where the
                    reading ends instead of making the eye travel back. */
-                <span className="ml-auto mt-auto pt-4 text-[13px] underline underline-offset-2">
+                /* A quiet pill, not an underlined word (owner, 21 Sep 2026:
+                   "the view button looks a bit old school"). */
+                <span
+                  className="ml-auto mt-4 inline-flex h-8 items-center rounded-full border px-3.5 text-[12.5px] font-medium"
+                  style={{ borderColor: "rgba(var(--ink),.22)" }}
+                >
                   {unfinished ? "Continue" : "View"}
                 </span>
               )}

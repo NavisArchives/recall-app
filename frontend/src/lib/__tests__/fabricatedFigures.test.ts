@@ -487,6 +487,12 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
       "co_authors.length })` (M181/F70). Here a false 'No co-authors yet.' " +
       "narrows who a memory can be shared with, which is why it has its own gate."
   ),
+  "mobile/OverviewTiles.tsx :: (people ?? []).length": guarded(
+    "The Contributors tile's fact returns null while `peoplePending || peopleFailed`, and the tile then shows its plain description — no count reaches the screen from an unanswered load."
+  ),
+  "mobile/OverviewTiles.tsx :: const all = cards ?? []": guarded(
+    "The Cards tile's fact returns null while `cardsPending || cardsFailed`, and null again for an empty list; only a real, answered list is counted."
+  ),
   "mobile/MobileOverview.tsx :: const all = channels ?? []": guarded(
     "The phone masthead renders `shelfUnread ? '—' : all.length` and the same for photographs; `shelfUnread` is the channels query's own isPending||isError."
   ),
