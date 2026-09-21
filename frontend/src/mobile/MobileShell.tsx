@@ -40,6 +40,25 @@ const EXTRA: { to: string; label: string; adminOnly?: boolean }[] = [
   { to: "/admin/channels/deleted", label: "Recently deleted", adminOnly: true },
 ];
 
+export interface MoreDestination {
+  to: string;
+  label: string;
+}
+
+/**
+ * Everything behind More, in one place.
+ *
+ * The sheet and the Overview's tile grid both read this, so the two can
+ * never disagree about what the phone can reach. It obeys the desktop's
+ * rule exactly: a destination someone's role cannot open is absent, not
+ * dimmed — a co-author's list is simply shorter.
+ */
+export function moreDestinations(isAdmin: boolean): MoreDestination[] {
+  return [...TABS.filter((t) => !MAIN.includes(t.to)), ...EXTRA]
+    .filter((t) => isAdmin || !t.adminOnly)
+    .map(({ to, label }) => ({ to, label }));
+}
+
 /**
  * How much room every mobile page leaves for the nav.
  *
@@ -64,12 +83,7 @@ export function MobileShell() {
           : (target as AddTarget | undefined),
     });
 
-  // The More sheet obeys the desktop's rule exactly: a destination someone's
-  // role cannot open is absent, not dimmed. Same list, so they cannot drift.
-  const more = [
-    ...TABS.filter((t) => !MAIN.includes(t.to)),
-    ...EXTRA,
-  ].filter((t) => isAdmin || !t.adminOnly);
+  const more = moreDestinations(isAdmin);
 
   const navItem =
     "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 text-[10px]";
@@ -220,9 +234,17 @@ export function MobileShell() {
             <Tab icon={<MoreHorizontal className="h-5 w-5" />} label="More" active={false} />
           </button>
         </nav>
-      </div>
 
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)}>
+        {/*
+          THE SHEETS LIVE INSIDE THE THEMED ROOT (owner, 21 Sep 2026: "it's
+          not themed"). They used to be siblings of the div above, outside
+          the element that carries `data-ws-theme` — so a family that had
+          chosen paper got a paper workspace with a near-black More sheet
+          and a near-black Add sheet rising out of it, amber and all. A
+          fixed-position element does not care where it sits in the tree
+          for layout; it cares very much for the cascade.
+        */}
+        <Sheet open={moreOpen} onClose={() => setMoreOpen(false)}>
         <div className="flex flex-col">
           {more.map((item, i) => (
             <button
@@ -247,9 +269,10 @@ export function MobileShell() {
         </div>
       </Sheet>
 
-      {add.open && (
-        <AddFlow target={add.target} onClose={() => setAdd({ open: false })} />
-      )}
+        {add.open && (
+          <AddFlow target={add.target} onClose={() => setAdd({ open: false })} />
+        )}
+      </div>
     </MobileUIContext.Provider>
   );
 }

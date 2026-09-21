@@ -1,27 +1,41 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { useDisplay } from "@/lib/DisplayContext";
 import {
-  useActivity,
   useChannels,
+  useDeviceStream,
   useMissions,
+  usePeople,
   useScreenState,
-  useSuggestions,
 } from "@/hooks/useAdminData";
+import { agoLabel } from "@/lib/labels";
 import { useMobileUI } from "./MobileShell";
 import { ShelfCardFull, NewChannelCard } from "./ShelfCardFull";
-import { ArchiveProgress } from "@/components/admin/ArchiveProgress";
+import { OverviewTiles } from "./OverviewTiles";
 import type { Mission } from "@/hooks/useAdminData";
 import type { Channel, SubjectProfile } from "@/types";
 import { listState } from "@/lib/listState";
 
 /*
- * Overview — the phone's landing screen (wireframes-mobile.md; frame 16h).
+ * Overview — the phone's landing screen, redrawn to the desktop's shape
+ * (owner, 21 Sep 2026: "welcome back, Andy, and then the same structure as
+ * the homepage desktop — modern, nice, smooth").
  *
- * The sidebar and the desktop Overview, stacked in one scrolling column. The
- * order is a decision, not an accident: whose archive this is, what is on her
- * screen now, what the family could do next, how the archive is doing, what
- * happened lately. Identity first, chores last.
+ * The desktop Overview is a masthead and a bento: who is back, whose
+ * archive, how big it is; then the things to do. The phone now reads the
+ * same way, in one scrolling column: the greeting and the counts, the
+ * shelf, the missions, and a grid of tiles for everything else. The centred
+ * portrait with "Christine de Graeve · Born …" that used to open this
+ * screen is gone — that is the subject's profile, and it has a page.
+ *
+ * Three sections went with it: READY FOR THE SCREEN, NEEDS ATTENTION and
+ * RECENT ACTIVITY. They were lists to read on the screen a family opens to
+ * do something, and each already has a home (Missions, Activity). Their
+ * place is taken by the tiles (OverviewTiles), which cover every
+ * destination behind More.
  */
 
 const LABEL = "font-mono text-[10px] tracking-[0.16em] text-fg-faint";
@@ -51,60 +65,101 @@ function missionStatusLabel(mission: Mission): string {
   return "IN PROGRESS";
 }
 
-function timeAgo(iso: string): string {
-  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.floor(hours / 24);
-  return days === 1 ? "yesterday" : `${days} days ago`;
-}
-
 /**
- * "Géraldine added 3 photos to “Christine”" → the line without its number,
- * and the number as a +3 mark. Presentation only: when no count is written
- * in the description, there is no mark — never a guessed one.
+ * The desktop masthead at phone size: the greeting, whose archive it is, and
+ * the three counts. Every figure waits for its own load (M205) — a request
+ * that has not answered shows a dash, never a zero.
  */
-function splitActivityCount(description: string): { line: string; count: number | null } {
-  /*
-    The nouns the backend actually writes (M120). "films" was missing, so a
-    video upload logged "3 films" and rendered no mark — the same
-    unreachable-feature bug this vocabulary was widened to fix, one kind
-    over. "photographs" only matched by accident: `photos?` caught the
-    "photo" prefix and left "graphs" to be glued back on below. Listing the
-    longest forms first makes both explicit instead of lucky.
-  */
-  const match = description.match(
-    /^(.*\b)(\d+)\s+(photographs?|photos?|films?|videos?|memories\b)(.*)$/
+function MobileMasthead() {
+  const navigate = useNavigate();
+  const { profile } = useAuth();
+  const { subjectName } = useDisplay();
+  const { data: subject } = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api.get<SubjectProfile | null>("/settings"),
+  });
+  const { data: channels, isPending: channelsPending, isError: channelsFailed } = useChannels();
+  const { data: people, isPending: peoplePending, isError: peopleFailed } = usePeople();
+  const { data: device } = useDeviceStream();
+
+  const first = (profile?.name ?? "").trim().split(/\s+/)[0];
+  const who = subjectName?.trim() || subject?.display_name?.trim() || null;
+  const lastSeen = device?.display.last_seen_at ?? null;
+
+  const all = channels ?? [];
+  const photographs = all.reduce((n, c) => n + (c.photo_count ?? c.media_count ?? 0), 0);
+  const contributors = (people ?? []).filter((p) => p.role !== "user").length;
+  const shelfUnread = channelsPending || channelsFailed;
+  const peopleUnread = peoplePending || peopleFailed;
+  const unknown = "—";
+
+  const counts: [string | number, string][] = [
+    [shelfUnread ? unknown : all.length, all.length === 1 ? "Channel" : "Channels"],
+    [shelfUnread ? unknown : photographs, photographs === 1 ? "Photograph" : "Photographs"],
+    [peopleUnread ? unknown : contributors, contributors === 1 ? "Contributor" : "Contributors"],
+  ];
+
+  return (
+    <section className="flex flex-col gap-5 pt-2">
+      <div>
+        <h1
+          className="text-[34px] font-light leading-[1.05]"
+          style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
+        >
+          Welcome back, <em className="italic">{first || "there"}</em>
+        </h1>
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+          <button
+            type="button"
+            onClick={() => navigate("/admin/users")}
+            className="inline-flex items-center gap-1.5 font-medium"
+            style={{ color: "var(--cream)" }}
+          >
+            {who ? `${who}'s archive` : "This archive"}
+            <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(var(--ink-cream),.7)" }} />
+          </button>
+          {device && (
+            <span style={{ color: "var(--fg-soft)" }}>
+              {lastSeen ? `· synced ${agoLabel(lastSeen)}` : "· not synced yet"}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2.5">
+        {counts.map(([value, label]) => (
+          <div
+            key={label}
+            className="rounded-[18px] px-3.5 py-3"
+            style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
+          >
+            <span
+              className="block text-[26px] font-medium leading-none"
+              style={{ color: "var(--cream)", letterSpacing: "-.02em" }}
+            >
+              {value}
+            </span>
+            <span className="mt-1.5 block text-[11px]" style={{ color: "var(--fg-soft)" }}>
+              {label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
-  // A "+1" mark is noise, and stripping a singular leaves "added photo" —
-  // the mark only earns its place from two upward.
-  if (!match || Number(match[2]) < 2) return { line: description, count: null };
-  return { line: `${match[1]}${match[3]}${match[4]}`, count: Number(match[2]) };
 }
 
 export function MobileOverview() {
   const navigate = useNavigate();
   const { openAdd } = useMobileUI();
 
-  const { data: subject } = useQuery({
-    queryKey: ["settings"],
-    queryFn: () => api.get<SubjectProfile | null>("/settings"),
-  });
   const { data: channels } = useChannels();
   const { data: missions, isPending: missionsPending, isError: missionsFailed } = useMissions();
-  const { data: suggestions } = useSuggestions();
   /*
-    The third surface carrying the same LIVE guard (M213's narrow census).
-
-    M208 gave it to the desktop shelf, M213 to the phone shelf, and the
-    phone Overview — the screen a family sees most — never had it. As on
-    both shelves: a COLD failure leaves `screen` undefined and the
-    comparison is already false, so nothing claims LIVE either way. The
-    guard is for the FAILED REFETCH, where React Query keeps the previous
-    answer and this card would say a memory is on her screen now when it is
-    not.
+    The LIVE guard (M213): a FAILED refetch keeps React Query's previous
+    answer, and without this the strip would say a memory is on her screen
+    now when it is not. A cold failure leaves `screen` undefined and claims
+    nothing either way.
   */
   const {
     data: screen,
@@ -112,31 +167,6 @@ export function MobileOverview() {
     isError: screenFailed,
   } = useScreenState();
   const screenUnread = screenPending || screenFailed;
-  /*
-    The card beside the one M197 fixed, still doing it (M203's walk).
-
-    M197 guarded the missions card in this very file and left the activity
-    card underneath it reading `(activity ?? []).length === 0` — so a failed
-    load still said "What the family does shows up here", which is a claim
-    that nobody has touched the archive. Two cards, one screen, one commit
-    apart. The file-level backstop cannot see it: the file already contains
-    `listState`, so it passes.
-  */
-  const {
-    data: activity,
-    isPending: activityPending,
-    isError: activityFailed,
-  } = useActivity(3);
-
-  const name = subject?.full_name || subject?.display_name || "—";
-  const born = subject?.birth_date
-    ? new Date(subject.birth_date).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : null;
-  const identity = [born && `Born ${born}`, subject?.residence].filter(Boolean).join(" · ");
 
   // Live or last-watched first, then the shelf order the desktop uses.
   const liveNumber = screenUnread ? null : (screen?.current_channel_number ?? null);
@@ -154,39 +184,28 @@ export function MobileOverview() {
     .filter((m) => m.status !== "completed")
     .sort((a, b) => (a.status === "suggested" ? 0 : 1) - (b.status === "suggested" ? 0 : 1))
     .slice(0, 2);
-  const lines = (suggestions?.groups ?? []).slice(0, 3);
+  const missionsState = listState({
+    isPending: missionsPending,
+    isError: missionsFailed,
+    count: open.length,
+  });
 
   return (
     // The shell frames this page (M75); it carries content only.
-    <div className="flex flex-col gap-[26px]">
-      <section className="flex flex-col items-center gap-3 pt-1.5 text-center">
-        {subject?.photo_url ? (
-          <img
-            src={subject.photo_url}
-            alt=""
-            className="h-24 w-24 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[rgba(var(--ink),0.1)] text-3xl font-medium">
-            {name.charAt(0)}
-          </span>
-        )}
-        <div>
-          <h1 className="text-[24px] font-bold leading-[1.15] tracking-[-0.01em]">{name}</h1>
-          {identity && <p className="mt-1 text-[12px] text-fg-faint">{identity}</p>}
-        </div>
-      </section>
+    <div className="flex flex-col gap-[28px]">
+      <MobileMasthead />
 
       <section className="flex flex-col gap-3">
-        <span className={LABEL}>MEMORY SHELF</span>
+        <div className="flex items-baseline justify-between">
+          <span className={LABEL}>MEMORY SHELF</span>
+          <Link to="/admin/shelf" className="text-[11px] text-[color:rgba(var(--ink),0.5)]">
+            See all →
+          </Link>
+        </div>
         {/*
-          The first card is whole; the peek is on the right (M70).
-
-          The strip is pulled to the screen edges to go full-bleed, and the
-          symmetric `px` meant the *first* card sat half-cut at the left —
-          which reads as a rendering fault, not as an invitation. A leading
-          gutter and a trailing spacer put the cut where it means something:
-          the next card, hinting there is more that way.
+          The first card is whole; the peek is on the right (M70). The strip
+          is pulled to the screen edges to go full-bleed, with a leading
+          gutter and a trailing spacer so the cut lands on the NEXT card.
         */}
         <div className="thumb-strip -mx-[22px] flex gap-2.5 overflow-x-auto pl-[22px]">
           {strip.map((channel) => (
@@ -233,27 +252,30 @@ export function MobileOverview() {
                       })
                     : navigate("/admin/missions")
                 }
-                className="flex flex-col rounded-card border p-4 px-[18px] text-left"
+                className="pressable flex flex-col rounded-card border p-4 px-[18px] text-left"
                 style={
                   lead
                     ? { background: "var(--accent)", borderColor: "var(--accent)" }
                     : { borderColor: "rgba(var(--ink),.16)" }
                 }
               >
-                <p className="text-[14px] font-medium leading-[1.4] text-white">
+                <p
+                  className="text-[14px] font-medium leading-[1.4]"
+                  style={{ color: lead ? "var(--accent-foreground)" : "var(--fg)" }}
+                >
                   {mission.title}
                 </p>
                 {meta && (
                   <p
                     className="mt-1.5 text-[12px] leading-[1.4]"
-                    style={{ color: lead ? "rgba(var(--ink),.8)" : "var(--fgw-quiet)" }}
+                    style={{ color: lead ? "var(--accent-foreground)" : "var(--fgw-quiet)", opacity: lead ? 0.8 : 1 }}
                   >
                     {meta}
                   </p>
                 )}
                 <span
                   className="mt-auto pt-2.5 font-mono text-[9px] tracking-[0.14em]"
-                  style={{ color: lead ? "rgba(var(--ink),.7)" : "var(--fgw-dim)" }}
+                  style={{ color: lead ? "var(--accent-foreground)" : "var(--fgw-dim)", opacity: lead ? 0.7 : 1 }}
                 >
                   {missionStatusLabel(mission)}
                 </span>
@@ -261,99 +283,23 @@ export function MobileOverview() {
             );
           })}
         </div>
-        {/*
-          Found by M197's widened walk — `src/mobile/` had never been
-          scanned, so this said "nothing waiting" whenever the missions
-          request failed, on the screen the family sees most.
-        */}
-        {listState({
-          isPending: missionsPending,
-          isError: missionsFailed,
-          count: open.length,
-        }) === "error" && (
+        {/* A load that did not arrive is not an empty list (F70, M197). */}
+        {missionsState === "error" && (
           <p className="text-[13px] text-fg-faint">
             The missions could not be loaded just now.
           </p>
         )}
-        {listState({
-          isPending: missionsPending,
-          isError: missionsFailed,
-          count: open.length,
-        }) === "empty" && (
+        {missionsState === "empty" && (
           <p className="text-[13px] text-fg-faint">
             Nothing waiting — new missions appear here.
           </p>
         )}
       </section>
 
-      {/* Same number, same component, same reading as the desktop (M97). */}
-      {typeof suggestions?.health === "number" && (
-        <ArchiveProgress health={suggestions.health} />
-      )}
-
-      {lines.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <span className={LABEL}>NEEDS ATTENTION</span>
-          {lines.map((group) => (
-            <Link
-              key={group.rule_key}
-              to="/admin/missions"
-              className="text-[13px] leading-[1.5] text-fg-muted"
-            >
-              • {group.label}
-            </Link>
-          ))}
-        </section>
-      )}
-
       <section className="flex flex-col gap-3">
-        {/* View all sits top-right, aligned with the section label, exactly as
-            MISSIONS does — one shape for "there is more, over here". */}
-        <div className="flex items-baseline justify-between">
-          <span className={LABEL}>RECENT ACTIVITY</span>
-          <Link to="/admin/activity" className="text-[11px] text-[color:rgba(var(--ink),0.5)]">
-            See all →
-          </Link>
-        </div>
-        {(activity ?? []).slice(0, 3).map((row) => {
-          const { line, count } = splitActivityCount(row.description);
-          return (
-            <div key={row.id} className="flex items-center justify-between gap-3">
-              <p className="min-w-0 text-[13px] leading-[1.5] text-fg-muted">
-                {line} · {timeAgo(row.created_at)}
-              </p>
-              {count !== null && (
-                <span
-                  className="flex-none rounded-full px-2 py-0.5 font-mono text-[11px] text-[color:rgba(var(--ink),0.7)]"
-                  style={{ background: "rgba(var(--ink),.1)" }}
-                >
-                  +{count}
-                </span>
-              )}
-            </div>
-          );
-        })}
-        {listState({
-          isPending: activityPending,
-          isError: activityFailed,
-          count: (activity ?? []).length,
-        }) === "error" && (
-          <p className="text-[13px] text-fg-faint">
-            The activity could not be loaded just now.
-          </p>
-        )}
-        {listState({
-          isPending: activityPending,
-          isError: activityFailed,
-          count: (activity ?? []).length,
-        }) === "empty" && (
-          <p className="text-[13px] text-fg-faint">
-            What the family does shows up here.
-          </p>
-        )}
+        <span className={LABEL}>THE ARCHIVE</span>
+        <OverviewTiles />
       </section>
     </div>
   );
 }
-
-/** The strip's small card — frame 16a's own design, not the desktop tile. */
