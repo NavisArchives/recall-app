@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, API_ORIGIN } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { SignInPage } from "@/pages/SignInPage";
 import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
@@ -33,6 +35,11 @@ import { PaymentCell, type FamilyPayment } from "./PaymentCell";
  * same convention as `/admin`, and every refusal behind it is 404-shaped so
  * a family admin who guesses the path learns only that there is nothing
  * there.
+ *
+ * Signing in happens here as well as at `/login` — see the note above the
+ * `!signedIn` branch for why that costs the 404 nothing. The states gallery
+ * cannot reach that branch, because its stub answers every `/auth/session`
+ * with a session; to look at it, sign out and open `/owner`.
  */
 
 interface FamilyRow {
@@ -969,6 +976,7 @@ function ExportArchiveButton({
 export function OwnerDashboard() {
   const navigate = useNavigate();
   const { attrs } = useWorkspaceTheme();
+  const { signedIn, loading: sessionLoading } = useAuth();
 
   const {
     data: health,
@@ -980,11 +988,14 @@ export function OwnerDashboard() {
     // Health is about right now, so it is never served from a cache.
     staleTime: 0,
     refetchOnMount: "always",
+    // Nobody is asking until somebody is here. See the door below.
+    enabled: signedIn,
   });
 
   const { data, isPending, isError, error } = useQuery({
     queryKey: ["owner", "families"],
     queryFn: () => api.get<{ families: FamilyRow[]; database: string }>("/owner/families"),
+    enabled: signedIn,
   });
 
   const families = data?.families ?? [];
@@ -1018,6 +1029,35 @@ export function OwnerDashboard() {
     The wait is the same either way for the platform owner; the difference is
     only that nobody sees the room before the door is answered.
   */
+  /*
+    THE DOOR IS ON THIS ADDRESS TOO (owner, 21 Sep 2026: "build it so i can
+    just also login here, with needing to go to the public page").
+
+    Before this, signing in to the platform console meant typing /login,
+    signing in, landing on a family chooser, and then typing /owner by hand —
+    a detour with nothing in it, because the server has known since M40 where
+    to send this credential: `POST /family/login` answers `next: "/owner"` for
+    the platform owner and `next: "/profiles"` for everyone else. The only
+    thing missing was a place to type it here.
+
+    So a visitor with no session gets the product's own door, unchanged and
+    whole, rendered under this address. Signing in on it goes wherever the
+    server says, which for the platform owner is the page already underneath.
+
+    THIS DISCLOSES NOTHING THAT /login DOES NOT. The 404-shaped refusal this
+    page is built around protects against a *signed-in family admin* who
+    guesses the address — the comment at the top of this file says so, and
+    that person is untouched: they have a session, so they fall straight
+    through to `OwnerDoor` and its bare "Nothing here." A stranger with no
+    session now sees the public sign-in page, byte for byte the same one they
+    would have got by typing /login, so guessing this address still teaches
+    them nothing. Re-using the real door rather than writing a second form
+    here is what keeps that true — a bespoke "platform sign-in" box would
+    have announced exactly what the 404 exists to hide.
+  */
+  if (sessionLoading) return <OwnerDoor waiting outage={false} />;
+  if (!signedIn) return <SignInPage />;
+
   if (isPending || isError) {
     /*
       A refusal and an outage are not the same news for the person who owns
