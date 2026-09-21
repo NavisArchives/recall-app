@@ -290,9 +290,6 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   ),
 
   // ── Lists that consult their own failure ───────────────────────────────
-  "mobile/MobileOverview.tsx :: (activity ?? []).length": guarded(
-    "Both branches go through `listState` with the activity query's isPending/isError."
-  ),
   "mobile/MobileShelf.tsx :: const rows = channels ?? []": guarded(
     "The 'N CHANNELS' count is suppressed entirely while `channelsPending || channelsFailed`."
   ),
@@ -490,6 +487,12 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
       "co_authors.length })` (M181/F70). Here a false 'No co-authors yet.' " +
       "narrows who a memory can be shared with, which is why it has its own gate."
   ),
+  "mobile/MobileOverview.tsx :: const all = channels ?? []": guarded(
+    "The phone masthead renders `shelfUnread ? '—' : all.length` and the same for photographs; `shelfUnread` is the channels query's own isPending||isError."
+  ),
+  "mobile/MobileOverview.tsx :: (people ?? []).length": guarded(
+    "Rendered as `peopleUnread ? '—' : contributors`, gated on the people query alone — the desktop masthead's rule, at phone size."
+  ),
   "mobile/MobileOverview.tsx :: const open = (missions ?? []).filter": guarded(
     "`listState({ isPending: missionsPending, isError: missionsFailed, count: " +
       "open.length })` — M197's own site, the one that said 'Nothing waiting' " +
@@ -513,12 +516,6 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
     Overview — the census walks Overview's site now, and a verdict for code
     that no longer exists is phantom coverage, so it went with the code.)
   */
-  "mobile/MobileOverview.tsx :: const lines = (suggestions?.groups ?? []).slice": {
-    verdict: "not-query-data",
-    why:
-      "`lines.length > 0 &&` gates the whole NEEDS ATTENTION section. A failed suggestions read shows no " +
-      "section at all rather than an empty one — an absent offer, not a claim of nothing to do.",
-  },
 };
 
 /**
