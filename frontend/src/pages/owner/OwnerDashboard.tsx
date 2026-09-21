@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, API_ORIGIN } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { SignInPage } from "@/pages/SignInPage";
+import { OwnerSignIn } from "./OwnerSignIn";
 import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
@@ -1056,7 +1056,7 @@ export function OwnerDashboard() {
     have announced exactly what the 404 exists to hide.
   */
   if (sessionLoading) return <OwnerDoor waiting outage={false} />;
-  if (!signedIn) return <SignInPage />;
+  if (!signedIn) return <OwnerSignIn />;
 
   if (isPending || isError) {
     /*
