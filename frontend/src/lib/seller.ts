@@ -12,7 +12,6 @@
  */
 export interface Seller {
   tradeName: string;
-  operator: string;
   legalName: string;
   registration: string;
   vat: string;
@@ -30,8 +29,6 @@ export interface Seller {
 export const SELLER: Seller = {
   /** The name on the door. */
   tradeName: "Recall",
-  /** The person who runs it and answers the mail. */
-  operator: "Andy Huizenga",
   /** Registered legal name of the seller, once confirmed by the accountant. */
   legalName: "",
   /** Company / enterprise number (KBO or foreign register). */
@@ -52,10 +49,13 @@ export const SELLER: Seller = {
   bic: "",
   /** The name on that account, as the bank knows it (EPC QR line 6). */
   accountHolder: "",
-  /** Where the work is done. */
-  region: "Flanders, Belgium",
-  regionNl: "Vlaanderen, België",
-  regionFr: "la Flandre, Belgique",
+  /**
+   * Where the work is done — the country only (owner, 24 Sep 2026: no
+   * personal name and no province on the site).
+   */
+  region: "Belgium",
+  regionNl: "België",
+  regionFr: "Belgique",
 };
 
 /** True when the registered identity is filled in — the footer says less until then. */
@@ -68,7 +68,7 @@ export function sellerIsRegistered(): boolean {
  *
  * It lived as `lang === "nl" ? regionNl : region` in two files, which was
  * already a coin-flip waiting for a third language — and when French arrived
- * both of them sent a French reader to "Flanders, Belgium". One function, so
+ * both of them sent a French reader the English name of the region. One function, so
  * a fourth language is one edit here.
  */
 export function sellerRegion(lang: "fr" | "nl" | "en"): string {

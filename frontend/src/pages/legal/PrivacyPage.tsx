@@ -13,7 +13,7 @@ import { PublicPage, Clause } from "@/components/public/PublicPage";
  * kept in step with the code: change the code, change the sentence.
  *
  * Three languages, one layout, the same facts. Not a translation service: the
- * Dutch is the Flemish a family in Bruges would read, not a rendering of the
+ * Dutch is the Belgian Dutch a family here would read, not a rendering of the
  * English word for word; the French is the Belgian legal register — the terms
  * the law itself uses (responsable du traitement, administrateur de la
  * personne, mandat extrajudiciaire), not the nearest French word.
@@ -37,7 +37,7 @@ export function PrivacyPage() {
       >
         <Clause n="01" title="Qui est responsable">
           <p>
-            Recall est géré par {SELLER.operator} depuis {SELLER.regionFr}. {seller ? `Vendeur : ${seller}. ` : ""}
+            Recall est géré depuis la {SELLER.regionFr}. {seller ? `Vendeur : ${seller}. ` : ""}
             Pour tout ce qui concerne vos données : <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>.
             {!seller && " Les coordonnées du vendeur enregistré apparaissent ici avant l’émission de la première facture."}
           </p>
@@ -218,7 +218,7 @@ export function PrivacyPage() {
       >
         <Clause n="01" title="Wie verantwoordelijk is">
           <p>
-            Recall wordt gerund door {SELLER.operator} vanuit {SELLER.regionNl}. {seller ? `Verkoper: ${seller}. ` : ""}
+            Recall wordt gerund vanuit {SELLER.regionNl}. {seller ? `Verkoper: ${seller}. ` : ""}
             Voor alles wat met jullie gegevens te maken heeft: <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>.
             {!seller && " De geregistreerde verkopersgegevens verschijnen hier vóór de eerste factuur."}
           </p>
@@ -386,7 +386,7 @@ export function PrivacyPage() {
     >
       <Clause n="01" title="Who is responsible">
         <p>
-          Recall is run by {SELLER.operator} from {SELLER.region}. {seller ? `Seller: ${seller}. ` : ""}
+          Recall is run from {SELLER.region}. {seller ? `Seller: ${seller}. ` : ""}
           For anything about your data: <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>.
           {!seller && " Registered seller details appear here before the first invoice is issued."}
         </p>

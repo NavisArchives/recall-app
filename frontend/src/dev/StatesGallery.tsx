@@ -188,7 +188,7 @@ export function StatesGallery() {
         note="The state that shipped as six 3px hairlines. Cells should be even, tappable, and centred."
       >
         <PinCard
-          avatar={<InitialsAvatar name="Andy Huizenga" size={72} />}
+          avatar={<InitialsAvatar name="Sam Peeters" size={72} />}
           title="Hi Andy"
           subtitle="Enter your six-digit PIN"
           footer={null}

@@ -31,7 +31,7 @@ export function TermsPage() {
       >
         <Clause n="01" title="Qui vend">
           <p>
-            Recall est géré par {SELLER.operator} depuis {SELLER.regionFr}. {seller ? `Vendeur : ${seller}. ` : ""}
+            Recall est géré depuis la {SELLER.regionFr}. {seller ? `Vendeur : ${seller}. ` : ""}
             E-mail : <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>
             {SELLER.phone ? `, téléphone ${SELLER.phone}` : ""}.
             {!seller && " Les coordonnées du vendeur enregistré (nom, numéro d’entreprise, numéro de TVA, adresse) apparaissent ici avant la première facture."}
@@ -189,7 +189,7 @@ prestation du service suivant (*) :
       >
         <Clause n="01" title="Wie verkoopt">
           <p>
-            Recall wordt gerund door {SELLER.operator} vanuit {SELLER.regionNl}. {seller ? `Verkoper: ${seller}. ` : ""}
+            Recall wordt gerund vanuit {SELLER.regionNl}. {seller ? `Verkoper: ${seller}. ` : ""}
             E-mail: <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>
             {SELLER.phone ? `, telefoon ${SELLER.phone}` : ""}.
             {!seller && " De geregistreerde verkopersgegevens (naam, ondernemingsnummer, btw-nummer, adres) verschijnen hier vóór de eerste factuur."}
@@ -339,7 +339,7 @@ dienst (*) herroep/herroepen (*):
     >
       <Clause n="01" title="Who sells">
         <p>
-          Recall is run by {SELLER.operator} from {SELLER.region}. {seller ? `Seller: ${seller}. ` : ""}
+          Recall is run from {SELLER.region}. {seller ? `Seller: ${seller}. ` : ""}
           Email: <a href={`mailto:${SELLER.email}`} className="underline underline-offset-2">{SELLER.email}</a>
           {SELLER.phone ? `, phone ${SELLER.phone}` : ""}.
           {!seller && " Registered seller details (name, company number, VAT number, address) appear here before the first invoice is issued."}
