@@ -292,7 +292,7 @@ function epcPayload(inv: InvoicePayload): string | null {
     "1",
     "SCT",
     SELLER.bic || "",
-    (SELLER.accountHolder || SELLER.legalName || SELLER.operator).slice(0, 70),
+    (SELLER.accountHolder || SELLER.legalName || SELLER.tradeName).slice(0, 70),
     SELLER.iban.replace(/\s+/g, ""),
     `EUR${amount}`,
     "",
@@ -382,7 +382,7 @@ function InvoiceSheet({ familyId, onClose }: { familyId: string; onClose: () => 
                 <p style={{ margin: 0, whiteSpace: "pre-line" }}>
                   {registered
                     ? `${SELLER.legalName}\n${SELLER.address}${SELLER.registration ? `\n${SELLER.registration}` : ""}${SELLER.vat ? `\nVAT ${SELLER.vat}` : ""}`
-                    : `${SELLER.tradeName} · ${SELLER.operator}\n${SELLER.region}\n[registered seller details pending]`}
+                    : `${SELLER.tradeName}\n${SELLER.region}\n[registered seller details pending]`}
                   {"\n"}
                   {SELLER.email}
                   {SELLER.phone ? `\n${SELLER.phone}` : ""}

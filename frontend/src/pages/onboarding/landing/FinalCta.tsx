@@ -36,8 +36,7 @@ const COPY = {
     noSales: "Pas d’équipe commerciale. Vous aurez directement Andy, la personne qui construit Recall.",
     nobody: "PERSONNE N’EST LAISSÉ DE CÔTÉ.",
     links: { how: "Comment ça marche", postcards: "Cartes postales", pricing: "Prix", privacy: "Confidentialité", terms: "Conditions", help: "Aide" },
-    runBy: "GÉRÉ PAR",
-    from: "DEPUIS",
+    from: "DEPUIS LA",
   },
   nl: {
     title: "Breng hun digitale wereld weer binnen bereik.",
@@ -47,7 +46,6 @@ const COPY = {
     noSales: "Geen verkoopteam. Je hoort rechtstreeks van Andy, de persoon die Recall bouwt.",
     nobody: "NIEMAND ACHTERGELATEN.",
     links: { how: "Zo werkt het", postcards: "Postkaarten", pricing: "Prijzen", privacy: "Privacy", terms: "Voorwaarden", help: "Hulp" },
-    runBy: "GERUND DOOR",
     from: "VANUIT",
   },
   en: {
@@ -58,7 +56,6 @@ const COPY = {
     noSales: "No sales team. You’ll hear directly from Andy, the person building Recall.",
     nobody: "NOBODY LEFT BEHIND.",
     links: { how: "How it works", postcards: "Postcards", pricing: "Pricing", privacy: "Privacy policy", terms: "Terms", help: "Help" },
-    runBy: "RUN BY",
     from: "FROM",
   },
 } as const;
@@ -169,7 +166,7 @@ export function FinalCta() {
           <span style={{ font: `400 11px/1.9 ${MONO}`, color: DIM, textAlign: "right" }}>
             © {SELLER.tradeName.toUpperCase()} 2026
             <br />
-            {SELLER.tradeName.toUpperCase()} · {t.runBy} {SELLER.operator.toUpperCase()} {t.from}{" "}
+            {SELLER.tradeName.toUpperCase()} · {t.from}{" "}
             {region.toUpperCase()}
             <br />
             <a href={`mailto:${SELLER.email}`} style={{ color: DIM }}>

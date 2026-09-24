@@ -10,8 +10,7 @@ const COPY = {
     pricing: "Prix",
     archive: "Service d’archivage",
     help: "Aide",
-    runBy: "géré par",
-    from: "depuis",
+    from: "depuis la",
     details: "Les coordonnées du vendeur enregistré apparaissent ici avant la première facture.",
   },
   en: {
@@ -21,7 +20,6 @@ const COPY = {
     pricing: "Pricing",
     archive: "Archive service",
     help: "Help",
-    runBy: "run by",
     from: "from",
     details: "Registered seller details appear here before the first invoice is issued.",
   },
@@ -32,7 +30,6 @@ const COPY = {
     pricing: "Prijzen",
     archive: "Archiefdienst",
     help: "Hulp",
-    runBy: "gerund door",
     from: "vanuit",
     details: "De geregistreerde verkopersgegevens verschijnen hier vóór de eerste factuur.",
   },
@@ -65,7 +62,7 @@ export function PublicFooter() {
         <Link to="/help" className={link}>{t.help}</Link>
       </nav>
       <p className="mt-3 max-w-[70ch]">
-        {SELLER.tradeName} · {t.runBy} {SELLER.operator} {t.from} {region} ·{" "}
+        {SELLER.tradeName} · {t.from} {region} ·{" "}
         <a href={`mailto:${SELLER.email}`} className={link}>{SELLER.email}</a>
         {SELLER.phone ? <> · {SELLER.phone}</> : null}
       </p>
