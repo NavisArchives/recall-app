@@ -28,9 +28,11 @@ export function ResearchPage() {
       <div className="flex-none px-6 pt-6 md:px-14">
         <BackCircle label={BACK[lang]} />
       </div>
-      <main className="flex-1">
+      {/* Not a <main>: the app shell already provides the page's one main
+          landmark, and a second, nested one confuses screen readers. */}
+      <div className="flex-1">
         <WhatComesNext standalone />
-      </main>
+      </div>
       <PublicFooter />
     </div>
   );
