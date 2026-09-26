@@ -63,7 +63,7 @@ Practise it aloud five times with a timer. Bring the keypad Control, a printed c
 
 **If the timer runs short:** cut slide 10 to one sentence, then slide 06. Never cut slide 05.
 
-**Start it @KBC, three minutes:** slides 01, 02, 03, 04, 05, 08, 11, 12, with slide 05 in two sentences (Level 2 about 15%). Send KBC and 500 Global the correction email first (see `29-four-days-to-imec.md`, Tuesday 20:00).
+**Start it @KBC, three minutes:** slides 01, 02, 03, 04, 05, 08, 11, 12, with slide 05 in two sentences (Level 2 about 15%). Send KBC and 500 Global the correction email first (see `29-four-days-to-imec.md`, Tuesday 20:00). For 500 Global the owner may withdraw the application instead (see Lines to retire).
 
 ## Lines to retire
 
@@ -76,7 +76,7 @@ Practise it aloud five times with a timer. Bring the keypad Control, a printed c
 | [13](docs/company/13-application-answers.md) §5 | "voice assistants and AI interfaces failed, a number on a familiar screen succeeded" | See the answer bank (Traction) |
 | [18](docs/company/18-vlaio-reply-brief.md) Q2 and Track 4 | "a counterintuitive finding"; "no cameras, no microphones" | "Command-based assistants failed; familiar keys passed; person-paced conversation is untested." Track 4 becomes "no cameras; no microphone live unless the handset is lifted" (the hook switch cuts it in hardware) |
 | Start it @KBC filing | "voice and AI interfaces failed"; "a year / ten channels"; €399 kit | Cannot be edited. Send a correction email before 14 Oct; keep Q&A 8 ready |
-| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Cannot be edited. Send the same correction email, and answer their two expected follow-ups: **which entity they would invest in** (the Belgian BV once incorporated; an IE has no shares) and **a 30-second video** (cut from the 90-second imec video) |
+| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Cannot be edited. 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction. For a correction, send the same correction email, and answer their two expected follow-ups: **the entity they would invest in: Recall has none yet; it will be the Belgian BV** and **a 30-second video** (cut from the 90-second imec video) |
 
 ---
 
@@ -101,8 +101,8 @@ Practise it aloud five times with a timer. Bring the keypad Control, a printed c
 **6. "Who consents for her, and have you got consent for the woman in your deck?"**
 > "Her consent so far is verbal, which is why you don't see her surname or face [or: which she has now signed, with her family]. For Level 2, consent is layered: a documented representative following the Belgian patient-rights order as our model, confirmed by a lawyer; a DPIA; her own assent every time: she lifts the handset or she doesn't. Her archive is not in any AI demo; we use my own family's."
 
-**7. "You're a Georgian entity. Why are you eligible?"**
-> "The registration is where I was as a traveller. It has no revenue, and as an individual-entrepreneur registration it has no shares, so your loan could only go into the Belgian BV. I live and work in [Brussels / Flanders: the true seat], and the BV is being founded there. We asked your team on 26 September how Georgia is classified and followed your answer. No investment or programme starts before the BV exists and holds the IP, which is your rule anyway."
+**7. "You aren't incorporated. What would we invest in?"**
+> "A Belgian BV, which we incorporate before the programme starts, as your FAQ asks. Recall has no other legal entity, no revenue and no investors. The BV holds all Recall IP from the start: mine, Sandeep's and Víctor's, and the 2024 thesis once the school confirms the rights are mine."
 
 **8. "Your old plan used half the money for founder runway."**
 > "We rebuilt it to your rules: no founder salary, product development at 27%. The rest is validation, compliance and reaching families. The Dock's tooling isn't in the ask; it waits for paying families."
@@ -116,7 +116,7 @@ Practise it aloud five times with a timer. Bring the keypad Control, a printed c
 > "SoulCenter was free for families and paid by care homes. We reverse that: the family pays us, setup is paid before we build, no inventory, no debt. To be precise, no family has paid yet, and the first month comes with the home service or the yearly plan. Care organisations recommend us but don't pay us. And we serve the person, who opens her own archive. We'd welcome an introduction to Frederik Vincx before the jury day."
 
 **11. "Who owns the IP? This started as a student thesis."**
-> "Today I do, and the BV will before you invest: that's your rule too. [We have written confirmation from Erasmus Hogeschool Brussel / We've asked the school for written confirmation.] At incorporation I assign everything, personally and from the Georgian registration, to the BV. Sandeep and Víctor sign assignment agreements. The dock is designed around enna's pending patent, and the FTO letter comes before the first unit."
+> "Today I do, and the BV will before you invest: that's your rule too. [We have written confirmation from Erasmus Hogeschool Brussel / We've asked the school for written confirmation.] At incorporation I assign everything I hold personally to the BV. Sandeep and Víctor sign assignment agreements. The dock is designed around enna's pending patent, and the FTO letter comes before the first unit."
 
 **12. "Kodak did dementia AI in Belgium for free. Why pay you?"**
 > "Memory Shots reached about 70% of treatment centres with Alzheimer Liga Vlaanderen and the Expertisecentrum. That's proof Belgian dementia organisations will stand behind a careful AI project. It generates new images of memories people describe. We do the opposite: only what the family put there, no generated faces, opened by the person herself, every day. That network is who we want to work with."

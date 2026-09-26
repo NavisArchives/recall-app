@@ -19,7 +19,7 @@
 | 11:00-11:30 | Send letter-of-intent emails (list and text below). Deadline for replies: Tuesday 16:00. |
 | 11:30-12:15 | Call Víctor. Get written confirmation of co-founder commitment, equity and **IP assignment and vesting at incorporation**. Scope Telephone v0: hook switch and pulse dial on GPIO, digits into the keypad path, offline dial-a-channel, no speech recognition. Parts list today; working by 16 October. Confirm he can join 20-21 Oct in person or on screen. |
 | 12:15-13:00 | **IP, first moves.** Email Erasmus Hogeschool Brussel (the programme and the mentor, Hilko Van Hauthem), asking what the school's regulation says about rights in the 2024 thesis and for written confirmation that they rest with the student. Send Sandeep a short IP-assignment and confidentiality agreement covering all Recall work, with a line confirming no code from his own startup was reused; ask him to sign by Tuesday. Check git history for how much of the 2024 prototype survives in today's codebase. |
-| 14:00-14:30 | Decide the BV seat from where Andy actually lives and runs Recall (Brussels or Flanders). Read the Georgian registration certificate: IE or company? Write both into the company-details text. |
+| 14:00-14:30 | Decide the BV seat from where Andy actually lives and runs Recall (Brussels or Flanders). Write it into the company-details text. |
 | 14:30-17:00 | Paste the revised answer bank §1-§14 into the working file. Trim to the form's real limits. |
 | 17:00-18:30 | Apply the retired-lines table to pack 23 (script, Q3, Q8, Q9, Q12, Q18) and to the VLAIO draft (369,000 becomes 215,000; 313,000 becomes 300,000; Track 4 becomes "no cameras; no microphone live unless the handset is lifted"). Freeze the canonical-facts sheet. |
 
@@ -27,15 +27,12 @@
 > Subject: Autumn 2026 call: submission route during the platform disruption (Recall)
 >
 > Hello,
-> We are preparing our imec.istart Belgium application for Recall, a personal life archive for people living with dementia, for the 30 September deadline. Eight short questions:
+> We are preparing our imec.istart Belgium application for Recall, a personal life archive for people living with dementia, for the 30 September deadline. Five short questions:
 > 1. While the Open Call platform shows a service disruption, how should we submit: through platform.imecistart.com, by email to this address, or another route?
-> 2. The founder currently operates through a Georgian registration, which has no revenue, and a Belgian BV is being incorporated now. Does Georgia fall under "Europe" in your FAQ, and can we apply as a Belgian company in formation?
-> 3. Does the rule that a company must be under two years old still apply, and to which entity?
-> 4. If an application is found inadmissible or is withdrawn, does it count toward the limit of two submissions per project?
-> 5. For the January 2027 call, is the deadline 30 January (apply page) or 28 February (FAQ)?
-> 6. Does living-lab and research spend count inside the 30% product-development limit?
-> 7. Where can we see the form's questions and word limits?
-> 8. Please confirm the exact cutoff time on 30 September.
+> 2. Recall is not incorporated yet. If we are selected, we will incorporate a Belgian BV before the programme starts and assign all Recall IP to it. Can you confirm that is the right way to apply?
+> 3. Does living-lab and research spend count inside the 30% product-development limit?
+> 4. Where can we see the form's questions and word limits?
+> 5. Please confirm the exact cutoff time on 30 September.
 > Thank you,
 > Andy Huizenga, andy@recall.family
 
@@ -73,8 +70,8 @@ Ask each for a short signed paragraph stating that they are in conversation with
 ## Monday 28 September: entity, people, video, summary
 | Time | Task |
 |---|---|
-| 09:00-10:00 | Accountant or notary: start the BV for incorporation before 27 October; confirm the seat. Put the IP assignment (from Andy and the Georgian registration into the BV) in the incorporation file. **Clock question:** look Andy up in the KBO/BCE register. Has any Belgian entity in his name since about 2024 started the two-year clock (imec's c.2020 rule, VLAIO starterssteun)? |
-| 10:00-11:00 | imec call or reply. **Decision point:** if Georgia is "other regions" and a Belgian VAT number is needed before applying, **do not submit this call**: an inadmissible file may use one of the project's two attempts. Reply to imec in writing, book the notary, and target the January 2027 call (plan on 30 January unless imec confirms 28 February). Move October's energy to Start it @KBC. If imec says the proof of concept is not enough, ask about the 10-week Launch Program. Otherwise, adjust the entity wording to imec's answer. |
+| 09:00-10:00 | Accountant or notary: start the BV for incorporation before 27 October; confirm the seat. Put the IP assignment (from Andy into the BV) in the incorporation file. **Clock question:** look Andy up in the KBO/BCE register. Has any Belgian entity in his name since about 2024 started the two-year clock (imec's c.2020 rule, VLAIO starterssteun)? |
+| 10:00-11:00 | imec call or reply: adjust the entity wording to imec's answer. If imec says the proof of concept is not enough, ask about the 10-week Launch Program. |
 | 11:00-12:00 | Hajar reads the design principles and slide 05. She has a veto on any line she would not say to a family. |
 | 12:00-14:30 | Shoot the 90-second prototype video with Andy's own family demo archive: problem (15 s); a number typed and the channel opening (30 s); a card on the dock (15 s); the family adding a photo from a phone (15 s); one sentence of Level 2 as research over the slide 05 drawing (15 s). Unpolished is fine. Also cut a **30-second version** for 500 Global. |
 | 14:30-15:30 | Edit and upload both as unlisted. |
@@ -91,7 +88,7 @@ Ask each for a short signed paragraph stating that they are in conversation with
 | 13:00-14:00 | Export `Recall-imec-2026-autumn.pdf` (deck), the executive summary PDF, the milestones-and-budget one-pager (with the thresholds and the 30%-cap fallback), and the team CVs. |
 | 14:00-16:00 | Fill the form through the route imec gave (or platform.imecistart.com). Add only letters of intent actually received by 16:00. |
 | **16:00-20:00** | **Submit.** Screenshot the confirmation. If no platform works, email everything to Belgium@imecistart.com by 20:00 with the video link. **Hard stop 23:00.** |
-| 20:00-21:30 | File the submitted PDFs as the single source of truth; record the submission in [12-action-checklist](docs/company/12-action-checklist.md). Send the **correction emails** to Start it @KBC and to **500 Global** (six months and 15 channels; the current €25 offer; the narrowed voice finding). To 500 Global, also answer their two expected follow-ups: the entity they would invest in (the Belgian BV once incorporated; the Georgian IE has no shares) and the 30-second video link. |
+| 20:00-21:30 | File the submitted PDFs as the single source of truth; record the submission in [12-action-checklist](docs/company/12-action-checklist.md). 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction. Send the **correction emails** to Start it @KBC and, unless the owner withdraws that application, to **500 Global** (six months and 15 channels; the current €25 offer; the narrowed voice finding). To 500 Global, also answer their two expected follow-ups: the 30-second video link, and the entity they would invest in: Recall has none yet; it will be the Belgian BV. |
 
 ## Wednesday 30 September: confirmation only
 | Time | Task |
@@ -109,9 +106,7 @@ Ask each for a short signed paragraph stating that they are in conversation with
 - Do not write "data never leaves the home" or "secured containers", and do not pitch the data boundary as the product.
 - Do not put founder salary or runway in the €100k; do not exceed 30% product development.
 - Do not claim deeptech, a Belgian HQ that does not exist, "Recall BV" as an incorporated company, or that the company owns its IP before the deeds are signed.
-- Do not describe the Georgian registration as invoicing anyone; it has no revenue.
 - Do not say the family pays from month one, or state "profitable per unit" as a fact.
-- Do not submit if Georgia counts as "other regions": a file that is inadmissible may use one of the two attempts.
 - Do not name LiCalab, KU Leuven or any partner as a partner without written confirmation.
 - Do not make therapeutic, diagnostic or loneliness claims. Do not cite inTouch's dementia-risk figure except as the line we never cross. Do not propose integrating imec's agitation-sensing research.
 - Do not use 369,000, "a year / ten channels", "daily use", enna €29.90, blended €28, the four tiers, Dock €490 or the €850 archive day in the application.

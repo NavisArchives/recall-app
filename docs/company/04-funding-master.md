@@ -1,7 +1,7 @@
 # RECALL — Funding Master File
 *All routes in one place. Verified August 2026. Sections for private investors and company loans will be added after the care-tech + AI investor research.*
 
-**Rule number one:** almost everything in Section 1 needs the **Belgian BV**. Open it first (~€2,500, days). Keep the Georgian company for Section 4.
+**Rule number one:** almost everything in Section 1 needs the **Belgian BV**. Open it first (~€2,500, days).
 
 ---
 
@@ -37,17 +37,8 @@
 |---|---|---|
 | **EIC Accelerator** | up to €2.5M grant + €10M equity | Wrong stage today (~3% odds, wants deep tech in hand, not on roadmap). **Becomes realistic in ~18–24 months** if: revenue + living-lab evidence + the AI context-layer as the funded R&D project, ideally with a university partner. Keep the downloaded templates. |
 | **EIT Health Catapult** | visibility, investors | Opens only after €500k raised or revenue. Later. |
-| **Eurostars** | national co-funding, ~29%/call | Needs 2 companies from 2 member countries. Possible later with the Spain/UK members' employers — not now. Georgia not a member. |
+| **Eurostars** | national co-funding, ~29%/call | Needs 2 companies from 2 member countries. Possible later with the Spain/UK members' employers — not now. |
 | **Interreg (CrossCare-style)** | ride-along subsidies | Never apply directly; join projects via living labs as "projectpartner light". Ask LiCalab. |
-
-## 4. Georgia company (keep alive for these)
-
-| Name | Amount | Status |
-|---|---|---|
-| **500 Global Eurasia** (Tbilisi, with GITA) | up to $100,000 | **Open now, rolling. Batch 11 starts Sept 2026.** eurasia.aplica.500.co · 500eurasiadeals@500.co — application pack ready |
-| **EBRD Star Venture** | 24-month support + $150k cloud credits, no cash | No Georgia call open right now. Email starventure@ebrd.com to be notified. Wants early traction — better in 6–12 months |
-| **GITA matching grants** | 50k–150k GEL (~€17–50k) | Requires own co-funding + activity in Georgia. Wrong fit — skip |
-| Horizon Europe via Georgia | same as EU companies | Legal but pointless — see EIC verdict above |
 
 ## 5. Worldwide (any country)
 
@@ -111,9 +102,13 @@
 
 ## 8. The order of operations
 
-1. **Now:** Belgian BV → free credits (Microsoft/AWS) → 500 Eurasia application → EBRD email → LiCalab + In4care + Birdhouse + Weyers emails → VLAIO call.
+1. **Now:** Belgian BV → free credits (Microsoft/AWS) → LiCalab + In4care + Birdhouse + Weyers emails → VLAIO call.
 2. **Before 14 Sept:** Start it @KBC application.
 3. **1–30 Sept:** imec.istart application.
 4. **First stock money:** microStart / Hefboom / winwinlening.
 5. **At 5–10 families:** WinWinner tax-shelter campaign; Antler Amsterdam application.
 6. **At living-lab evidence + revenue (2027):** VLAIO ontwikkelingsproject for the AI layer; reopen EIC folder with a university partner.
+
+**Already filed**
+
+- 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction.

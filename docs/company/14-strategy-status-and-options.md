@@ -11,7 +11,7 @@
 
 **Not validated.** That strangers pay. That is the whole next milestone.
 
-**Company.** Not yet incorporated. Georgian entity exists; Belgian BV decided but not founded. Team: founder full time; Víctor Díaz Tejeiro Ruiz (firmware/embedded, Spain) — **CONFIRMED co-founder 16 Sept 2026, part-time**, equity formalised at BV incorporation; Sandeep Singh Rayat (backend/cloud, India, runs his own startup); Hajar (5+ years elderly care, Belgium) as adviser.
+**Company.** Not yet incorporated; Belgian BV decided but not founded. Team: founder full time; Víctor Díaz Tejeiro Ruiz (firmware/embedded, Spain) — **CONFIRMED co-founder 16 Sept 2026, part-time**, equity formalised at BV incorporation; Sandeep Singh Rayat (backend/cloud, India, runs his own startup); Hajar (5+ years elderly care, Belgium) as adviser.
 
 **In motion.** Start it @KBC application submitted (decision autumn). imec.istart opens 1 September (€100k, no upfront equity). Outreach sent to LiCalab, In4care/Happy Aging, Birdhouse; CrossCare confirmed dead until 2028 with VLAIO named as the route instead; VLAIO adviser will make contact. Hero image and 19-slide investor deck exist.
 

@@ -17,9 +17,9 @@ Word counts (checked): §2 100/100 · §3 146/150 · §4 150/150 · §5 116/120 
 ---
 
 **Company details (for the entity field or cover note)**
-Recall is run today by its founder, Andy Huizenga, who lives and works in Belgium, through a Georgian registration [write exactly what the registration certificate says: individual entrepreneur or company]. It has no revenue and has invoiced no customer. An individual-entrepreneur registration has no shares, so any investment can only go into the Belgian BV, which is being incorporated now and will exist before any investment or programme start. All Recall intellectual property will be assigned to the BV at incorporation. We have asked Belgium@imecistart.com how the application should reflect this.
+Recall is not yet incorporated. It has no revenue and has invoiced no customer. If selected, the founders incorporate a Belgian BV before the programme starts, as imec's FAQ requires, and assign all Recall intellectual property to it at incorporation.
 
-*(Internal: the dossier records the Georgian entity both as an "IE" (DOC 06, 19, 20) and as a "company" (DOC 08). Check the certificate before pasting. Do not write "invoiced through".)*
+*(Internal: do not write "invoiced through".)*
 
 ---
 
@@ -48,6 +48,8 @@ Level 2, research. Can the same archive answer her through objects she already k
 **§5 Traction (120 words)**
 
 *Use version B unless, by Monday evening, production email works and at least one family has been invoiced. Then use version A, replacing only the second-last sentence.*
+
+*(Internal: Recall has no legal entity yet. Open question for the accountant: which entity invoices before the BV exists, and into which Belgian (SEPA) account.)*
 
 **Version B (default):**
 Stated plainly: no paying customers yet. Built: the person's display, the family workspace and a working hardware demo (dock, remote, card reader), behind a backend that is the only holder of credentials and isolates every archive. Used: a woman living with dementia used Recall at home for six months, with 15 personalised channels (2024 bachelor thesis, Erasmus Hogeschool Brussel). Her words: "C'est comme si j'utilisais ma télévision." Tested: four input methods. Apple Voice Control, Google Assistant and a trackpad failed; arrow keys on a familiar screen passed. Reviewed in 2024 by a neuropsychologist-caretaker and a certified care assistant who has since joined us as care adviser. The software is in launch. Level 2 is not built.
@@ -104,7 +106,7 @@ Because Level 2 sits where technology meets care: speech recognition and turn-ta
 | Care-adviser field sessions (paid as contractor or employee) | 7,000 | Validation |
 | Level 1 kits for lab homes (keypad and reader, €62-82 each) and printed cards | 3,000 | Validation |
 | Consent and representation lawyer | 3,000 | Compliance |
-| IP assignment: thesis confirmation, founder and Georgian-registration assignment to the BV, contractor and co-founder deeds | 2,000 | Compliance |
+| IP assignment: thesis confirmation, founder assignment to the BV, contractor and co-founder deeds | 2,000 | Compliance |
 | DPIA, AI Act and MDR intended-purpose review | 4,000 | Compliance |
 | Freedom to operate against EP4302169A1 | 2,000 | Compliance |
 | Product-compliance consultant day: CE, RED cybersecurity, CRA, GPSR, and producer duties (WEEE/Recupel, RoHS, batteries, packaging EPR) | 2,000 | Compliance |
@@ -165,7 +167,7 @@ The archive a family builds for someone at seventy is the context that serves th
 | Dementiemonitor 2024 | N=9,628 respondents | "9,628 households" |
 | Market | dementia first, and only dementia until families pay | "older adults who can use a telephone"; "digital accessibility for an aging population" |
 | Price | €25/month, €275/year, €75 setup; home service €450 for a half-day, up to 500 photographs, first month and setup included | "target €20-35", four tiers, €399, €390, €160, blended €28, €850 in the application |
-| Revenue | none; no family has paid yet | "the family pays from month one"; "invoiced through" the Georgian registration |
+| Revenue | none; no family has paid yet | "the family pays from month one"; "invoiced through" |
 | Unit rule | "build to order, no unit sold below cost" as a rule | "profitable per unit" as a fact |
 | Dock | working demo; priced once production cost is settled | €490 in the application |
 | enna | €39.90/month self-pay; about €962.50 over 24 months with its tablet vs Recall €675 on the family's own screen | €29.90, "€82 cheaper", "cheaper" without the tablet caveat |

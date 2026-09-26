@@ -37,15 +37,13 @@
 | 5 | **The radio is the first Level 2 pilot. No microphone.** Stories are prepared in advance and approved by the family | It needs no speech recognition and keeps VLAIO Track 4 intact. The talking telephone is the study. The dock answers with her own photographs, **never a synthetic face** |
 | 6 | **The €100k follows imec's rules.** No founder salary, product development at 27%, Dock tooling excluded until families pay | The imec FAQ caps product development at 30% and forbids founder salaries from the initial €100k (dossier §1.6). The old plan put about €50k into founder runway ([13-application-answers](docs/company/13-application-answers.md)) |
 | 7 | **Christine is not named with her surname, age or face in anything submitted** unless the signed consent page is in hand by Tuesday 12:00. Two deck variants are built | Only verbal consent exists (19 Aug). [DOC 19](docs/company/19-launch-readiness-checklist.md): "face or name appears nowhere public without the signed consent page" |
-| 8 | **The Georgian entity is disclosed, not argued, and no attempt is wasted.** If imec says Georgia is an "other region" (Belgian HQ and VAT number needed *before* applying), do not submit. A project may be submitted at most twice, so an inadmissible file now plus a January file would use both attempts. Move to the January 2027 call with the BV founded; put October into Start it @KBC | The foreign-company rule is verified; how Georgia is classified is not. The two-submission rule is in the c.2020 manual and the FAQ (ask imec whether an inadmissible file counts). The January deadline conflicts (apply page 1-30 Jan, FAQ 28 Feb): plan on 30 Jan. If imec says the proof of concept is not enough, the 10-week **Launch Program** is the fallback |
-| 9 | **All Recall IP goes into the BV before the investment.** Written confirmation from Erasmus Hogeschool Brussel on the 2024 thesis; assignment deeds from Andy and the Georgian registration, Sandeep (contractor) and Víctor (co-founder) | imec invests only "once the company is established and IP negotiations are complete", and scores "an idea of the actions needed on FTO and IPR" (§9) |
+| 8 | **Apply as a Belgian project that is not yet incorporated.** The BV is founded before the programme starts, and only then does imec invest. | imec's FAQ: 'Can I apply if my company isn't incorporated yet? Yes, you can. But once you're selected, make sure you're incorporated before the program starts.' Recall has no legal entity today, so there is no foreign-company question. If imec says the proof of concept is not enough, the 10-week **Launch Program** is the fallback |
+| 9 | **All Recall IP goes into the BV before the investment.** Written confirmation from Erasmus Hogeschool Brussel on the 2024 thesis; assignment deeds from Andy (founder), Sandeep (contractor) and Víctor (co-founder) | imec invests only "once the company is established and IP negotiations are complete", and scores "an idea of the actions needed on FTO and IPR" (§9) |
 
 **Today, before anything else.**
 - Email **Belgium@imecistart.com**. The Open Call platform shows a "Temporary Service Disruption" with no restoration estimate. Ask for:
   - the submission route;
-  - how Georgia is classified, and whether a BV in formation can apply;
-  - whether an inadmissible or withdrawn file counts toward the two-submission limit;
-  - the January 2027 deadline (30 Jan or 28 Feb);
+  - confirmation of how we apply: "Recall is not incorporated yet. If we are selected, we will incorporate a Belgian BV before the programme starts and assign all Recall IP to it. Can you confirm that is the right way to apply?";
   - whether living-lab and research spend counts inside the 30% product-development cap;
   - the form's questions and word limits;
   - the exact cutoff time.
@@ -67,10 +65,10 @@
 | Team | "At least 2 co-founders, of which at least 1 is willing to commit full-time upon acceptance". Andy is full-time and Víctor is confirmed co-founder (16 Sep, part-time) | VERIFIED |
 | Eligibility | Tech product, working proof of concept, complementary team, Belgian HQ (softened by the FAQ). "I have great idea! Is that enough? No" | VERIFIED |
 | Launch Program | 10 weeks, for founders without a full proof of concept or a full team. Our fallback if the jury finds the PoC too thin | SOURCED |
-| Foreign companies | Europe/USA/Canada must show a Belgian link. "Other regions" need the HQ moved and a Belgian VAT number *before applying*. Georgia is not classified. Unincorporated companies may apply, but investment happens only once the company exists and IP negotiations are complete | VERIFIED; the "conditional loan" and "two weeks to sign" claims are DROPPED |
+| Incorporation | You may apply before incorporating; the company must exist before the programme starts, and imec invests only once it exists and IP negotiations are complete. | VERIFIED ([Belgium FAQ](https://www.imecistart.com/en/belgium), 26 Sep); the "conditional loan" and "two weeks to sign" claims are DROPPED |
 | Attempts | "A project can be submitted at most twice" (c.2020 manual; the FAQ also says two applications are allowed and feedback is always given) | SOURCED (medium; ask imec) |
 | Calls per year | 1-30 Sep; January (apply page 1-30 Jan, FAQ 28 Feb: CONFLICT, plan on 30 Jan); May 1-31 | VERIFIED |
-| Company age | The c.2020 manual says under 2 years old at submission. The age of the Georgian registration is not recorded | SOURCED (medium) |
+| Company age | The c.2020 manual says under 2 years old at submission. Recall has no legal entity yet, and the BV will be newly founded | SOURCED (medium) |
 | Deal | €100k convertible loan, 20% discount, cap €2.5M (non-deeptech, about 4%) or €5M (deeptech), board observer, up to €300k with follow-on. The investment cannot be declined | SOURCED (imec news, 13 Apr 2026) |
 | Use of funds | At most 30% on product development; **no founder salaries** from the initial €100k; employee salaries allowed | SOURCED (FAQ) |
 | Programme | 12 months (18 for deeptech); quarterly weeks in Ghent or Antwerp; English; free desk up to 3 seats including BeCentral Brussels; Investor Day 24 Nov 2026 | SOURCED |
@@ -210,7 +208,7 @@ The document then generalised to "voice/AI interfaces demonstrably failed". That
 | [13](docs/company/13-application-answers.md) §5 | "voice assistants and AI interfaces failed, a number on a familiar screen succeeded" | See the answer bank (Traction) |
 | [18](docs/company/18-vlaio-reply-brief.md) Q2 and Track 4 | "a counterintuitive finding"; "no cameras, no microphones" | "Command-based assistants failed; familiar keys passed; person-paced conversation is untested." Track 4 becomes "no cameras; no microphone live unless the handset is lifted" (the hook switch cuts it in hardware) |
 | Start it @KBC filing | "voice and AI interfaces failed"; "a year / ten channels"; €399 kit | Cannot be edited. Send a correction email before 14 Oct; keep Q&A 8 ready |
-| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Cannot be edited. Send the same correction email, and answer their two expected follow-ups: **which entity they would invest in** (the Belgian BV once incorporated; an IE has no shares) and **a 30-second video** (cut from the 90-second imec video) |
+| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Cannot be edited. 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction. A correction is the same correction email, plus answers to their two expected follow-ups: **the entity they would invest in** (Recall has none yet; it will be the Belgian BV) and **a 30-second video** (cut from the 90-second imec video) |
 
 ---
 
@@ -310,7 +308,7 @@ imec invests only "once the company is established and IP negotiations are compl
 | Origin | What it covers | Risk | Action | By |
 |---|---|---|---|---|
 | **2024 bachelor thesis**, Erasmus Hogeschool Brussel (Multimedia & Creative Technology, mentor Hilko Van Hauthem) | The concept, the 2024 prototype, the magazine, the channel paradigm | School regulations may claim rights in student work or require notice | Read the school's education and examination regulation on IP. Ask the programme for written confirmation that the rights rest with the student. The current codebase appears to be a rebuild on a different stack (2024: SQLite, Contentful, Socket.IO, Heroku; now Express and Supabase); confirm from git history before relying on it | Email Sat; answer by the jury day |
-| **Andy and the Georgian registration** | Current code, designs, brand, domain | Recorded as an IE (DOC 06, 19, 20) and as a "company" (DOC 08). An IE has no shares, so nothing can be invested into it | At incorporation, assign all IP held by Andy personally or through the registration to the BV (contribution in kind or assignment deed, via the notary). Write in the application exactly what the registration certificate says | Notary, Q4 2026 |
+| **Andy (founder)** | Current code, designs, brand, domain | Held personally; nothing is assigned yet | At incorporation, assign all Recall IP Andy holds personally to the BV (contribution in kind or assignment deed, via the notary) | Notary, before the programme starts |
 | **Sandeep Singh Rayat** (contracted backend developer, runs his own startup) | Backend code | Without a written assignment, a contractor may keep copyright in his work | Written IP assignment of all Recall work product plus confidentiality, and a statement that no code from his own startup was reused | Sign before submission if possible, before the CLA at the latest |
 | **Víctor Díaz Tejeiro Ruiz** (part-time co-founder, Spain) | Hardware interface, Telephone v0 firmware | Equity and IP both unformalised | Co-founder agreement at incorporation: IP assignment and vesting | BV incorporation |
 | **Hajar Lamri Saifi** (care adviser) | Design input, care rules | Low | Confidentiality and a contribution clause in her adviser agreement | Q4 2026 |
@@ -394,8 +392,8 @@ Until both are answered, Q8 must not name it as the living-cost source.
 **6. "Who consents for her, and have you got consent for the woman in your deck?"**
 > "Her consent so far is verbal, which is why you don't see her surname or face [or: which she has now signed, with her family]. For Level 2, consent is layered: a documented representative following the Belgian patient-rights order as our model, confirmed by a lawyer; a DPIA; her own assent every time: she lifts the handset or she doesn't. Her archive is not in any AI demo; we use my own family's."
 
-**7. "You're a Georgian entity. Why are you eligible?"**
-> "The registration is where I was as a traveller. It has no revenue, and as an individual-entrepreneur registration it has no shares, so your loan could only go into the Belgian BV. I live and work in [Brussels / Flanders: the true seat], and the BV is being founded there. We asked your team on 26 September how Georgia is classified and followed your answer. No investment or programme starts before the BV exists and holds the IP, which is your rule anyway."
+**7. "You aren't incorporated. What would we invest in?"**
+> "A Belgian BV, which we incorporate before the programme starts, as your FAQ asks. Recall has no other legal entity, no revenue and no investors. The BV holds all Recall IP from the start: mine, Sandeep's and Víctor's, and the 2024 thesis once the school confirms the rights are mine."
 
 **8. "Your old plan used half the money for founder runway."**
 > "We rebuilt it to your rules: no founder salary, product development at 27%. The rest is validation, compliance and reaching families. The Dock's tooling isn't in the ask; it waits for paying families."
@@ -409,7 +407,7 @@ Until both are answered, Q8 must not name it as the living-cost source.
 > "SoulCenter was free for families and paid by care homes. We reverse that: the family pays us, setup is paid before we build, no inventory, no debt. To be precise, no family has paid yet, and the first month comes with the home service or the yearly plan. Care organisations recommend us but don't pay us. And we serve the person, who opens her own archive. We'd welcome an introduction to Frederik Vincx before the jury day."
 
 **11. "Who owns the IP? This started as a student thesis."**
-> "Today I do, and the BV will before you invest: that's your rule too. [We have written confirmation from Erasmus Hogeschool Brussel / We've asked the school for written confirmation.] At incorporation I assign everything, personally and from the Georgian registration, to the BV. Sandeep and Víctor sign assignment agreements. The dock is designed around enna's pending patent, and the FTO letter comes before the first unit."
+> "Today I do, and the BV will before you invest: that's your rule too. [We have written confirmation from Erasmus Hogeschool Brussel / We've asked the school for written confirmation.] At incorporation I assign everything I hold personally to the BV. Sandeep and Víctor sign assignment agreements. The dock is designed around enna's pending patent, and the FTO letter comes before the first unit."
 
 **12. "Kodak did dementia AI in Belgium for free. Why pay you?"**
 > "Memory Shots reached about 70% of treatment centres with Alzheimer Liga Vlaanderen and the Expertisecentrum. That's proof Belgian dementia organisations will stand behind a careful AI project. It generates new images of memories people describe. We do the opposite: only what the family put there, no generated faces, opened by the person herself, every day. That network is who we want to work with."
@@ -420,7 +418,7 @@ Until both are answered, Q8 must not name it as the living-cost source.
 
 ## 12. Risks and honest limits
 
-- **Admissibility.** If Georgia is an "other region", a Belgian VAT number is needed before applying and cannot exist by 30 Sep. The strategy then defers to January 2027 (plan on 30 Jan) without submitting now, to keep both permitted attempts.
+- **Incorporation timing.** Recall is not yet incorporated. The Belgian BV must exist before the 27 Oct kick-off.
 - **Submission route.** The platform is down. Without a reply from Belgium@imecistart.com or a working platform.imecistart.com, an emailed submission may not be accepted.
 - **Deadline reading.** "Midnight" may mean 00:00 on 30 Sep. Submitting by 20:00 on 29 Sep covers every reading.
 - **Proof of concept is contestable.** As of 17 Sep no email had left production and migrations 044-058 were undeployed. If nothing is live by Monday, Traction says "in launch". If the jury finds the PoC too thin, the Launch Program is the fallback.
@@ -434,7 +432,7 @@ Until both are answered, Q8 must not name it as the living-cost source.
 - **Regulatory unknowns.** RED cybersecurity and the CRA for connected devices; producer duties (WEEE/Recupel, batteries, packaging EPR); whether voice recordings are biometric data. EU zero-retention and confidential-compute providers are sourced, not verified.
 - **Team.** No speech/ML researcher; a part-time co-founder in Spain; imec.icon eligibility unconfirmed.
 - **Filed inconsistencies.** KBC and 500 Global carry "a year / ten channels", old prices and "voice and AI interfaces failed". 500 Global expects an entity answer and a 30-second video.
-- **Dossier conflicts left open:** industrial design and VLAIO (DOC 07 vs 18); archive service €850/€450 (DOC 24 vs site); Georgian "IE" vs "company".
+- **Dossier conflicts left open:** industrial design and VLAIO (DOC 07 vs 18); archive service €850/€450 (DOC 24 vs site).
 - **Overload.** KBC (14-15 Oct), the imec jury (20-21 Oct), the home-service sales push to 25 Oct and mandatory imec attendance if both accelerators accept.
 - **enna** is the likeliest fast follower into AI.
 - **Limits of this report.** The imec form's real questions and word limits are unknown (the answer bank uses Recall's own targets). The competitor search for AI rotary phones or "radio of your past" was cut short. Medium-confidence items (Meela pivot, HereAfter shutdown, jury composition, 18-month CLA maturity, the two-submission rule, the under-two-years rule) must not be stated as fact.

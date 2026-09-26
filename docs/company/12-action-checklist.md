@@ -105,21 +105,11 @@ The trap: the adviser's picture of Recall is the 2024 student project. Correct t
 
 ---
 
-## 4. GEORGIA-COMPANY DOORS (while the BV is being set up)
-
-- [x] **500 Global Eurasia — SUBMITTED 27 August 2026** (Batch 11, confirmation received).
-      Filed as: pre-revenue, Beta, Georgian IE company disclosed with full-time-traveller framing,
-      €100k ask, all zeros honest. Status checks at eurasia.aplica.500.co; replies to andy@recall.family.
-      - [ ] If they reply, the two questions to expect: which entity would they invest in
-            (IE has no shares — answer is in 06 section A), and the 30-second demo video.
-      Optional intro email: 500eurasiadeals@500.co
-- [ ] **EBRD Star Venture** — no Georgia call open now; email **starventure@ebrd.com** to be notified of the next Caucasus round
-
----
-
 ## 5. COMPANY SETUP
 
-- [ ] **Book one meeting with a Belgian accountant.** Agenda: (a) found the BV (~€2,500, days), (b) cleanest way to empty/close or park the Georgian company, (c) confirm the "werkelijke leiding" question in writing.
+- [ ] **500 Global Eurasia:** an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction.
+      Status checks at eurasia.aplica.500.co.
+- [ ] **Book one meeting with a Belgian accountant.** Agenda: found the BV (~€2,500, days).
       *Why the rush: the €50,000 VLAIO starter subsidy and the 45% investor tax shelter both require a company under 2 years old — the clock starts at founding.*
 - [ ] **Christine's consent on paper** — one signed page (name/photo/story use), ideally counter-signed by family or her legal representative. Investors and care partners will ask.
 
