@@ -1,14 +1,20 @@
+import { Link } from "react-router-dom";
 import { useLang } from "@/lib/publicLang";
 
 /**
  * Section 11 — questions families ask, new in "Recall Website v3.dc.html".
  *
- * Six questions, plainly answered, under rules rather than in an accordion.
- * They are not decoration: four of the six are the objections that stop a
+ * Seven questions, plainly answered, under rules rather than in an accordion.
+ * They are not decoration: four of them are the objections that stop a
  * family buying — do they need a phone, do they need to learn an app, can I
  * help from far away, do I have to buy the hardware — and the last two are
  * the ones that decide whether to trust it at all: what happens to our
  * photographs if we stop, and is this even right for us.
+ *
+ * THE AI QUESTION (26 Sep 2026) answers "no" first, because that is true:
+ * no language model runs in the product. Only then does it say what we are
+ * researching, that it would be offered separately, and that the number and
+ * the card always keep working. It links to /research and nowhere that sells.
  *
  * THE LAST ANSWER DOES NOT PROMISE. "Cognitive abilities differ from person
  * to person… we talk it through with you first" is the only honest answer a
@@ -36,6 +42,11 @@ const COPY = {
       {
         q: "Dois-je acheter le Recall Dock ?",
         a: "Non. Vous pouvez commencer sur une télévision que vous avez déjà. Le Dock ajoute un clavier et un lecteur de cartes pour ceux qui en profitent.",
+      },
+      {
+        q: "Recall utilise-t-il l’intelligence artificielle ?",
+        a: "Non. Aujourd’hui, rien dans Recall n’écoute, ne parle ni ne génère du côté de la personne, et aucun modèle de langage ne tourne dans le produit. C’est son archive et un écran familier. Avec des partenaires de soins, nous étudions si l’archive pourrait un jour répondre à une question, au rythme de la personne. Si cela arrive un jour dans un foyer, ce sera proposé séparément, cela dira à chaque fois que c’est un ordinateur, et le numéro et la carte fonctionneront toujours.",
+        more: "Ce que nous étudions",
       },
       {
         q: "Qu’advient-il de nos photographies si nous arrêtons ?",
@@ -68,6 +79,11 @@ const COPY = {
         a: "Nee. Je kunt starten op een televisie die je al hebt. De Dock voegt een toetsenbord en kaartlezer toe voor wie daar baat bij heeft.",
       },
       {
+        q: "Gebruikt Recall artificiële intelligentie?",
+        a: "Nee. Niets in Recall luistert, spreekt of genereert vandaag aan de kant van de persoon, en er draait geen taalmodel in het product. Het is hun archief en een vertrouwd scherm. Samen met zorgpartners onderzoeken we of het archief ooit een vraag zou kunnen beantwoorden, op het eigen tempo van de persoon. Als dat ooit bij iemand thuis komt, wordt het apart aangeboden, zegt het telkens dat het een computer is, en blijven het nummer en de kaart altijd werken.",
+        more: "Wat we onderzoeken",
+      },
+      {
         q: "Wat gebeurt er met onze foto’s als we stoppen?",
         a: "Ze zijn van jou. Je kunt het hele archief op elk moment exporteren, en wij verwijderen onze kopie wanneer je het vraagt.",
       },
@@ -96,6 +112,11 @@ const COPY = {
       {
         q: "Do I need to buy the Recall Dock?",
         a: "No. You can start on a television you already have. The Dock adds a keyboard and card reader for people who benefit from them.",
+      },
+      {
+        q: "Does Recall use artificial intelligence?",
+        a: "No. Nothing in Recall today listens, speaks or generates on the person’s side, and no language model runs in the product. It is their archive and a familiar screen. With care partners, we are researching whether the archive could one day answer a question, at the person’s own pace. If that ever reaches a home, it will be offered separately, it will say every time that it is a computer, and the number and the card will always still work.",
+        more: "What we are researching",
       },
       {
         q: "What happens to our photographs if we stop?",
@@ -150,6 +171,14 @@ export function Questions() {
               }}
             >
               {item.a}
+              {"more" in item ? (
+                <>
+                  {" "}
+                  <Link to="/research" className="underline underline-offset-4" style={{ color: "rgba(var(--s-ink),0.9)" }}>
+                    {item.more}
+                  </Link>
+                </>
+              ) : null}
             </p>
           </div>
         ))}
