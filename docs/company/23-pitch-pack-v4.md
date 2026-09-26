@@ -1,5 +1,8 @@
 # The Pitch Pack — script and Q&A for Deck V4
 
+> ⚠️ **SUPERSEDED — 26 Sept 2026.** Use [28-pitch-pack-v5.md](28-pitch-pack-v5.md) for the imec.istart autumn call. Several lines here break imec's funding rules (no founder salaries from the €100k) or the narrowed 2024 finding (two command-based voice assistants failed; familiar keys passed). Kept as history.
+
+
 *Written 16 Sept 2026, against Pitch_deck_V4.pptx slide by slide. For the imec.istart jury pitch and the Start it @KBC pitch day (14–15 Oct, Antwerp: 3 minutes + 12 minutes of questions). Speak at a walking pace: this script is ~430 words, which is 3 minutes with room to breathe. Practise it out loud five times, timed. Bring the Control and a printed card — a jury that holds the object remembers you.*
 
 **Before first use: the deck still needs the four fixes** — Saifi, Sandeep Singh Rayat, Víctor Díaz Tejeiro Ruiz labelled CO-FOUNDER, and 230K → 215K.

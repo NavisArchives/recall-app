@@ -1,5 +1,8 @@
 # Recall — Application Answer Bank (imec.istart)
 
+> ⚠️ **SUPERSEDED — 26 Sept 2026.** Use [27-imec-answer-bank-autumn-2026.md](27-imec-answer-bank-autumn-2026.md) for the imec.istart autumn call. Several lines here break imec's funding rules (no founder salaries from the €100k) or the narrowed 2024 finding (two command-based voice assistants failed; familiar keys passed). Kept as history.
+
+
 *Rewritten 27 Aug 2026 against the pricing architecture (15), the deck brief (16) and the fee research (17). Start it @KBC and 500 Eurasia are already submitted; this bank now targets **imec.istart, window 1–30 September, apply at platform.imecistart.com**. Paste and trim to each field's limit.*
 
 **Sender/contact:** Andy Huizenga · andy@recall.family · recall.family
