@@ -111,4 +111,4 @@
 
 **Already filed**
 
-- 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction.
+- 500 Global Eurasia (Tbilisi, with GITA): applied on 27 Aug 2026 through the founder's Georgian company, which is right for that programme. **Denied** (owner, 26 Sep 2026). No action.

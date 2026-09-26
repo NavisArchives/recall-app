@@ -107,7 +107,9 @@ The trap: the adviser's picture of Recall is the 2024 student project. Correct t
 
 ## 5. COMPANY SETUP
 
-- [ ] **500 Global Eurasia:** an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction.
+- [x] **500 Global Eurasia — SUBMITTED 27 August 2026** (Batch 11, confirmation received). **DENIED** (owner, 26 Sep 2026).
+      Filed as: pre-revenue, Beta, Georgian IE company disclosed with full-time-traveller framing,
+      €100k ask, all zeros honest. The Georgian company is right for that programme and stays as filed.
       Status checks at eurasia.aplica.500.co.
 - [ ] **Book one meeting with a Belgian accountant.** Agenda: found the BV (~€2,500, days).
       *Why the rush: the €50,000 VLAIO starter subsidy and the 45% investor tax shelter both require a company under 2 years old — the clock starts at founding.*

@@ -63,7 +63,7 @@ Practise it aloud five times with a timer. Bring the keypad Control, a printed c
 
 **If the timer runs short:** cut slide 10 to one sentence, then slide 06. Never cut slide 05.
 
-**Start it @KBC, three minutes:** slides 01, 02, 03, 04, 05, 08, 11, 12, with slide 05 in two sentences (Level 2 about 15%). Send KBC and 500 Global the correction email first (see `29-four-days-to-imec.md`, Tuesday 20:00). For 500 Global the owner may withdraw the application instead (see Lines to retire).
+**Start it @KBC, three minutes:** slides 01, 02, 03, 04, 05, 08, 11, 12, with slide 05 in two sentences (Level 2 about 15%). Send KBC the correction email first (see `29-four-days-to-imec.md`, Tuesday 20:00).
 
 ## Lines to retire
 
@@ -76,7 +76,7 @@ Practise it aloud five times with a timer. Bring the keypad Control, a printed c
 | [13](docs/company/13-application-answers.md) §5 | "voice assistants and AI interfaces failed, a number on a familiar screen succeeded" | See the answer bank (Traction) |
 | [18](docs/company/18-vlaio-reply-brief.md) Q2 and Track 4 | "a counterintuitive finding"; "no cameras, no microphones" | "Command-based assistants failed; familiar keys passed; person-paced conversation is untested." Track 4 becomes "no cameras; no microphone live unless the handset is lifted" (the hook switch cuts it in hardware) |
 | Start it @KBC filing | "voice and AI interfaces failed"; "a year / ten channels"; €399 kit | Cannot be edited. Send a correction email before 14 Oct; keep Q&A 8 ready |
-| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Cannot be edited. 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction. For a correction, send the same correction email, and answer their two expected follow-ups: **the entity they would invest in: Recall has none yet; it will be the Belgian BV** and **a 30-second video** (cut from the 90-second imec video) |
+| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Denied (owner, 26 Sep 2026). Nothing to send |
 
 ---
 

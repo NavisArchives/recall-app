@@ -10,7 +10,7 @@
 | [03-pricing-and-business-model.md](03-pricing-and-business-model.md) | €399 + €15–20/mo, archiving-preorder model, Mollie flow, churn design, channels |
 | [04-funding-master.md](04-funding-master.md) | Every funding route: Belgium, EU, worldwide, care+AI investors, order of operations |
 | [05-contact-action-sheet.md](05-contact-action-sheet.md) | Verified contacts + ready-to-send emails (Dutch/English) + week plan |
-| [06-application-pack-500-ebrd.md](06-application-pack-500-ebrd.md) | Reusable paste-ready answers (incl. the one-liner), the AARP AgeTech Collaborative section, free credits, and the record of the 500 Global Eurasia application (27 Aug 2026) |
+| [06-application-pack-500-ebrd.md](06-application-pack-500-ebrd.md) | Reusable paste-ready answers (incl. the one-liner), the AARP AgeTech Collaborative section, free credits, and the record of the 500 Global Eurasia application (27 Aug 2026, denied) |
 | [07-hardware-architecture.md](07-hardware-architecture.md) | Hub/remote/NFC/dock decisions, BOM by volume, sourcing, open bench tests |
 | [08-company-structure.md](08-company-structure.md) | Belgian BV decision, what needs the BV, team note |
 | [09-vision-and-roadmap.md](09-vision-and-roadmap.md) | Levels 1–3 (archive → context layer → LifeOS), narrative discipline, EIC timing, claims guardrail |
@@ -32,7 +32,7 @@
 
 1. Read 15-product-ladder.md. It is the plan as of 26 Aug: finish the software, one keypad, ten posted cards, no dock, no NFC yet.
 2. Work 12-action-checklist.md top to bottom (VLAIO call, then imec.istart 1–30 Sept, Start it @KBC by 14 Sept).
-3. 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction.
+3. 500 Global Eurasia (Tbilisi, with GITA): applied on 27 Aug 2026 through the founder's Georgian company, which is right for that programme. **Denied** (owner, 26 Sep 2026). No action.
 4. Book the accountant for the BV (08) — the 2-year clock matters for two subsidies.
 5. Christine's consent on one signed page.
 6. Note that 03 and 11 still quote the older €399 kit as the lead offer. They need a pass before the September applications go out.

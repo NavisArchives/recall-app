@@ -49,7 +49,7 @@ Level 2, research. Can the same archive answer her through objects she already k
 
 *Use version B unless, by Monday evening, production email works and at least one family has been invoiced. Then use version A, replacing only the second-last sentence.*
 
-*(Internal: Recall has no legal entity yet. Open question for the accountant: which entity invoices before the BV exists, and into which Belgian (SEPA) account.)*
+*(Internal: Nobody has been invoiced yet, so no company is needed today (owner, 26 Sep 2026).)*
 
 **Version B (default):**
 Stated plainly: no paying customers yet. Built: the person's display, the family workspace and a working hardware demo (dock, remote, card reader), behind a backend that is the only holder of credentials and isolates every archive. Used: a woman living with dementia used Recall at home for six months, with 15 personalised channels (2024 bachelor thesis, Erasmus Hogeschool Brussel). Her words: "C'est comme si j'utilisais ma télévision." Tested: four input methods. Apple Voice Control, Google Assistant and a trackpad failed; arrow keys on a familiar screen passed. Reviewed in 2024 by a neuropsychologist-caretaker and a certified care assistant who has since joined us as care adviser. The software is in launch. Level 2 is not built.

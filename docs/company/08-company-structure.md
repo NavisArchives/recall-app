@@ -14,7 +14,7 @@ Recall is not yet incorporated; the Belgian BV is founded before the imec progra
 - No minimum capital since 2019 (financial plan showing sufficient starting money instead). Notary ~€1,000–1,300; all-in ~€2,000–3,000; days to a few weeks, can be online. Accountant ~€1,500–3,500/yr.
 - **Clock matters:** the VLAIO Innovative Starter Support (€50,000 subsidy) requires the company to be **under 2 years old** — the earlier the BV exists, the longer that window stays open. Tax shelter (investors get 45% back) requires a young micro-company too.
 - One accountant meeting to plan: BV formation.
-- Open question for the accountant: which entity invoices before the BV exists, into which Belgian (SEPA) account, and how VAT works before incorporation.
+- Invoicing: Nobody has been invoiced yet, so no company is needed today (owner, 26 Sep 2026). The first invoice needs an entity, a Belgian (SEPA) account and a VAT answer; settle them with the accountant when the BV is founded.
 
 ## Team note (August 2026)
 

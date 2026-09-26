@@ -43,10 +43,10 @@
 
 - [ ] Privacy policy + terms of service exist, linked in footer, and honestly describe: what data, where stored (Supabase/EU?), who can see it, deletion on request, the postcard address use.
 - [ ] Cookie situation: if only essential cookies, say so; no banner needed is itself a decision to verify.
-- [ ] Company identity on the site: who is the seller (Recall is not yet incorporated; the Belgian BV is founded before the imec programme starts. Open question for the accountant: which entity is the seller before the BV exists), contact address, support email that a human reads.
+- [ ] Company identity on the site: who is the seller (Nobody has been invoiced yet, so no company is needed today (owner, 26 Sep 2026); the seller will be the Belgian BV once it is founded), contact address, support email that a human reads.
 - [ ] The price a family pays matches the deck and the applications (€160 Control confirmed).
 - [ ] Refund/cancel wording: monthly, cancel anytime, bereavement policy stated (stop immediately, export the archive).
-- [ ] VAT question parked with the accountant: selling B2C in Belgium before the BV exists. Open question for the accountant: which entity invoices before the BV exists, how VAT works before incorporation, and into which Belgian (SEPA) account families pay. (Ask in the BV meeting; do not improvise.)
+- [ ] VAT question parked with the accountant, for when invoicing starts: Nobody has been invoiced yet, so no company is needed today (owner, 26 Sep 2026). Before the first invoice: which entity invoices, how VAT works, and into which Belgian (SEPA) account families pay. (Ask in the BV meeting; do not improvise.)
 
 ## F. Operations — the day after launch
 

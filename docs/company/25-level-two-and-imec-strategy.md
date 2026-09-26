@@ -208,7 +208,7 @@ The document then generalised to "voice/AI interfaces demonstrably failed". That
 | [13](docs/company/13-application-answers.md) §5 | "voice assistants and AI interfaces failed, a number on a familiar screen succeeded" | See the answer bank (Traction) |
 | [18](docs/company/18-vlaio-reply-brief.md) Q2 and Track 4 | "a counterintuitive finding"; "no cameras, no microphones" | "Command-based assistants failed; familiar keys passed; person-paced conversation is untested." Track 4 becomes "no cameras; no microphone live unless the handset is lifted" (the hook switch cuts it in hardware) |
 | Start it @KBC filing | "voice and AI interfaces failed"; "a year / ten channels"; €399 kit | Cannot be edited. Send a correction email before 14 Oct; keep Q&A 8 ready |
-| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Cannot be edited. 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction. A correction is the same correction email, plus answers to their two expected follow-ups: **the entity they would invest in** (Recall has none yet; it will be the Belgian BV) and **a 30-second video** (cut from the 90-second imec video) |
+| 500 Global filing | "voice and AI interfaces failed"; "a year / ten channels"; Archive €149/yr; "roughly 70% complete" | Denied (owner, 26 Sep 2026). Nothing to send |
 
 ---
 
@@ -431,7 +431,7 @@ Until both are answered, Q8 must not name it as the living-cost source.
 - **The 30% cap.** If imec counts living-lab spend as product development, product development reaches €43k. The re-cut (answer bank §11) shrinks the lab to 10 households and trims the release.
 - **Regulatory unknowns.** RED cybersecurity and the CRA for connected devices; producer duties (WEEE/Recupel, batteries, packaging EPR); whether voice recordings are biometric data. EU zero-retention and confidential-compute providers are sourced, not verified.
 - **Team.** No speech/ML researcher; a part-time co-founder in Spain; imec.icon eligibility unconfirmed.
-- **Filed inconsistencies.** KBC and 500 Global carry "a year / ten channels", old prices and "voice and AI interfaces failed". 500 Global expects an entity answer and a 30-second video.
+- **Filed inconsistencies.** KBC carries "a year / ten channels", old prices and "voice and AI interfaces failed"; send it the correction email. The 500 Global Eurasia application was denied (owner, 26 Sep), so nothing goes to 500.
 - **Dossier conflicts left open:** industrial design and VLAIO (DOC 07 vs 18); archive service €850/€450 (DOC 24 vs site).
 - **Overload.** KBC (14-15 Oct), the imec jury (20-21 Oct), the home-service sales push to 25 Oct and mandatory imec attendance if both accelerators accept.
 - **enna** is the likeliest fast follower into AI.

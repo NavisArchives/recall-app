@@ -73,7 +73,7 @@ Ask each for a short signed paragraph stating that they are in conversation with
 | 09:00-10:00 | Accountant or notary: start the BV for incorporation before 27 October; confirm the seat. Put the IP assignment (from Andy into the BV) in the incorporation file. **Clock question:** look Andy up in the KBO/BCE register. Has any Belgian entity in his name since about 2024 started the two-year clock (imec's c.2020 rule, VLAIO starterssteun)? |
 | 10:00-11:00 | imec call or reply: adjust the entity wording to imec's answer. If imec says the proof of concept is not enough, ask about the 10-week Launch Program. |
 | 11:00-12:00 | Hajar reads the design principles and slide 05. She has a veto on any line she would not say to a family. |
-| 12:00-14:30 | Shoot the 90-second prototype video with Andy's own family demo archive: problem (15 s); a number typed and the channel opening (30 s); a card on the dock (15 s); the family adding a photo from a phone (15 s); one sentence of Level 2 as research over the slide 05 drawing (15 s). Unpolished is fine. Also cut a **30-second version** for 500 Global. |
+| 12:00-14:30 | Shoot the 90-second prototype video with Andy's own family demo archive: problem (15 s); a number typed and the channel opening (30 s); a card on the dock (15 s); the family adding a photo from a phone (15 s); one sentence of Level 2 as research over the slide 05 drawing (15 s). Unpolished is fine. |
 | 14:30-15:30 | Edit and upload both as unlisted. |
 | 15:30-16:30 | **Team CVs:** one page each for Andy, Víctor, Hajar and Sandeep, each shared with that person's permission. |
 | 16:30-17:30 | Two-page executive summary: thesis, problem, Level 1 proof, Level 2 research question and thresholds, business, team, IP and FTO actions, ask. |
@@ -88,7 +88,7 @@ Ask each for a short signed paragraph stating that they are in conversation with
 | 13:00-14:00 | Export `Recall-imec-2026-autumn.pdf` (deck), the executive summary PDF, the milestones-and-budget one-pager (with the thresholds and the 30%-cap fallback), and the team CVs. |
 | 14:00-16:00 | Fill the form through the route imec gave (or platform.imecistart.com). Add only letters of intent actually received by 16:00. |
 | **16:00-20:00** | **Submit.** Screenshot the confirmation. If no platform works, email everything to Belgium@imecistart.com by 20:00 with the video link. **Hard stop 23:00.** |
-| 20:00-21:30 | File the submitted PDFs as the single source of truth; record the submission in [12-action-checklist](docs/company/12-action-checklist.md). 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction. Send the **correction emails** to Start it @KBC and, unless the owner withdraws that application, to **500 Global** (six months and 15 channels; the current €25 offer; the narrowed voice finding). To 500 Global, also answer their two expected follow-ups: the 30-second video link, and the entity they would invest in: Recall has none yet; it will be the Belgian BV. |
+| 20:00-21:30 | File the submitted PDFs as the single source of truth; record the submission in [12-action-checklist](docs/company/12-action-checklist.md). Send the **correction email** to Start it @KBC (six months and 15 channels; the current €25 offer; the narrowed voice finding). The 500 Global Eurasia application was denied (owner, 26 Sep), so nothing goes to 500. |
 
 ## Wednesday 30 September: confirmation only
 | Time | Task |

@@ -8,7 +8,7 @@
 3. **Postcard explainer page** — the loop in family language: you send a memory, it arrives in her letterbox, she opens it with a number.
 4. **Postcard mockups** — static designs for the explainer + deck: front photo, back with channel number, address block. (Andy generates; automated pipeline is later.)
 5. **Transactional email** — invites, request-invite confirmation, password reset actually sending (blocker, see checklist A).
-6. **Payment path — DECIDED 27 Aug: manual invoices at launch.** Andy approves a family, sends an invoice, activates on payment. Integrated Mollie checkout is item 17, gated on the BV existing. Recall is not yet incorporated; the Belgian BV is founded before the imec programme starts. Open question for the accountant: which entity invoices before the BV exists, and into which Belgian (SEPA) account.
+6. **Payment path — DECIDED 27 Aug: manual invoices at launch.** Andy approves a family, sends an invoice, activates on payment. Integrated Mollie checkout is item 17, gated on the BV existing. Nobody has been invoiced yet, so no company is needed today (owner, 26 Sep 2026). The first invoice waits for the entity the accountant sets up.
 7. **Dutch translation — moved into launch scope (Andy, 27 Aug: both languages at launch).** Every public page and the workspace; the NFC→postcards rename happens in both languages at once.
 
 ## Next (weeks 3–8)

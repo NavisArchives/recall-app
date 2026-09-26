@@ -1,25 +1,51 @@
-# Application Pack · Reusable answers · AARP
+# Application Pack — 500 Eurasia · AARP
 
-**Status (26 Sep 2026):**
-- 500 Global Eurasia: an application was submitted on 27 Aug 2026 that describes Recall's company incorrectly (Recall has no legal entity yet). Owner's decision: withdraw it, or send a correction.
+**500 Global Eurasia: denied** (owner, 26 Sep 2026). The application was submitted on 27 Aug 2026 through the founder's Georgian company, which is right for that programme and stays as it was. Everything below in section A and B is the record of what was prepared and submitted.
 
 ⚠ **Post-submission correction (27 Aug):** the application submitted to 500 on 27 Aug says "over a year of testing" and "ten channels". The owner's corrected figures are **six months and 15 personalised channels**. The submission is locked and cannot be edited. If 500 raises traction in an interview, state the corrected figures plainly and note the documentation error. Everything below is corrected.
 
 *Rewritten 26 August 2026 to match the product ladder (`15-product-ladder.md`). The earlier version led with the €399 dock kit and said "first family using it daily" — both are gone. Written for investors, so slightly bigger words than usual. That is on purpose.*
 
-**Two things only you can fill in.** They appear as `[FILL]` below. Send them to me and I will paste them in:
-1. Your full legal name as it should appear.
-2. One line each for the three team members (name, country, role) — **only the ones who have actually said yes.**
+**Three things only you can fill in.** They appear as `[FILL]` below. Send them to me and I will paste them in:
+1. The Georgian company's legal name.
+2. Your full legal name as it should appear.
+3. One line each for the three team members (name, country, role) — **only the ones who have actually said yes.**
 
-**One rule for everything in this pack:** never write that a family uses Recall daily. The true sentence is *used for six months in a real home by a person living with dementia, with 15 personalised channels created and used by her.* ⚠ CORRECTED 27 Aug (owner): earlier docs said a year and 10 channels — the SUBMITTED 500 application carries the old wording; see the note at the top of this file. Nobody outside the founder has curated an archive yet, and saying otherwise is the one thing that would sink the application if checked.
+**One rule for all three of these:** never write that a family uses Recall daily. The true sentence is *used for six months in a real home by a person living with dementia, with 15 personalised channels created and used by her.* ⚠ CORRECTED 27 Aug (owner): earlier docs said a year and 10 channels — the SUBMITTED 500 application carries the old wording; see the note at the top of this file. Nobody outside the founder has curated an archive yet, and saying otherwise is the one thing that would sink the application if checked.
 
 ---
 
-## A. Reusable answers
+## A. 500 Global Eurasia — eurasia.aplica.500.co
 
-**The answers.** Anything a form asks that is not covered here, send me the question and I will draft it.
+### Step by step
 
-**Company name:** Recall (recall.family)
+**Before you open the form, put these six things on your desk.** Running out to find one of them mid-form is how applications get abandoned.
+
+1. The Georgian company's **legal name**, its **registration number** and its **incorporation date**.
+2. Your **full legal name**, and the **LinkedIn URL** for you and for each team member.
+3. **Website:** recall.family · **Email:** andy@recall.family
+4. **Revenue: zero.** Say it plainly. Pre-revenue is normal at this stage and lying is not survivable.
+5. **How much you are raising: €100,000, about $110,000.**
+6. **`Recall-Investor-Deck.pdf`** from your Downloads folder, ready to upload.
+
+**Then:**
+
+1. Go to **eurasia.aplica.500.co** and click **APPLY HERE**. It sends you to the 500 Global sign-in page.
+2. Choose **Sign up**. It asks four things only: first name, last name, email address, password. The password needs at least 8 characters with a lower-case letter, an upper-case letter and a number. **Type it straight in and use your password manager. Do not paste it into a chat, including this one.**
+3. Use **andy@recall.family** as the account email, so everything from 500 lands in the same place as the rest of the fundraising.
+4. Confirm the email if they send a verification link, then sign in.
+5. Pick the **Eurasia** program and open the application. The questions sit behind the login, so I cannot see them from here.
+6. **Send me the first screen of questions** — paste the text or send a screenshot. I will match each field to the answers below and draft anything that is not covered. Do not guess at a field just to get past it.
+7. Save as you go. Do not submit on the first sitting.
+8. Before you press submit, check three things: revenue says zero, the traction line says *proven at home with its first real user* and never "a family uses it daily", and the Georgia-versus-Belgium answer is in there rather than waiting to be discovered.
+
+**Two things I cannot do for you:** create the account, and press submit. Everything between those two, I can.
+
+---
+
+**The answers.** Anything the form asks that is not covered here, send me the question and I will draft it.
+
+**Company name:** `[FILL: Georgian legal name]`, trading as **Recall** (recall.family)
 
 ### One-liner — Andy's own wording, 26 Aug 2026. Use verbatim, everywhere.
 > Recall is a personal life archive designed for people living with dementia. It gives them simple, direct access to the people, memories, knowledge, routines and information that matter to them — without apps, menus or navigation.
@@ -67,12 +93,38 @@
 ### The ask
 > Raising **€100,000** (about $110,000) for five milestones over eighteen months: Dutch and French release; ten paying founding families; a 10–20 household living-lab pilot with engagement data; a production-ready dock, CE-compliant and patent-cleared; and person-facing search.
 
+### Why 500 Eurasia
+> Our company is registered in Georgia, so 500 Eurasia and GITA are our natural first institutional partners. We bring a European launch market and want 500's help turning a product proven in one home into a repeatable subscription business.
+
 ### ⚠️ The question they will ask, so have the answer ready
-> **"You aren't incorporated. What would we invest in?"**
+> **"You are a Georgian company launching in Belgium, and you are founding a Belgian BV. Which one are we investing in?"**
 >
-> "A Belgian BV, which we incorporate before the programme starts, as your FAQ asks. Recall has no other legal entity, no revenue and no investors. The BV holds all Recall IP from the start: mine, Sandeep's and Víctor's, and the 2024 thesis once the school confirms the rights are mine."
+> Answer it before they ask it, in one honest line: the operating company will be Belgian because the customers, the subsidies and the care partners are Belgian; the Georgian entity is where the company sits today. Ask 500 directly whether that is workable for them. If it is a problem, better to know in week one than after an application.
 >
 > Do not describe the BV as already existing. It does not yet. See `08-company-structure.md`.
+
+---
+
+## B. Intro email to 500 (optional, send before applying)
+
+To: **500eurasiadeals@500.co**
+
+> **Subject: Applying for Batch 11 — dementia memory platform, Georgian company, EU market**
+>
+> Hello,
+>
+> I'm applying for Batch 11 and wanted to introduce the company first.
+>
+> Recall gives people living with dementia access to their own life again. Families build a memory archive remotely, and the person opens any part of it on a familiar screen by entering a single number. No app, no menus. Every month a printed photograph arrives in the post with the channel number on the back, which is what keeps the subscription alive.
+>
+> It has been used for six months in a real home by a person living with dementia, with 15 personalised channels created and used by her. The platform is built. We are launching to families in Belgium and the Netherlands, where over half a million people live with dementia.
+>
+> The company is registered in Georgia and I am based in Belgium. One thing I would rather raise early than late: the operating company will need to be Belgian, because the customers, the subsidies and the care partners are. Is that workable for Batch 11?
+>
+> Application coming this week via Aplica. Anything specific you would like to see in it?
+>
+> `[FILL: name]`
+> andy@recall.family · recall.family
 
 ---
 
