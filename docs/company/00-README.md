@@ -24,14 +24,14 @@
 | [26-what-else-recall-solves.md](26-what-else-recall-solves.md) | 55 adjacent problems and integrations, reviewed; the ten kept; what to keep out of the application |
 | [27-imec-answer-bank-autumn-2026.md](27-imec-answer-bank-autumn-2026.md) | Paste-ready imec answers and the €100k budget within imec's rules (supersedes 13 for this call) |
 | [28-pitch-pack-v5.md](28-pitch-pack-v5.md) | Pitch_deck_G slide by slide, the script and the jury questions (supersedes 23) |
-| [29-four-days-to-imec.md](29-four-days-to-imec.md) | Hour-by-hour plan to submission on 29 Sep, with what is already done |
+| [29-four-days-to-imec.md](29-four-days-to-imec.md) | Day-by-day plan to submission on Saturday 3 Oct (the call was extended to 4 Oct), with what is already done |
 
 **Where the plan actually lives:** 15 is the product decision, 14 is the evidence behind it. For imec.istart (autumn 2026) read 25, then 29 for this week, 27 for the form and 28 for the pitch. Anything in 01–13 or 23 that contradicts them is older.
 
 ## Review checklist (Andy)
 
 1. Read 15-product-ladder.md. It is the plan as of 26 Aug: finish the software, one keypad, ten posted cards, no dock, no NFC yet.
-2. Work 12-action-checklist.md top to bottom (VLAIO call, then imec.istart 1–30 Sept, Start it @KBC by 14 Sept).
+2. Work 12-action-checklist.md top to bottom (VLAIO call, then imec.istart 1 Sept–4 Oct, Start it @KBC by 14 Sept).
 3. 500 Global Eurasia (Tbilisi, with GITA): applied on 27 Aug 2026 through the founder's Georgian company, which is right for that programme. **Denied** (owner, 26 Sep 2026). No action.
 4. Book the accountant for the BV (08) — the 2-year clock matters for two subsidies.
 5. Christine's consent on one signed page.

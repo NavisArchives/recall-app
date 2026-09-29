@@ -1,43 +1,43 @@
-# Four days to submission: Saturday 26 to Wednesday 30 September 2026
+# Six days to submission: Tuesday 29 September to Sunday 4 October 2026
+
+> **Deadline extended (checked 29 September).** imec's apply page now reads "Open call Sept 1 - Oct 4 (midnight)" and the application platform shows "Deadline 05 October 2026": both mean the end of Sunday 4 October. The 26 September platform disruption is over, and the application is started on the platform ("Continue"). The selection dates published before the extension (first selection 12 Oct, jury pitch 20–21 Oct, kick-off 27 Oct) may move: imec's FAQ says results come "typically three weeks after the submission deadline". This plan was first written for the old deadline and has been re-dated; the tasks are the same.
 
 > **Done on Saturday 26 September (by Claude, in this repository and the STARTUP folder):**
-> - Sunday 11:00–17:30, the deck: built as `Pitch_deck_G.pptx` (unnamed, default) and `Pitch_deck_G_named.pptx`, with PDFs, in iCloud `PROJECTS/STARTUP`. The cover's monitor now shows a demo channel ("02 · Vacances en Sicile"), not our first user's. The roadmap marks "Digital launch" as IN LAUNCH, not ✓; change it only if the software is live by Monday.
-> - Sunday 17:30, the script: rewritten for the 12 slides in `28-pitch-pack-v5.md`.
-> - Sunday 18:30, the site, **in part**: WhatComesNext moved to `/research` with the new copy, the photograph instead of a head, the fifth principle and the invitation link; the footer link; the landing question "Does Recall use artificial intelligence?". Committed (b279b59), **not deployed**.
+> - The deck: built as `Pitch_deck_G.pptx` (unnamed, default) and `Pitch_deck_G_named.pptx`, with PDFs, in iCloud `PROJECTS/STARTUP`. The cover's monitor now shows a demo channel ("02 · Vacances en Sicile"), not our first user's. The roadmap marks "Digital launch" as IN LAUNCH, not ✓; change it only if the software is live by Thursday.
+> - The script: rewritten for the 12 slides in `28-pitch-pack-v5.md`.
+> - The site, **in part**: WhatComesNext moved to `/research` with the new copy, the photograph instead of a head, the fifth principle and the invitation link; the footer link; the landing question "Does Recall use artificial intelligence?". Committed (b279b59), **not deployed**.
 > - **Not done, deliberately:** the RealPerson anonymisation, the /archive-service "forever" lines, the /pricing "up to 500" and NL €75 fixes, the Dock €490 text and the workspace "AI, Coming soon" button. They change pages the owner did not ask to change; they are listed as a separate task. The deploy gate below still applies: do not deploy /research without the RealPerson anonymisation.
 
 
-**Target:** submit on **Tuesday 29 September by 20:00 Brussels time**, with a **hard stop at 23:00 on Tuesday**. The strictest reading of the call's "(midnight)" is 00:00 on 30 September, so Tuesday evening is the only time that is safe under every reading. Wednesday is for confirmation only. A Wednesday submission is allowed only if imec has confirmed in writing that the cutoff is 23:59 on 30 September, and even then it must go before 18:00.
+**Target:** submit on **Saturday 3 October by 20:00 Brussels time**, with a **hard stop on Sunday 4 October at 18:00**. Sunday is for confirmation and for a failed upload or a missing file, not for new work.
 
-## Saturday 26 September: unblock
+## Tuesday 29 September: unblock
 | Time | Task |
 |---|---|
-| 09:00-09:30 | **Email Belgium@imecistart.com** (text below). Book a Monday call via https://content.imecistart.com/meetings/calendarimecistart/book-a-call-with-us |
-| 09:30-10:00 | **Try platform.imecistart.com** (formerly Innovatrix; it shows a "Welcome back" password-reset page). If Andy has an old account, he resets his own password there. If it opens the autumn application, that is the route: note it in the working file. |
-| 10:00-10:30 | Open the HubSpot application template (https://2f6s0g.share-eu1.hsforms.com/237o49tvOSAKRbjZAX_-paw). Copy every question and word limit into one working file. |
-| 10:30-11:00 | Call Serge (our first user's family). Set a visit before Tuesday 12:00 to sign the consent page covering name, face, quotes, the slide-1 channel photo, and the attribution of the "phone calls" quote. The page states that no AI speaks from her archive without separate consent. Nothing waits on this: the unnamed variant is the default. |
-| 11:00-11:30 | Send letter-of-intent emails (list and text below). Deadline for replies: Tuesday 16:00. |
-| 11:30-12:15 | Call Víctor. Get written confirmation of co-founder commitment, equity and **IP assignment and vesting at incorporation**. Scope Telephone v0: hook switch and pulse dial on GPIO, digits into the keypad path, offline dial-a-channel, no speech recognition. Parts list today; working by 16 October. Confirm he can join 20-21 Oct in person or on screen. |
-| 12:15-13:00 | **IP, first moves.** Email Erasmus Hogeschool Brussel (the programme and the mentor, Hilko Van Hauthem), asking what the school's regulation says about rights in the 2024 thesis and for written confirmation that they rest with the student. Send Sandeep a short IP-assignment and confidentiality agreement covering all Recall work, with a line confirming no code from his own startup was reused; ask him to sign by Tuesday. Check git history for how much of the 2024 prototype survives in today's codebase. |
-| 14:00-14:30 | Decide the BV seat from where Andy actually lives and runs Recall (Brussels or Flanders). Write it into the company-details text. |
-| 14:30-17:00 | Paste the revised answer bank §1-§14 into the working file. Trim to the form's real limits. |
-| 17:00-18:30 | Apply the retired-lines table to pack 23 (script, Q3, Q8, Q9, Q12, Q18) and to the VLAIO draft (369,000 becomes 215,000; 313,000 becomes 300,000; Track 4 becomes "no cameras; no microphone live unless the handset is lifted"). Freeze the canonical-facts sheet. |
+| 10:00-10:30 | Open the application on the platform ("Continue"). Copy every question and word limit into one working file. |
+| 10:30-11:00 | Optional: **email Belgium@imecistart.com** (text below), or book a call via https://content.imecistart.com/meetings/calendarimecistart/book-a-call-with-us |
+| 11:00-11:30 | Call Serge (our first user's family). Set a visit before Friday 12:00 to sign the consent page covering name, face, quotes, the slide-1 channel photo, and the attribution of the "phone calls" quote. The page states that no AI speaks from her archive without separate consent. Nothing waits on this: the unnamed variant is the default. |
+| 11:30-12:00 | Send letter-of-intent emails (list and text below). Deadline for replies: Friday 16:00. |
+| 12:00-12:45 | Call Víctor. Get written confirmation of co-founder commitment, equity and **IP assignment and vesting at incorporation**. Scope Telephone v0: hook switch and pulse dial on GPIO, digits into the keypad path, offline dial-a-channel, no speech recognition. Parts list today; working by 16 October. Confirm he can join the jury pitch (20-21 Oct unless imec moves it) in person or on screen. |
+| 14:00-14:45 | **IP, first moves.** Email Erasmus Hogeschool Brussel (the programme and the mentor, Hilko Van Hauthem), asking what the school's regulation says about rights in the 2024 thesis and for written confirmation that they rest with the student. Send Sandeep a short IP-assignment and confidentiality agreement covering all Recall work, with a line confirming no code from his own startup was reused; ask him to sign by Friday. Check git history for how much of the 2024 prototype survives in today's codebase. |
+| 14:45-15:15 | Decide the BV seat from where Andy actually lives and runs Recall (Brussels or Flanders). Write it into the company-details text. |
+| 15:15-17:30 | Paste the revised answer bank §1-§14 into the working file. Trim to the form's real limits. |
+| 17:30-18:30 | Apply the retired-lines table to pack 23 (script, Q3, Q8, Q9, Q12, Q18) and to the VLAIO draft (369,000 becomes 215,000; 313,000 becomes 300,000; Track 4 becomes "no cameras; no microphone live unless the handset is lifted"). Freeze the canonical-facts sheet. |
 
-**Email to imec (send as written):**
-> Subject: Autumn 2026 call: submission route during the platform disruption (Recall)
+**Email to imec (optional, send as written):**
+> Subject: Autumn 2026 call: four short questions (Recall)
 >
 > Hello,
-> We are preparing our imec.istart Belgium application for Recall, a personal life archive for people living with dementia, for the 30 September deadline. Five short questions:
-> 1. While the Open Call platform shows a service disruption, how should we submit: through platform.imecistart.com, by email to this address, or another route?
-> 2. Recall is not incorporated yet. If we are selected, we will incorporate a Belgian BV before the programme starts and assign all Recall IP to it. Can you confirm that is the right way to apply?
-> 3. Does living-lab and research spend count inside the 30% product-development limit?
-> 4. Where can we see the form's questions and word limits?
-> 5. Please confirm the exact cutoff time on 30 September.
+> We are preparing our imec.istart Belgium application for Recall, a personal life archive for people living with dementia, for the 4 October deadline. Four short questions:
+> 1. Recall is not incorporated yet. If we are selected, we will incorporate a Belgian BV before the programme starts and assign all Recall IP to it. Can you confirm that is the right way to apply?
+> 2. Does living-lab and research spend count inside the 30% product-development limit?
+> 3. Please confirm the exact cutoff time on 4 October.
+> 4. Do the first-selection, jury-pitch and kick-off dates move with the extension?
 > Thank you,
 > Andy Huizenga, andy@recall.family
 
-## Who to email for letters of intent (Saturday 11:00)
-Ask each for a short signed paragraph stating that they are in conversation with Recall and intend to explore a named next step. No commitment of money. Anything not received by Tuesday 16:00 is written as "in conversation" or "planned next step", never as a partner.
+## Who to email for letters of intent (Tuesday 11:30)
+Ask each for a short signed paragraph stating that they are in conversation with Recall and intend to explore a named next step. No commitment of money. Anything not received by Friday 16:00 is written as "in conversation" or "planned next step", never as a partner.
 
 | To | Ask |
 |---|---|
@@ -53,47 +53,52 @@ Ask each for a short signed paragraph stating that they are in conversation with
 > Subject: Recall: a short letter of intent for our imec.istart application
 >
 > Hello [name],
-> Recall is a personal life archive for people living with dementia: the family fills it remotely and the person opens it with a number on a familiar screen. We are applying to imec.istart by 29 September. Would you be willing to send two or three signed sentences saying that we are in conversation and that you intend to explore [a living-lab trajectory / a feasibility study / ethics advice] with us? No commitment is implied. If a letter is not possible this week, a one-line email confirming we are in conversation is enough.
+> Recall is a personal life archive for people living with dementia: the family fills it remotely and the person opens it with a number on a familiar screen. We are applying to imec.istart by 3 October. Would you be willing to send two or three signed sentences saying that we are in conversation and that you intend to explore [a living-lab trajectory / a feasibility study / ethics advice] with us? No commitment is implied. If a letter is not possible this week, a one-line email confirming we are in conversation is enough.
 > Thank you,
 > Andy Huizenga, andy@recall.family
 
-## Sunday 27 September: deck and site
+## Wednesday 30 September: deck and site
 | Time | Task |
 |---|---|
-| 09:00-11:00 | Slide 04 (evidence strip, therapy card, thesis-wording quote, anonymised attributions) and the slide 01 photo swap; remove any Level 2 tag from the cover. |
-| 11:00-13:00 | New slide 05 (What comes next) from the slide 03 columns and the slide 02 chain. |
-| 14:00-15:30 | New slide 07 (Competition), seven rows, cells only from dossier facts (inTouch: "no (it calls her)"; Kodak Memory Shots row). |
-| 15:30-17:30 | Slides 06 (dementia only), 08 (rules, not facts; enna 24-month line), 09, 10 (roadmap redone, no VLAIO on the dock), 11 (amounts; IP card), 12. Build G-unnamed and G-named. |
-| 17:30-18:30 | Script rewrite: slide 4 line, slide 5, slide 6, prices. Count to about 480 words with Level 2 at about 90; time it aloud twice. |
-| 18:30-20:30 | Site in a branch, per the website spec: move WhatComesNext to a new `/research` page (footer link), new copy (FR/NL/EN), screen redrawn with a photograph, fifth principle, invitation link; new Questions entry on the landing page; RealPerson anonymised with the thesis quote and "her family"; /archive-service "forever" lines replaced and the included month and waived setup added; /pricing "up to 500"; NL /pricing €75 restored; Dock €490 replaced; "AI, Coming soon" button removed. Typecheck, commit, `git push`. Do not deploy unless the production pipeline is confirmed working; if only part can ship, ship the anonymisation alone. |
+| 09:00-11:00 | Done: slide 04 (evidence strip, therapy card, thesis-wording quote, anonymised attributions) and the slide 01 photo swap; no Level 2 tag on the cover. Review it. |
+| 11:00-12:00 | Done: new slide 05 (What comes next) from the slide 03 columns and the slide 02 chain. Review it. |
+| 12:00-13:00 | Done: new slide 07 (Competition), seven rows, cells only from dossier facts. Review it. |
+| 14:00-15:00 | Done: slides 06 (dementia only), 08, 09, 10, 11 and 12, in G-unnamed and G-named. Review them. |
+| 15:00-16:00 | Done: the script. Time it aloud twice: about 480 words, Level 2 at about 90. |
+| 16:00-18:00 | Site, the part still open: RealPerson anonymised with the thesis quote and "her family"; /archive-service "forever" lines replaced and the included month and waived setup added; /pricing "up to 500"; NL /pricing €75 restored; Dock €490 replaced; "AI, Coming soon" button removed (the separate task). Typecheck, commit, `git push`. Do not deploy unless the production pipeline is confirmed working; if only part can ship, ship the anonymisation alone. |
 
-## Monday 28 September: entity, people, video, summary
+## Thursday 1 October: entity, people, video, summary
 | Time | Task |
 |---|---|
-| 09:00-10:00 | Accountant or notary: start the BV for incorporation before 27 October; confirm the seat. Put the IP assignment (from Andy into the BV) in the incorporation file. **Clock question:** look Andy up in the KBO/BCE register. Has any Belgian entity in his name since about 2024 started the two-year clock (imec's c.2020 rule, VLAIO starterssteun)? |
-| 10:00-11:00 | imec call or reply: adjust the entity wording to imec's answer. If imec says the proof of concept is not enough, ask about the 10-week Launch Program. |
+| 09:00-10:00 | Accountant or notary: prepare the BV for incorporation right after selection, before the programme starts; confirm the seat. Put the IP assignment (from Andy into the BV) in the incorporation file. **Clock question:** look Andy up in the KBO/BCE register. Has any Belgian entity in his name since about 2024 started the two-year clock (imec's c.2020 rule, VLAIO starterssteun)? |
+| 10:00-11:00 | imec call or reply, if any: adjust the entity wording to imec's answer. If imec says the proof of concept is not enough, ask about the 10-week Launch Program. |
 | 11:00-12:00 | Hajar reads the design principles and slide 05. She has a veto on any line she would not say to a family. |
 | 12:00-14:30 | Shoot the 90-second prototype video with Andy's own family demo archive: problem (15 s); a number typed and the channel opening (30 s); a card on the dock (15 s); the family adding a photo from a phone (15 s); one sentence of Level 2 as research over the slide 05 drawing (15 s). Unpolished is fine. |
-| 14:30-15:30 | Edit and upload both as unlisted. |
+| 14:30-15:30 | Edit and upload it as unlisted. |
 | 15:30-16:30 | **Team CVs:** one page each for Andy, Víctor, Hajar and Sandeep, each shared with that person's permission. |
 | 16:30-17:30 | Two-page executive summary: thesis, problem, Level 1 proof, Level 2 research question and thresholds, business, team, IP and FTO actions, ask. |
 | 17:30-18:30 | **Production truth check:** is the software live, has any email left production, has any family been invoiced? Choose Traction version A or B. Mark the roadmap "Digital launch" ✓ only if live. |
 
-## Tuesday 29 September: check and submit
+## Friday 2 October: check
 | Time | Task |
 |---|---|
 | 09:00-11:00 | Claim audit across deck, summary, answers, video, CVs and captions. Prices must be identical everywhere. None of: therapy, slows decline, reduces loneliness, "a year", "ten channels", "daily", 369,000, nurse, forever, "voice and AI failed completely", "secured containers", "data never leaves", blended €28, €29.90 for enna, "family pays from month one", "profitable per unit" as a fact, "invoiced through", "older adults who can use a telephone", "nobody else", "pacing data we have". |
 | 11:00-12:00 | Read the twelve jury questions aloud; fix any answer that no longer matches. Write the true source of Andy's living costs into the Q8 notes (starterssteun only if its conditions and the clock question are clear). Check whether Sandeep's signed IP assignment and the school's reply have arrived; set Q11's bracket accordingly. |
 | **12:00** | **Consent decision.** Signed and counter-signed page in hand means G-named; otherwise G-unnamed. No exceptions. |
 | 13:00-14:00 | Export `Recall-imec-2026-autumn.pdf` (deck), the executive summary PDF, the milestones-and-budget one-pager (with the thresholds and the 30%-cap fallback), and the team CVs. |
-| 14:00-16:00 | Fill the form through the route imec gave (or platform.imecistart.com). Add only letters of intent actually received by 16:00. |
-| **16:00-20:00** | **Submit.** Screenshot the confirmation. If no platform works, email everything to Belgium@imecistart.com by 20:00 with the video link. **Hard stop 23:00.** |
-| 20:00-21:30 | File the submitted PDFs as the single source of truth; record the submission in [12-action-checklist](docs/company/12-action-checklist.md). Send the **correction email** to Start it @KBC (six months and 15 channels; the current €25 offer; the narrowed voice finding). The 500 Global Eurasia application was denied (owner, 26 Sep), so nothing goes to 500. |
+| 14:00-17:00 | Fill the form on the platform, except the attachments. Add only letters of intent actually received by 16:00. |
 
-## Wednesday 30 September: confirmation only
+## Saturday 3 October: submit
 | Time | Task |
 |---|---|
-| 09:00 | Confirm receipt. If there is none and imec confirmed the 23:59 cutoff in writing, resubmit by email before 12:00. If the cutoff was not confirmed, ask imec by phone and email; do not assume. |
+| 10:00-12:00 | Last read of every answer against the canonical-facts sheet. Upload the attachments and the video link. |
+| **12:00-20:00** | **Submit.** Screenshot the confirmation. If the platform fails, email everything to Belgium@imecistart.com with the video link and say so. |
+| 20:00-21:30 | File the submitted PDFs as the single source of truth; record the submission in [12-action-checklist](docs/company/12-action-checklist.md). Send the **correction email** to Start it @KBC (six months and 15 channels; the current €25 offer; the narrowed voice finding). The 500 Global Eurasia application was denied (owner, 26 Sep), so nothing goes to 500. |
+
+## Sunday 4 October: confirmation only
+| Time | Task |
+|---|---|
+| 09:00 | Confirm receipt. If there is none, resubmit or email Belgium@imecistart.com before 12:00. |
 | 12:00-18:00 | Resolve any route issue with Belgium@imecistart.com. **Nothing new goes to imec after 18:00.** |
 | Afternoon | Start KBC preparation (three-minute cut; Level 2 at about 15%). Chase the school's IP reply and Sandeep's signature. |
 
@@ -113,5 +118,5 @@ Ask each for a short signed paragraph stating that they are in conversation with
 - Do not cite Meela as live, Lifted as an AI companion, or Tuya Doova as Doro's.
 - Do not name VLAIO as the funder of the Dock's industrial design.
 - Do not deploy the site if the pipeline is unconfirmed; never deploy the research section without the RealPerson anonymisation in the same deploy.
-- Do not start new builds (voice pipeline, avatar, AI features, display push path) before 30 September.
-- Do not leave submission to Wednesday.
+- Do not start new builds (voice pipeline, avatar, AI features, display push path) before submission.
+- Do not leave submission to Sunday.

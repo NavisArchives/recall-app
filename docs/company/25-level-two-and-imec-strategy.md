@@ -7,7 +7,7 @@
 > **Where this departs from the owner's brief, and why:** Level 2 is presented as the research question at about 20% of the pitch, not as the whole thesis, because imec's first gate is a working proof of concept and Level 2 has none (§1). The talking face on the dock is dropped: no study has tested avatars with people living with dementia, it would cost $30–110 a month per household, and a face invites the deception and deep-fake questions the AI Act now asks (§7, §8). The dock answers with her own photographs instead. Both can be reopened if the living lab gives reason to.
 
 
-*Written Saturday 26 September 2026 for Andy (founder), Víctor, Hajar and Sandeep. The call closes Wednesday 30 September. Submit by **Tuesday 29 September at 20:00**, with a hard stop at 23:00 that evening, because the strictest reading of "midnight" is 00:00 on 30 September ([imec.istart apply page](https://www.imecistart.com/en/apply)). Internal sources are linked to `docs/company/`. External facts are the ones the dossier verified or sourced. Anything marked* target *or* decision *is a recommendation, not a fact.*
+*Written Saturday 26 September 2026 for Andy (founder), Víctor, Hajar and Sandeep. **Updated 29 September:** imec extended the Belgian autumn call: the apply page reads "Open call Sept 1 - Oct 4 (midnight)" and the application platform shows "Deadline 05 October 2026" (both checked 29 Sep). Submit by **Saturday 3 October at 20:00**, with a hard stop on Sunday 4 October at 18:00, so a failed upload or a missing file still has a day ([imec.istart apply page](https://www.imecistart.com/en/apply)). Internal sources are linked to `docs/company/`. External facts are the ones the dossier verified or sourced. Anything marked* target *or* decision *is a recommendation, not a fact.*
 
 **Where this report goes beyond the dossier.** Three facts were checked in the repository on 26 Sep and supersede the dossier:
 - The Level 2 section for families now lives on its own page, **/research** (commit b279b59, 26 Sep), linked from the footer and from a new "Does Recall use artificial intelligence?" question on the landing page, whose answer starts with "No". It is not on the landing page, per DOC 09, 11 and 20; moving it there is one line and the owner's call. Its copy follows §7: no date, no face, "it always says it is a computer".
@@ -36,18 +36,17 @@
 | 4 | **The dialled channel bounds the conversation.** Retrieval is limited to the channel she dials, so every answer traces to something her family put there | This turns "one company" into a technical claim: every channel a family builds for Level 1 is a bounded context Level 2 can be limited to |
 | 5 | **The radio is the first Level 2 pilot. No microphone.** Stories are prepared in advance and approved by the family | It needs no speech recognition and keeps VLAIO Track 4 intact. The talking telephone is the study. The dock answers with her own photographs, **never a synthetic face** |
 | 6 | **The €100k follows imec's rules.** No founder salary, product development at 27%, Dock tooling excluded until families pay | The imec FAQ caps product development at 30% and forbids founder salaries from the initial €100k (dossier §1.6). The old plan put about €50k into founder runway ([13-application-answers](docs/company/13-application-answers.md)) |
-| 7 | **Christine is not named with her surname, age or face in anything submitted** unless the signed consent page is in hand by Tuesday 12:00. Two deck variants are built | Only verbal consent exists (19 Aug). [DOC 19](docs/company/19-launch-readiness-checklist.md): "face or name appears nowhere public without the signed consent page" |
+| 7 | **Christine is not named with her surname, age or face in anything submitted** unless the signed consent page is in hand by Friday 2 October, 12:00. Two deck variants are built | Only verbal consent exists (19 Aug). [DOC 19](docs/company/19-launch-readiness-checklist.md): "face or name appears nowhere public without the signed consent page" |
 | 8 | **Apply as a Belgian project that is not yet incorporated.** The BV is founded before the programme starts, and only then does imec invest. | imec's FAQ: 'Can I apply if my company isn't incorporated yet? Yes, you can. But once you're selected, make sure you're incorporated before the program starts.' Recall has no legal entity today, so there is no foreign-company question. If imec says the proof of concept is not enough, the 10-week **Launch Program** is the fallback |
 | 9 | **All Recall IP goes into the BV before the investment.** Written confirmation from Erasmus Hogeschool Brussel on the 2024 thesis; assignment deeds from Andy (founder), Sandeep (contractor) and Víctor (co-founder) | imec invests only "once the company is established and IP negotiations are complete", and scores "an idea of the actions needed on FTO and IPR" (§9) |
 
 **Today, before anything else.**
-- Email **Belgium@imecistart.com**. The Open Call platform shows a "Temporary Service Disruption" with no restoration estimate. Ask for:
-  - the submission route;
+- The platform works again (the 26 Sep disruption is over, checked 29 Sep): open the application and copy every question and word limit into one working file.
+- Optionally, email **Belgium@imecistart.com** to ask for:
   - confirmation of how we apply: "Recall is not incorporated yet. If we are selected, we will incorporate a Belgian BV before the programme starts and assign all Recall IP to it. Can you confirm that is the right way to apply?";
   - whether living-lab and research spend counts inside the 30% product-development cap;
-  - the form's questions and word limits;
-  - the exact cutoff time.
-- Try **platform.imecistart.com** (formerly Innovatrix). It renders a "Welcome back to the new imec.istart platform" password-reset page, so it may still work while `/en/apply-autumn2026` is down. Andy resets his own password there if he has an account.
+  - the exact cutoff time on 4 October;
+  - whether the selection dates (12 Oct, 20-21 Oct, 27 Oct) move with the extension.
 - Book a call at the [imec.istart calendar](https://content.imecistart.com/meetings/calendarimecistart/book-a-call-with-us).
 
 **The one-liner.**
@@ -59,15 +58,15 @@
 
 | Fact | Detail | Status |
 |---|---|---|
-| Call window | Belgium autumn call runs 1 to 30 Sep 2026, "(midnight)". The FAQ says "11:59 pm GMT+1", but Belgium is on CEST, so the latest safe reading is before 23:59 Brussels time (21:59 UTC) on 30 Sep. The strictest reading of "midnight" is 00:00 on 30 Sep, so we submit on 29 Sep | VERIFIED ([apply](https://www.imecistart.com/en/apply)) |
-| Platform | `/en/apply-autumn2026` shows a service-disruption notice and names Belgium@imecistart.com. `platform.imecistart.com` renders a password-reset landing page. No extension has been published | VERIFIED (corrected) |
-| Timeline | First selection 12 Oct · jury pitch 20-21 Oct · kick-off 27 Oct. No clash with Start it @KBC (pitch 14-15 Oct, selection 16 Oct, kick-off 28 Oct) | VERIFIED ([startit-x.com](https://startit-x.com)) |
+| Call window | Extended: "Open call Sept 1 - Oct 4 (midnight)" on the apply page; "Deadline 05 October 2026" on the application platform. Both mean the end of Sunday 4 October. We submit on Saturday 3 October | VERIFIED 29 Sep ([apply](https://www.imecistart.com/en/apply)) |
+| Platform | The 26 Sep service disruption is over: the application platform works and the application is started (29 Sep) | VERIFIED 29 Sep |
+| Timeline | First selection 12 Oct · jury pitch 20-21 Oct · kick-off 27 Oct, as published before the extension; imec's FAQ says results come "typically three weeks after the submission deadline", so these may move. No clash with Start it @KBC (pitch 14-15 Oct, selection 16 Oct, kick-off 28 Oct) | VERIFIED before the extension ([startit-x.com](https://startit-x.com)); ask imec |
 | Team | "At least 2 co-founders, of which at least 1 is willing to commit full-time upon acceptance". Andy is full-time and Víctor is confirmed co-founder (16 Sep, part-time) | VERIFIED |
 | Eligibility | Tech product, working proof of concept, complementary team, Belgian HQ (softened by the FAQ). "I have great idea! Is that enough? No" | VERIFIED |
 | Launch Program | 10 weeks, for founders without a full proof of concept or a full team. Our fallback if the jury finds the PoC too thin | SOURCED |
 | Incorporation | You may apply before incorporating; the company must exist before the programme starts, and imec invests only once it exists and IP negotiations are complete. | VERIFIED ([Belgium FAQ](https://www.imecistart.com/en/belgium), 26 Sep); the "conditional loan" and "two weeks to sign" claims are DROPPED |
 | Attempts | "A project can be submitted at most twice" (c.2020 manual; the FAQ also says two applications are allowed and feedback is always given) | SOURCED (medium; ask imec) |
-| Calls per year | 1-30 Sep; January (apply page 1-30 Jan, FAQ 28 Feb: CONFLICT, plan on 30 Jan); May 1-31 | VERIFIED |
+| Calls per year | 1-30 Sep (extended to 4 Oct in 2026); January (apply page 1-30 Jan, FAQ 28 Feb: CONFLICT, plan on 30 Jan); May 1-31 | VERIFIED |
 | Company age | The c.2020 manual says under 2 years old at submission. Recall has no legal entity yet, and the BV will be newly founded | SOURCED (medium) |
 | Deal | €100k convertible loan, 20% discount, cap €2.5M (non-deeptech, about 4%) or €5M (deeptech), board observer, up to €300k with follow-on. The investment cannot be declined | SOURCED (imec news, 13 Apr 2026) |
 | Use of funds | At most 30% on product development; **no founder salaries** from the initial €100k; employee salaries allowed | SOURCED (FAQ) |
@@ -419,8 +418,7 @@ Until both are answered, Q8 must not name it as the living-cost source.
 ## 12. Risks and honest limits
 
 - **Incorporation timing.** Recall is not yet incorporated. The Belgian BV must exist before the 27 Oct kick-off.
-- **Submission route.** The platform is down. Without a reply from Belgium@imecistart.com or a working platform.imecistart.com, an emailed submission may not be accepted.
-- **Deadline reading.** "Midnight" may mean 00:00 on 30 Sep. Submitting by 20:00 on 29 Sep covers every reading.
+- **Deadline reading.** The apply page says "Oct 4 (midnight)" and the platform says 5 October. Submitting by 20:00 on Saturday 3 October covers every reading.
 - **Proof of concept is contestable.** As of 17 Sep no email had left production and migrations 044-058 were undeployed. If nothing is live by Monday, Traction says "in launch". If the jury finds the PoC too thin, the Launch Program is the fallback.
 - **IP.** No assignment exists yet: thesis, founder, contractor and co-founder (§9). imec will not invest until it does.
 - **Two facts must be true on the day:** launch status, and the source of Andy's living costs. If no honest answer exists for the second, the no-founder-salary budget is weak, and starterssteun is not a safe answer (§10).

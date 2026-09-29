@@ -1,6 +1,6 @@
 # Pitch pack v5: Pitch_deck_G, script and questions
 
-*Written 26 September 2026 for the imec.istart application (jury pitch 20–21 Oct, Antwerp or Ghent) and the Start it @KBC pitch day (14–15 Oct). Supersedes `23-pitch-pack-v4.md`. The deck is in iCloud `PROJECTS/STARTUP`: `Pitch_deck_G.pptx` (default: our first user unnamed) and `Pitch_deck_G_named.pptx` (only with the signed consent page, decided Tuesday 12:00). The strategy behind it is `25-level-two-and-imec-strategy.md`.*
+*Written 26 September 2026 for the imec.istart application (jury pitch 20–21 Oct as published before the deadline was extended to 4 Oct; confirm with imec) and the Start it @KBC pitch day (14–15 Oct). Supersedes `23-pitch-pack-v4.md`. The deck is in iCloud `PROJECTS/STARTUP`: `Pitch_deck_G.pptx` (default: our first user unnamed) and `Pitch_deck_G_named.pptx` (only with the signed consent page, decided Friday 2 October, 12:00). The strategy behind it is `25-level-two-and-imec-strategy.md`.*
 
 ## The deck as built (12 slides, imec's historical maximum)
 
@@ -63,7 +63,7 @@ Practise it aloud five times with a timer. Bring the keypad Control, a printed c
 
 **If the timer runs short:** cut slide 10 to one sentence, then slide 06. Never cut slide 05.
 
-**Start it @KBC, three minutes:** slides 01, 02, 03, 04, 05, 08, 11, 12, with slide 05 in two sentences (Level 2 about 15%). Send KBC the correction email first (see `29-four-days-to-imec.md`, Tuesday 20:00).
+**Start it @KBC, three minutes:** slides 01, 02, 03, 04, 05, 08, 11, 12, with slide 05 in two sentences (Level 2 about 15%). Send KBC the correction email first (see `29-four-days-to-imec.md`, Saturday after submission).
 
 ## Lines to retire
 
