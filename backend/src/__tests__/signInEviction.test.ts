@@ -59,6 +59,19 @@ function familyB(over: Record<string, unknown> = {}) {
 
 const CREDENTIAL = { email: "family-b@example.invalid", password: PASSWORD };
 
+const ADMIN_SELECT = "id, name, role, status, archived_at, pin_hash, locked_until";
+const ADMIN_B_PIN = "271828";
+const ADMIN_B = {
+  id: "bbbbbbbb-0000-0000-0000-0000000000bd",
+  name: "Bea",
+  role: "admin",
+  status: "active",
+  archived_at: null,
+  archive_id: ARCHIVE_B,
+  pin_hash: await argon2.hash(ADMIN_B_PIN, { type: argon2.argon2id }),
+  locked_until: null,
+};
+
 /** The set-cookie header, as the cookie strings a browser would apply. */
 function cookiesOf(res: request.Response): string[] {
   const raw = (res.headers["set-cookie"] ?? []) as unknown as string[];
@@ -171,29 +184,33 @@ describe("pairing a screen ends whatever remote session the browser held", () =>
       family screen runs on device + subject and nothing else), but the
       mechanism under test is identical: resolve, revoke server-side, clear.
     */
-    recorder.reset({
-      families: [familyB()],
-      family_sessions: [
-        {
-          id: "sess-b-old",
-          family_id: FAMILY_B,
-          archive_id: ARCHIVE_B,
-          person_id: null,
-          role: "admin",
-          session_version: 1,
-          expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-          revoked_at: null,
-        },
-      ],
-      installations: [],
-      people: [],
-      channels: [],
-    });
+    recorder.reset(
+      {
+        families: [familyB()],
+        family_sessions: [
+          {
+            id: "sess-b-old",
+            family_id: FAMILY_B,
+            archive_id: ARCHIVE_B,
+            person_id: null,
+            role: "admin",
+            session_version: 1,
+            expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+            revoked_at: null,
+          },
+        ],
+        installations: [],
+        people: [],
+        channels: [],
+      },
+      // access-2: an admin of family B confirms the pairing with their PIN.
+      { [`people:select:${ADMIN_SELECT}`]: [ADMIN_B] }
+    );
 
     const res = await request(app)
       .post("/api/family/pair-screen")
       .set("Cookie", ["recall_family=a-stale-opaque-token", PROFILE_A])
-      .send(CREDENTIAL);
+      .send({ ...CREDENTIAL, admin_person_id: ADMIN_B.id, pin: ADMIN_B_PIN });
 
     expect(res.status).toBe(200);
     const cookies = cookiesOf(res);

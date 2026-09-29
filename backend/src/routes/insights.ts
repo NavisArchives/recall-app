@@ -4,6 +4,7 @@ import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import { engagementStream, isEngagementRange } from "../services/streams.js";
 import { fail } from "../lib/errors.js";
+import { channelScope } from "../services/channelVisibility.js";
 
 export const insightsRouter = Router();
 
@@ -33,7 +34,9 @@ insightsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   }
 
   try {
-    const engagement = await engagementStream(archive, range);
+    // Only channels this reader may see are named (access-1).
+    const scope = await channelScope(archive, req.profile ?? null, false);
+    const engagement = await engagementStream(archive, scope, range);
 
     res.json({
       range: engagement.window.range,

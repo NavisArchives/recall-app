@@ -81,10 +81,13 @@ survive unchanged.
 Each family has **exactly one** trusted device — the subject's screen in the
 living room.
 
-- **One-time setup:** signing in with the family password on that machine and
-  electing it as the family screen mints the long-lived `recall_device`
-  credential and starts the subject's year-long profile session. A family
-  member does this once, entering her PIN on her behalf.
+- **One-time setup:** on that machine, the family password **plus an admin's
+  PIN** (an admin of this family chooses their face and types it) elects it
+  as the family screen, mints the long-lived `recall_device` credential and
+  starts the subject's year-long profile session. The password alone no
+  longer pairs a screen (29 Sep 2026 review, access-2), and the family email
+  is told each time a screen is paired. A family whose admins have no PIN
+  yet uses the emailed replacement ceremony instead.
 - **Exclusive:** while a trusted device exists, no other device can become
   one. Replacing it (new TV, lost tablet) is an explicit ceremony gated by
   the family email, and minting the new credential revokes the old one.
@@ -229,6 +232,9 @@ to make an existing screen or API easier to reuse.
 
 ### The trusted device
 
+- Pairing needs the family password and the PIN of an active admin of that
+  family (a wrong PIN counts against that admin's lockout), and mails the
+  family's stored address afterwards (`/api/family/pair-screen`, 064).
 - The one-device rule is enforced by a database constraint/transaction, not by
   checking in the UI. Concurrent pairing attempts must result in exactly one
   active trusted device.

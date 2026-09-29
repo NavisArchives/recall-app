@@ -24,7 +24,9 @@ export type ActionType =
   | "consent_recorded"
   | "consent_withdrawn"
   // 056: the trusted screen's renewal date was bumped from the workspace.
-  | "screen_renewed";
+  | "screen_renewed"
+  // 064: a profile locked again after repeated wrong PINs (authn-8).
+  | "profile_locked";
 
 /**
  * How close together two identical entries have to be to count as one event.

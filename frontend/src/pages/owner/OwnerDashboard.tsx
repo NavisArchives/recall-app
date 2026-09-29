@@ -21,6 +21,7 @@ import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
 import { PaymentCell, type FamilyPayment } from "./PaymentCell";
 import { OwnerSignIn } from "./OwnerSignIn";
+import { StepUpDialog, TwoStepSignIn, needsStepUp, readStepUp } from "./OwnerSecurity";
 import {
   OWNER_SWATCH,
   OWNER_THEMES,
@@ -418,8 +419,8 @@ interface QueueCard {
   channel: { number: number | null; title: string } | null;
   sender: { name: string } | null;
   recipient: { name: string } | null;
-  /* The envelope (053) — the sanctioned fulfilment read. */
-  deliver_to: { name: string | null; address: string | null };
+  /* Whose envelope (053). The address itself is only on the print sheet. */
+  deliver_to: { name: string | null; has_address: boolean };
 }
 
 /** The full payload for printing one card — GET /owner/fulfilment/:id/print. */
@@ -530,9 +531,11 @@ function Fulfilment() {
                     </td>
                     <td className={CELL}>
                       <span className="block">{c.deliver_to?.name ?? c.recipient?.name ?? "—"}</span>
-                      {c.deliver_to?.address ? (
-                        <span className="mt-0.5 block whitespace-pre-line text-[12px] text-fg-faint">
-                          {c.deliver_to.address}
+                      {c.deliver_to?.has_address ? (
+                        /* The address is on the print sheet, which asks for
+                           the password and leaves an audit row (access-5). */
+                        <span className="mt-0.5 block text-[12px] text-fg-faint">
+                          address on the print sheet
                         </span>
                       ) : (
                         /* Loud, because this row cannot be posted: the family
@@ -697,11 +700,32 @@ function Fulfilment() {
  * front, back, envelope label.
  */
 function PrintSheet({ cardId, onClose }: { cardId: string; onClose: () => void }) {
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["owner", "print", cardId],
     queryFn: () => api.get<PrintPayload>(`/owner/fulfilment/${cardId}/print`),
-    staleTime: 0,
+    /*
+      One read per opening. Every read writes a 'print' row to the owner
+      audit log, and the browser's print dialog hands focus back when it
+      closes — with a zero stale time and the default refetch-on-focus, one
+      printed card left several audit rows, and once the ten-minute step-up
+      ran out the password dialog rose over a sheet already open. So the
+      sheet never refetches on its own, and its copy is dropped when it
+      closes: opening it again is a new read, and a new row.
+    */
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    // A step-up refusal is a question for the owner, not a hiccup to retry.
+    retry: (count, err) => !needsStepUp(err) && count < 3,
   });
+  /*
+    The card carries a family's photograph and address, so the backend asks
+    for the password again first (access-5). It answers `step_up_required`;
+    this asks, and reads the card again once it is answered — only while
+    there is no card on screen yet.
+  */
+  const stepUp = isError && needsStepUp(error) && !data;
 
   /*
     The card components live in the admin bundle and speak NfcCard; the print
@@ -770,10 +794,17 @@ function PrintSheet({ cardId, onClose }: { cardId: string; onClose: () => void }
         </div>
 
         {isPending && <p className="text-fg-muted">Preparing the card…</p>}
-        {isError && (
+        {isError && !stepUp && !data && (
           <p role="alert" style={{ color: "var(--destructive-soft)" }}>
             The card could not be read — it may have left the queue.
           </p>
+        )}
+        {stepUp && (
+          <StepUpDialog
+            reason="Opening a card to print"
+            onCancel={onClose}
+            onDone={() => void refetch()}
+          />
         )}
 
         {card && (
@@ -925,12 +956,17 @@ function DeviceRequests() {
  * fills it: one zip with every photograph, every recording and a page that
  * reads them without Recall and without a subscription.
  *
- * A plain link, not a fetch. The response is a stream that can run to
+ * A plain navigation, not a fetch. The response is a stream that can run to
  * hundreds of megabytes, and the browser's own download handles that — and
  * shows its own progress — where an in-page fetch would hold the whole
- * archive in the tab's memory first. `download` is absent on purpose: the
- * filename comes from the server's Content-Disposition, which is where the
- * date in it is decided.
+ * archive in the tab's memory first. The filename comes from the server's
+ * Content-Disposition, which is where the date in it is decided.
+ *
+ * Before it goes, the step-up (access-5): a whole family's archive leaves
+ * only after the password — and the code, when two-step sign-in is on — was
+ * typed in the last ten minutes. A navigation cannot read a 401, so the
+ * button asks the backend first whether one is live, and asks the owner when
+ * it is not.
  *
  * The platform owner's own row owns no archive (M55), so it has nothing to
  * export and says so instead of offering a button that would 409.
@@ -942,22 +978,62 @@ function ExportArchiveButton({
   familyId: string;
   isPlatformRow: boolean;
 }) {
+  const [asking, setAsking] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [problem, setProblem] = useState("");
   if (isPlatformRow) return <span className="text-fg-faint">—</span>;
+
+  const url = `${API_ORIGIN}/api/owner/families/${familyId}/export`;
+  const go = () => window.location.assign(url);
+
+  async function begin() {
+    setProblem("");
+    setChecking(true);
+    try {
+      const live = await readStepUp();
+      if (live.active) go();
+      else setAsking(true);
+    } catch (err) {
+      setProblem((err as Error).message);
+    } finally {
+      setChecking(false);
+    }
+  }
+
   return (
-    <a
-      href={`${API_ORIGIN}/api/owner/families/${familyId}/export`}
-      className="pressable inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] leading-none"
-      style={{ border: "1px solid rgba(var(--ink),.2)" }}
-      title="One zip: every photograph, every recording, and a page that opens without Recall"
-    >
-      Export archive
-    </a>
+    <>
+      <button
+        type="button"
+        onClick={() => void begin()}
+        disabled={checking}
+        className="pressable inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] leading-none disabled:opacity-50"
+        style={{ border: "1px solid rgba(var(--ink),.2)" }}
+        title="One zip: every photograph, every recording, and a page that opens without Recall"
+      >
+        Export archive
+      </button>
+      {problem && (
+        <p role="alert" className="mt-1.5 text-[12px] text-destructive-soft">
+          {problem}
+        </p>
+      )}
+      {asking && (
+        <StepUpDialog
+          reason="Exporting this family's archive"
+          onCancel={() => setAsking(false)}
+          onDone={() => {
+            setAsking(false);
+            go();
+          }}
+        />
+      )}
+    </>
   );
 }
 
 /* ────────────────────────────────────────────────────────────── the console */
 
-type Tab = "overview" | "families" | "door" | "fulfilment" | "hardware";
+type Tab = "overview" | "families" | "door" | "fulfilment" | "hardware" | "security";
 type FamilyFilter = "all" | "active" | "invoiced" | "noscreen" | "quiet";
 
 /** A family that has not been used for this long is worth a phone call. */
@@ -977,6 +1053,7 @@ const TAB_LABEL: Record<Tab, string> = {
   door: "Door",
   fulfilment: "Postcards",
   hardware: "Hardware",
+  security: "Security",
 };
 
 const PLAN_LABEL: Record<FamilyPayment["state"], string> = {
@@ -2037,6 +2114,7 @@ export function OwnerDashboard() {
         {tab === "door" && <Doorstep />}
         {tab === "fulfilment" && <Fulfilment />}
         {tab === "hardware" && <DeviceRequests />}
+        {tab === "security" && <TwoStepSignIn />}
       </div>
 
       {opened && <FamilyDrawer family={opened} onClose={() => setOpenId(null)} />}

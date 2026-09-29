@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Wordmark } from "@/components/Wordmark";
+import { api } from "@/lib/api";
 
 /**
  * The door on `/owner` (owner, 21 Sep 2026: "create a cooler owner dashboard
@@ -101,20 +102,38 @@ function focusOff(el: HTMLInputElement) {
 
 export function OwnerSignIn() {
   const navigate = useNavigate();
-  const { signInFamily } = useAuth();
+  const { signInFamily, refresh } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
+  /*
+    Two-step sign-in (access-5). Once the platform owner has an authenticator
+    enrolled, /family/login answers `needs_code` to the password alone; the
+    field appears then and not before, so the resting page still asks for
+    nothing a family's sign-in would not.
+  */
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
+
+  async function signInWithCode(): Promise<{ next: string }> {
+    const res = await api.post<{ ok: true; next: string }>("/family/login", {
+      email: email.trim(),
+      password,
+      code: code.replace(/\s+/g, ""),
+    });
+    await refresh();
+    return { next: res.next };
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const { next } = await signInFamily(email.trim(), password);
+      const { next } = needsCode ? await signInWithCode() : await signInFamily(email.trim(), password);
       /*
         For the platform owner `next` is this very address, and navigating
         to the page you are already on does nothing — which is correct and
@@ -126,7 +145,14 @@ export function OwnerSignIn() {
       navigate(next || "/profiles", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
-      setPassword("");
+      if ((err as { code?: string } | null)?.code === "needs_code") {
+        // The password was right; keep it, and ask for the code.
+        setNeedsCode(true);
+        setCode("");
+      } else {
+        setPassword("");
+        setNeedsCode(false);
+      }
     } finally {
       setBusy(false);
     }
@@ -303,6 +329,29 @@ export function OwnerSignIn() {
                   </button>
                 </span>
               </div>
+
+              {needsCode && (
+                <div className="flex flex-col gap-2">
+                  <label className={CAPS} htmlFor="owner-code" style={{ color: "rgba(242,241,238,.66)" }}>
+                    Code
+                  </label>
+                  <input
+                    id="owner-code"
+                    autoFocus
+                    required
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9 ]{6,7}"
+                    placeholder="000000"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    onFocus={(e) => focusOn(e.currentTarget)}
+                    onBlur={(e) => focusOff(e.currentTarget)}
+                    className="placeholder:text-[color:rgba(242,241,238,.56)]"
+                    style={{ ...FIELD_BASE, fontFamily: MONO, letterSpacing: ".3em" }}
+                  />
+                </div>
+              )}
 
               {/* Only present when there is one. A reserved line reads as a
                   stray gap in the resting page, which is what everyone sees. */}

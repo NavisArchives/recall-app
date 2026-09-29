@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Select } from "@/components/admin/Select";
 import { OnboardingChrome, PrimaryButton, CodeBoxes, LABEL, INPUT, INPUT_BORDER, SecondaryButton } from "@/components/onboarding/bits";
-import { useLang } from "@/lib/publicLang";
+import { useLang, type Lang } from "@/lib/publicLang";
 import { CONSENT_BASES, CONSENT_COPY, type ConsentBasis } from "@/lib/consent";
 
 /**
@@ -60,6 +60,18 @@ const INVITE_RELATIONS = [
   "Caregiver",
   "Nurse",
 ];
+
+/*
+ * When the mail limit held the code back (429 `too_many_sent`). Said in the
+ * reader's language, because this page must not move on to "enter the code"
+ * for a code that was never sent — somebody else may have spent this
+ * address's hourly budget on purpose.
+ */
+const TOO_MANY_SENT: Record<Lang, string> = {
+  fr: "Trop de codes ont été envoyés à cette adresse. Attendez une heure, puis réessayez.",
+  nl: "Er zijn te veel codes naar dit adres gestuurd. Wacht een uur en probeer het opnieuw.",
+  en: "Too many codes have been sent to this address. Wait an hour and try again.",
+};
 
 interface InviteRow {
   name: string;
@@ -147,16 +159,16 @@ export function SignUpPage() {
     setBusy(true);
     setError(null);
     try {
-      await api.post("/onboarding/verify-email/send", {
-        email: email.trim(),
-        // In the "for someone" branch their own name has not been asked yet,
-        // and the subject's would greet the founder by their mother's name.
-        // The mail falls back to a neutral hello rather than a wrong one.
-        name: about === "me" ? subjectName.trim() : "",
-      });
+      // The address alone. The code's mail greets nobody by name: nothing
+      // typed here is proven until the code comes back (input-2).
+      await api.post("/onboarding/verify-email/send", { email: email.trim() });
       setVerifyCode("");
       setStep("verify");
     } catch (err) {
+      if ((err as { code?: string } | null)?.code === "too_many_sent") {
+        setError(TOO_MANY_SENT[lang]);
+        return;
+      }
       setError(err instanceof Error ? err.message : "The code could not be sent.");
     } finally {
       setBusy(false);
@@ -341,6 +353,7 @@ export function SignUpPage() {
               <input
                 autoFocus
                 required
+                maxLength={120}
                 value={subjectName}
                 onChange={(e) => setSubjectName(e.target.value)}
                 className={INPUT}
@@ -358,6 +371,7 @@ export function SignUpPage() {
               <input
                 type="email"
                 required
+                maxLength={254}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className={INPUT}
@@ -380,6 +394,7 @@ export function SignUpPage() {
               <label className="flex-1">
                 <span className={LABEL}>LOCATION</span>
                 <input
+                  maxLength={200}
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Brussels, Belgium"
@@ -551,6 +566,7 @@ export function SignUpPage() {
                 <input
                   autoFocus
                   required
+                  maxLength={120}
                   value={yourName}
                   onChange={(e) => setYourName(e.target.value)}
                   className={INPUT}
@@ -642,6 +658,7 @@ export function SignUpPage() {
               >
                 <input
                   value={row.name}
+                  maxLength={120}
                   placeholder="Full name"
                   onChange={(e) =>
                     setInvites((list) =>
@@ -652,6 +669,7 @@ export function SignUpPage() {
                 />
                 <input
                   type="email"
+                  maxLength={254}
                   value={row.email}
                   placeholder="email@example.com"
                   onChange={(e) =>

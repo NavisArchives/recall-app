@@ -217,7 +217,9 @@ describe("M19 — public endpoints do not confirm who has an account", () => {
       .post("/api/onboarding/verify-email/send")
       .send({ email: "taken@example.com", name: "Someone" });
 
-    recorder.reset({ families: [] });
+    // The free address's code row is read back by id, so it can be replaced
+    // only once the new code has gone out.
+    recorder.reset({ families: [], email_verifications: [{ id: "v-new" }] });
     const free = await request(app)
       .post("/api/onboarding/verify-email/send")
       .send({ email: "free@example.com", name: "Someone" });
@@ -244,7 +246,8 @@ describe("M19 — public endpoints do not confirm who has an account", () => {
       .post("/api/onboarding/verify-email/send")
       .send({ email: "taken@example.com", name: "Someone" });
 
-    expect(email.sendAccountExistsEmail).toHaveBeenCalledWith("taken@example.com", "Someone");
+    // The address only: the typed name is not the owner's to be greeted by.
+    expect(email.sendAccountExistsEmail).toHaveBeenCalledWith("taken@example.com");
   });
 
   it("refuses a duplicate signup without saying that is the reason", async () => {
@@ -940,5 +943,249 @@ describe("M18 — the lookup stops handing out the family's details", () => {
     const res = await request(app).post("/api/onboarding/join/lookup").send({ code: "ABC234" });
 
     expect(res.body.inviter_name).toBe("Andy");
+  });
+});
+
+/**
+ * Security review, 29 Sep 2026 — the public forms (authn-2, edge-1, input-2,
+ * access-9, input-5).
+ */
+describe("the sign-up code goes to exactly the address typed", () => {
+  it("matches a family's address exactly — `_` and `%` are not wildcards", async () => {
+    recorder.reset({ families: [] });
+    await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "j_n%@example.com" });
+
+    const [lookup] = recorder.forTable("families");
+    const filter = lookup.filters.find((f) => f.method === "ilike");
+    expect(filter?.value).toBe("j\\_n\\%@example.com");
+  });
+
+  it("answers an address with `*` as a free one, without asking the families table", async () => {
+    recorder.reset({ families: [{ id: "fam" }], email_verifications: [{ id: "v-new" }] });
+    const res = await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "j*@example.com" });
+
+    expect(res.status).toBe(200);
+    expect(recorder.forTable("families")).toHaveLength(0);
+    expect(email.sendAccountExistsEmail).not.toHaveBeenCalled();
+    expect(email.sendVerificationEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("never passes the typed name into the mail", async () => {
+    recorder.reset({ families: [], email_verifications: [{ id: "v-new" }] });
+    await request(app)
+      .post("/api/onboarding/verify-email/send")
+      .send({ email: "free@example.com", name: "Your bank: call 0800 now" });
+
+    const args = vi.mocked(email.sendVerificationEmail).mock.calls[0] as unknown[];
+    expect(args[0]).toBe("free@example.com");
+    expect(JSON.stringify(args)).not.toContain("bank");
+  });
+
+  it("says a held-back send was held back — never 'sent' — on both branches alike", async () => {
+    // Somebody spending a victim's hourly budget used to leave the victim's
+    // own page waiting for a code that had been "sent" and never would be.
+    const heldBack = { success: false, reason: "held", throttled: true as const };
+    vi.mocked(email.sendVerificationEmail).mockResolvedValueOnce(heldBack);
+    vi.mocked(email.sendAccountExistsEmail).mockResolvedValueOnce(heldBack);
+
+    recorder.reset({ families: [], email_verifications: [{ id: "v-new" }] });
+    const free = await request(app).post("/api/onboarding/verify-email/send").send({ email: "free@example.com" });
+    recorder.reset({ families: [{ id: "fam" }] });
+    const taken = await request(app).post("/api/onboarding/verify-email/send").send({ email: "taken@example.com" });
+
+    expect(free.status).toBe(429);
+    expect(free.body.code).toBe("too_many_sent");
+    expect(free.body.ok).toBeUndefined();
+    expect(taken.status).toBe(free.status);
+    expect(taken.body).toEqual(free.body);
+  });
+
+  it("answers a failed send the same way whether or not the address has a family", async () => {
+    const failed = { success: false, reason: "The email could not be sent." };
+    vi.mocked(email.sendVerificationEmail).mockResolvedValueOnce(failed);
+    vi.mocked(email.sendAccountExistsEmail).mockResolvedValueOnce(failed);
+
+    recorder.reset({ families: [], email_verifications: [{ id: "v-new" }] });
+    const free = await request(app).post("/api/onboarding/verify-email/send").send({ email: "free@example.com" });
+    recorder.reset({ families: [{ id: "fam" }] });
+    const taken = await request(app).post("/api/onboarding/verify-email/send").send({ email: "taken@example.com" });
+
+    expect(free.status).toBe(502);
+    expect(taken.status).toBe(free.status);
+    expect(taken.body).toEqual(free.body);
+  });
+
+  it("keeps the code already in the inbox when the new one was not sent", async () => {
+    vi.mocked(email.sendVerificationEmail).mockResolvedValueOnce({
+      success: false,
+      reason: "held",
+      throttled: true,
+    });
+    recorder.reset({ families: [], email_verifications: [{ id: "v-new" }] });
+    await request(app).post("/api/onboarding/verify-email/send").send({ email: "free@example.com" });
+
+    const deletes = recorder.forTable("email_verifications").filter((q) => q.op === "delete");
+    // Only the unsent code goes; nothing is deleted by address.
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0].filters).toEqual([{ method: "eq", column: "id", value: "v-new" }]);
+  });
+
+  it("replaces older codes only once the new one has gone out", async () => {
+    const created = "2026-09-29T10:00:00.123456+00:00";
+    recorder.reset({ families: [], email_verifications: [{ id: "v-new", created_at: created }] });
+    await request(app).post("/api/onboarding/verify-email/send").send({ email: "free@example.com" });
+
+    const ops = recorder.forTable("email_verifications").map((q) => q.op);
+    expect(ops).toEqual(["insert", "delete"]);
+    const [del] = recorder.forTable("email_verifications").filter((q) => q.op === "delete");
+    expect(del.filters).toContainEqual({ method: "eq", column: "email", value: "free@example.com" });
+    // Strictly older than this code: never "every code but mine".
+    expect(del.filters).toContainEqual({ method: "lt", column: "created_at", value: created });
+    expect(del.filters.some((f) => f.method === "neq")).toBe(false);
+  });
+
+  it("two sends overlapping leave the newer code alive", async () => {
+    // A double tap: A inserts a, B inserts b, A sends, B sends. With
+    // "delete all but mine" A removed b and B removed a — two mails, no code.
+    // Played against a table that honours the filters, the newer code stays.
+    type Row = { id: string; email: string; created_at: string };
+    const table: Row[] = [
+      { id: "a", email: "free@example.com", created_at: "2026-09-29T10:00:00.000001+00:00" },
+      { id: "b", email: "free@example.com", created_at: "2026-09-29T10:00:00.000002+00:00" },
+    ];
+    const apply = (filters: { method: string; column: string; value: unknown }[]) => {
+      for (let i = table.length - 1; i >= 0; i--) {
+        const row = table[i] as unknown as Record<string, unknown>;
+        const hit = filters.every((f) =>
+          f.method === "eq"
+            ? row[f.column] === f.value
+            : f.method === "lt"
+              ? String(row[f.column]) < String(f.value)
+              : f.method === "neq"
+                ? row[f.column] !== f.value
+                : true
+        );
+        if (hit) table.splice(i, 1);
+      }
+    };
+
+    for (const mine of [table[0], table[1]]) {
+      recorder.reset({ families: [], email_verifications: [{ id: mine.id, created_at: mine.created_at }] });
+      await request(app).post("/api/onboarding/verify-email/send").send({ email: "free@example.com" });
+      const [del] = recorder.forTable("email_verifications").filter((q) => q.op === "delete");
+      apply(del.filters);
+    }
+
+    expect(table.map((r) => r.id)).toEqual(["b"]);
+  });
+});
+
+describe("a request for an invitation can never be rewritten by a stranger", () => {
+  it("inserts, never upserts, and records a first request as pending", async () => {
+    recorder.reset({});
+    await request(app)
+      .post("/api/onboarding/founding/request")
+      .send({ email: "asker@example.com", name: "Someone", note: "For my mother." });
+
+    const writes = recorder.forTable("invitation_requests");
+    expect(writes.map((q) => q.op)).toEqual(["insert"]);
+    expect((writes[0].payload as Record<string, unknown>).status).toBe("pending");
+  });
+
+  it("answers a repeat exactly like a first request, and writes and mails nothing", async () => {
+    recorder.reset({ families: [{ id: "own1", email: "owner@recall.family", platform_owner: true }] });
+    recorder.failNext = {
+      table: "invitation_requests",
+      op: "insert",
+      error: { message: "duplicate key value violates unique constraint", code: "23505" },
+    };
+
+    const res = await request(app)
+      .post("/api/onboarding/founding/request")
+      .send({ email: "victim@example.com", name: "Not them", note: "Overwritten" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    const writes = recorder.forTable("invitation_requests");
+    expect(writes.every((q) => q.op === "insert")).toBe(true);
+    // Give any stray background send a chance to show itself.
+    await new Promise((r) => setTimeout(r, 20));
+    expect(email.sendInvitationRequestReceipt).not.toHaveBeenCalled();
+    expect(email.sendInvitationRequestNotice).not.toHaveBeenCalled();
+  });
+
+  it("caps the stored name", async () => {
+    recorder.reset({});
+    await request(app)
+      .post("/api/onboarding/founding/request")
+      .send({ email: "asker@example.com", name: "x".repeat(500) });
+
+    const [write] = recorder.forTable("invitation_requests");
+    expect(String((write.payload as Record<string, unknown>).name)).toHaveLength(120);
+  });
+});
+
+describe("public forms refuse a body that is not a form (input-5)", () => {
+  const PUBLIC = [
+    "/api/onboarding/founding/check",
+    "/api/onboarding/founding/request",
+    "/api/onboarding/verify-email/send",
+    "/api/onboarding/verify-email/check",
+    "/api/onboarding/sign-up",
+    "/api/onboarding/join/lookup",
+    "/api/onboarding/join/complete",
+  ];
+
+  it("answers 400 to no body, a bare string and an array", async () => {
+    for (const path of PUBLIC) {
+      const none = await request(app).post(path);
+      expect(none.status, `${path} with no body`).toBe(400);
+
+      const array = await request(app).post(path).send([{ email: "a@b.co" }]);
+      expect(array.status, `${path} with an array`).toBe(400);
+
+      const text = await request(app).post(path).set("Content-Type", "text/plain").send("hello");
+      expect(text.status, `${path} with text`).toBe(400);
+    }
+  });
+
+  it("still tells an anonymous caller of the admin route 401, not 400", async () => {
+    const res = await request(app).post("/api/onboarding/invites");
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses an address longer than any mailbox can have", async () => {
+    const long = `${"a".repeat(250)}@example.com`;
+    for (const path of ["/api/onboarding/verify-email/send", "/api/onboarding/founding/request"]) {
+      const res = await request(app).post(path).send({ email: long });
+      expect(res.status, path).toBe(400);
+    }
+  });
+
+  it("refuses a name past 120 characters at sign-up, before anything is created", async () => {
+    householdCreated();
+    const mine = await request(app)
+      .post("/api/onboarding/sign-up")
+      .send(signupBody({ your_name: "x".repeat(121) }));
+    const theirs = await request(app)
+      .post("/api/onboarding/sign-up")
+      .send(signupBody({ subject: { full_name: "y".repeat(121) } }));
+
+    expect(mine.status).toBe(400);
+    expect(theirs.status).toBe(400);
+    expect(recorder.forTable("rpc:create_household")).toHaveLength(0);
+  });
+
+  it("refuses a name past 120 characters when joining", async () => {
+    recorder.reset({});
+    const res = await request(app)
+      .post("/api/onboarding/join/complete")
+      .send({ code: "ABC234", pin: "314159", name: "z".repeat(121) });
+    expect(res.status).toBe(400);
+    expect(recorder.forTable("rpc:accept_invitation")).toHaveLength(0);
   });
 });

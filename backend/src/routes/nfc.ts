@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { supabase } from "../config/supabase.js";
 import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_MANAGE_PEOPLE, CAN_WRITE_CONTENT } from "../services/accessCodes.js";
@@ -7,6 +7,7 @@ import { env } from "../config/env.js";
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { evaluateChannel } from "../services/suggestions.js";
+import { channelScope, type ChannelScope } from "../services/channelVisibility.js";
 
 export const nfcRouter = Router();
 
@@ -21,7 +22,7 @@ export const nfcRouter = Router();
   carries a name and a relationship; contact details reach an authenticated
   admin only and have no business on an object that goes through the post.
 */
-const CARD_SELECT = `${CARD_COLUMNS}, channel:channels!nfc_cards_channel_id_fkey(id, number, title, description), linker:people!nfc_cards_linked_by_fkey(id, name), photo:media_files!nfc_cards_media_file_id_fkey(id, storage_path, caption), sender:people!nfc_cards_from_person_id_fkey(id, name, relationship), recipient:people!nfc_cards_to_person_id_fkey(id, name)`;
+const CARD_SELECT = `${CARD_COLUMNS}, channel:channels!nfc_cards_channel_id_fkey(id, number, title, description), linker:people!nfc_cards_linked_by_fkey(id, name), photo:media_files!nfc_cards_media_file_id_fkey(id, channel_id, storage_path, caption), sender:people!nfc_cards_from_person_id_fkey(id, name, relationship), recipient:people!nfc_cards_to_person_id_fkey(id, name)`;
 
 /** The row as the routes actually use it; the select is too dynamic to infer. */
 type CardRow = Record<string, unknown> & { id: string; label?: string; channel_id?: string | null };
@@ -44,6 +45,84 @@ function withPhotoUrl<T>(row: T): T {
     };
   }
   return row;
+}
+
+/**
+ * The card as this reader may see it (access-1).
+ *
+ * A card that opens a channel the reader cannot see is not theirs to see at
+ * all — the list leaves it out, the single-card routes answer 404 — so this
+ * only has the photograph left to check: a front photo taken from a channel
+ * the reader cannot see keeps its secret (the image and its caption) and the
+ * card keeps the rest.
+ */
+function forReader<T>(row: T, scope: ChannelScope): T {
+  const card = row as unknown as { photo?: { channel_id?: string | null } | null };
+  if (card?.photo && !scope.allows(card.photo.channel_id ?? null)) {
+    (card as { photo?: unknown }).photo = null;
+  }
+  return withPhotoUrl(row);
+}
+
+/**
+ * What a card may point at, checked before it is written (access-1).
+ *
+ * Every id is this family's, and every channel — the card's own, and the one
+ * its front photo comes from — is one the writer may read. The answer embeds
+ * the channel's title, the photo's caption and both people's names, so an id
+ * that fails either test would otherwise read them back. Refused as not
+ * found, the same answer the channel routes give.
+ */
+async function refuseTargets(
+  archive: string,
+  scope: ChannelScope,
+  targets: { channel_id?: unknown; media_file_id?: unknown; people?: unknown[] }
+): Promise<string | null> {
+  if (targets.channel_id) {
+    const { data: channel } = await supabase
+      .from("channels")
+      .select("id")
+      .eq("id", targets.channel_id as string)
+      .eq("archive_id", archive)
+      .maybeSingle();
+    if (!channel || !scope.allows(channel.id as string)) return "Channel not found.";
+  }
+  if (targets.media_file_id) {
+    const { data: media } = await supabase
+      .from("media_files")
+      .select("id, channel_id")
+      .eq("id", targets.media_file_id as string)
+      .eq("archive_id", archive)
+      .maybeSingle();
+    if (!media || !media.channel_id || !scope.allows(media.channel_id as string)) {
+      return "Media not found.";
+    }
+  }
+  for (const personId of targets.people ?? []) {
+    if (!personId) continue;
+    const { data: person } = await supabase
+      .from("people")
+      .select("id")
+      .eq("id", personId as string)
+      .eq("archive_id", archive)
+      .maybeSingle();
+    if (!person) return "Person not found.";
+  }
+  return null;
+}
+
+/** The reader's scope, or an answered request when it cannot be read. */
+async function scopeFor(
+  req: Request,
+  res: Response,
+  archive: string
+): Promise<ChannelScope | null> {
+  try {
+    return await channelScope(archive, req.profile ?? null, false);
+  } catch (err) {
+    fail(res, 500, "The card registry could not be loaded.", err);
+    return null;
+  }
 }
 
 /** What a card may be, and where a postcard may be in its life (047). */
@@ -85,7 +164,14 @@ nfcRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   const { data, error } = await query.order("created_at");
 
   if (error) return fail(res, 500, "The card registry could not be loaded.", error);
-  res.json((data ?? []).map(withPhotoUrl));
+
+  const scope = await scopeFor(req, res, archive);
+  if (!scope) return;
+  res.json(
+    ((data ?? []) as unknown as CardRow[])
+      .filter((card) => scope.allows(card.channel_id ?? null))
+      .map((card) => forReader(card, scope))
+  );
 });
 
 /**
@@ -146,6 +232,15 @@ nfcRouter.post("/postcards", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
     return res.status(400).json({ error: "A repeating card needs a date to start from." });
   }
 
+  const scope = await scopeFor(req, res, archive);
+  if (!scope) return;
+  const refused = await refuseTargets(archive, scope, {
+    channel_id,
+    media_file_id: photo_mode === "chosen" ? media_file_id : null,
+    people: [from_person_id, to_person_id],
+  });
+  if (refused) return res.status(404).json({ error: refused });
+
   const { data, error } = await supabase
     .from("nfc_cards")
     .insert({
@@ -169,7 +264,7 @@ nfcRouter.post("/postcards", requireRole(CAN_WRITE_CONTENT), async (req, res) =>
 
   if (error) return fail(res, 500, "The card could not be saved.", error);
 
-  const card = withPhotoUrl(data) as unknown as CardRow;
+  const card = forReader(data, scope) as unknown as CardRow;
   logActivity(
     req.profile,
     "nfc_linked",
@@ -206,6 +301,11 @@ nfcRouter.post("/:id/send", requireRole(CAN_WRITE_CONTENT), async (req, res) => 
   if (!existing) return res.status(404).json({ error: "Card not found." });
 
   const card = existing as unknown as CardRow;
+  const scope = await scopeFor(req, res, archive);
+  if (!scope) return;
+  if (!scope.allows(card.channel_id ?? null)) {
+    return res.status(404).json({ error: "Card not found." });
+  }
   if (card.kind !== "postcard") {
     return res.status(400).json({ error: "Only a postcard is posted." });
   }
@@ -239,7 +339,7 @@ nfcRouter.post("/:id/send", requireRole(CAN_WRITE_CONTENT), async (req, res) => 
     `${actorName(req.profile)} sent a postcard`,
     (card.channel_id as string) ?? undefined
   );
-  res.json(withPhotoUrl(data));
+  res.json(forReader(data, scope));
 });
 
 nfcRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
@@ -262,6 +362,11 @@ nfcRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   if (ordered && tag_code) {
     return res.status(400).json({ error: "An ordered card gets its code when it arrives." });
   }
+
+  const scope = await scopeFor(req, res, archive);
+  if (!scope) return;
+  const refused = await refuseTargets(archive, scope, { channel_id });
+  if (refused) return res.status(404).json({ error: refused });
 
   const { data, error } = await supabase
     .from("nfc_cards")
@@ -286,7 +391,7 @@ nfcRouter.post("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     data.channel_id
   );
   if (data.channel_id) void evaluateChannel(data.channel_id, archive);
-  res.status(201).json(data);
+  res.status(201).json(forReader(data, scope));
 });
 
 nfcRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
@@ -305,6 +410,16 @@ nfcRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
   if (label !== undefined && (typeof label !== "string" || !label.trim())) {
     return res.status(400).json({ error: "The card's name cannot be empty." });
   }
+
+  // A card on a channel this reader cannot see is one the list never showed
+  // them; and a relink may only point at a channel they can read.
+  const scope = await scopeFor(req, res, archive);
+  if (!scope) return;
+  if (previous && !scope.allows((previous.channel_id as string | null) ?? null)) {
+    return res.status(404).json({ error: "Card not found." });
+  }
+  const refused = await refuseTargets(archive, scope, { channel_id });
+  if (refused) return res.status(404).json({ error: refused });
 
   const { data, error } = await supabase
     .from("nfc_cards")
@@ -345,7 +460,7 @@ nfcRouter.patch("/:id", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
     if (previous?.channel_id) void evaluateChannel(previous.channel_id, archive);
     if (data.channel_id) void evaluateChannel(data.channel_id, archive);
   }
-  res.json(data);
+  res.json(forReader(data, scope));
 });
 
 nfcRouter.delete("/:id", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {

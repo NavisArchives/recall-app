@@ -9,6 +9,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 const { createApp } = await import("../app.js");
+const { hashPin } = await import("../services/pins.js");
 const app = createApp();
 
 /**
@@ -62,19 +63,55 @@ function subjectRow(over: Record<string, unknown> = {}) {
   };
 }
 
-function world(over: { families?: unknown[]; installations?: unknown[]; people?: unknown[] } = {}) {
-  recorder.reset({
-    families: (over.families ?? [familyRow()]) as Record<string, unknown>[],
-    installations: (over.installations ?? []) as Record<string, unknown>[],
-    people: (over.people ?? [subjectRow()]) as Record<string, unknown>[],
-  });
+/*
+ * access-2: the password alone no longer pairs. An admin of the archive
+ * confirms with their own PIN. The recorder answers every query on a table
+ * with the same rows, so the admin read is answered by its own select string
+ * — otherwise the subject lookup that starts her session would be handed the
+ * admin too.
+ */
+const ADMIN_A = "aaaaaaaa-0000-0000-0000-0000000000d1";
+const ADMIN_PIN = "482915";
+const ADMIN_PIN_HASH = await hashPin(ADMIN_PIN);
+const ADMIN_SELECT = "id, name, role, status, archived_at, pin_hash, locked_until";
+
+function adminRow(over: Record<string, unknown> = {}) {
+  return {
+    id: ADMIN_A,
+    name: "Andy",
+    role: "admin",
+    status: "active",
+    archived_at: null,
+    archive_id: ARCHIVE_A,
+    pin_hash: ADMIN_PIN_HASH,
+    locked_until: null,
+    ...over,
+  };
+}
+
+function world(
+  over: { families?: unknown[]; installations?: unknown[]; people?: unknown[]; admins?: unknown[] } = {}
+) {
+  recorder.reset(
+    {
+      families: (over.families ?? [familyRow()]) as Record<string, unknown>[],
+      installations: (over.installations ?? []) as Record<string, unknown>[],
+      people: (over.people ?? [subjectRow()]) as Record<string, unknown>[],
+    },
+    { [`people:select:${ADMIN_SELECT}`]: (over.admins ?? [adminRow()]) as Record<string, unknown>[] }
+  );
 }
 
 function pair(body: Record<string, unknown>) {
   return request(app).post("/api/family/pair-screen").send(body);
 }
 
-const GOOD = { email: "family@example.invalid", password: PASSWORD };
+const GOOD = {
+  email: "family@example.invalid",
+  password: PASSWORD,
+  admin_person_id: ADMIN_A,
+  pin: ADMIN_PIN,
+};
 
 /**
  * The set-cookie header, as a browser's jar would resolve it: the last

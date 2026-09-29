@@ -121,19 +121,36 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
-
+  /*
+    The platform owner's second step (access-5). The server asks for an
+    authenticator code only after a right password, by refusing with
+    `code: "needs_code"`; the field appears then and never before, so the
+    resting door asks a family for nothing new — and says nothing about who
+    might be asked for more.
+  */
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const { next } = await signInFamily(email.trim(), password);
+      const typed = needsCode ? code.replace(/\s+/g, "") : undefined;
+      const { next } = await signInFamily(email.trim(), password, typed);
       // Where to go is the server's answer, not this page's guess.
       navigate(next || "/profiles", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
-      setPassword("");
+      if ((err as { code?: string } | null)?.code === "needs_code") {
+        // The password was right: keep it, and ask for the code.
+        setNeedsCode(true);
+        setCode("");
+      } else {
+        setPassword("");
+        setNeedsCode(false);
+        setCode("");
+      }
     } finally {
       setBusy(false);
     }
@@ -326,6 +343,30 @@ export function SignInPage() {
                   </button>
                 </span>
               </div>
+
+              {needsCode && (
+                <div className="flex flex-col gap-2.5">
+                  <label className={CAPS} htmlFor="code" style={{ color: "rgba(20,19,15,.5)" }}>
+                    Authenticator code
+                  </label>
+                  <input
+                    id="code"
+                    autoFocus
+                    required
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9 ]*"
+                    maxLength={7}
+                    placeholder="123 456"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    onFocus={(e) => (e.currentTarget.style.borderColor = VERMILLION)}
+                    onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(20,19,15,.22)")}
+                    className={`${FIELD} font-mono tracking-[0.3em] placeholder:text-[color:rgba(20,19,15,.34)]`}
+                    style={FIELD_LINE}
+                  />
+                </div>
+              )}
 
               {/*
                 Only present when there is an error. A reserved always-there

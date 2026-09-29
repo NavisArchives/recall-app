@@ -2,6 +2,12 @@ import { env } from "../config/env.js";
 
 // Explicit column lists. Never use select("*") in routes: it silently leaks any
 // column added later.
+/*
+  The display's set. "The display" is her trusted screen with nobody acting,
+  or with her own `user` profile acting — pairing gives the screen that
+  profile, and it opens nowhere else — so role `user` reads this set and
+  SETTINGS_DISPLAY_COLUMNS, never the member or self sets (access-8).
+*/
 export const PERSON_COLUMNS =
   "id, name, relationship, description, birthday, profile_picture_path, created_at";
 
@@ -92,6 +98,40 @@ export const OWNER_FAMILY_COLUMNS =
  */
 export const FAMILY_PAYMENT_COLUMNS =
   "payment_state, tier, invoice_number, invoice_amount_cents, invoiced_at, paid_at, activated_at, paused_at, billing_period";
+
+/*
+ * What a password check reads off the family row (064). Named once, so
+ * /login, /pair-screen and /pair-screen/admins cannot drift apart on what
+ * they know about the family. Server-side only: the password hash and the
+ * sealed authenticator secret leave routes/family.ts only as far as argon2
+ * and services/totp.ts — no response ever carries this set.
+ */
+export const FAMILY_SIGN_IN_COLUMNS =
+  "id, email, display_name, archive_id, password_hash, session_version, status, platform_owner, " +
+  "failed_password_attempts, password_locked_until, password_lock_count, " +
+  "owner_totp_secret, owner_totp_enabled_at, owner_totp_last_step";
+
+/**
+ * Every column the platform owner's step-up and two-step routes read from
+ * the owner's own row (064). Server-side only, like the set above.
+ */
+export const OWNER_SECOND_FACTOR_COLUMNS =
+  "id, email, password_hash, failed_password_attempts, password_locked_until, password_lock_count, " +
+  "owner_totp_secret, owner_totp_enabled_at, owner_totp_last_step";
+
+/**
+ * The row `recordOwnerAudit` writes (065). Nothing reads the table yet; the
+ * list exists so the boot check knows the table the export and print routes
+ * refuse without.
+ */
+export const OWNER_AUDIT_COLUMNS = "id, family_id, action, target_family_id, archive_id, card_id, created_at";
+
+/**
+ * The PIN lockout's counters (037, escalated by 064). Written by
+ * services/pins.ts and the admin's clear-lockout and reset-PIN routes, never
+ * returned; listed so the boot check knows `pin_lock_count` exists.
+ */
+export const PIN_COUNTER_COLUMNS = "failed_pin_attempts, locked_until, pin_lock_count";
 
 /** One declaration of her word (054), as the archive's admins read it. */
 export const CONSENT_COLUMNS =

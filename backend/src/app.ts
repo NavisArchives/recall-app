@@ -70,13 +70,21 @@ export function createApp() {
     per-person and becomes one shared bucket for the whole product. A number
     rather than `true`, because `true` trusts whatever X-Forwarded-For any
     client cares to send — which would let a limiter-dodger mint fresh IPs.
+    Read and checked in env.ts: a production api refuses to start without it.
   */
-  app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 0));
+  app.set("trust proxy", env.trustProxyHops);
 
-  // cross-origin: the frontend is served from another port and embeds our
-  // media with plain <img> tags, which helmet's same-origin default forbids.
-  // CORS still restricts who may *fetch* the API; this only affects embedding.
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  /*
+    same-site: the frontend embeds our media with plain <img>/<video> tags
+    from another origin, which helmet's same-origin default forbids. But it
+    is never another SITE: recall.family and api.recall.family share a
+    registrable domain, and localhost:5173 and localhost:4000 differ only by
+    port, which CORP ignores. So 'same-site' lets every real embedder in and
+    keeps a stranger's page from embedding a response at all — where
+    'cross-origin' allowed anyone (29 Sep 2026 review, finding 26). CORS
+    still decides who may *fetch* the API; this only affects embedding.
+  */
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
   // Credentials are required so the browser sends the httpOnly session cookie.
   app.use(cors({ origin: env.frontendOrigin, credentials: true }));
 

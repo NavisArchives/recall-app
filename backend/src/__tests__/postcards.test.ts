@@ -34,6 +34,10 @@ function world(card: Record<string, unknown> = {}) {
   recorder.reset({
     people: [{ id: ADMIN, archive_id: ARCHIVE, name: "Andy", role: "admin", status: "active", archived_at: null }],
     installations: [{ id: INSTALL, archive_id: ARCHIVE, is_trusted: true, revoked_at: null }],
+    // What a card points at has to exist in this archive (access-1): the
+    // route now checks the channel and the photo before it writes.
+    channels: [{ id: CHANNEL, archive_id: ARCHIVE, number: 4, title: "The garden", privacy_level: 3, created_by: ADMIN }],
+    media_files: [{ id: PHOTO, archive_id: ARCHIVE, channel_id: CHANNEL }],
     nfc_cards: [
       {
         id: CARD,

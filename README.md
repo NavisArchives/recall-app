@@ -1,6 +1,6 @@
 # Recall
 
-NFC-triggered memory archive for dementia care. French-language UI.
+NFC-triggered memory archive for dementia care. French, Dutch and English (see the project rules, Languages).
 
 ## Structure
 
@@ -17,7 +17,9 @@ The backend is the sole trust boundary:
 
 - The browser never receives Supabase credentials and never talks to Supabase directly.
 - All database tables have RLS enabled **with no permissive policies**, so anonymous clients are denied everything. Only the backend's service-role key can read or write.
-- Both storage buckets are **private**. Media is served through short-lived signed URLs (1 hour) minted per request.
+- Since migration 067 the `anon` and `authenticated` roles also hold **no privileges** on anything in `public` — a second lock behind RLS — and the server checks both at boot (`security_posture_report()`, called by `schemaPreflight.ts`). A table without RLS, any policy, or any grant to those roles refuses to start in production.
+- The website (`frontend/public/_headers`) sends a Content-Security-Policy that allows scripts from its own origin only and network requests to `api.recall.family` only. A new third-party origin needs a line there.
+- Both storage buckets are **private**. Media is streamed to the browser through backend routes; the browser never sees a storage URL.
 - Every write endpoint requires an authenticated admin session (signed, httpOnly, SameSite=Strict cookie). Anonymous writes return `401` — this is covered by tests.
 - Contact details (email, phone) are only returned to an authenticated admin; the patient-facing display never receives them.
 - Uploads are validated by **file signature (magic bytes)**, not the client-supplied MIME type or filename. Stored objects get server-generated UUID names.
@@ -46,8 +48,8 @@ version from `.nvmrc`.
 
 In the Supabase SQL editor:
 
-- **New project** → run [`supabase/schema.sql`](supabase/schema.sql).
-- **Existing project created with the original schema** → run [`supabase/migrations/001_security_hardening.sql`](supabase/migrations/001_security_hardening.sql).
+- **Existing project** → apply each new file in [`supabase/migrations/`](supabase/migrations/) in order (`backend/scripts/run-migration.mjs`).
+- **New project** → there is no working path yet. [`supabase/schema.sql`](supabase/schema.sql) is from 7 Aug 2026 and holds three tables, and migration 001 expects tables that schema no longer creates, so neither route rebuilds today's database. Regenerating `schema.sql` needs a disposable Postgres to run the migrations against and `pg_dump --schema-only`; until then, treat a fresh install as unsupported.
 
 ### 2. Backend
 
@@ -92,10 +94,17 @@ Open http://localhost:5173.
 
 ## Known advisories
 
-**None open.** Re-check monthly with `npm audit --audit-level=high` in both
-`backend/` and `frontend/`; both reported 0 vulnerabilities on 2026-08-10,
-after upgrading `nanoid` past
-[GHSA-2v37-7h3g-55p8](https://github.com/advisories/GHSA-2v37-7h3g-55p8).
+**None open (2026-09-29).** `npm audit` reports 0 vulnerabilities in both
+`backend/` and `frontend/`, for the full tree and for `--omit=dev`. The last
+one closed was a moderate in `ip-address` (≤10.5.0, via `express-rate-limit`;
+[GHSA-rpw4-54j3-4h4q](https://github.com/advisories/GHSA-rpw4-54j3-4h4q),
+[GHSA-2vr4-cq9g-pvrc](https://github.com/advisories/GHSA-2vr4-cq9g-pvrc)),
+taken to 10.7.2. The functions it concerned were never called here.
+
+Nobody has to remember to look: `.github/dependabot.yml` checks both packages
+weekly, and `scripts/verify.sh` fails on any moderate advisory in what ships
+(`--omit=dev`) and on any high one anywhere. Update this section when an
+advisory is accepted rather than fixed, with the reason and the date.
 
 **`react-router` — [GHSA-qwww-vcr4-c8h2](https://github.com/advisories/GHSA-qwww-vcr4-c8h2), resolved.**
 Accepted 2026-08-06 as unreachable (an RSC-mode CSRF bypass; this frontend is
@@ -104,17 +113,21 @@ advisory is no longer reported against the installed `react-router-dom@7.18.2`
 at all. The unreachability claim can still be verified:
 
 ```bash
-cd frontend && grep -rn "createBrowserRouter\|RouterProvider\|unstable_\|rsc" src/
+cd frontend && grep -rnE "createBrowserRouter|RouterProvider|unstable_|\<rsc\>|RSC" src/
 ```
 
 An empty result means the vulnerable code path is not reachable here. If that
 grep ever returns something, this decision is void — upgrade or downgrade
-before shipping.
+before shipping. (It matches `rsc` as a whole word only: the earlier bare
+`rsc` also matched Dutch copy such as "verschijnen" and "verschil", so it was
+never empty and proved nothing.)
 
 ## Operational notes
 
 - **Rotate the service-role key** if it has ever been copied into an archive, shared, or synced to cloud storage. Supabase dashboard → Project Settings → API → roll the secret key, then update `backend/.env`.
 - `.env` files and archive formats (`*.zip`, `*.tar.gz`, …) are gitignored, since archives commonly capture `.env` alongside source.
 - Set `NODE_ENV=production` in production so session cookies are marked `Secure`. Serve over HTTPS.
+- `TRUST_PROXY_HOPS` is the number of proxies in front of the API: `1` on Cloud Run, set in `backend/Dockerfile`. A production `api` refuses to start without it, because at `0` every visitor shares one rate-limit bucket.
+- A source deploy (`gcloud run deploy --source .` from `backend/`) uploads only what `backend/.gcloudignore` allows: the Dockerfile, the two package files, `tsconfig.json`, `src/` without its tests, and `build/`. `backend/.dockerignore` says the same for any other Docker build. A new `COPY` in the Dockerfile needs a line in both. Check with `gcloud meta list-files-for-upload`.
 - Uploads are capped at 50 MB per file, 20 files and 200 MB per request, with at most 4 requests parsing at once. Bytes stream to a temporary file under `.cache/uploads` and are removed when the response ends — the process holds one file at a time, not a request. The 200 MB budget is counted **while parsing**, so a chunked request that declares no `Content-Length` meets the same limit. Raise these alongside a disk budget, and note the concurrency cap is per process.
 - Media is served by streaming from disk or storage to the socket; nothing is buffered whole. Only a `RECALL_ROLE=kiosk` process keeps a local media cache — a shared `api` process retains no customer bytes.

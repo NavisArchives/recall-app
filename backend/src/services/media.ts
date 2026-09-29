@@ -6,8 +6,6 @@ import { supabase } from "../config/supabase.js";
 export const CHANNEL_MEDIA_BUCKET = "channel-media";
 export const PROFILE_PICTURES_BUCKET = "profile-pictures";
 
-const SIGNED_URL_TTL_SECONDS = 60 * 60;
-
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const ALLOWED_VIDEO_MIME = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 /*
@@ -140,33 +138,11 @@ export async function removeFromBucket(bucket: string, paths: string[]): Promise
   if (error) throw new Error(`Storage delete failed: ${error.message}`);
 }
 
-/** Buckets are private, so readable URLs are minted per request and expire. */
-export async function signUrl(bucket: string, path: string | null): Promise<string | null> {
-  if (!path) return null;
-
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
-
-  if (error || !data) return null;
-  return data.signedUrl;
-}
-
-export async function signUrls(
-  bucket: string,
-  paths: string[]
-): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  if (!paths.length) return result;
-
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .createSignedUrls(paths, SIGNED_URL_TTL_SECONDS);
-
-  if (error || !data) return result;
-
-  for (const entry of data) {
-    if (entry.signedUrl && entry.path) result.set(entry.path, entry.signedUrl);
-  }
-  return result;
-}
+/*
+ * There is no signed-URL helper here any more, on purpose. Buckets are
+ * private and every file is streamed through a backend route (routes/media.ts,
+ * the owner's print photo in routes/owner.ts): archive-scoped, behind the
+ * guards, revocable. A Supabase signed URL is a bearer link into storage that
+ * carries the project ref and outlives every revocation (M165, F60; the last
+ * caller went with the 29 Sep review, secrets-3).
+ */

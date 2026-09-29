@@ -262,6 +262,7 @@ export function RequestInvitePage() {
                 type="email"
                 required
                 autoFocus
+                maxLength={254}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onFocus={ruleOn}
@@ -275,6 +276,7 @@ export function RequestInvitePage() {
               <span className={CAPS} style={{ color: FAINT }}>{t.yourName}</span>
               <input
                 value={name}
+                maxLength={120}
                 onChange={(e) => setName(e.target.value)}
                 onFocus={ruleOn}
                 onBlur={ruleOff}

@@ -91,27 +91,66 @@ declare global {
   }
 }
 
-function sign(payload: object, ttl: number): string {
+/*
+ * Which cookie a token was minted for (authn-5).
+ *
+ * Both tiers are signed with the same secret, and until now they were told
+ * apart only by which claims happened to be present: a device token needs an
+ * `installationId`, a profile token a `personId`, `name` and `role`. That
+ * holds only while the two shapes never overlap — one added field away from a
+ * device token being read as a profile or the other way round. So every token
+ * now says what it is, and a reader refuses a token that says it is the other
+ * kind.
+ *
+ * A token that says nothing is still accepted. Her screen's profile cookie is
+ * signed for a year and the device cookie for longer; refusing every token
+ * minted before this line would blank the display the day it deploys, which
+ * is the one thing this codebase promises never to do. Untyped tokens age out
+ * on their own, and each re-issue stamps a type.
+ */
+type TokenType = "device" | "profile";
+
+/*
+ * The only algorithm these tokens are ever signed with. jsonwebtoken already
+ * limits a string secret to the HS family and refuses `none`; naming the one
+ * in use means a library default changing later cannot widen what verifies.
+ */
+const ALGORITHMS: jwt.Algorithm[] = ["HS256"];
+
+function sign(payload: object, ttl: number, typ: TokenType): string {
   // A payload read back out of a token still carries `iat` and `exp`, and
   // signing that again with an expiry is an error rather than a renewal. Drop
   // the claims the library owns so any session can be re-issued safely.
   const { iat, exp, nbf, ...claims } = payload as Record<string, unknown>;
   void iat, exp, nbf;
-  return jwt.sign(claims, env.sessionSecret, { expiresIn: ttl });
+  return jwt.sign({ ...claims, typ }, env.sessionSecret, { expiresIn: ttl, algorithm: "HS256" });
+}
+
+/** The verified claims of a token of this type, or null. Never throws. */
+function verifyToken(token: string, typ: TokenType): Record<string, unknown> | null {
+  try {
+    const payload = jwt.verify(token, env.sessionSecret, { algorithms: ALGORITHMS });
+    if (typeof payload !== "object" || !payload) return null;
+    const claimed = (payload as { typ?: unknown }).typ;
+    if (claimed !== undefined && claimed !== typ) return null;
+    return payload as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function typeOf(cookie: string): TokenType {
+  return cookie === PROFILE_COOKIE ? "profile" : "device";
 }
 
 function read<T>(req: Request, cookie: string, keys: (keyof T)[]): T | null {
   const token = req.cookies?.[cookie];
   if (!token) return null;
 
-  try {
-    const payload = jwt.verify(token, env.sessionSecret);
-    if (typeof payload !== "object" || !payload) return null;
-    if (keys.some((k) => (payload as T)[k] === undefined)) return null;
-    return payload as T;
-  } catch {
-    return null;
-  }
+  const payload = verifyToken(token, typeOf(cookie));
+  if (!payload) return null;
+  if (keys.some((k) => (payload as T)[k] === undefined)) return null;
+  return payload as T;
 }
 
 /**
@@ -127,28 +166,19 @@ function read<T>(req: Request, cookie: string, keys: (keyof T)[]): T | null {
 function issuedAt(req: Request, cookie: string): number | null {
   const token = req.cookies?.[cookie];
   if (!token) return null;
-  try {
-    const payload = jwt.verify(token, env.sessionSecret);
-    const iat = typeof payload === "object" && payload ? (payload as { iat?: number }).iat : undefined;
-    return typeof iat === "number" ? iat * 1000 : null;
-  } catch {
-    return null;
-  }
+  const iat = verifyToken(token, typeOf(cookie))?.iat;
+  return typeof iat === "number" ? iat * 1000 : null;
 }
 
 function profileIssuedAt(req: Request): number | null {
   const token = req.cookies?.[PROFILE_COOKIE];
   if (!token) return null;
-  try {
-    const payload = jwt.verify(token, env.sessionSecret);
-    if (typeof payload !== "object" || !payload) return null;
-    const startedAt = (payload as { sessionStartedAt?: number }).sessionStartedAt;
-    if (typeof startedAt === "number") return startedAt;
-    const iat = (payload as { iat?: number }).iat;
-    return typeof iat === "number" ? iat * 1000 : null;
-  } catch {
-    return null;
-  }
+  const payload = verifyToken(token, "profile");
+  if (!payload) return null;
+  const startedAt = payload.sessionStartedAt;
+  if (typeof startedAt === "number") return startedAt;
+  const iat = payload.iat;
+  return typeof iat === "number" ? iat * 1000 : null;
 }
 
 /**
@@ -229,7 +259,7 @@ function profileSessionRevoked(iat: number | null, raw: unknown): boolean {
 // ---------------------------------------------------------------- device
 
 export function issueDeviceCookie(res: Response, session: DeviceSession) {
-  res.cookie(DEVICE_COOKIE, sign(session, DEVICE_TTL_SECONDS), {
+  res.cookie(DEVICE_COOKIE, sign(session, DEVICE_TTL_SECONDS, "device"), {
     httpOnly: true,
     sameSite: "strict",
     secure: env.isProduction,
@@ -578,7 +608,7 @@ export function requireArchive(req: Request, res: Response): string | null {
 
 export function issueProfileCookie(res: Response, session: ProfileSession) {
   const ttl = PROFILE_TTL_SECONDS[session.role];
-  res.cookie(PROFILE_COOKIE, sign({ ...session, sessionStartedAt: Date.now() }, ttl), {
+  res.cookie(PROFILE_COOKIE, sign({ ...session, sessionStartedAt: Date.now() }, ttl, "profile"), {
     httpOnly: true,
     sameSite: "strict",
     secure: env.isProduction,

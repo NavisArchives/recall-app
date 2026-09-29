@@ -2,8 +2,9 @@
 #
 # The release gate, as one command.
 #
-# There is no hosted CI (the tree deliberately has no remote), so this is the
-# gate: run it before any release, and a release is only a release if every
+# There is no hosted CI (origin is a private backup, with no CI by the owner's
+# decision; only Dependabot watches it), so this is the gate: run it before
+# any release, and a release is only a release if every
 # section passes. Each check is something a scanner or an audit has already
 # caught this project missing once — the list is scar tissue, not ceremony.
 #
@@ -40,7 +41,12 @@ step "backend: tests"
 # a few seconds is a cheap price for a run that means the same thing twice.
 npm --prefix backend test -- --no-file-parallelism
 
-step "backend: dependency audit (high+)"
+# Two bars, on purpose. What ships (--omit=dev) fails on a moderate: the
+# ip-address moderate sat in the production tree for weeks because this gate
+# only looked for high (29 Sep 2026 review, deps-5). The dev tree — compilers,
+# test runners — fails on high, as before.
+step "backend: dependency audit (shipped: moderate+, all: high+)"
+npm --prefix backend audit --omit=dev --audit-level=moderate
 npm --prefix backend audit --audit-level=high
 
 step "frontend: typecheck"
@@ -53,9 +59,13 @@ step "frontend: tests"
 npm --prefix frontend test
 
 step "frontend: build"
-npm --prefix frontend run build
+# vite.config.ts refuses a production build without VITE_BACKEND_URL, and
+# refuses a localhost one — which is what a laptop's frontend/.env holds. The
+# gate builds what ships.
+VITE_BACKEND_URL=https://api.recall.family npm --prefix frontend run build
 
-step "frontend: dependency audit (high+)"
+step "frontend: dependency audit (shipped: moderate+, all: high+)"
+npm --prefix frontend audit --omit=dev --audit-level=moderate
 npm --prefix frontend audit --audit-level=high
 
 step "secrets: nothing sensitive staged"
@@ -65,7 +75,10 @@ if git ls-files | grep -E '(^|/)\.env(\..*)?$' | grep -v '\.example$'; then
   echo "ERROR: an .env file is tracked by git." >&2
   exit 1
 fi
-if git grep -nE 'sb_secret_|service_role_key|-----BEGIN (RSA |EC )?PRIVATE KEY-----' -- \
+# sb_publishable_ and sbp_ too: a publishable key once reached the pushed
+# history inside an .env.example (d4681f7), and a management token is worse
+# than the service-role key — it controls the whole Supabase account.
+if git grep -nE 'sb_secret_|sb_publishable_|sbp_[A-Za-z0-9]{20}|service_role_key|-----BEGIN (RSA |EC )?PRIVATE KEY-----' -- \
   ':!*.md' ':!scripts/verify.sh' ':!backend/src/__tests__/*' ; then
   echo "ERROR: something above looks like a committed secret." >&2
   exit 1

@@ -45,10 +45,53 @@ if (codePepper.length < 32) {
  */
 const role = process.env.RECALL_ROLE === "kiosk" ? "kiosk" : "api";
 
+const isProduction = process.env.NODE_ENV === "production";
+
+/**
+ * How many proxies stand between the internet and this process (app.ts).
+ *
+ * 0 on a laptop, 1 behind Cloud Run's front end. The rate limiters key on
+ * req.ip, and a production api that trusts no proxy sees every visitor as the
+ * proxy's address: 300/min, the sign-in limit and the public forms' limit all
+ * become one bucket shared by the whole product. The value used to live only
+ * in the Cloud Run console, with a code default of 0 — so a revision deployed
+ * without it started happily and wrong (29 Sep 2026 review, finding 15).
+ *
+ * So a production api must SAY how many hops, like SESSION_SECRET: the
+ * Dockerfile sets 1, and an unset value refuses to start rather than quietly
+ * meaning 0. An explicit "0" is accepted, because it can be right. A kiosk is
+ * one machine in one home with nothing in front of it, and a laptop is a
+ * laptop, so both keep the old default. A value that is not a whole number
+ * refuses everywhere: `Number("one")` is NaN, which Express reads as "trust
+ * nothing" — the same silent 0 by another road.
+ */
+export function resolveTrustProxyHops(
+  raw: string | undefined,
+  where: { isProduction: boolean; role: "api" | "kiosk" }
+): number {
+  const value = raw?.trim() ?? "";
+  if (value === "") {
+    if (where.isProduction && where.role === "api") {
+      throw new Error(
+        "TRUST_PROXY_HOPS must be set in production (1 behind Cloud Run). " +
+          "Without it every visitor shares one rate-limit bucket."
+      );
+    }
+    return 0;
+  }
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`TRUST_PROXY_HOPS must be a whole number of proxies (0, 1, …), not "${raw}".`);
+  }
+  return Number(value);
+}
+
+const trustProxyHops = resolveTrustProxyHops(process.env.TRUST_PROXY_HOPS, { isProduction, role });
+
 export const env = {
   port: Number(process.env.PORT ?? 4000),
   frontendOrigin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173",
-  isProduction: process.env.NODE_ENV === "production",
+  isProduction,
+  trustProxyHops,
 
   role,
   // Which family this kiosk belongs to. Meaningless, and ignored, on an api.

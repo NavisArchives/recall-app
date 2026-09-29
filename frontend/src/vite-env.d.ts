@@ -1,8 +1,11 @@
 /// <reference types="vite/client" />
 
+/*
+ * The only build-time variable the browser bundle reads. There is no
+ * VITE_SUPABASE_* here on purpose: the browser never talks to Supabase, and
+ * a typed key is an invitation to start (eslint.config.js forbids the import).
+ */
 interface ImportMetaEnv {
-  readonly VITE_SUPABASE_URL: string;
-  readonly VITE_SUPABASE_ANON_KEY: string;
   readonly VITE_BACKEND_URL: string;
 }
 

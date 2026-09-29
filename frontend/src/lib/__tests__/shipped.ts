@@ -71,12 +71,8 @@ export const KNOWN_ORPHANS = [
   "components/admin/Sidebar.tsx",
   "components/admin/ShelfCard.tsx",
   "components/admin/MissionCard.tsx",
-  "components/ui/badge.tsx",
-  "components/ui/button.tsx",
-  "components/ui/card.tsx",
-  "components/ui/dialog.tsx",
-  "components/ui/input.tsx",
-  "lib/utils.ts",
+  // components/ui/* and lib/utils.ts were deleted with their dependencies
+  // (29 Sep 2026 review, finding 25), so they are no longer excused here.
 ] as const;
 
 /**

@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
+import { createHmac } from "node:crypto";
 import { env } from "../config/env.js";
+import { supabase } from "../config/supabase.js";
 
 /**
  * Email is a courtesy, never a gate.
@@ -13,9 +15,99 @@ import { env } from "../config/env.js";
 export interface EmailResult {
   success: boolean;
   reason?: string;
+  /**
+   * Set when the throttle below held the message back. A public route that
+   * must answer every address alike (M19) reads this so a held-back send is
+   * answered like a delivered one, never like a failure.
+   */
+  throttled?: true;
 }
 
 const SEND_TIMEOUT_MS = 10_000;
+
+/**
+ * Every message has a stable name, and the name is what the logs carry.
+ *
+ * Logs used to carry the subject, and subjects carry people: "Invitation
+ * request: Jan Peeters <jan@…>" put a stranger's name and full address in the
+ * log, beside a recipient `redact()` had just carefully masked. A template id
+ * says which mail it was and nothing about whom it was for.
+ */
+export type MailTemplate =
+  | "welcome"
+  | "pin-reset"
+  | "invitation"
+  | "invitation-request-receipt"
+  | "invitation-request-notice"
+  | "founding-invitation"
+  | "account-exists"
+  | "verification-code"
+  | "family-recovery"
+  | "screen-renewal"
+  | "screen-replacement"
+  | "screen-paired"
+  | "test";
+
+/**
+ * The mail a stranger can make Recall send, with no session and no proof of
+ * owning any address: the sign-up code, the "this address already has an
+ * archive" notice, and both ends of the request-invite form.
+ *
+ * These spend the public share of the daily budget. Everything else is sent
+ * by a signed-in family or to the family's own stored address, and a limit
+ * there would get in a family's way without stopping anyone.
+ */
+const PUBLIC_TEMPLATES: readonly MailTemplate[] = [
+  "verification-code",
+  "account-exists",
+  "invitation-request-receipt",
+  "invitation-request-notice",
+];
+
+/**
+ * Which public mail shares one recipient's hourly budget.
+ *
+ * The sign-up code and the "already has an archive" notice share one — they
+ * answer the same form, and they must throttle alike or the throttle would
+ * say which addresses have a family (M19). The request-invite receipt has
+ * its own, so three strangers' requests for somebody's address cannot use
+ * up the codes that person needs to sign up.
+ *
+ * The notice to the platform owner is in no pool: it always goes to the
+ * same address, so a per-recipient limit there dropped every genuine
+ * request after the third in an hour (and three junk ones first dropped
+ * the lot). The daily public share still bounds it.
+ */
+const RECIPIENT_POOLS: Partial<Record<MailTemplate, readonly MailTemplate[]>> = {
+  "verification-code": ["verification-code", "account-exists"],
+  "account-exists": ["verification-code", "account-exists"],
+  "invitation-request-receipt": ["invitation-request-receipt"],
+};
+
+/**
+ * How much mail may go out (066), counted in the database so every instance
+ * shares one count.
+ *
+ * - Three public messages per inbox per hour, per pool (RECIPIENT_POOLS). A
+ *   person signing up needs one code, perhaps two; nobody needs a fourth
+ *   inside the hour, and a script aiming Recall's account at somebody's inbox
+ *   gets three codes and three receipts, however it spells the address.
+ * - 400 messages a day in all, under Gmail's 500. Past Gmail's limit the
+ *   account is suspended, and with it every PIN, invitation and recovery
+ *   link; stopping ourselves first keeps that decision here.
+ * - Public mail stops at 300 of those 400, so a flood of strangers' requests
+ *   can spend the public share and never the family's: the last hundred are
+ *   kept for invitations, PINs and recovery links.
+ */
+const PER_RECIPIENT_LIMIT = 3;
+const PER_RECIPIENT_WINDOW = "1 hour";
+const DAILY_LIMIT = 400;
+const DAILY_PUBLIC_LIMIT = 300;
+const DAILY_WINDOW = "24 hours";
+
+/** What a caller is told when a message did not go out, whatever the cause. */
+const NOT_SENT = "The email could not be sent.";
+const HELD_BACK = "Too much email has gone out for now. Try again later.";
 
 /**
  * Logs must not become a mailing list.
@@ -76,7 +168,94 @@ function isUnroutable(address: string): boolean {
   return UNROUTABLE.test(domain) || /^example\.(com|net|org)$/.test(domain);
 }
 
-async function send(to: string, subject: string, text: string): Promise<EmailResult> {
+/** Gmail ignores dots in the name and answers to both of its domains. */
+const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
+
+/**
+ * The inbox an address lands in, as far as the throttle can tell.
+ *
+ * Keyed on the literal address, the per-recipient limit gave
+ * jan.peeters+1@gmail.com, jan.peeters+2@gmail.com and janpeeters@gmail.com
+ * three messages an hour EACH — all in one inbox. So the count is kept per
+ * inbox: a `+tag` is dropped for every domain (subaddressing is near
+ * universal, and a false merge only makes the limit stricter), and for Gmail
+ * the dots go too and googlemail.com is gmail.com. Mail is still sent to the
+ * address as typed; this is only what the count is keyed on.
+ */
+export function canonicalMailbox(address: string): string {
+  const lower = address.trim().toLowerCase();
+  const at = lower.lastIndexOf("@");
+  if (at <= 0) return lower;
+  let local = lower.slice(0, at);
+  let domain = lower.slice(at + 1);
+  const plus = local.indexOf("+");
+  if (plus > 0) local = local.slice(0, plus);
+  if (GMAIL_DOMAINS.has(domain)) {
+    local = local.replace(/\./g, "");
+    domain = "gmail.com";
+  }
+  return `${local}@${domain}`;
+}
+
+/**
+ * The recipient as the throttle stores it: a keyed hash of the inbox
+ * (canonicalMailbox), so the table that counts sends is not itself a list of
+ * who was mailed. The pepper is the same one the code hashes use, under its
+ * own domain prefix.
+ */
+export function mailRecipientHash(address: string): string {
+  return createHmac("sha256", env.codePepper)
+    .update(`mail-recipient:${canonicalMailbox(address)}`)
+    .digest("hex");
+}
+
+/**
+ * Asks the database for a slot to send in, and records the send if one is
+ * free. One call (`claim_mail_send`, 066): counting and recording in two
+ * statements would let two instances both see two sends and both send the
+ * third.
+ *
+ * Public mail fails closed — a counter that cannot answer is no reason to let
+ * a stranger mail anyone. Family mail fails open, loudly: an invitation or a
+ * recovery link is worth more than the quota it might cost while the counter
+ * is down.
+ */
+async function claimSendSlot(to: string, template: MailTemplate): Promise<boolean> {
+  const isPublic = PUBLIC_TEMPLATES.includes(template);
+  const { data, error } = await supabase.rpc("claim_mail_send", {
+    p_recipient_hash: mailRecipientHash(to),
+    p_template: template,
+    // The pool this template shares a recipient's budget with; none means
+    // it is not counted per recipient at all.
+    p_counted_templates: RECIPIENT_POOLS[template] ?? [],
+    p_recipient_limit: PER_RECIPIENT_LIMIT,
+    p_recipient_window: PER_RECIPIENT_WINDOW,
+    p_global_limit: isPublic ? DAILY_PUBLIC_LIMIT : DAILY_LIMIT,
+    p_global_window: DAILY_WINDOW,
+  });
+
+  if (error) {
+    console.error(
+      `[email] could not claim a send slot for ${template}, ${isPublic ? "refusing" : "sending anyway"}:`,
+      error.message
+    );
+    return !isPublic;
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as { allowed?: boolean } | null | undefined;
+  return row?.allowed === true;
+}
+
+/** A transport error can quote the address it choked on; the log must not. */
+function redactAddresses(text: string): string {
+  return text.replace(/[^\s<>"'@]+@[^\s<>"'@]+/g, (address) => redact(address));
+}
+
+async function send(
+  to: string,
+  template: MailTemplate,
+  subject: string,
+  text: string
+): Promise<EmailResult> {
   /*
    * A fixture address never reaches SMTP, in any environment. This is checked
    * FIRST, deliberately: it is the durable rule, and the environment guard
@@ -89,7 +268,7 @@ async function send(to: string, subject: string, text: string): Promise<EmailRes
    */
   if (isUnroutable(to)) {
     const reason = "Refused: reserved domain that can never receive mail (RFC 2606).";
-    console.warn(`[email] refused -> ${redact(to)}: ${subject}`);
+    console.warn(`[email] refused -> ${redact(to)}: ${template}`);
     return { success: false, reason };
   }
 
@@ -104,26 +283,44 @@ async function send(to: string, subject: string, text: string): Promise<EmailRes
     return { success: false, reason: "skipped in tests" };
   }
 
+  /*
+   * The configuration is the operator's business, not the caller's. The log
+   * names the variables; the answer — which reaches a family admin's
+   * Settings page — only says there is no mail here.
+   */
   if (!transporter) {
-    const reason = "Email is not configured (EMAIL_USER / EMAIL_PASS).";
-    console.warn(`[email] skipped -> ${redact(to)}: ${reason}`);
-    return { success: false, reason };
+    console.warn(`[email] skipped -> ${redact(to)}: ${template} (EMAIL_USER / EMAIL_PASS not set)`);
+    return { success: false, reason: "Email is not set up on this server." };
+  }
+
+  /*
+   * Counted only once there is a transport to send with: a server with no
+   * mail account spends nothing, and a test run never reaches the database
+   * from here.
+   */
+  if (!(await claimSendSlot(to, template))) {
+    console.warn(`[email] held back -> ${redact(to)}: ${template}`);
+    return { success: false, reason: HELD_BACK, throttled: true };
   }
 
   try {
     await transporter.sendMail({ from: env.emailFrom, to, subject, text });
-    console.log(`[email] sent -> ${redact(to)}: ${subject}`);
+    console.log(`[email] sent -> ${redact(to)}: ${template}`);
     return { success: true };
   } catch (err) {
-    // Gmail rejects the account password; only an App Password works. Say so
-    // plainly, since it is by far the most likely cause.
-    const raw = err instanceof Error ? err.message : String(err);
-    const reason = /invalid login|username and password not accepted|BadCredentials/i.test(raw)
-      ? "Gmail refused the credentials. EMAIL_PASS must be a 16-character App Password, not the account password."
-      : raw;
-
-    console.error(`[email] failed -> ${redact(to)}: ${reason}`);
-    return { success: false, reason };
+    /*
+     * The transport's own words stay in the log. They used to be the answer
+     * too, and an SMTP error is a diagnostic — host names, account state,
+     * which variable to fix — handed to whoever pressed the button. Gmail
+     * refusing the account password is by far the likeliest cause, so the
+     * log says what to do about it.
+     */
+    const raw = redactAddresses(err instanceof Error ? err.message : String(err));
+    const hint = /invalid login|username and password not accepted|BadCredentials/i.test(raw)
+      ? " (Gmail refused the credentials: EMAIL_PASS must be a 16-character App Password, not the account password.)"
+      : "";
+    console.error(`[email] failed -> ${redact(to)}: ${template}: ${raw}${hint}`);
+    return { success: false, reason: NOT_SENT };
   }
 }
 
@@ -147,6 +344,7 @@ export function sendWelcomeEmail(
    */
   return send(
     person.email,
+    "welcome",
     "Welcome to Recall",
     `Hi ${person.name},
 
@@ -177,6 +375,7 @@ export function sendPinResetEmail(
 
   return send(
     person.email,
+    "pin-reset",
     "Your Recall PIN has been reset",
     `Hi ${person.name},
 
@@ -207,6 +406,7 @@ export function sendInviteEmail(
 ): Promise<EmailResult> {
   return send(
     invite.email,
+    "invitation",
     `${context.inviterName} invited you to build ${context.subjectName}'s archive`,
     `Hi ${invite.name},
 
@@ -248,8 +448,11 @@ The Recall Team`
 export function sendInvitationRequestReceipt(email: string): Promise<EmailResult> {
   return send(
     email,
+    "invitation-request-receipt",
     "Your request to Recall has arrived",
-    `Thank you for writing to Recall.
+    `Hello,
+
+Thank you for writing to Recall.
 
 Your request has arrived and a person will read it. Recall is small on
 purpose and invitations go out slowly — if one is right for you, it will come
@@ -273,6 +476,7 @@ export function sendInvitationRequestNotice(
   const note = request.note ? request.note.split("\n").map((l) => `> ${l}`).join("\n") : "> (no note)";
   return send(
     ownerEmail,
+    "invitation-request-notice",
     `Invitation request: ${who}`,
     `Somebody asked for an invitation to Recall.
 
@@ -290,6 +494,7 @@ https://recall.family/owner
 export function sendFoundingInviteEmail(email: string, link: string): Promise<EmailResult> {
   return send(
     email,
+    "founding-invitation",
     "Your invitation to Recall",
     `Recall is a memory archive for a family caring for someone with dementia.
 Photographs, voices and films, on a screen in their home, opened by touching
@@ -314,12 +519,18 @@ The Recall Team`
  * The signup form itself must not say so — that would let anyone test
  * addresses and learn which families use Recall (M19). This mail tells the
  * one person entitled to know: whoever reads that inbox.
+ *
+ * It greets nobody by name. The name on the form was typed by whoever
+ * submitted it, and a stranger's words must not arrive in somebody's inbox
+ * under Recall's name — "Hi Jan, your bank asks you to call…" was one form
+ * field away.
  */
-export function sendAccountExistsEmail(email: string, name: string): Promise<EmailResult> {
+export function sendAccountExistsEmail(email: string): Promise<EmailResult> {
   return send(
     email,
+    "account-exists",
     "Someone tried to create a Recall archive with your address",
-    `Hi ${name},
+    `Hello,
 
 Somebody just tried to start a new Recall archive using this email address,
 which already belongs to a family on Recall.
@@ -336,17 +547,16 @@ The Recall Team`
 
 /**
  * The founder's proof of address. Sent before an archive exists, so it
- * names nobody and nothing — just the code and how long it lives.
+ * names nobody and nothing — just the code and how long it lives. Not even
+ * the reader: the address is not proven yet, so neither is any name typed
+ * beside it, and the greeting is fixed for the same reason as the one above.
  */
-export function sendVerificationEmail(
-  email: string,
-  name: string,
-  code: string
-): Promise<EmailResult> {
+export function sendVerificationEmail(email: string, code: string): Promise<EmailResult> {
   return send(
     email,
+    "verification-code",
     "Your Recall verification code",
-    `Hi ${name},
+    `Hello,
 
 Your verification code: ${code}
 
@@ -374,6 +584,7 @@ export function sendFamilyRecoveryEmail(
 ): Promise<EmailResult> {
   return send(
     email,
+    "family-recovery",
     "Set a new Recall password",
     `Hi ${name},
 
@@ -413,6 +624,7 @@ export function sendScreenRenewalEmail(
   const due = new Date(dueAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   return send(
     email,
+    "screen-renewal",
     "Renew your family's screen",
     `Hi ${name},
 
@@ -434,6 +646,7 @@ export function sendScreenReplacementEmail(
 ): Promise<EmailResult> {
   return send(
     email,
+    "screen-replacement",
     "Move Recall to a new screen",
     `Hi ${name},
 
@@ -452,9 +665,33 @@ The Recall Team`
   );
 }
 
+/**
+ * Sent to the family's own address whenever a browser becomes the screen.
+ * A trusted screen reads every channel, so a pairing nobody expected must not
+ * go unnoticed.
+ */
+export function sendScreenPairedEmail(email: string, name: string): Promise<EmailResult> {
+  return send(
+    email,
+    "screen-paired",
+    "A new screen was paired with Recall",
+    `Hi ${name},
+
+A browser was just set up as your family's Recall screen.
+
+If that was you or someone in your family, there is nothing to do.
+
+If nobody expected this, open Recall, go to Settings, retire that screen,
+and change the family password.
+
+The Recall Team`
+  );
+}
+
 export function sendTestEmail(to: string): Promise<EmailResult> {
   return send(
     to,
+    "test",
     "Recall email test",
     `This is a test email from your Recall application.
 Your email system is working correctly.

@@ -282,9 +282,21 @@ export function ContributorProfilePage() {
   */
   const nextRole = (role?: string) => (role === "co_author" ? "admin" : "co_author");
 
+  /*
+    Promoting somebody who has no code yet gives them one (access-3): the
+    backend mints a PIN and returns it this once, so it goes straight into
+    the same one-time dialog Reset PIN uses. Without it, "Give them a PIN and
+    let them sign in" promised a code nobody could ever see.
+  */
   const toggleRole = () =>
     run("role", async () => {
-      await api.patch(`/people/${id}/role`, { role: nextRole(person?.role) });
+      const result = await api.patch<{ pin?: string; emailed?: { success: boolean } }>(
+        `/people/${id}/role`,
+        { role: nextRole(person?.role) }
+      );
+      if (result?.pin) {
+        setNewPin({ pin: result.pin, emailSent: result.emailed?.success === true });
+      }
     });
 
   /*
@@ -823,6 +835,7 @@ export function ContributorProfilePage() {
                   <span className="flex-1 text-sm">
                     Make {person.name.split(" ")[0]}{" "}
                     {nextRole(person.role) === "admin" ? "an admin" : "a co-author"}?
+                    {person.role === "user" && " They get a new 6-digit PIN, shown once."}
                   </span>
                   <button type="button" onClick={() => setConfirming(null)} className="font-mono text-xs text-fg-faint">
                     Cancel

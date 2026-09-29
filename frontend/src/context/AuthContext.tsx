@@ -63,8 +63,12 @@ interface AuthContextValue {
    * Returns where to go, because the answer depends on who signed in — a
    * family lands on its chooser, the platform owner on the one page that is
    * theirs.
+   *
+   * `code` is the platform owner's authenticator code (access-5). The server
+   * asks for it only after a right password, by refusing with
+   * `code: "needs_code"`; the page then shows the field and sends it here.
    */
-  signInFamily: (email: string, password: string) => Promise<{ next: string }>;
+  signInFamily: (email: string, password: string, code?: string) => Promise<{ next: string }>;
   /**
    * The same family credential, electing this machine as the family screen
    * (M111). Different from `signInFamily` in kind, not degree: this pairs the
@@ -72,7 +76,14 @@ interface AuthContextValue {
    * own session, so her display is never interrupted. The old installation
    * username that used to do this is gone as a user-facing concept.
    */
-  pairScreen: (email: string, password: string) => Promise<void>;
+  /*
+   * Since access-2 an administrator of the family confirms with their own
+   * PIN: the password alone, which every member knows, no longer makes a
+   * machine that reads every channel. `pairingAdmins` is the first step —
+   * the password, then who may confirm.
+   */
+  pairingAdmins: (email: string, password: string) => Promise<PairingAdmin[]>;
+  pairScreen: (email: string, password: string, adminId: string, pin: string) => Promise<void>;
   /**
    * The replacement ceremony's last step (M117): an emailed single-use token
    * makes this machine the family screen and retires the old one. Gated by
@@ -85,6 +96,12 @@ interface AuthContextValue {
   switchProfile: () => Promise<void>;
   /** Signs the whole installation out. */
   signOut: () => Promise<void>;
+}
+
+/** Who can confirm a pairing: an administrator of the family with a PIN. */
+export interface PairingAdmin {
+  id: string;
+  name: string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -129,10 +146,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const signInFamily = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, code?: string) => {
       const res = await api.post<{ ok: true; next: string }>("/family/login", {
         email,
         password,
+        ...(code ? { code } : {}),
       });
       await refresh();
       return { next: res.next };
@@ -140,9 +158,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh]
   );
 
+  const pairingAdmins = useCallback(async (email: string, password: string) => {
+    const res = await api.post<{ admins: PairingAdmin[] }>("/family/pair-screen/admins", {
+      email,
+      password,
+    });
+    return res.admins;
+  }, []);
+
   const pairScreen = useCallback(
-    async (email: string, password: string) => {
-      await api.post("/family/pair-screen", { email, password });
+    async (email: string, password: string, adminId: string, pin: string) => {
+      await api.post("/family/pair-screen", { email, password, admin_person_id: adminId, pin });
       /*
        * A paired machine is her screen, whether or not her profile exists
        * yet: the mark decides what "leaving" means here, and on the family
@@ -220,13 +246,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       refresh,
       signInFamily,
+      pairingAdmins,
       pairScreen,
       completeScreenReplacement,
       unlockProfile,
       switchProfile,
       signOut,
     }),
-    [state, loading, refresh, signInFamily, pairScreen, completeScreenReplacement, unlockProfile, switchProfile, signOut]
+    [state, loading, refresh, signInFamily, pairingAdmins, pairScreen, completeScreenReplacement, unlockProfile, switchProfile, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

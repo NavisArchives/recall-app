@@ -65,11 +65,20 @@ settingsRouter.get("/", requireDevice, async (req, res) => {
   // address never leaves the database for a screen that has no use for it.
   const profile = await actingProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
+  /*
+    Her own profile is the display, not a member (access-8). Pairing gives
+    the screen the subject's `user` profile, so "somebody is acting" was true
+    on the one machine the display set exists for, and her screen was served
+    her birth date, her residence and the note on every load. A `user`
+    profile opens only on the trusted screen (auth.ts unlock), so reading it
+    as the display is exact.
+  */
+  const isMember = !!profile && profile.role !== "user";
   // Typed as a plain string on purpose: supabase-js parses a literal column
   // list into a row type, and a union of three lists parses into an error.
   const columns: string = canManage
     ? SETTINGS_ADMIN_COLUMNS
-    : profile
+    : isMember
       ? SETTINGS_MEMBER_COLUMNS
       : SETTINGS_DISPLAY_COLUMNS;
 
