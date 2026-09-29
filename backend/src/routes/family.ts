@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import { supabase } from "../config/supabase.js";
-import { FAMILY_PAYMENT_COLUMNS } from "../services/dto.js";
+import { FAMILY_PAYMENT_COLUMNS, FAMILY_SIGN_IN_COLUMNS } from "../services/dto.js";
 import { env } from "../config/env.js";
 import { fail } from "../lib/errors.js";
 import {
@@ -15,26 +15,44 @@ import {
   actingProfile,
 } from "../middleware/auth.js";
 import { LANDING_PATH } from "../services/accessCodes.js";
-import { hashPin, isValidPinFormat, verifyPin, LOCKOUT_MINUTES, MAX_FAILED_ATTEMPTS } from "../services/pins.js";
+import {
+  checkPin,
+  clearPinFailures,
+  isLocked,
+  isValidPinFormat,
+  recordPinFailure,
+} from "../services/pins.js";
 import {
   DUMMY_PASSWORD_HASH,
   FAMILY_COOKIE,
   clearFamilyCookie,
+  claimPasswordAttempt,
+  clearPasswordFailures,
+  clearRecoveredCookie,
   elevateSession,
   hashPassword,
   hashRecoveryToken,
+  issueRecoveredCookie,
   mintSecret,
   openFamilySession,
+  passwordLocked,
   passwordProblem,
   readFamilySession,
+  recoveredFamily,
   revokeAllSessions,
   revokeSession,
   revokeSessionByToken,
   verifyPassword,
   type FamilySession,
 } from "../services/familyAuth.js";
-import { sendFamilyRecoveryEmail, sendScreenReplacementEmail } from "../services/email.js";
+import {
+  sendFamilyRecoveryEmail,
+  sendScreenPairedEmail,
+  sendScreenReplacementEmail,
+} from "../services/email.js";
 import { renewalDeadline } from "../services/deviceSession.js";
+import { openTotpSecret, verifyTotp } from "../services/totp.js";
+import { exactIlike } from "../lib/exactIlike.js";
 
 export const familyRouter = Router();
 
@@ -65,11 +83,157 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * One refusal for every way signing in can fail: no such family, wrong
- * password, suspended. Anything more specific turns this form into a way to
- * ask whether an address belongs to a family caring for someone with
- * dementia — the same reasoning as M19, on a door that is used far more.
+ * password, suspended — and, since 064, a password locked by too many wrong
+ * attempts. Anything more specific turns this form into a way to ask whether
+ * an address belongs to a family caring for someone with dementia — the same
+ * reasoning as M19, on a door that is used far more. A lock is only ever on a
+ * real family's row, so a sentence of its own would answer exactly that
+ * question; one sentence covers both.
  */
-const REFUSED = { error: "That email and password do not match." };
+const REFUSED = {
+  error:
+    "That email and password did not match, or there were too many attempts. Wait a little and try again.",
+  // For a page that must tell this apart from a later step's refusal (the
+  // pairing PIN) without reading prose. The same on every path it covers.
+  code: "refused",
+};
+
+interface SignInFamily {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+  archive_id: string | null;
+  password_hash: string | null;
+  session_version: number;
+  status: string;
+  platform_owner: boolean | null;
+  failed_password_attempts?: number | null;
+  password_locked_until?: string | null;
+  password_lock_count?: number | null;
+  owner_totp_secret?: string | null;
+  owner_totp_enabled_at?: string | null;
+  owner_totp_last_step?: number | string | null;
+}
+
+/**
+ * The family behind an email and password, or null — one answer for every
+ * way that fails.
+ *
+ * The work is comparable whether or not the family exists. Verifying argon2
+ * takes real time; returning early when there is no row would make "no such
+ * family" measurably faster than "wrong password", and the timing alone would
+ * answer the question the response refuses to. A locked row is verified
+ * against the dummy hash for the same reason: its password is not checked at
+ * all while the lock stands (064), but the time is spent all the same.
+ *
+ * The same holds for the database. Every attempt claims its count before the
+ * password is checked (claimPasswordAttempt) — an unknown address with the nil
+ * id, which touches no row — and nothing is written after a wrong password.
+ * Counting after the check used to put one more awaited round trip on a
+ * known family's wrong password than on an unknown address, and the response
+ * time alone said which addresses were families. It also let a burst of
+ * guesses in flight together all be checked before the tenth one locked.
+ *
+ * The address is matched exactly, ignoring case (authn-2). Handed to ilike
+ * raw, `_` and `%` in a typed address were wildcards, and one typed pattern
+ * could stand for somebody else's family.
+ *
+ * The caller decides when a sign-in has fully succeeded and clears the count
+ * then — for the platform owner that is only after the second factor.
+ * `claimed` says the database counted this attempt (or it was let past a
+ * lock), so that clear must write even if the row as read looked clean.
+ *
+ * `recovered` is the family this browser recovered within the day (the
+ * RECOVERED_COOKIE, /login only): its attempt is checked against the real
+ * password even while the lock stands. `lockBypassed` says it was used, so
+ * a wrong password can spend the cookie.
+ */
+async function familyByPassword(
+  email: unknown,
+  password: unknown,
+  recovered: string | null = null
+): Promise<{ family: SignInFamily | null; lockBypassed: boolean; claimed: boolean }> {
+  const none = { family: null, lockBypassed: false, claimed: false };
+  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) return none;
+  if (typeof password !== "string" || !password) return none;
+
+  const pattern = exactIlike(email.trim().toLowerCase());
+  let family: SignInFamily | null = null;
+  if (pattern) {
+    const { data } = await supabase
+      .from("families")
+      .select(FAMILY_SIGN_IN_COLUMNS)
+      .ilike("email", pattern)
+      .maybeSingle();
+    family = (data as unknown as SignInFamily | null) ?? null;
+  }
+
+  // A family that never set a password has nothing to guess, so it is
+  // claimed like an unknown address and counts nothing.
+  const guessable = family?.password_hash ? family : null;
+  const claim = await claimPasswordAttempt(guessable?.id ?? null);
+  const allowed = claim ?? !passwordLocked(guessable);
+  const lockBypassed = !allowed && !!guessable && recovered === guessable.id;
+
+  const hash = ((allowed || lockBypassed) && guessable?.password_hash) || DUMMY_PASSWORD_HASH;
+  const ok = await verifyPassword(hash, password);
+
+  if (!guessable || !(allowed || lockBypassed)) return none;
+  if (!ok) return { family: null, lockBypassed, claimed: false };
+  return { family: guessable, lockBypassed, claimed: claim === true || lockBypassed };
+}
+
+/*
+ * The platform owner's second factor (access-5).
+ *
+ * Asked for only after the password is right, so the question itself says
+ * nothing to somebody who does not have it. A wrong code — or a right one
+ * replayed inside its own window — counts against the same lockout as a
+ * wrong password: guessing six digits must cost what guessing the password
+ * costs.
+ */
+const NEEDS_CODE = {
+  error: "Enter the six-digit code from your authenticator app.",
+  needs_code: true,
+  code: "needs_code",
+};
+const WRONG_CODE = {
+  error: "That code did not work. Enter the current six-digit code from your authenticator app.",
+  needs_code: true,
+  code: "needs_code",
+};
+
+async function ownerSecondFactor(
+  family: SignInFamily,
+  code: unknown
+): Promise<"ok" | "missing" | "wrong" | "error"> {
+  if (code === undefined || code === null || code === "") return "missing";
+  if (!family.owner_totp_secret) return "error";
+
+  let secret: string;
+  try {
+    secret = openTotpSecret(family.owner_totp_secret);
+  } catch {
+    return "error";
+  }
+
+  const result = verifyTotp(secret, code);
+  if (!result.ok) return "wrong";
+  const last = family.owner_totp_last_step;
+  if (last !== null && last !== undefined && result.step <= Number(last)) return "wrong";
+
+  // Conditional, so two sign-ins racing one code resolve to one winner: only
+  // the UPDATE that still finds an older step lands.
+  const { data, error } = await supabase
+    .from("families")
+    .update({ owner_totp_last_step: result.step })
+    .eq("id", family.id)
+    .or(`owner_totp_last_step.is.null,owner_totp_last_step.lt.${result.step}`)
+    .select("id")
+    .maybeSingle();
+  if (error) return "error";
+  return data ? "ok" : "wrong";
+}
 
 /** The session behind the request, or null. Never throws. */
 async function currentSession(req: {
@@ -81,32 +245,33 @@ async function currentSession(req: {
 // ────────────────────────────────────────────────────────────────── log in
 
 familyRouter.post("/login", loginLimiter, async (req, res) => {
-  const { email, password } = req.body ?? {};
-  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
-    return res.status(401).json(REFUSED);
-  }
-  if (typeof password !== "string" || !password) {
-    return res.status(401).json(REFUSED);
-  }
+  const { email, password, code } = req.body ?? {};
+  const { family, lockBypassed, claimed } = await familyByPassword(email, password, recoveredFamily(req));
 
-  const { data: family } = await supabase
-    .from("families")
-    .select("id, archive_id, password_hash, session_version, status, platform_owner")
-    .ilike("email", email.trim().toLowerCase())
-    .maybeSingle();
-
-  /*
-   * The work is comparable whether or not the family exists.
-   *
-   * Verifying argon2 takes real time; returning early when there is no row
-   * would make "no such family" measurably faster than "wrong password", and
-   * the timing alone would answer the question the response refuses to.
-   */
-  const hash = family?.password_hash ?? DUMMY_PASSWORD_HASH;
-  const ok = await verifyPassword(hash, password);
-
-  if (!family || !family.password_hash || !ok) return res.status(401).json(REFUSED);
+  // The recovery cookie buys one attempt past the lock; any refusal spends it.
+  if (lockBypassed && !family) clearRecoveredCookie(res);
+  if (!family) return res.status(401).json(REFUSED);
   if (family.status !== "active") return res.status(401).json(REFUSED);
+
+  if (family.platform_owner === true && family.owner_totp_enabled_at) {
+    const second = await ownerSecondFactor(family, code);
+    // Asking for the code is the one answer that keeps the cookie: the owner
+    // types the password first and the code second, as two requests.
+    if (second === "missing") return res.status(401).json(NEEDS_CODE);
+    if (second === "error") {
+      return fail(res, 500, "Could not sign in.", { family: family.id, message: "second factor unreadable" });
+    }
+    if (second === "wrong") {
+      // Already counted: the attempt was claimed before the password was
+      // checked, and it stays counted because nothing clears it.
+      if (lockBypassed) clearRecoveredCookie(res);
+      return res.status(401).json(WRONG_CODE);
+    }
+  }
+
+  // The whole credential is proved: the lockout's counts start again.
+  await clearPasswordFailures(family, { claimed });
+  clearRecoveredCookie(res);
 
   /*
    * The platform owner has no archive, and that is the point (M55).
@@ -114,8 +279,8 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
    * Every other family row owns exactly one archive and its password opens
    * the chooser of people who live there. The platform owner is not a person
    * in a family — no shelf, no profiles, no PIN, and no memories to reach.
-   * So the password is the whole credential and it opens one page: the
-   * dashboard, which holds information about families and none of their
+   * So the password — with the authenticator code above, once enrolled — is
+   * the whole credential and it opens one page: the dashboard, which holds information about families and none of their
    * content.
    *
    * An ordinary family that somehow lost its archive is still an error, as
@@ -130,7 +295,8 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
     res,
     {
       id: family.id,
-      archive_id: family.archive_id,
+      // Null for the platform owner, exactly as the untyped row always passed it (M55).
+      archive_id: family.archive_id as string,
       session_version: family.session_version,
     },
     { userAgent: req.get("user-agent") ?? undefined }
@@ -169,8 +335,14 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
 /**
  * Pairing the family screen — the other half of the one sign-in page (M111).
  *
- * The same family credential as `/login`, electing this machine as the family
- * screen. Per `docs/specs/identity-model.md` § "The one trusted device": it
+ * The family credential AND an administrator's PIN (access-2), electing this
+ * machine as the family screen. The password alone used to do it, and every
+ * member knows the password: a trusted screen reads every channel, private
+ * ones included, and outlives a password reset. Now an admin of this family
+ * confirms with their own PIN — counted against their profile's lockout like
+ * any other PIN — and the family inbox hears about every pairing.
+ *
+ * Per `docs/specs/identity-model.md` § "The one trusted device": it
  * mints the long-lived `recall_device` credential and starts the subject's
  * year-long profile session. The "installation username" that used to guard
  * this is gone as a user-facing concept — the installation row keeps an
@@ -292,35 +464,67 @@ async function becomeFamilyScreen(
   res.json({ ok: true, next: "/" });
 }
 
-familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
+/*
+ * Who may confirm a pairing: an active admin of this archive who has a PIN.
+ * A PIN-less admin has nothing to confirm with, and a co-author does not
+ * decide which machine reads every channel.
+ */
+interface PairingAdmin {
+  id: string;
+  name: string;
+  role: string;
+  status: string;
+  archived_at: string | null;
+  pin_hash: string | null;
+  locked_until: string | null;
+}
+
+const ADMIN_REQUIRED = {
+  error: "An administrator of this family must confirm with their PIN.",
+  code: "admin_required",
+};
+
+const NO_ADMIN = {
+  error:
+    "Nobody in this family has an administrator PIN yet, so nobody can confirm this screen. Ask for a replacement link sent to the family email instead.",
+  code: "no_admin",
+};
+
+/**
+ * Everything both pairing calls check before any PIN: the family password
+ * (with its lockout), a live family with an archive, a free screen slot —
+ * and who could confirm. Responds itself and returns null on every refusal.
+ */
+async function pairingGate(
+  req: Request,
+  res: Response
+): Promise<{ family: SignInFamily; archiveId: string; admins: PairingAdmin[] } | null> {
   const { email, password } = req.body ?? {};
-  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
-    return res.status(401).json(REFUSED);
+  const { family, claimed } = await familyByPassword(email, password);
+
+  if (!family || family.status !== "active") {
+    res.status(401).json(REFUSED);
+    return null;
   }
-  if (typeof password !== "string" || !password) {
-    return res.status(401).json(REFUSED);
-  }
-
-  const { data: family } = await supabase
-    .from("families")
-    .select("id, archive_id, password_hash, session_version, status, platform_owner")
-    .ilike("email", email.trim().toLowerCase())
-    .maybeSingle();
-
-  // Same timing discipline as /login: the work is comparable whether or not
-  // the family exists, so the response never answers what it refuses to.
-  const hash = family?.password_hash ?? DUMMY_PASSWORD_HASH;
-  const ok = await verifyPassword(hash, password);
-
-  if (!family || !family.password_hash || !ok) return res.status(401).json(REFUSED);
-  if (family.status !== "active") return res.status(401).json(REFUSED);
 
   // The platform owner's row owns no archive on purpose (M55) — there is no
   // living room behind this credential, so there is no screen to pair. The
   // caller has proved the password, so an honest answer is safe here.
-  if (!family.archive_id) {
-    return res.status(409).json({ error: "This sign-in has no family screen to set up." });
+  //
+  // Refused BEFORE the count is cleared, and the count is never cleared
+  // here for the owner. The owner's sign-in has a second factor that this
+  // door never asks for; a password alone resetting the lockout let nine
+  // wrong codes at /login, one right password here, and nine more, go on
+  // forever — the six digits guessed with no lock at all.
+  if (family.platform_owner === true || !family.archive_id) {
+    res.status(409).json({ error: "This sign-in has no family screen to set up." });
+    return null;
   }
+  const archiveId = family.archive_id;
+
+  // The password was right; the pairing may still need an admin, but the
+  // password's own count starts again.
+  await clearPasswordFailures(family, { claimed });
 
   // The kind refusal. The index below is the rule; this is the sentence —
   // and it must refuse exactly where the insert would fail, so the flag is
@@ -340,10 +544,13 @@ familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
   const { data: trusted, error: trustedError } = await supabase
     .from("installations")
     .select("id, is_trusted, is_recall_device")
-    .eq("archive_id", family.archive_id)
+    .eq("archive_id", archiveId)
     .eq("is_trusted", true);
 
-  if (trustedError) return fail(res, 500, "The screen could not be set up.", trustedError);
+  if (trustedError) {
+    fail(res, 500, "The screen could not be set up.", trustedError);
+    return null;
+  }
 
   /*
     A row is exempt only when it PROVES it is hardware — `!== true` blocks,
@@ -358,10 +565,89 @@ familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
     arises — which is exactly why it must not be the thing the rule leans on.
   */
   if ((trusted ?? []).some((row) => row.is_trusted === true && row.is_recall_device !== true)) {
-    return res.status(409).json(SCREEN_TAKEN);
+    res.status(409).json(SCREEN_TAKEN);
+    return null;
   }
 
-  return becomeFamilyScreen(req, res, family.archive_id);
+  const { data: people, error: peopleError } = await supabase
+    .from("people")
+    .select("id, name, role, status, archived_at, pin_hash, locked_until")
+    .eq("archive_id", archiveId)
+    .eq("role", "admin")
+    .eq("status", "active")
+    .is("archived_at", null)
+    .order("created_at");
+  if (peopleError) {
+    fail(res, 500, "The screen could not be set up.", peopleError);
+    return null;
+  }
+
+  // Re-checked on the rows, not only in the query: the rule is who may
+  // confirm, and a filter that went missing must not widen it.
+  const admins = ((people ?? []) as PairingAdmin[]).filter(
+    (p) => p.role === "admin" && p.status === "active" && !p.archived_at && !!p.pin_hash
+  );
+  return { family, archiveId, admins };
+}
+
+/**
+ * Step one on the setup page: the password is right and the slot is free —
+ * which administrators can confirm? First names only, the same thing the
+ * chooser shows a password holder.
+ */
+familyRouter.post("/pair-screen/admins", loginLimiter, async (req, res) => {
+  const gate = await pairingGate(req, res);
+  if (!gate) return;
+  res.json({ admins: gate.admins.map((a) => ({ id: a.id, name: a.name })) });
+});
+
+familyRouter.post("/pair-screen", loginLimiter, async (req, res) => {
+  const gate = await pairingGate(req, res);
+  if (!gate) return;
+  const { family, archiveId, admins } = gate;
+
+  if (admins.length === 0) return res.status(409).json(NO_ADMIN);
+
+  const { admin_person_id: adminId, pin } = req.body ?? {};
+  if (typeof adminId !== "string" || !isValidPinFormat(pin)) {
+    return res.status(401).json(ADMIN_REQUIRED);
+  }
+
+  // Only someone from the list above: an id from another family, a
+  // co-author or a PIN-less admin is simply not one of them.
+  const admin = admins.find((a) => a.id === adminId);
+  if (!admin || !admin.pin_hash) return res.status(401).json(ADMIN_REQUIRED);
+
+  if (isLocked(admin.locked_until)) {
+    return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+  }
+
+  const check = await checkPin(admin.pin_hash, pin);
+  if (!check.ok) {
+    // Counted exactly as a PIN at the chooser is: one database move, and a
+    // guess that could not be counted is refused rather than free.
+    const counted = await recordPinFailure(admin, archiveId);
+    if (!counted) {
+      return fail(res, 503, "Verification is not possible right now.", { person: admin.id });
+    }
+    return res.status(401).json({ error: "That PIN is not right." });
+  }
+  await clearPinFailures(admin.id, archiveId, check.legacy ? { pin } : null);
+
+  await becomeFamilyScreen(req, res, archiveId);
+
+  /*
+   * The family inbox hears about every new screen (access-2). Sent to the
+   * address on the row, after the answer has gone: a mail that fails must not
+   * un-pair a screen that has already started playing.
+   */
+  if (res.statusCode === 200 && family.email) {
+    try {
+      await sendScreenPairedEmail(family.email, family.display_name ?? "there");
+    } catch (err) {
+      console.error("[family] screen-paired notice failed:", err);
+    }
+  }
 });
 
 // ───────────────────────────────────── replacing the screen (M117)
@@ -423,7 +709,11 @@ familyRouter.post("/replace-screen", loginLimiter, async (req, res) => {
     ({ data: family } = await lookup.eq("archive_id", scopedArchive).maybeSingle());
   } else {
     if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) return res.json(answer);
-    ({ data: family } = await lookup.ilike("email", email.trim().toLowerCase()).maybeSingle());
+    // Exact, ignoring case (authn-2): a `*` cannot be matched exactly, so it
+    // matches nothing and gets the same calm sentence as an unknown address.
+    const pattern = exactIlike(email.trim().toLowerCase());
+    if (!pattern) return res.json(answer);
+    ({ data: family } = await lookup.ilike("email", pattern).maybeSingle());
   }
 
   /*
@@ -646,37 +936,32 @@ familyRouter.post("/profiles/:id/enter", loginLimiter, async (req, res) => {
     // The subject exists only on the trusted device, by design.
     return res.status(403).json({ error: "That profile is only available on the family screen." });
   }
-  if (person.locked_until && new Date(person.locked_until).getTime() > Date.now()) {
+  if (isLocked(person.locked_until)) {
     return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
   }
+  // Never opened without a PIN, whatever the role (access-3): a profile
+  // promoted from `user` has none until one is minted for it.
   if (!person.pin_hash) {
     return res.status(403).json({ error: "This profile has not been claimed yet." });
   }
 
-  const ok = await verifyPin(person.pin_hash, pin);
-  if (!ok) {
+  const check = await checkPin(person.pin_hash, pin);
+  if (!check.ok) {
     // One database move (037): the increment and the lockout decision happen
     // in a single UPDATE, so two wrong guesses arriving together cannot read
-    // the same count and overwrite each other's attempt. A failure that could
-    // not be counted is not answered like a counted one — free guesses are
-    // exactly what the counter exists to prevent — so this fails closed.
-    const { error: countError } = await supabase.rpc("record_pin_failure", {
-      p_person: person.id,
-      p_archive: session.archiveId,
-      p_max: MAX_FAILED_ATTEMPTS,
-      p_lockout: `${LOCKOUT_MINUTES} minutes`,
-    });
-    if (countError) {
-      return fail(res, 503, "Verification is not possible right now.", countError);
+    // the same count and overwrite each other's attempt — and since 064 each
+    // consecutive lock doubles the next. A failure that could not be counted
+    // is not answered like a counted one — free guesses are exactly what the
+    // counter exists to prevent — so this fails closed.
+    const counted = await recordPinFailure(person, session.archiveId);
+    if (!counted) {
+      return fail(res, 503, "Verification is not possible right now.", { person: person.id });
     }
     return res.status(401).json({ error: "That PIN is not right." });
   }
 
-  await supabase
-    .from("people")
-    .update({ failed_pin_attempts: 0, locked_until: null })
-    .eq("id", person.id)
-    .eq("archive_id", session.archiveId);
+  // The counters start again, and a PIN from before the pepper is re-hashed.
+  await clearPinFailures(person.id, session.archiveId, check.legacy ? { pin } : null);
 
   const elevated = await elevateSession(res, session, {
     id: person.id,
@@ -832,14 +1117,27 @@ familyRouter.post("/recover", loginLimiter, async (req, res) => {
   };
   if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) return res.json(answer);
 
-  const normalised = email.trim().toLowerCase();
+  /*
+   * Found by exact address, ignoring case — and mailed to the address on the
+   * row (input-1 / authn-1 / database-1).
+   *
+   * The lookup handed the typed address to ilike raw, so `_` and `%` were
+   * wildcards: `j_n@x.com` found the family at `jan@x.com`, and the reset link
+   * then went to the address as typed — the caller's own inbox. One request
+   * took over a family's password, or the platform owner's. Now the address
+   * must match exactly, and the link only ever goes where /replace-screen's
+   * does: the family's own inbox.
+   */
+  const pattern = exactIlike(email.trim().toLowerCase());
+  if (!pattern) return res.json(answer);
+
   const { data: family } = await supabase
     .from("families")
-    .select("id, display_name")
-    .ilike("email", normalised)
+    .select("id, email, display_name")
+    .ilike("email", pattern)
     .maybeSingle();
 
-  if (!family) return res.json(answer);
+  if (!family || !family.email) return res.json(answer);
 
   const token = mintSecret();
   await supabase.from("family_recovery_tokens").insert({
@@ -849,7 +1147,7 @@ familyRouter.post("/recover", loginLimiter, async (req, res) => {
     expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
   });
 
-  await sendFamilyRecoveryEmail(normalised, family.display_name ?? "there", token);
+  await sendFamilyRecoveryEmail(family.email, family.display_name ?? "there", token);
   res.json(answer);
 });
 
@@ -884,7 +1182,21 @@ familyRouter.post("/recover/complete", loginLimiter, async (req, res) => {
   const familyId = (Array.isArray(data) ? data[0] : data) as string | null | undefined;
   if (!familyId) return res.status(400).json({ error: "That link is not valid any more." });
 
+  /*
+   * Whoever read the family inbox has proved more than a password would, so
+   * a lock left by somebody else's guessing (064) does not keep them out of
+   * the password they just chose. Best-effort: the reset itself has landed.
+   */
+  const { error: unlockError } = await supabase
+    .from("families")
+    .update({ failed_password_attempts: 0, password_locked_until: null, password_lock_count: 0 })
+    .eq("id", familyId);
+  if (unlockError) console.error("[family] could not clear the password lock after recovery:", unlockError.message);
+
   clearFamilyCookie(res);
+  // And a lock re-armed by the same guessing a minute later must not keep
+  // them out either: this browser's next sign-in is checked past it.
+  issueRecoveredCookie(res, familyId);
 
   res.json({ ok: true, next: "/login" });
 });
@@ -908,14 +1220,28 @@ familyRouter.post("/password", async (req, res) => {
 
   const { data: family } = await supabase
     .from("families")
-    .select("id, password_hash, session_version")
+    .select("id, password_hash, session_version, password_locked_until")
     .eq("id", session.familyId)
     .maybeSingle();
   if (!family) return res.status(404).json({ error: "Family not found." });
 
+  /*
+   * The same lockout as the sign-in doors (064). A session left open is a
+   * place to guess the current password from too, and a right guess here
+   * rotates the password out from under the family. While locked the
+   * password is not checked, and one sentence covers both answers.
+   */
   if (family.password_hash) {
+    const refused = {
+      error: "That is not the current password, or there were too many attempts. Wait a little and try again.",
+    };
+    // Claimed before it is checked, like the sign-in doors, so guesses sent
+    // together cannot all be checked before the lock lands. The update below
+    // resets the count a right answer claimed.
+    const claim = await claimPasswordAttempt(family.id);
+    if (!(claim ?? !passwordLocked(family))) return res.status(401).json(refused);
     if (typeof current !== "string" || !(await verifyPassword(family.password_hash, current))) {
-      return res.status(401).json({ error: "That is not the current password." });
+      return res.status(401).json(refused);
     }
   }
 
@@ -925,6 +1251,10 @@ familyRouter.post("/password", async (req, res) => {
       password_hash: await hashPassword(password),
       password_set_at: new Date().toISOString(),
       session_version: family.session_version + 1,
+      // A new password starts with a clean count.
+      failed_password_attempts: 0,
+      password_locked_until: null,
+      password_lock_count: 0,
     })
     .eq("id", family.id);
 

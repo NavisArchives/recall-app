@@ -571,10 +571,11 @@ describe("what ships, established before anything is excluded", () => {
       Not an assertion about the exact numbers — a refusal to let the
       population silently empty out, because a backstop keying nothing
       passes every test it has. 31 sites at the time of writing: 28 figures
-      and 3 lookups (M208), with 9 orphan files skipped (M209).
+      and 3 lookups (M208), with 9 orphan files skipped (M209) — 3 since
+      components/ui/* and lib/utils.ts were deleted (29 Sep 2026, finding 25).
     */
     expect(kept.length).toBeGreaterThan(20);
-    expect(skipped).toBe(9);
+    expect(skipped).toBe(3);
   });
 });
 

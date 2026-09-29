@@ -1,7 +1,29 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
+import rateLimit from "express-rate-limit";
 import { supabase } from "../config/supabase.js";
 import { fail } from "../lib/errors.js";
+import { exactIlike } from "../lib/exactIlike.js";
 import { requirePlatformOwner } from "../middleware/auth.js";
+import {
+  DUMMY_PASSWORD_HASH,
+  clearFamilyCookie,
+  clearPasswordFailures,
+  passwordLocked,
+  recordPasswordFailure,
+  revokeSession,
+  verifyPassword,
+  type FamilySession,
+} from "../services/familyAuth.js";
+import { newTotpSecret, openTotpSecret, sealTotpSecret, totpUri, verifyTotp } from "../services/totp.js";
+import {
+  clearStepUp,
+  issueStepUp,
+  ownerSession,
+  readStepUp,
+  recordOwnerAudit,
+  requireOwnerStepUp,
+} from "../services/ownerStepUp.js";
+import { openMedia } from "../services/mediaCache.js";
 import {
   founderTokenExpiry,
   generateFounderToken,
@@ -9,7 +31,7 @@ import {
 } from "../services/inviteCodes.js";
 import { sendFoundingInviteEmail } from "../services/email.js";
 import { env } from "../config/env.js";
-import { CHANNEL_MEDIA_BUCKET, signUrl } from "../services/media.js";
+import { CHANNEL_MEDIA_BUCKET } from "../services/media.js";
 import { streamArchiveExport } from "../services/archiveExport.js";
 import {
   OWNER_ACTIVITY_COLUMNS,
@@ -18,6 +40,7 @@ import {
   OWNER_INSTALLATION_COLUMNS,
   OWNER_MEDIA_COLUMNS,
   OWNER_PERSON_COLUMNS,
+  OWNER_SECOND_FACTOR_COLUMNS,
   OWNER_VISIT_COLUMNS,
   FAMILY_PAYMENT_COLUMNS,
 } from "../services/dto.js";
@@ -387,6 +410,328 @@ ownerRouter.get("/events", async (_req, res) => {
   res.json({ events, database: "up" });
 });
 
+// ─────────────────────────────── the owner's own keys: step-up, two-step (access-5)
+
+/*
+  The platform owner's password was the whole credential behind every
+  family's export (security review 29 Sep, access-5). Three things now stand
+  beside it: an authenticator code at sign-in once two-step sign-in is on
+  (checked in family.ts), the password again — and the code — before content
+  leaves (`requireOwnerStepUp`), and a row in `owner_audit_log` for each.
+
+  The routes below are the owner's own controls for the first two. They sit
+  behind `requirePlatformOwner` like everything here, so to anyone else they
+  are the same 404.
+*/
+
+interface SecondFactorRow {
+  id: string;
+  email: string | null;
+  password_hash: string | null;
+  failed_password_attempts: number | null;
+  password_locked_until: string | null;
+  password_lock_count: number | null;
+  owner_totp_secret: string | null;
+  owner_totp_enabled_at: string | null;
+  owner_totp_last_step: number | string | null;
+}
+
+async function secondFactorRow(familyId: string) {
+  const { data, error } = await supabase
+    .from("families")
+    .select(OWNER_SECOND_FACTOR_COLUMNS)
+    .eq("id", familyId)
+    .maybeSingle();
+  return { row: data as unknown as SecondFactorRow | null, error };
+}
+
+/**
+ * The per-IP brake, as on /family/login. It is in memory and per instance,
+ * which is why the per-session count below exists too.
+ */
+const secondFactorLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many attempts. Try again later." },
+  skip: () => process.env.NODE_ENV === "test",
+});
+
+/*
+  A session that keeps getting the password or the code wrong is not the
+  owner. Five in a row and the session itself is revoked — whoever holds a
+  lifted cookie gets five guesses, not a rate. The owner, if it was them,
+  signs in again. In memory, per instance — so each wrong answer is also
+  counted on the family row, the same database lockout the sign-in keeps
+  (064), which every instance shares.
+
+  A wrong code while CONFIRMING a new authenticator is not counted: it proves
+  nothing either way (the secret was only shown behind a step-up), and a
+  fumbled first code must not sign the owner out.
+*/
+const MAX_SECOND_FACTOR_FAILURES = 5;
+const secondFactorFailures = new Map<string, number>();
+
+/** Test seam: a count carried between tests would decide the wrong ones. */
+export function forgetSecondFactorFailures() {
+  secondFactorFailures.clear();
+}
+
+async function refuseSecondFactor(
+  res: Response,
+  owner: FamilySession,
+  message: string,
+  code: string
+) {
+  void recordOwnerAudit({ familyId: owner.familyId, action: "step_up_failed" });
+  await recordPasswordFailure(owner.familyId);
+  const failures = (secondFactorFailures.get(owner.id) ?? 0) + 1;
+  if (failures >= MAX_SECOND_FACTOR_FAILURES) {
+    secondFactorFailures.delete(owner.id);
+    await revokeSession(owner.id);
+    clearFamilyCookie(res);
+    clearStepUp(res);
+    return res.status(401).json({
+      error: "Too many wrong attempts. You have been signed out; sign in again.",
+      code: "signed_out",
+    });
+  }
+  secondFactorFailures.set(owner.id, failures);
+  return res.status(401).json({ error: message, code });
+}
+
+/*
+  A right code that has already been spent is not a wrong answer.
+
+  Sign-in spends the code it was given, and the authenticator keeps showing
+  that same code for the rest of its 30 seconds. An owner who signs in and
+  clicks Export straight away types it again — rightly — and used to be told
+  "That password or code is not right", counted toward the database lockout
+  and toward the five that revoke the session. So a used code gets its own
+  answer, and neither count. It is only ever reached with the right password
+  and a code that was valid moments ago, so it tells nobody anything they
+  did not already hold.
+*/
+const CODE_USED = {
+  error: "That code has just been used. Wait for the next code on your authenticator app and enter that one.",
+  code: "code_used",
+};
+
+/**
+ * Checks an authenticator code against the stored secret and spends it.
+ *
+ * A code is good for one use: the step it matched is written to
+ * `owner_totp_last_step` in the same statement that checks it is newer than
+ * the last one accepted, so a code seen over a shoulder — or replayed from a
+ * request log — within its 90-second window is refused, and two requests
+ * racing one code produce one winner. "used" is a right code already spent.
+ */
+async function spendCode(row: SecondFactorRow, code: unknown): Promise<"ok" | "bad" | "used" | "error"> {
+  if (!row.owner_totp_secret) return "bad";
+  let secret: string;
+  try {
+    secret = openTotpSecret(row.owner_totp_secret);
+  } catch (err) {
+    console.error("[owner] the two-step secret could not be opened:", err);
+    return "error";
+  }
+  const result = verifyTotp(secret, code);
+  if (!result.ok) return "bad";
+  const last = row.owner_totp_last_step === null ? null : Number(row.owner_totp_last_step);
+  if (last !== null && result.step <= last) return "used";
+
+  const { data, error } = await supabase
+    .from("families")
+    .update({ owner_totp_last_step: result.step })
+    .eq("id", row.id)
+    .or(`owner_totp_last_step.is.null,owner_totp_last_step.lt.${result.step}`)
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    console.error("[owner] the two-step code could not be spent:", error.message);
+    return "error";
+  }
+  // Another request spent this step first.
+  return data ? "ok" : "used";
+}
+
+/** Is a step-up live on this session, and will one need a code? */
+ownerRouter.get("/step-up", async (req, res) => {
+  const owner = await ownerSession(req);
+  if (!owner) return res.status(404).json({ error: "Not found." });
+  const { row, error } = await secondFactorRow(owner.familyId);
+  if (error || !row) return fail(res, 500, "Your sign-in could not be read.", error);
+  const live = readStepUp(req, owner);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    active: !!live,
+    expires_at: live ? live.expiresAt.toISOString() : null,
+    code_required: !!row.owner_totp_enabled_at,
+  });
+});
+
+/**
+ * The step-up itself: the password again, and the code when two-step
+ * sign-in is on. Earns the ten-minute cookie in services/ownerStepUp.ts.
+ */
+ownerRouter.post("/step-up", secondFactorLimiter, async (req: Request, res: Response) => {
+  const owner = await ownerSession(req);
+  if (!owner) return res.status(404).json({ error: "Not found." });
+
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const { row, error } = await secondFactorRow(owner.familyId);
+  if (error) return fail(res, 500, "Your sign-in could not be read.", error);
+
+  // The same lock the sign-in honours, so the step-up is not a way around it.
+  if (passwordLocked(row)) {
+    return res.status(429).json({ error: "Too many attempts. Try again later.", code: "locked" });
+  }
+
+  // Verified whatever happens, so a missing password costs what a wrong one does.
+  const ok = await verifyPassword(row?.password_hash ?? DUMMY_PASSWORD_HASH, password);
+  if (!row || !row.password_hash || !password || !ok) {
+    return refuseSecondFactor(res, owner, "That password or code is not right.", "step_up_refused");
+  }
+
+  if (row.owner_totp_enabled_at) {
+    const spent = await spendCode(row, req.body?.code);
+    if (spent === "error") return fail(res, 500, "Your code could not be checked.");
+    if (spent === "used") return res.status(401).json(CODE_USED);
+    if (spent === "bad") {
+      return refuseSecondFactor(res, owner, "That password or code is not right.", "step_up_refused");
+    }
+  }
+
+  const audited = await recordOwnerAudit({ familyId: owner.familyId, action: "step_up" });
+  if (!audited) return fail(res, 500, "The confirmation could not be recorded. Try again.");
+
+  secondFactorFailures.delete(owner.id);
+  await clearPasswordFailures(row);
+  const expiresAt = issueStepUp(res, owner);
+  res.json({ ok: true, expires_at: expiresAt.toISOString() });
+});
+
+/** Whether two-step sign-in is on. Never the secret. */
+ownerRouter.get("/totp", async (req, res) => {
+  const owner = await ownerSession(req);
+  if (!owner) return res.status(404).json({ error: "Not found." });
+  const { row, error } = await secondFactorRow(owner.familyId);
+  if (error || !row) return fail(res, 500, "Your sign-in could not be read.", error);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    enrolled: !!row.owner_totp_enabled_at,
+    enrolled_at: row.owner_totp_enabled_at ?? null,
+    // A secret was issued and never confirmed with a code.
+    pending: !row.owner_totp_enabled_at && !!row.owner_totp_secret,
+  });
+});
+
+/**
+ * Step one: a fresh secret, shown once.
+ *
+ * Behind the step-up, because a lifted session that could enrol its own
+ * authenticator would both keep the owner out and keep itself in. The secret
+ * is stored sealed and inert (`owner_totp_enabled_at` null) until a code
+ * from it is confirmed, so an abandoned set-up changes nothing about signing
+ * in. Starting again replaces a pending secret, never an enrolled one.
+ */
+ownerRouter.post("/totp/setup", requireOwnerStepUp, async (_req, res) => {
+  const owner = res.locals.owner as FamilySession;
+  const { row, error } = await secondFactorRow(owner.familyId);
+  if (error || !row) return fail(res, 500, "Your sign-in could not be read.", error);
+  if (row.owner_totp_enabled_at) {
+    return res.status(409).json({ error: "Two-step sign-in is already on. Turn it off first.", code: "already_enrolled" });
+  }
+
+  const audited = await recordOwnerAudit({ familyId: owner.familyId, action: "totp_setup" });
+  if (!audited) return fail(res, 500, "The set-up could not be recorded. Try again.");
+
+  const secret = newTotpSecret();
+  const { data, error: writeError } = await supabase
+    .from("families")
+    .update({ owner_totp_secret: sealTotpSecret(secret), owner_totp_enabled_at: null, owner_totp_last_step: null })
+    .eq("id", owner.familyId)
+    .is("owner_totp_enabled_at", null)
+    .select("id")
+    .maybeSingle();
+  if (writeError) return fail(res, 500, "Two-step sign-in could not be set up.", writeError);
+  if (!data) {
+    return res.status(409).json({ error: "Two-step sign-in is already on. Turn it off first.", code: "already_enrolled" });
+  }
+
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ uri: totpUri(secret, row.email ?? "platform owner"), secret });
+});
+
+/** Step two: a code from the new secret turns it on. */
+ownerRouter.post("/totp/confirm", secondFactorLimiter, async (req, res) => {
+  const owner = await ownerSession(req);
+  if (!owner) return res.status(404).json({ error: "Not found." });
+  const { row, error } = await secondFactorRow(owner.familyId);
+  if (error || !row) return fail(res, 500, "Your sign-in could not be read.", error);
+  if (row.owner_totp_enabled_at) {
+    return res.status(409).json({ error: "Two-step sign-in is already on.", code: "already_enrolled" });
+  }
+  if (!row.owner_totp_secret) {
+    return res.status(409).json({ error: "Start the set-up first.", code: "not_started" });
+  }
+
+  let secret: string;
+  try {
+    secret = openTotpSecret(row.owner_totp_secret);
+  } catch (err) {
+    return fail(res, 500, "Two-step sign-in could not be checked. Start the set-up again.", err);
+  }
+  const result = verifyTotp(secret, req.body?.code);
+  // Not counted (see MAX_SECOND_FACTOR_FAILURES): a fumbled first code.
+  if (!result.ok) return res.status(401).json({ error: "That code is not right.", code: "bad_code" });
+
+  const audited = await recordOwnerAudit({ familyId: owner.familyId, action: "totp_enabled" });
+  if (!audited) return fail(res, 500, "Two-step sign-in could not be recorded. Try again.");
+
+  const { data, error: writeError } = await supabase
+    .from("families")
+    .update({ owner_totp_enabled_at: new Date().toISOString(), owner_totp_last_step: result.step })
+    .eq("id", owner.familyId)
+    .is("owner_totp_enabled_at", null)
+    .select("id, owner_totp_enabled_at")
+    .maybeSingle();
+  if (writeError) return fail(res, 500, "Two-step sign-in could not be turned on.", writeError);
+  if (!data) return res.status(409).json({ error: "Two-step sign-in is already on.", code: "already_enrolled" });
+
+  secondFactorFailures.delete(owner.id);
+  res.json({ enrolled: true, enrolled_at: (data as { owner_totp_enabled_at?: string }).owner_totp_enabled_at ?? null });
+});
+
+/** Turning it off takes a valid code — the device itself, not only the session. */
+ownerRouter.post("/totp/disable", secondFactorLimiter, async (req, res) => {
+  const owner = await ownerSession(req);
+  if (!owner) return res.status(404).json({ error: "Not found." });
+  const { row, error } = await secondFactorRow(owner.familyId);
+  if (error || !row) return fail(res, 500, "Your sign-in could not be read.", error);
+  if (!row.owner_totp_enabled_at) {
+    return res.status(409).json({ error: "Two-step sign-in is not on.", code: "not_enrolled" });
+  }
+
+  const spent = await spendCode(row, req.body?.code);
+  if (spent === "error") return fail(res, 500, "Your code could not be checked.");
+  if (spent === "used") return res.status(401).json(CODE_USED);
+  if (spent === "bad") return refuseSecondFactor(res, owner, "That code is not right.", "bad_code");
+
+  const audited = await recordOwnerAudit({ familyId: owner.familyId, action: "totp_disabled" });
+  if (!audited) return fail(res, 500, "The change could not be recorded. Try again.");
+
+  const { error: writeError } = await supabase
+    .from("families")
+    .update({ owner_totp_secret: null, owner_totp_enabled_at: null, owner_totp_last_step: null })
+    .eq("id", owner.familyId);
+  if (writeError) return fail(res, 500, "Two-step sign-in could not be turned off.", writeError);
+
+  secondFactorFailures.delete(owner.id);
+  res.json({ enrolled: false });
+});
+
 // ──────────────────────────────────────────── the doorstep: who gets in (M44)
 
 /**
@@ -483,13 +828,23 @@ ownerRouter.post("/door/invitations", async (req, res) => {
     return res.status(400).json({ error: "A valid email address is required." });
   }
 
+  /*
+    An exact match, not a pattern (security review 29 Sep, input-1). Raw,
+    `_` and `%` in the typed address were LIKE wildcards: `j_n@x.com` found
+    `jan@x.com`. `exactIlike` escapes them; an address with `*` in it (which
+    PostgREST cannot escape) matches nothing, exactly as if no family had it.
+  */
+  const pattern = exactIlike(email);
+
   // Somebody who already has a family does not need a founding invitation,
   // and minting one would create a second family under the same address.
-  const { data: already } = await supabase
-    .from("families")
-    .select("id")
-    .ilike("email", email)
-    .maybeSingle();
+  const { data: already } = pattern === null
+    ? { data: null }
+    : await supabase
+        .from("families")
+        .select("id")
+        .ilike("email", pattern)
+        .maybeSingle();
   if (already) return res.status(409).json({ error: "That address already has a family." });
 
   const token = generateFounderToken();
@@ -512,11 +867,14 @@ ownerRouter.post("/door/invitations", async (req, res) => {
   const link = `${env.frontendOrigin}/invite/${token}`;
   const sent = await sendFoundingInviteEmail(email, link);
 
-  // The request that produced this is answered.
-  await supabase
-    .from("invitation_requests")
-    .update({ status: "invited", handled_at: new Date().toISOString() })
-    .ilike("email", email);
+  // The request that produced this is answered — that address's request,
+  // and not every request a wildcard in it would have matched.
+  if (pattern !== null) {
+    await supabase
+      .from("invitation_requests")
+      .update({ status: "invited", handled_at: new Date().toISOString() })
+      .ilike("email", pattern);
+  }
 
   res.status(201).json({ id: data.id, email, link, sent: sent.success, expires_at: data.expires_at });
 });
@@ -627,13 +985,17 @@ ownerRouter.get("/fulfilment", async (_req, res) => {
   if (error) return fail(res, 500, "The queue could not be read.", error);
 
   /*
-    The delivery address, joined per archive (053, owner-directed).
+    Who the envelope is for, joined per archive (053, owner-directed) — and
+    whether there is an address to put on it, never the address itself.
 
-    This is a DELIBERATE exception to "no contact details on the owner
-    surface", and it is as narrow as the need: the first postcard wave is
-    fulfilled by hand off this queue, and whoever prints a card must address
-    its envelope. Only archives with a card currently in flight are read —
-    never the whole subscriber list — and the display DTOs are untouched.
+    This list used to carry every in-flight family's postal address, with no
+    step-up and no audit row: a lifted owner session got every queued
+    family's name and home in one request, and nothing showed it. The address
+    is half of what the print sheet guards (access-5), so it now leaves only
+    through GET /fulfilment/:id/print, one card at a time, behind the step-up
+    and a 'print' row in owner_audit_log. The queue keeps what it needs to be
+    worked: whose card, and a loud warning when the family has given no
+    address yet. Only archives with a card in flight are read.
   */
   const rows = (data ?? []) as unknown as {
     archive_id: string;
@@ -641,22 +1003,22 @@ ownerRouter.get("/fulfilment", async (_req, res) => {
     state: string;
   }[];
   const archives = [...new Set(rows.map((r) => r.archive_id))];
-  const addresses = new Map<string, { name: string | null; address: string | null }>();
+  const recipients = new Map<string, { name: string | null; has_address: boolean }>();
   if (archives.length) {
     const { data: subjects } = await supabase
       .from("settings")
       .select("archive_id, full_name, display_name, delivery_address")
       .in("archive_id", archives);
     for (const s of subjects ?? []) {
-      addresses.set(s.archive_id as string, {
+      recipients.set(s.archive_id as string, {
         name: (s.full_name as string) || (s.display_name as string) || null,
-        address: (s.delivery_address as string) ?? null,
+        has_address: typeof s.delivery_address === "string" && s.delivery_address.trim().length > 0,
       });
     }
   }
   const cards = ((data ?? []) as unknown as Record<string, unknown>[]).map((c) => ({
     ...c,
-    deliver_to: addresses.get(c.archive_id as string) ?? { name: null, address: null },
+    deliver_to: recipients.get(c.archive_id as string) ?? { name: null, has_address: false },
   }));
   /*
     Oldest-first, so the oldest card is the FIRST row. This read `rows.length - 1`
@@ -685,19 +1047,35 @@ ownerRouter.get("/fulfilment", async (_req, res) => {
  * a family that queues a physical print has, by that act, handed these exact
  * pixels to whoever prints it. There is no route that lists media, and a
  * card outside the in-flight states is refused.
+ *
+ * Content leaves here, so it asks what the export asks (access-5): a step-up
+ * in the last ten minutes, and a row in `owner_audit_log` before anything is
+ * sent. The photograph is not a Supabase signed URL any more (secrets-3,
+ * database-9): that was an hour-long bearer link into a private bucket which
+ * nothing here could take back — the pattern M165/F60 removed from her
+ * screen. It is served by the route below, behind the same two guards.
  */
-ownerRouter.get("/fulfilment/:id/print", async (req, res) => {
-  const { data: card, error } = await supabase
+const PRINTABLE_STATES = ["queued", "printing", "failed"];
+
+/** One card in the print queue, with the archive it belongs to. Null when it is not printable. */
+async function printableCard(id: string, columns: string) {
+  return supabase
     .from("nfc_cards")
-    .select(
-      "id, kind, state, archive_id, media_file_id, created_at, " +
-        "channel:channels!nfc_cards_channel_id_fkey(number, title, description), " +
-        "sender:people!nfc_cards_from_person_id_fkey(name, relationship), " +
-        "recipient:people!nfc_cards_to_person_id_fkey(name)"
-    )
-    .eq("id", req.params.id)
-    .in("state", ["queued", "printing", "failed"])
+    .select(columns)
+    .eq("id", id)
+    .in("state", PRINTABLE_STATES)
     .maybeSingle();
+}
+
+ownerRouter.get("/fulfilment/:id/print", requireOwnerStepUp, async (req, res) => {
+  const owner = res.locals.owner as FamilySession;
+  const { data: card, error } = await printableCard(
+    req.params.id as string,
+    "id, kind, state, archive_id, media_file_id, created_at, " +
+      "channel:channels!nfc_cards_channel_id_fkey(number, title, description), " +
+      "sender:people!nfc_cards_from_person_id_fkey(name, relationship), " +
+      "recipient:people!nfc_cards_to_person_id_fkey(name)"
+  );
 
   if (error) return fail(res, 500, "The card could not be read.", error);
   if (!card) {
@@ -705,18 +1083,31 @@ ownerRouter.get("/fulfilment/:id/print", async (req, res) => {
   }
 
   const row = card as unknown as Record<string, unknown>;
+  const archive = row.archive_id as string;
+
+  const audited = await recordOwnerAudit({
+    familyId: owner.familyId,
+    action: "print",
+    archiveId: archive,
+    cardId: row.id as string,
+  });
+  if (!audited) return fail(res, 500, "The print could not be recorded, so it was not opened.");
 
   const [{ data: subject }, media] = await Promise.all([
     supabase
       .from("settings")
       .select("full_name, display_name, delivery_address")
-      .eq("archive_id", row.archive_id as string)
+      .eq("archive_id", archive)
       .maybeSingle(),
     row.media_file_id
       ? supabase
           .from("media_files")
-          .select("storage_path")
+          .select("id")
           .eq("id", row.media_file_id as string)
+          // The card's own archive, like every other media read (CLAUDE.md).
+          // The composite key from 047 already forbids a card pointing
+          // elsewhere; this says so at the query too.
+          .eq("archive_id", archive)
           .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
@@ -724,12 +1115,8 @@ ownerRouter.get("/fulfilment/:id/print", async (req, res) => {
   const { data: archiveRow } = await supabase
     .from("archives")
     .select("created_at")
-    .eq("id", row.archive_id as string)
+    .eq("id", archive)
     .maybeSingle();
-
-  const photo_url = media.data
-    ? await signUrl(CHANNEL_MEDIA_BUCKET, media.data.storage_path as string)
-    : null;
 
   res.json({
     id: row.id,
@@ -743,8 +1130,68 @@ ownerRouter.get("/fulfilment/:id/print", async (req, res) => {
       address: (subject?.delivery_address as string) ?? null,
     },
     archive_since: (archiveRow?.created_at as string) ?? null,
-    photo_url,
+    // A backend address, never a storage one: the browser sees no bucket, no
+    // path and no project, and the step-up and the audit apply to the bytes.
+    photo_url: media.data ? `${env.publicUrl}/api/owner/fulfilment/${row.id as string}/photo` : null,
   });
+});
+
+const PRINT_PHOTO_TYPES: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
+
+/**
+ * The photograph on a card being printed, streamed from the private bucket
+ * (secrets-3). The same scope as the print sheet — one card, in the queue,
+ * its own archive — and the same step-up. Nothing is cached anywhere: the
+ * permission to see it ends when the card leaves the queue.
+ */
+ownerRouter.get("/fulfilment/:id/photo", requireOwnerStepUp, async (req, res) => {
+  const owner = res.locals.owner as FamilySession;
+  const { data: card, error } = await printableCard(req.params.id as string, "id, archive_id, media_file_id");
+  if (error) return fail(res, 500, "The card could not be read.", error);
+  const row = card as unknown as { id: string; archive_id: string; media_file_id: string | null } | null;
+  if (!row?.media_file_id) return res.status(404).json({ error: "That card has no photograph to print." });
+
+  const { data: media, error: mediaError } = await supabase
+    .from("media_files")
+    .select("storage_path")
+    .eq("id", row.media_file_id)
+    .eq("archive_id", row.archive_id)
+    .maybeSingle();
+  if (mediaError) return fail(res, 500, "The photograph could not be read.", mediaError);
+  const storagePath = (media as { storage_path?: string } | null)?.storage_path;
+  if (!storagePath) return res.status(404).json({ error: "That card has no photograph to print." });
+
+  const audited = await recordOwnerAudit({
+    familyId: owner.familyId,
+    action: "print_photo",
+    archiveId: row.archive_id,
+    cardId: row.id,
+  });
+  if (!audited) return fail(res, 500, "The print could not be recorded, so it was not opened.");
+
+  const file = await openMedia(CHANNEL_MEDIA_BUCKET, storagePath);
+  if (!file) return res.status(503).json({ error: "The photograph is unavailable right now." });
+
+  const dot = storagePath.lastIndexOf(".");
+  const extension = dot === -1 ? "" : storagePath.slice(dot).toLowerCase();
+  res.setHeader("Content-Type", PRINT_PHOTO_TYPES[extension] ?? "application/octet-stream");
+  res.setHeader("Cache-Control", "private, no-store");
+  if (file.size !== undefined) res.setHeader("Content-Length", String(file.size));
+
+  // Same two endings as /api/media: the source dies mid-file, or the viewer
+  // leaves. Either way the read is let go.
+  file.stream.on("error", (err) => {
+    console.error("[owner] print photo failed mid-response:", err);
+    res.destroy();
+  });
+  res.on("close", () => file.stream.destroy());
+  file.stream.pipe(res);
 });
 
 ownerRouter.post("/fulfilment/:id/sent", async (req, res) => {
@@ -957,14 +1404,16 @@ ownerRouter.post("/families/:id/invoice", async (req, res) => {
  *
  * Owner-only, like everything on this router: `requirePlatformOwner` runs
  * above, so a family admin reaching this path is refused before a byte of
- * anyone's photographs is read.
+ * anyone's photographs is read. And more than owner-only since access-5: the
+ * owner's password (and code) again within ten minutes, and an audit row.
  *
  * The response is committed the moment the first chunk goes out, so an error
  * after that cannot become a JSON body — it can only destroy the socket, and
  * the owner sees a truncated download rather than a zip that is quietly
  * missing half a family. Errors BEFORE the stream opens still answer properly.
  */
-ownerRouter.get("/families/:id/export", async (req, res) => {
+ownerRouter.get("/families/:id/export", requireOwnerStepUp, async (req, res) => {
+  const owner = res.locals.owner as FamilySession;
   const { data: family, error } = await supabase
     .from("families")
     .select(OWNER_FAMILY_COLUMNS)
@@ -979,6 +1428,20 @@ ownerRouter.get("/families/:id/export", async (req, res) => {
     // behind this credential to export.
     return res.status(409).json({ error: "That sign-in has no archive to export." });
   }
+
+  /*
+    Recorded before a byte leaves (access-5). A family's whole archive walking
+    off the platform with no trace of who took it, or when, is the one
+    outcome this row exists to rule out — so when the row cannot be written,
+    the export does not start.
+  */
+  const audited = await recordOwnerAudit({
+    familyId: owner.familyId,
+    action: "export",
+    targetFamilyId: (family as Record<string, unknown>).id as string,
+    archiveId: archive,
+  });
+  if (!audited) return fail(res, 500, "The export could not be recorded, so it did not start.");
 
   const stamp = new Date();
   const filename = `recall-archief-${stamp.toISOString().slice(0, 10)}.zip`;

@@ -585,12 +585,24 @@ export async function streamArchiveExport(
     .toUpperCase();
   const madeIn = `GEMAAKT IN ${monthYear}`;
   const template = await readFile(path.join(here, "..", "templates", "export", "begin-hier.html"), "utf8");
-  const page = template
-    .replace(/\{\{SUBJECT\}\}/g, escapeHtml(subjectName))
-    .replace(/\{\{MADE_ON\}\}/g, escapeHtml(madeOn))
-    .replace(
-      /\{\{ARCHIVE_JSON\}\}/g,
-      inlineJson({
+  /*
+    One pass, and the values go in through a function (security review 29 Sep,
+    input-3).
+
+    A replacement STRING is not literal: `String.replace` expands `$&`, `$'`,
+    `` $` `` and `$$` inside it. The values here are words a family typed — her
+    name, a caption, a channel title — so a caption reading "cost $'s" pasted
+    the rest of the template into the page's JSON and the archive page opened
+    blank. A function's return value is inserted as it is.
+
+    One pass rather than three chained ones for the same reason: the second
+    pass used to run over the first one's output, so a name containing
+    "{{ARCHIVE_JSON}}" would have been filled in too.
+  */
+  const fills: Record<string, string> = {
+    SUBJECT: escapeHtml(subjectName),
+    MADE_ON: escapeHtml(madeOn),
+    ARCHIVE_JSON: inlineJson({
         subject: subjectName,
         made_on: madeOn,
         made_in: madeIn,
@@ -623,8 +635,9 @@ export async function streamArchiveExport(
         contributor_count: pageContributors.length,
         contributors: pageContributors,
         channels: pageChannels,
-      })
-    );
+      }),
+  };
+  const page = template.replace(/\{\{(SUBJECT|MADE_ON|ARCHIVE_JSON)\}\}/g, (_match, key: string) => fills[key]);
 
   archive.append(page, { name: `${root}/${PAGE_NAME}` });
   archive.append(

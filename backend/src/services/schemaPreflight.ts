@@ -23,6 +23,10 @@ import {
   SETTINGS_ADMIN_COLUMNS,
   FAMILY_PAYMENT_COLUMNS,
   CONSENT_COLUMNS,
+  FAMILY_SIGN_IN_COLUMNS,
+  OWNER_SECOND_FACTOR_COLUMNS,
+  OWNER_AUDIT_COLUMNS,
+  PIN_COUNTER_COLUMNS,
 } from "./dto.js";
 
 /**
@@ -76,12 +80,75 @@ export const CHECKED_SELECTS: ReadonlyArray<{ table: string; columns: string; la
   { table: "settings", columns: SETTINGS_ADMIN_COLUMNS, label: "SETTINGS_ADMIN_COLUMNS" },
   { table: "families", columns: FAMILY_PAYMENT_COLUMNS, label: "FAMILY_PAYMENT_COLUMNS" },
   { table: "archive_consents", columns: CONSENT_COLUMNS, label: "CONSENT_COLUMNS" },
+  { table: "families", columns: FAMILY_SIGN_IN_COLUMNS, label: "FAMILY_SIGN_IN_COLUMNS" },
+  { table: "families", columns: OWNER_SECOND_FACTOR_COLUMNS, label: "OWNER_SECOND_FACTOR_COLUMNS" },
+  { table: "owner_audit_log", columns: OWNER_AUDIT_COLUMNS, label: "OWNER_AUDIT_COLUMNS" },
+  { table: "people", columns: PIN_COUNTER_COLUMNS, label: "PIN_COUNTER_COLUMNS" },
+];
+
+/** A nil id: a counter called with it updates no row. */
+const NO_ROW = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * The database functions this build calls, each with arguments that make the
+ * call a no-op, so asking changes nothing.
+ *
+ * A column list cannot see a function, and a function that is missing — or
+ * still has the shape an earlier migration gave it — fails exactly like a
+ * missing column: every sign-in refused (064), every public email held back
+ * (066), and neither says "migration". PostgREST resolves an rpc by its
+ * argument names, so passing every argument the code passes checks the
+ * signature too: before 064, `record_pin_failure` has no `p_ceiling` and the
+ * call is refused.
+ *
+ * Why these are no-ops: the counters UPDATE the row whose id they are given,
+ * and no row has the nil id (the claim finds no row and returns nothing). `claim_mail_send` with a limit of 0 answers "not
+ * allowed" before it inserts anything; the one thing it does first is prune
+ * rows older than a day, which every real call does anyway.
+ * `security_posture_report` (067) is asked separately, below, because its
+ * answer is read as well as its existence.
+ */
+export const CHECKED_FUNCTIONS: ReadonlyArray<{ name: string; args: Record<string, unknown>; migration: string }> = [
+  {
+    name: "record_family_password_failure",
+    migration: "064_sign_in_hardening.sql",
+    args: { p_family: NO_ROW, p_max: 1, p_lockout: "0 minutes", p_ceiling: "0 minutes" },
+  },
+  {
+    name: "begin_family_password_attempt",
+    migration: "064_sign_in_hardening.sql",
+    args: { p_family: NO_ROW, p_max: 1, p_lockout: "0 minutes", p_ceiling: "0 minutes" },
+  },
+  {
+    name: "record_pin_failure",
+    migration: "064_sign_in_hardening.sql",
+    args: { p_person: NO_ROW, p_archive: NO_ROW, p_max: 1, p_lockout: "0 minutes", p_ceiling: "0 minutes" },
+  },
+  {
+    name: "claim_mail_send",
+    migration: "066_mail_throttle.sql",
+    args: {
+      p_recipient_hash: "schema-preflight",
+      p_template: "schema-preflight",
+      p_counted_templates: [],
+      p_recipient_limit: 0,
+      p_recipient_window: "1 hour",
+      p_global_limit: 0,
+      p_global_window: "1 day",
+    },
+  },
 ];
 
 export interface PreflightFailure {
   label: string;
   table: string;
   message: string;
+  /**
+   * What kind of mismatch. Absent means a column list (the original check);
+   * "function" is a database function the code calls; "posture" is the
+   * access check below. All refuse the same way.
+   */
+  kind?: "columns" | "function" | "posture";
 }
 
 /**
@@ -92,6 +159,9 @@ export interface PreflightFailure {
  * return. A missing column comes back as an error rather than as empty data,
  * which is the distinction that matters: absent and broken must not look
  * alike (the same rule the display's own guards live by).
+ *
+ * Then one more question of the same weight: is the database still deny-all
+ * (checkSecurityPosture, below)?
  */
 export async function checkSchema(): Promise<PreflightFailure[]> {
   const failures: PreflightFailure[] = [];
@@ -101,22 +171,144 @@ export async function checkSchema(): Promise<PreflightFailure[]> {
     if (error) failures.push({ label, table, message: error.message });
   }
 
+  for (const { name, args, migration } of CHECKED_FUNCTIONS) {
+    const { error } = await supabase.rpc(name, args);
+    if (error) failures.push({ kind: "function", label: name, table: migration, message: error.message });
+  }
+
+  failures.push(...(await checkSecurityPosture()));
+
   return failures;
+}
+
+/** The function migration 067 installs; the name the failures carry. */
+export const POSTURE_REPORT = "security_posture_report";
+
+interface PostureRow {
+  problem: string;
+  object: string;
+  detail: string;
+}
+
+/**
+ * Is the database still deny-all?
+ *
+ * RLS enabled with no policy on every table was the product's only lock for
+ * its first two months, and nothing ever looked at it after a migration ran
+ * (29 Sep 2026 review, finding 23). Migration 067 took anon's and
+ * authenticated's grants back — a second lock — and installed
+ * `security_posture_report()`, which lists every departure: a table without
+ * RLS, any policy in public, any privilege those two roles hold. Healthy is
+ * an empty answer.
+ *
+ * A departure is reported like a missing column, and so is a missing
+ * report: before 067 has run the function does not exist, and "we could not
+ * tell" must not read as "fine" — the same rule as absent-versus-broken
+ * above. But it never stops the server (bootDecision): it is logged at error
+ * level, in every environment, and the display keeps its API.
+ */
+export async function checkSecurityPosture(): Promise<PreflightFailure[]> {
+  const { data, error } = await supabase.rpc(POSTURE_REPORT);
+
+  if (error) {
+    return [{ kind: "posture", label: POSTURE_REPORT, table: "-", message: error.message }];
+  }
+  if (!Array.isArray(data)) {
+    return [
+      { kind: "posture", label: POSTURE_REPORT, table: "-", message: "answered with something other than a list" },
+    ];
+  }
+
+  return (data as PostureRow[]).map((row) => ({
+    kind: "posture",
+    label: row.problem,
+    table: row.object,
+    message: row.detail,
+  }));
 }
 
 /** The sentence a person reads at 2am, written for the person who did not write this. */
 export function describeFailures(failures: PreflightFailure[]): string {
-  const lines = failures.map((f) => `  ${f.label} (table "${f.table}") — ${f.message}`);
-  return [
-    "This build asks the database for columns it does not have.",
-    "",
-    ...lines,
-    "",
-    "Almost always this means a migration in supabase/migrations/ has not been",
-    "run yet. Apply the outstanding migrations. Until then, every route that",
-    "uses the column above answers 500 — and that failure does not look like a",
-    "migration, which is why this says so here instead.",
-  ].join("\n");
+  const columns = failures.filter((f) => f.kind !== "posture" && f.kind !== "function");
+  const functions = failures.filter((f) => f.kind === "function");
+  const posture = failures.filter((f) => f.kind === "posture");
+  const parts: string[] = [];
+
+  if (columns.length || functions.length) {
+    parts.push(
+      columns.length && functions.length
+        ? "This build asks the database for columns and functions it does not have."
+        : functions.length
+          ? "This build calls database functions the database does not have."
+          : "This build asks the database for columns it does not have.",
+      "",
+      ...columns.map((f) => `  ${f.label} (table "${f.table}") — ${f.message}`),
+      ...functions.map((f) => `  ${f.label}() (installed by ${f.table}) — ${f.message}`),
+      "",
+      "Almost always this means a migration in supabase/migrations/ has not been",
+      "run yet. Apply the outstanding migrations. Until then, every route that",
+      "uses what is named above fails, usually with a 500 — and that failure does",
+      "not look like a migration, which is why this says so here instead."
+    );
+  }
+
+  if (posture.length) {
+    if (parts.length) parts.push("");
+    const unanswered = posture.some((f) => f.label === POSTURE_REPORT);
+    parts.push(
+      "The database is not deny-all, or cannot say whether it is.",
+      "",
+      ...posture.map((f) =>
+        f.label === POSTURE_REPORT
+          ? `  ${f.label}() — ${f.message}`
+          : `  ${f.label}: ${f.table} — ${f.message}`
+      ),
+      ""
+    );
+    parts.push(
+      ...(unanswered
+        ? [
+            "The report is installed by supabase/migrations/067_revoke_default_grants.sql.",
+            "Run that migration; until then nothing checks who else can read the tables.",
+          ]
+        : [
+            "Every table in public needs row level security with no policy, and anon and",
+            "authenticated must hold nothing (067). A new table was probably created",
+            "without `enable row level security`, or a grant came back. Fix it with a",
+            "migration in supabase/migrations/.",
+          ])
+    );
+  }
+
+  return parts.join("\n");
+}
+
+/**
+ * What the boot does with the preflight's answer.
+ *
+ * A missing column or function refuses in production, as it always has: it
+ * arrives with a deploy, and a NEW revision that fails to become ready
+ * leaves the previous one serving.
+ *
+ * A posture departure never refuses. It arrives out of band — a later
+ * migration, a table or extension added from the dashboard — and the
+ * preflight runs on every container start, not only a new deploy: Cloud Run
+ * replacing its one warm instance, scaling out, or restarting after a crash
+ * starts the revision ALREADY serving, and there is no previous revision
+ * behind it. Refusing there took api.recall.family down, and Christine's
+ * display with it (M186: her screen runs against that API), over a
+ * hygiene alarm. So it is logged at error level, loudly, with the whole
+ * report, and the server serves.
+ */
+export type BootDecision = "serve" | "warn" | "refuse";
+
+export function bootDecision(
+  failures: PreflightFailure[],
+  env: { RECALL_ENV?: string; NODE_ENV?: string } = process.env
+): BootDecision {
+  if (!failures.length) return "serve";
+  const schemaMismatch = failures.some((f) => f.kind !== "posture");
+  return schemaMismatch && mustRefuseOnMismatch(env) ? "refuse" : "warn";
 }
 
 /**

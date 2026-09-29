@@ -1,4 +1,4 @@
-import { Router, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { randomBytes } from "node:crypto";
 import { supabase } from "../config/supabase.js";
@@ -34,9 +34,11 @@ import {
   sendVerificationEmail,
   sendInvitationRequestReceipt,
   sendInvitationRequestNotice,
+  type EmailResult,
 } from "../services/email.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { fail } from "../lib/errors.js";
+import { exactIlike } from "../lib/exactIlike.js";
 import { parseConsent, recordConsent } from "../services/consent.js";
 import argon2 from "argon2";
 import {
@@ -70,6 +72,39 @@ const publicLimiter = rateLimit({
 });
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/*
+ * How long a typed field may be (input-5, 29 Sep 2026). An address past 254
+ * characters cannot be delivered (RFC 5321); a name past 120 is not a name.
+ * The forms carry the same limits, so a person typing never meets these —
+ * only a script does.
+ */
+const MAX_EMAIL = 254;
+const MAX_NAME = 120;
+const MAX_RELATIONSHIP = 80;
+const MAX_PLACE = 200;
+
+/** The typed address, trimmed and lower-cased, or null when it is not one. */
+function validEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  if (email.length > MAX_EMAIL || !EMAIL_SHAPE.test(email)) return null;
+  return email;
+}
+
+/**
+ * Every form here posts a JSON object. Anything else — no body, a bare
+ * string, an array — is refused in words, before a handler reads a field and
+ * a missing body surfaces as a 500. Mounted per route, after the route's own
+ * gate: an anonymous call to an admin route is still told 401, not 400.
+ */
+function requireObjectBody(req: Request, res: Response, next: NextFunction) {
+  const body: unknown = req.body;
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    return res.status(400).json({ error: "The request is missing its details." });
+  }
+  next();
+}
 
 /**
  * One answer for every address, taken or free (M19). The body is identical
@@ -142,7 +177,7 @@ async function createWebInstallation(archiveId: string, label: string): Promise<
  * gentle dead end. No oracle: a stranger guessing tokens learns nothing from
  * the difference between "never existed" and "used last week".
  */
-onboardingRouter.post("/founding/check", publicLimiter, async (req, res) => {
+onboardingRouter.post("/founding/check", publicLimiter, requireObjectBody, async (req, res) => {
   const token = normaliseFounderToken(req.body?.token);
   const dead = () => res.status(404).json({ error: "This invitation is not valid any more." });
   if (!token) return dead();
@@ -170,15 +205,20 @@ onboardingRouter.post("/founding/check", publicLimiter, async (req, res) => {
  * caring for someone with dementia, which is precisely the targeting signal
  * a scam aimed at carers wants.
  *
- * Asking twice updates the first request rather than stacking a second, and
- * that is invisible from out here.
+ * Asking twice changes nothing (access-9, 29 Sep 2026). This used to upsert
+ * on the address, which let anyone who knew somebody's email replace that
+ * person's name and note with their own words and put a request the owner
+ * had already invited or dismissed back to "pending". The first request is
+ * the one kept; a second for the same address is answered exactly as the
+ * first was, writes nothing, and mails nobody — so it can neither overwrite
+ * a stranger's request nor be used to send them another receipt.
  */
-onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
-  const { email, name, note, interested_tier, billing_period, relationship, preferred_language } =
-    req.body ?? {};
+onboardingRouter.post("/founding/request", publicLimiter, requireObjectBody, async (req, res) => {
+  const { name, note, interested_tier, billing_period, relationship, preferred_language } = req.body;
   const ALWAYS = { ok: true } as const;
 
-  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
+  const email = validEmail(req.body.email);
+  if (!email) {
     return res.status(400).json({ error: "A valid email address is required." });
   }
 
@@ -197,19 +237,27 @@ onboardingRouter.post("/founding/request", publicLimiter, async (req, res) => {
   const language = LANGS.includes(String(preferred_language)) ? String(preferred_language) : null;
 
   const row = {
-    email: email.trim().toLowerCase(),
-    name: typeof name === "string" ? name.trim().slice(0, 120) || null : null,
+    email,
+    name: typeof name === "string" ? name.trim().slice(0, MAX_NAME) || null : null,
     note: typeof note === "string" ? note.trim().slice(0, 1000) || null : null,
     status: "pending",
     interested_tier: tier,
     billing_period: period,
     relationship:
-      typeof relationship === "string" ? relationship.trim().slice(0, 80) || null : null,
+      typeof relationship === "string"
+        ? relationship.trim().slice(0, MAX_RELATIONSHIP) || null
+        : null,
     preferred_language: language,
   };
-  const { error } = await supabase
-    .from("invitation_requests")
-    .upsert(row, { onConflict: "email" });
+  // Insert only. The unique address (033) is the referee: a second request
+  // for it is refused by the database, not merged into the first.
+  const { error } = await supabase.from("invitation_requests").insert(row);
+
+  // An address that already asked: nothing written, nothing sent, and the
+  // same answer a first request gets.
+  if (error && (error as { code?: string }).code === "23505") {
+    return res.json(ALWAYS);
+  }
 
   // The same answer either way, including when the write failed: a stranger
   // learns nothing about this platform's internals from a form. The failure
@@ -251,19 +299,25 @@ async function notifyPlatformOwner(request: { email: string; name: string | null
  * turn "prove you can read this inbox" into "prove you can read this
  * response", which is nothing at all.
  */
-onboardingRouter.post("/verify-email/send", publicLimiter, async (req, res) => {
-  const { email, name } = req.body ?? {};
-  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
+onboardingRouter.post("/verify-email/send", publicLimiter, requireObjectBody, async (req, res) => {
+  // A `name` may still arrive from older forms and is ignored: the mail
+  // greets nobody by name, because nothing typed here is proven yet (input-2).
+  const normalisedEmail = validEmail(req.body.email);
+  if (!normalisedEmail) {
     return res.status(400).json({ error: "A valid email address is required." });
   }
-  const normalisedEmail = email.trim().toLowerCase();
-  const greeting = typeof name === "string" && name.trim() ? firstName(name) : "there";
 
-  const { data: existing } = await supabase
-    .from("families")
-    .select("id")
-    .ilike("email", normalisedEmail)
-    .maybeSingle();
+  /*
+   * An exact, case-insensitive match. The typed address used to go to ilike
+   * as a pattern, so `_` and `%` were wildcards and `j_n@x.com` found
+   * jan@x.com's family. An address carrying `*` (PostgREST's other wildcard,
+   * which cannot be escaped) matches no family at all, and is answered as a
+   * free address — which is what it is to every family on file.
+   */
+  const pattern = exactIlike(normalisedEmail);
+  const { data: existing } = pattern
+    ? await supabase.from("families").select("id").ilike("email", pattern).maybeSingle()
+    : { data: null };
 
   /*
    * An address already in use gets the same answer as a free one (M19).
@@ -276,34 +330,83 @@ onboardingRouter.post("/verify-email/send", publicLimiter, async (req, res) => {
    * The person who genuinely owns the address is not left stranded: they are
    * mailed instead, at the address in question, which tells the right human
    * being and nobody else.
+   *
+   * Both branches answer a mail's outcome the same way, too. A taken address
+   * used to be told "sent" whatever happened while a free one heard 502 when
+   * its code failed to go — so with mail down, or an address throttled, the
+   * status code alone said which addresses had a family. Now either branch
+   * is 502 only when its mail genuinely failed, 429 when the limit held it
+   * back, and "sent" only when it went (answerSend).
    */
   if (existing) {
-    await sendAccountExistsEmail(normalisedEmail, greeting);
-    return res.json(VERIFICATION_SENT);
+    const told = await sendAccountExistsEmail(normalisedEmail);
+    return answerSend(res, told);
   }
 
   const code = generateInviteCode();
 
-  // A fresh send replaces any code still in flight for this address.
-  await supabase.from("email_verifications").delete().eq("email", normalisedEmail);
+  const { data: fresh, error } = await supabase
+    .from("email_verifications")
+    .insert({
+      email: normalisedEmail,
+      code_hash: hashVerificationCode(code),
+      expires_at: verificationExpiry(),
+      purpose: "signup",
+    })
+    .select("id, created_at")
+    .single();
+  if (error || !fresh?.id) return fail(res, 500, "The code could not be prepared.", error);
 
-  const { error } = await supabase.from("email_verifications").insert({
-    email: normalisedEmail,
-    code_hash: hashVerificationCode(code),
-    expires_at: verificationExpiry(),
-    purpose: "signup",
-  });
-  if (error) return fail(res, 500, "The code could not be prepared.", error);
+  const emailed = await sendVerificationEmail(normalisedEmail, code);
 
-  const emailed = await sendVerificationEmail(normalisedEmail, greeting, code);
+  /*
+   * A fresh code replaces any still in flight — but only once it has
+   * actually gone out. Deleting first meant a send the mail limit held back
+   * (066) still killed the code the person was holding, and a fourth "send
+   * again" inside the hour would have left them with none that worked. A
+   * code that was never mailed is removed instead.
+   *
+   * Only OLDER codes are removed, never "every code but mine": two sends
+   * overlapping (a double tap, or "send again" while the first was still
+   * going) each deleted the other's, and the person was left with two mails
+   * and no code that worked. Older-than-mine can never remove a newer row,
+   * so the last code sent always survives.
+   */
+  if (emailed.success) {
+    let older = supabase.from("email_verifications").delete().eq("email", normalisedEmail);
+    older = fresh.created_at ? older.lt("created_at", fresh.created_at) : older.neq("id", fresh.id);
+    await older;
+  } else {
+    await supabase.from("email_verifications").delete().eq("id", fresh.id);
+  }
+  return answerSend(res, emailed);
+});
 
-  if (!emailed.success) {
+/**
+ * One answer per mail outcome, whichever mail it was (M19).
+ *
+ * A send the limit held back is said so, plainly. It used to be answered
+ * "sent", and anyone could make that true of somebody else's address: three
+ * requests an hour spent that address's budget, and the person's own code
+ * then "went" and never arrived while the page waited for it. The honest
+ * answer gives nothing away — the code and the account-exists notice share
+ * one budget (services/email.ts RECIPIENT_POOLS) and the daily cap is the
+ * same for both, so a free address and a taken one are held back alike.
+ */
+const TOO_MANY_SENT = {
+  error: "Too many codes have been sent to this address. Wait an hour and try again.",
+  code: "too_many_sent",
+};
+
+function answerSend(res: Response, result: EmailResult) {
+  if (result.throttled) return res.status(429).json(TOO_MANY_SENT);
+  if (!result.success) {
     return res.status(502).json({
       error: "The code could not be emailed. Check the address and try again.",
     });
   }
-  res.json(VERIFICATION_SENT);
-});
+  return res.json(VERIFICATION_SENT);
+}
 
 /*
  * Answering the code mints a receipt: a 128-bit secret handed to the browser
@@ -314,10 +417,10 @@ onboardingRouter.post("/verify-email/send", publicLimiter, async (req, res) => {
  * could answer yes to for the next half hour, from any browser, using only
  * the address. The receipt is what makes the proof belong to its holder.
  */
-onboardingRouter.post("/verify-email/check", publicLimiter, async (req, res) => {
-  const code = normaliseInviteCode(req.body?.code);
-  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-  if (!code || !EMAIL_SHAPE.test(email)) {
+onboardingRouter.post("/verify-email/check", publicLimiter, requireObjectBody, async (req, res) => {
+  const code = normaliseInviteCode(req.body.code);
+  const email = validEmail(req.body.email);
+  if (!code || !email) {
     return res.status(400).json({ error: "That is not a valid code." });
   }
 
@@ -356,9 +459,8 @@ onboardingRouter.post("/verify-email/check", publicLimiter, async (req, res) => 
  * signer's relationship to them. Either way the signer owns the archive and
  * manages it — your rule: the first contributor is the admin.
  */
-onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
-  const { about, your_name, email, subject, relationship, receipt, pin, founder_token } =
-    req.body ?? {};
+onboardingRouter.post("/sign-up", publicLimiter, requireObjectBody, async (req, res) => {
+  const { about, your_name, subject, relationship, receipt, pin, founder_token } = req.body;
 
   if (about !== "me" && about !== "someone") {
     return res.status(400).json({ error: "Say whose archive this is." });
@@ -366,8 +468,15 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   if (typeof your_name !== "string" || !your_name.trim()) {
     return res.status(400).json({ error: "Your name is required." });
   }
-  if (typeof email !== "string" || !EMAIL_SHAPE.test(email.trim())) {
+  if (your_name.trim().length > MAX_NAME) {
+    return res.status(400).json({ error: "Your name is too long." });
+  }
+  const normalisedEmail = validEmail(req.body.email);
+  if (!normalisedEmail) {
     return res.status(400).json({ error: "A valid email address is required." });
+  }
+  if (relationship != null && (typeof relationship !== "string" || relationship.length > MAX_RELATIONSHIP)) {
+    return res.status(400).json({ error: "The relationship is too long." });
   }
   if (!isValidPinFormat(pin)) {
     return res.status(400).json({ error: "Choose a 6-digit PIN." });
@@ -382,10 +491,15 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
   if (!subjectName) {
     return res.status(400).json({ error: "The person's name is required." });
   }
+  if (subjectName.length > MAX_NAME) {
+    return res.status(400).json({ error: "The person's name is too long." });
+  }
   const birthDate = validDate(subject?.birth_date);
   const location = typeof subject?.location === "string" ? subject.location.trim() : "";
+  if (location.length > MAX_PLACE) {
+    return res.status(400).json({ error: "The location is too long." });
+  }
 
-  const normalisedEmail = email.trim().toLowerCase();
   const presentedReceipt = normaliseReceipt(receipt);
   if (!presentedReceipt) return refuseSignup(res);
 
@@ -516,7 +630,7 @@ onboardingRouter.post("/sign-up", publicLimiter, async (req, res) => {
  * The response always carries each code so the admin can hand it over in
  * person when the email does not arrive; the code is single-use either way.
  */
-onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), requireObjectBody, async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
 
@@ -535,12 +649,20 @@ onboardingRouter.post("/invites", requireRole(CAN_MANAGE_PEOPLE), async (req, re
   const results = [];
   for (const invite of invites) {
     const name = typeof invite?.name === "string" ? invite.name.trim() : "";
-    const email = typeof invite?.email === "string" ? invite.email.trim().toLowerCase() : "";
-    const rel = typeof invite?.relationship === "string" ? invite.relationship.trim() : null;
+    const typed = typeof invite?.email === "string" ? invite.email.trim().toLowerCase() : "";
+    const email = validEmail(typed);
+    const rel =
+      typeof invite?.relationship === "string"
+        ? invite.relationship.trim().slice(0, MAX_RELATIONSHIP) || null
+        : null;
     const personId = typeof invite?.person_id === "string" ? invite.person_id.trim() : null;
 
-    if (!name || !EMAIL_SHAPE.test(email)) {
-      results.push({ email, sent: false, error: "A name and a valid email are needed." });
+    if (!name || !email) {
+      results.push({ email: typed.slice(0, MAX_EMAIL), sent: false, error: "A name and a valid email are needed." });
+      continue;
+    }
+    if (name.length > MAX_NAME) {
+      results.push({ email, sent: false, error: "That name is too long." });
       continue;
     }
 
@@ -811,7 +933,7 @@ function presentedSecret(body: Record<string, unknown> | undefined) {
  * already targeted for it. A member can read those after joining, through
  * routes that require a session.
  */
-onboardingRouter.post("/join/lookup", publicLimiter, async (req, res) => {
+onboardingRouter.post("/join/lookup", publicLimiter, requireObjectBody, async (req, res) => {
   const secret = presentedSecret(req.body);
   if (!secret) return res.status(400).json({ error: "That is not a valid code." });
 
@@ -843,16 +965,22 @@ onboardingRouter.post("/join/lookup", publicLimiter, async (req, res) => {
  * Joining: the code proves the email, the PIN protects the profile on shared
  * screens, and the name is theirs to correct — the inviter only guessed it.
  */
-onboardingRouter.post("/join/complete", publicLimiter, async (req, res) => {
+onboardingRouter.post("/join/complete", publicLimiter, requireObjectBody, async (req, res) => {
   const secret = presentedSecret(req.body);
   if (!secret) return res.status(400).json({ error: "That is not a valid code." });
 
-  const { pin, name, address } = req.body ?? {};
+  const { pin, name, address } = req.body;
   if (!isValidPinFormat(pin)) {
     return res.status(400).json({ error: "Choose a 6-digit PIN." });
   }
   if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ error: "Your name is required." });
+  }
+  if (name.trim().length > MAX_NAME) {
+    return res.status(400).json({ error: "Your name is too long." });
+  }
+  if (address != null && (typeof address !== "string" || address.trim().length > MAX_PLACE)) {
+    return res.status(400).json({ error: "The address is too long." });
   }
 
   const invitation = await findLiveInvitation(secret);

@@ -14,14 +14,15 @@ import {
 } from "../middleware/auth.js";
 import { normaliseSecret, verifySecret, LANDING_PATH } from "../services/accessCodes.js";
 import {
+  checkPin,
+  clearPinFailures,
   isLocked,
   isValidPinFormat,
-  verifyPin,
-  LOCKOUT_MINUTES,
-  MAX_FAILED_ATTEMPTS,
+  recordPinFailure,
 } from "../services/pins.js";
 import { env } from "../config/env.js";
 import {
+  DUMMY_PASSWORD_HASH,
   readFamilySession,
   revokeSession,
   revokeSessionByToken,
@@ -30,6 +31,7 @@ import {
   FAMILY_COOKIE,
 } from "../services/familyAuth.js";
 import { fail } from "../lib/errors.js";
+import { exactIlike } from "../lib/exactIlike.js";
 
 export const authRouter = Router();
 
@@ -53,20 +55,43 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
   const reject = () => res.status(401).json({ error: "Invalid credentials." });
   if (typeof username !== "string" || !username.trim() || !normalised) return reject();
 
-  const { data, error } = await supabase
-    .from("installations")
-    .select("id, secret_hash, revoked_at, archive_id")
-    .ilike("username", username.trim())
-    .maybeSingle();
+  /*
+   * Still mounted, on purpose: the operator scripts (setup.mjs,
+   * scratch-family.mjs, the seed families) mint installation codes this door
+   * accepts. So it gets the discipline of the family doors instead.
+   *
+   * The username is matched exactly, ignoring case — raw, `_` and `%` were
+   * wildcards and one pattern could stand for any installation (authn-2). A
+   * `*` cannot be matched exactly, so it matches nothing.
+   */
+  const pattern = exactIlike(username.trim());
+  type InstallationRow = { id: string; secret_hash: string; revoked_at: string | null; archive_id: string | null };
+  let data: InstallationRow | null = null;
+  if (pattern) {
+    const { data: row, error } = await supabase
+      .from("installations")
+      .select("id, secret_hash, revoked_at, archive_id")
+      .ilike("username", pattern)
+      .maybeSingle();
+    if (error) return fail(res, 500, "Could not sign in.", error);
+    data = row as InstallationRow | null;
+  }
 
-  if (error) return fail(res, 500, "Could not sign in.", error);
-  if (!data || data.revoked_at) return reject();
-  if (!(await verifySecret(data.secret_hash, normalised))) return reject();
+  /*
+   * The work is comparable whether or not the username exists (SKEPTIC
+   * authn). Returning at once for a missing or revoked row made "no such
+   * installation" measurably faster than "wrong code", and the operator
+   * scripts choose readable usernames — so the timing answered which ones
+   * exist. The dummy hash runs the full computation and matches nothing.
+   */
+  const usable = data && !data.revoked_at ? data : null;
+  const ok = await verifySecret(usable?.secret_hash ?? DUMMY_PASSWORD_HASH, normalised);
+  if (!usable || !ok) return reject();
 
   await supabase
     .from("installations")
     .update({ last_used_at: new Date().toISOString() })
-    .eq("id", data.id);
+    .eq("id", usable.id);
 
   /*
    * A machine signing in as an installation is re-deciding what this browser
@@ -87,8 +112,8 @@ authRouter.post("/installation/sign-in", strictLimiter, async (req, res) => {
   // The archive travels with the machine, so every later request knows whose
   // home it is answering without asking the database again.
   issueDeviceCookie(res, {
-    installationId: data.id,
-    archiveId: (data.archive_id as string | null) ?? undefined,
+    installationId: usable.id,
+    archiveId: usable.archive_id ?? undefined,
   });
   res.json({ ok: true });
 });
@@ -133,8 +158,11 @@ authRouter.get("/profiles", requireDevice, async (req, res) => {
       name: p.name,
       relationship: p.relationship,
       role: p.role as Role,
-      // Whether a PIN is needed, never the PIN itself.
-      requires_pin: !!p.pin_hash,
+      // Whether a PIN is needed, never the PIN itself. Only the subject ever
+      // opens without one (access-3): a co-author or admin with no PIN yet
+      // is not PIN-free, it is unclaimed, and unlock refuses it — so it must
+      // not look like the face the display falls back to.
+      requires_pin: p.role !== "user" || !!p.pin_hash,
       locked: isLocked(p.locked_until),
       /*
        * The backend media URL, not a signed Supabase one (M165/F60).
@@ -195,40 +223,51 @@ authRouter.post("/profiles/:id/unlock", strictLimiter, requireDevice, async (req
     return res.status(404).json({ error: "Profile not found." });
   }
 
+  /*
+   * Only the subject opens without a PIN (access-3).
+   *
+   * "A profile with no PIN opens straight away" was written for her: her
+   * screen greets her, and she never types a code. But a person created as
+   * `user` and later promoted keeps a null `pin_hash`, and this door then
+   * opened a co-author or an admin with no PIN at all, on any paired
+   * device. Anyone else without a PIN gets the chooser's own answer for a
+   * profile nobody has claimed yet.
+   */
+  if (person.role !== "user" && !person.pin_hash) {
+    return res.status(403).json({ error: "This profile has not been claimed yet." });
+  }
+
   if (isLocked(person.locked_until)) {
     return res.status(429).json({ error: "This profile is temporarily locked. Try again later." });
   }
 
+  let legacyPin: { pin: string } | null = null;
   if (person.pin_hash) {
-    if (!isValidPinFormat(pin) || !(await verifyPin(person.pin_hash, pin))) {
+    const check = isValidPinFormat(pin)
+      ? await checkPin(person.pin_hash, pin)
+      : { ok: false, legacy: false };
+    if (!check.ok) {
       // One database move (037): the increment and the lockout decision are
       // a single UPDATE, so simultaneous wrong guesses each cost an attempt
-      // instead of overwriting each other's count. A guess that could not be
-      // counted fails closed — free guesses are what the counter prevents.
-      const { data, error: countError } = await supabase.rpc("record_pin_failure", {
-        p_person: person.id,
-        p_archive: archive,
-        p_max: MAX_FAILED_ATTEMPTS,
-        p_lockout: `${LOCKOUT_MINUTES} minutes`,
-      });
-      if (countError) {
-        return fail(res, 503, "Verification is not possible right now.", countError);
+      // instead of overwriting each other's count — and since 064 each
+      // consecutive lock doubles the next. A guess that could not be counted
+      // fails closed — free guesses are what the counter prevents.
+      const counted = await recordPinFailure(person, archive);
+      if (!counted) {
+        return fail(res, 503, "Verification is not possible right now.", { person: person.id });
       }
-      const lock = ((Array.isArray(data) ? data[0] : data) as { locked?: boolean } | null)
-        ?.locked === true;
 
       return res.status(401).json({
-        error: lock ? "Too many attempts. Profile locked for 15 minutes." : "Incorrect code.",
+        error: counted.locked
+          ? "Too many attempts. This profile is locked for a while — try again later."
+          : "Incorrect code.",
       });
     }
+    if (check.legacy) legacyPin = { pin: pin as string };
   }
 
   const now = new Date().toISOString();
-  await supabase
-    .from("people")
-    .update({ failed_pin_attempts: 0, locked_until: null, status: "active", last_seen_at: now })
-    .eq("id", person.id)
-    .eq("archive_id", archive);
+  await clearPinFailures(person.id, archive, legacyPin, { status: "active", last_seen_at: now });
 
   const role = person.role as Role;
   issueProfileCookie(res, {

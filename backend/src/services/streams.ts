@@ -1,4 +1,5 @@
 import { supabase } from "../config/supabase.js";
+import { visibleMission, type ChannelScope } from "./channelVisibility.js";
 
 /**
  * M103 — the upgraded backend's data streams.
@@ -18,6 +19,11 @@ import { supabase } from "../config/supabase.js";
  * **Declared gaps.** A fact the schema cannot support (software version,
  * storage, backup) comes back explicitly `null`, never invented. A gap
  * declared is owed; a gap faked ships a lie (F21).
+ *
+ * **Channel privacy (access-1).** Every stream that says anything about a
+ * channel takes the reader's `ChannelScope` and counts, lists and names only
+ * what it allows. The scope is required, not defaulted: a caller that forgets
+ * it should fail to compile, not serve a co-author a private channel's title.
  */
 
 // ───────────────────────────────────────────────────────────────── shared
@@ -229,7 +235,10 @@ export interface ContentStream {
 }
 
 /** What the archive holds and how it has grown. */
-export async function contentStream(archiveId: string): Promise<ContentStream> {
+export async function contentStream(
+  archiveId: string,
+  scope: ChannelScope
+): Promise<ContentStream> {
   const [channelsRes, mediaRes, screen] = await Promise.all([
     supabase
       .from("channels")
@@ -245,9 +254,11 @@ export async function contentStream(archiveId: string): Promise<ContentStream> {
     screenNow(archiveId),
   ]);
 
+  // What this reader may see is the whole of what the stream counts: a
+  // co-author's totals are the totals of the shelf they are shown.
   const channels = must<
     { id: string; number: number; title: string; content_type: string; created_at: string }[]
-  >(channelsRes, "content: channels");
+  >(channelsRes, "content: channels").filter((c) => scope.allows(c.id));
   const media = must<
     {
       id: string;
@@ -257,7 +268,7 @@ export async function contentStream(archiveId: string): Promise<ContentStream> {
       created_at: string;
       display_order: number;
     }[]
-  >(mediaRes, "content: media");
+  >(mediaRes, "content: media").filter((m) => !!m.channel_id && scope.allows(m.channel_id));
 
   const photos = media.filter((m) => m.file_type === "image");
   const captioned = photos.filter((m) => !!m.caption?.trim());
@@ -351,7 +362,10 @@ export interface PeopleStream {
 }
 
 /** The family circle and what each member has put in. No contact details. */
-export async function peopleStream(archiveId: string): Promise<PeopleStream> {
+export async function peopleStream(
+  archiveId: string,
+  scope: ChannelScope
+): Promise<PeopleStream> {
   const [peopleRes, channelsRes, mediaRes] = await Promise.all([
     supabase
       .from("people")
@@ -381,7 +395,7 @@ export async function peopleStream(archiveId: string): Promise<PeopleStream> {
       .is("archived_at", null),
     supabase
       .from("media_files")
-      .select("id, created_by")
+      .select("id, channel_id, created_by")
       .eq("archive_id", archiveId)
       .is("archived_at", null),
   ]);
@@ -396,11 +410,16 @@ export async function peopleStream(archiveId: string): Promise<PeopleStream> {
       joined_at: string | null;
     }[]
   >(peopleRes, "people");
+  // Counted over what this reader may see, so a contributor's profile never
+  // reports work on a channel the page itself cannot list.
   const channels = must<{ id: string; author_id: string | null; created_by: string | null }[]>(
     channelsRes,
     "people: channels"
-  );
-  const media = must<{ id: string; created_by: string | null }[]>(mediaRes, "people: media");
+  ).filter((c) => scope.allows(c.id));
+  const media = must<{ id: string; channel_id: string | null; created_by: string | null }[]>(
+    mediaRes,
+    "people: media"
+  ).filter((m) => !!m.channel_id && scope.allows(m.channel_id));
 
   const authored = new Map<string, number>();
   const created = new Map<string, number>();
@@ -439,7 +458,7 @@ export interface NfcStream {
 }
 
 /** The physical cards and what they open. */
-export async function nfcStream(archiveId: string): Promise<NfcStream> {
+export async function nfcStream(archiveId: string, scope: ChannelScope): Promise<NfcStream> {
   const cardsRes = await supabase
     .from("nfc_cards")
     .select("id, label, channel_id")
@@ -447,7 +466,12 @@ export async function nfcStream(archiveId: string): Promise<NfcStream> {
     .is("archived_at", null)
     .order("created_at");
 
-  const cards = must<{ id: string; label: string; channel_id: string | null }[]>(cardsRes, "nfc");
+  // A card that opens a channel this reader cannot see is left out whole,
+  // the same answer GET /api/nfc gives.
+  const cards = must<{ id: string; label: string; channel_id: string | null }[]>(
+    cardsRes,
+    "nfc"
+  ).filter((c) => scope.allows(c.channel_id));
 
   const perChannel = new Map<string, number>();
   for (const card of cards) {
@@ -486,26 +510,37 @@ export interface MissionsStream {
  * `suggestions` engine: what the data itself is missing lives there and
  * resolves on its own — a mission is something somebody decided to do.
  */
-export async function missionsStream(archiveId: string): Promise<MissionsStream> {
+export async function missionsStream(
+  archiveId: string,
+  scope: ChannelScope
+): Promise<MissionsStream> {
   const missionsRes = await supabase
     .from("missions")
     .select(
-      "id, title, status, created_at, assignee:people!missions_assigned_to_fkey(id, name), channel:channels!missions_channel_id_fkey(id, number, title)"
+      "id, title, status, created_at, channel_id, origin, assignee:people!missions_assigned_to_fkey(id, name), channel:channels!missions_channel_id_fkey(id, number, title)"
     )
     .eq("archive_id", archiveId)
     .is("archived_at", null)
     .order("created_at", { ascending: false });
 
+  /*
+    A mission about a channel this reader cannot see is left out whole, not
+    merely stripped of its channel: Recall's own missions carry the channel's
+    label in their title ("Add more photos to Channel 04 — …") — and so is
+    one of Recall's whose channel has since been permanently deleted.
+  */
   const rows = must<
     {
       id: string;
       title: string;
       status: string;
       created_at: string;
+      channel_id?: string | null;
+      origin?: string | null;
       assignee?: unknown;
       channel?: unknown;
     }[]
-  >(missionsRes, "missions");
+  >(missionsRes, "missions").filter((m) => visibleMission(m, scope));
 
   const by_status = { suggested: 0, in_progress: 0, completed: 0 };
   for (const m of rows) {
@@ -590,6 +625,7 @@ export function isEngagementRange(value: unknown): value is EngagementRange {
  */
 export async function engagementStream(
   archiveId: string,
+  scope: ChannelScope,
   range: EngagementRange = "week"
 ): Promise<EngagementStream> {
   const month = daysAgoIso(30);
@@ -629,10 +665,16 @@ export async function engagementStream(
       entry_method: string;
     }[]
   >(visitsRes, "engagement: visits");
+  /*
+    Her screen time is hers, whichever channel it was spent in, so the
+    session and visit totals stay whole. What names a channel — the
+    returns-list, the quiet list, the longest sit — names only channels this
+    reader may see.
+  */
   const channels = must<{ id: string; number: number; title: string }[]>(
     channelsRes,
     "engagement: channels"
-  );
+  ).filter((c) => scope.allows(c.id));
 
   const titles = new Map(channels.map((c) => [c.id, c]));
 
@@ -709,15 +751,17 @@ export async function engagementStream(
       visits: todays.length,
     },
     longest_sit: longest
-      ? {
-          seconds: elapsed(longest),
-          channel_id: longest.channel_id,
-          channel_number:
-            (longest.channel_id ? titles.get(longest.channel_id)?.number : null) ??
-            longest.channel_number ??
-            null,
-          channel_title: (longest.channel_id ? titles.get(longest.channel_id)?.title : null) ?? null,
-        }
+      ? scope.allows(longest.channel_id)
+        ? {
+            seconds: elapsed(longest),
+            channel_id: longest.channel_id,
+            channel_number:
+              (longest.channel_id ? titles.get(longest.channel_id)?.number : null) ??
+              longest.channel_number ??
+              null,
+            channel_title: (longest.channel_id ? titles.get(longest.channel_id)?.title : null) ?? null,
+          }
+        : { seconds: elapsed(longest), channel_id: null, channel_number: null, channel_title: null }
       : null,
     by_day,
     window: {
@@ -766,8 +810,47 @@ export interface ActivityStream {
   }[];
 }
 
+/**
+ * The history lines that are always written pointing at a channel. One of
+ * these with no pointer lost it when its channel was permanently deleted
+ * (`on delete set null`), so whose channel it was can no longer be read.
+ */
+const CHANNEL_LINES = new Set([
+  "channel_created",
+  "channel_edited",
+  "channel_deleted",
+  "channel_restored",
+  "channel_purged",
+]);
+
+/**
+ * Whether one history line may reach this reader (access-1).
+ *
+ * A line's description is a sentence with the channel's label written into
+ * it, so hiding the channel means hiding the line. Three tests, in order:
+ * the channel it points at; for a line about a channel that has been
+ * permanently deleted — which points at nothing because the row is gone —
+ * the fact that its privacy can no longer be read, so it is shown only to
+ * someone who sees everything; and, for every line, whether the text names
+ * a channel this reader cannot see or cannot vouch for (a completed mission
+ * quoting a purged channel's title, or an old title since renamed).
+ */
+function visibleEvent(
+  e: { action_type: string; description: string; target_channel_id: string | null },
+  scope: ChannelScope
+): boolean {
+  if (scope.whole) return true;
+  if (!scope.allows(e.target_channel_id)) return false;
+  if (!e.target_channel_id && CHANNEL_LINES.has(e.action_type)) return false;
+  return !scope.mentionsHidden(e.description);
+}
+
 /** What has happened in the archive lately, newest first. */
-export async function activityStream(archiveId: string, limit = 100): Promise<ActivityStream> {
+export async function activityStream(
+  archiveId: string,
+  scope: ChannelScope,
+  limit = 100
+): Promise<ActivityStream> {
   const res = await supabase
     .from("activity_log")
     .select(
@@ -786,7 +869,7 @@ export async function activityStream(archiveId: string, limit = 100): Promise<Ac
       created_at: string;
       author?: unknown;
     }[]
-  >(res, "activity");
+  >(res, "activity").filter((e) => visibleEvent(e, scope));
 
   return {
     events: rows.map((e) => {

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
-import { requireDevice, actingProfile, requireArchive } from "../middleware/auth.js";
+import { requireDevice, requireArchive } from "../middleware/auth.js";
 import { fail } from "../lib/errors.js";
+import { isTrustedDisplay } from "../services/displayWriter.js";
 
 export const sessionsRouter = Router();
 
@@ -17,11 +18,13 @@ export const sessionsRouter = Router();
  * used to read as nobody here, so a remote admin's browsing was recorded
  * into her engagement data as if the display had been watched. Measurement
  * of her use must not be polluted by people working on the archive.
+ *
+ * And it must come from her screen (access-7): "nobody signed in" on an
+ * untrusted installation is a second laptop, not the display, so the test
+ * is the trusted-display one, applied to every write here — the closing
+ * writes too, which could otherwise end or rewrite her visits by id.
  */
-async function isDisplay(req: Parameters<typeof actingProfile>[0]): Promise<boolean> {
-  const profile = await actingProfile(req);
-  return !profile || profile.role === "user";
-}
+const isDisplay = isTrustedDisplay;
 
 sessionsRouter.post("/", requireDevice, async (req, res) => {
   if (!(await isDisplay(req))) return res.status(204).end();
@@ -39,6 +42,7 @@ sessionsRouter.post("/", requireDevice, async (req, res) => {
 });
 
 sessionsRouter.post("/:id/end", requireDevice, async (req, res) => {
+  if (!(await isDisplay(req))) return res.status(204).end();
   // Scoped to the archive. Scoping to the *installation* would be tighter —
   // one screen in a household should not close another's session — but
   // `device_sessions` records no installation, so that needs a column first.
@@ -116,6 +120,7 @@ sessionsRouter.post("/visits", requireDevice, async (req, res) => {
  * duration close to the truth rather than none at all.
  */
 sessionsRouter.post("/visits/:id/end", requireDevice, async (req, res) => {
+  if (!(await isDisplay(req))) return res.status(204).end();
   const archive = requireArchive(req, res);
   if (!archive) return;
 

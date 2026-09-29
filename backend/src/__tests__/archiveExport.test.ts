@@ -65,6 +65,21 @@ function session(archiveId: string, role = "admin") {
   return ["recall_family=owner-session-token"];
 }
 
+/*
+  The export needs a step-up since access-5: the owner's password again within
+  ten minutes, on this session. Minted here the way the route mints it, so the
+  tests about what is IN the zip are not also tests about the step-up
+  (ownerStepUp.test.ts holds those).
+*/
+function steppedUp(): string[] {
+  const token = jwt.sign(
+    { kind: "owner_step_up", familyId: "fam-1", sessionId: "owner-session" },
+    SECRET,
+    { expiresIn: 600, algorithm: "HS256" }
+  );
+  return [...session(MINE), `recall_owner_step_up=${token}`];
+}
+
 const CH_WEDDING = "ch-0000-0000-0000-000000000001";
 const CH_SLASH = "ch-0000-0000-0000-000000000002";
 const CH_EMPTY = "ch-0000-0000-0000-000000000003";
@@ -266,6 +281,15 @@ function storedEntry(zip: Buffer, name: string): Buffer | null {
  * test that never reads it cannot see a template that dropped a field.
  */
 function pageData(zip: Buffer, subject = "Christine"): Record<string, any> {
+  const html = pageHtml(zip, subject);
+  const open = html.indexOf('<script id="archive-data" type="application/json">');
+  const jsonFrom = html.indexOf(">", open) + 1;
+  const jsonTo = html.indexOf("</script>", jsonFrom);
+  return JSON.parse(html.slice(jsonFrom, jsonTo));
+}
+
+/** The page itself, as the family's browser will read it. */
+function pageHtml(zip: Buffer, subject = "Christine"): string {
   const name = `Het archief van ${subject}/Begin hier.html`;
   /*
     Read through the CENTRAL DIRECTORY, not the local header.
@@ -293,11 +317,7 @@ function pageData(zip: Buffer, subject = "Christine"): Record<string, any> {
     const localExtra = zip.readUInt16LE(offset + 28);
     const from = offset + 30 + localName + localExtra;
     const bytes = zip.subarray(from, from + compressed);
-    const html = (method === 0 ? bytes : inflateRawSync(bytes)).toString("utf8");
-    const open = html.indexOf('<script id="archive-data" type="application/json">');
-    const jsonFrom = html.indexOf(">", open) + 1;
-    const jsonTo = html.indexOf("</script>", jsonFrom);
-    return JSON.parse(html.slice(jsonFrom, jsonTo));
+    return (method === 0 ? bytes : inflateRawSync(bytes)).toString("utf8");
   }
   throw new Error(`no ${name} in the zip`);
 }
@@ -305,7 +325,7 @@ function pageData(zip: Buffer, subject = "Christine"): Record<string, any> {
 async function exportZip(): Promise<Buffer> {
   const res = await request(app)
     .get("/api/owner/families/fam-1/export")
-    .set("Cookie", session(MINE))
+    .set("Cookie", steppedUp())
     .buffer(true)
     .parse((r, cb) => {
       const chunks: Buffer[] = [];
@@ -326,6 +346,42 @@ describe("who may take a family's archive off the platform", () => {
       .set("Cookie", session(MINE));
     expect(res.status).toBe(404);
     expect(res.headers["content-type"]).not.toContain("zip");
+  });
+
+  it("the platform owner's session alone is not enough: the password again first (access-5)", async () => {
+    const res = await request(app)
+      .get("/api/owner/families/fam-1/export")
+      .set("Cookie", session(MINE));
+    expect(res.status).toBe(401);
+    expect(res.body.step_up_required).toBe(true);
+    expect(res.headers["content-type"]).not.toContain("zip");
+    // Refused before anything of the family's was read.
+    expect(recorder.forTable("media_files")).toHaveLength(0);
+    expect(recorder.forTable("owner_audit_log")).toHaveLength(0);
+  });
+
+  it("records who took which archive, before the first byte", async () => {
+    await exportZip();
+    const rows = recorder.forTable("owner_audit_log");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].op).toBe("insert");
+    expect(rows[0].payload).toMatchObject({
+      family_id: "fam-1",
+      action: "export",
+      target_family_id: "fam-1",
+      archive_id: MINE,
+    });
+  });
+
+  it("does not export when the audit row cannot be written", async () => {
+    recorder.failNext = { table: "owner_audit_log", op: "insert", error: { message: "connection refused" } };
+    const res = await request(app)
+      .get("/api/owner/families/fam-1/export")
+      .set("Cookie", steppedUp());
+    expect(res.status).toBe(500);
+    expect(res.headers["content-type"]).not.toContain("zip");
+    // Nothing of the archive was gathered either.
+    expect(recorder.forTable("media_files")).toHaveLength(0);
   });
 
   it("nobody anonymous gets a zip", async () => {
@@ -476,6 +532,41 @@ describe("what the page is given to print (design “Recall Archief Editie”)",
       .find((i: any) => i.kind === "image");
     expect(data.cover).toBe(firstPicture.href);
     expect(data.made_iso).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("family text goes in as written (input-3)", () => {
+  /*
+    `String.replace` with a replacement STRING expands `$&`, `$'`, `` $` ``
+    and `$$`. A caption with `$'` in it pasted the rest of the template into
+    the page's JSON, and the page a family opens from a memory stick came up
+    blank — with nobody left to repair it.
+  */
+  const NAME = "Chris $& $' $` $$ tine";
+  const CAPTION = "Kermis: 2 $$ voor een ritje, $' en $& en $`";
+
+  it("parses the embedded JSON back with the subject and the caption intact", async () => {
+    recorder.responses.settings = [{ archive_id: MINE, display_name: NAME }];
+    (recorder.responses.media_files[0] as Record<string, unknown>).caption = CAPTION;
+
+    const zip = await exportZip();
+    const data = pageData(zip, NAME);
+    expect(data.subject).toBe(NAME);
+    const wedding = data.channels.find((c: any) => c.number === 21);
+    expect(wedding.items.map((i: any) => i.caption)).toContain(CAPTION);
+
+    // And in the page's own HTML, escaped but not expanded.
+    const html = pageHtml(zip, NAME);
+    expect(html).toContain("<title>Het archief van Chris $&amp; $' $` $$ tine</title>");
+  });
+
+  it("a placeholder typed into a name is not filled in", async () => {
+    const sly = "Oma {{ARCHIVE_JSON}}";
+    recorder.responses.settings = [{ archive_id: MINE, display_name: sly }];
+    const zip = await exportZip();
+    const html = pageHtml(zip, sly);
+    expect(html).toContain("<title>Het archief van Oma {{ARCHIVE_JSON}}</title>");
+    expect(pageData(zip, sly).subject).toBe(sly);
   });
 });
 

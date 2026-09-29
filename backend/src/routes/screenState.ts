@@ -3,6 +3,7 @@ import { supabase } from "../config/supabase.js";
 import { requireDevice, requireArchive, readDevice } from "../middleware/auth.js";
 import { screenNow } from "../services/streams.js";
 import { fail } from "../lib/errors.js";
+import { isTrustedDisplay } from "../services/displayWriter.js";
 
 export const screenStateRouter = Router();
 
@@ -40,9 +41,18 @@ screenStateRouter.get("/", requireDevice, async (req, res) => {
   }
 });
 
+/*
+  Only her screen reports what her screen shows (access-7). A member's phone
+  or a second laptop passes `requireDevice` too, and used to be able to move
+  the dashboard's ON SCREEN marker and version another machine's row. Anyone
+  else is answered 204 and nothing is written — the same quiet refusal the
+  session routes give, because every caller treats this report as
+  fire-and-forget and an admin previewing a channel is not an error.
+*/
 screenStateRouter.post("/", requireDevice, async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
+  if (!(await isTrustedDisplay(req))) return res.status(204).end();
   const raw = req.body?.number;
   const number = raw === null ? null : Number(raw);
 

@@ -1,7 +1,12 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prefetchMedia } from "./services/prefetch.js";
-import { checkSchema, describeFailures, mustRefuseOnMismatch } from "./services/schemaPreflight.js";
+import {
+  bootDecision,
+  checkSchema,
+  describeFailures,
+  mustRefuseOnMismatch,
+} from "./services/schemaPreflight.js";
 
 /*
   Ask the database whether it has the columns this build needs, before
@@ -35,14 +40,32 @@ import { checkSchema, describeFailures, mustRefuseOnMismatch } from "./services/
   deciding it is a laptop; the harmless direction is a laptop being told to
   set a variable.
 */
+/*
+  A POSTURE DEPARTURE NEVER REFUSES (067). The preflight runs on every
+  container start, not only a new revision's: a replacement instance of the
+  revision already serving has no previous revision to fall back to, and a
+  table created without RLS from the dashboard would take the API — and her
+  display with it — down at the next cold start. So posture is reported at
+  error level, loudly, and the server serves; only a column or function this
+  build needs and the database lacks still refuses. See bootDecision.
+*/
 const failures = await checkSchema();
-if (failures.length) {
+const decision = bootDecision(failures);
+if (decision !== "serve") {
   const report = describeFailures(failures);
-  if (mustRefuseOnMismatch()) {
+  if (decision === "refuse") {
     console.error("\n[preflight] " + report + "\n[preflight] Refusing to start.\n");
     process.exit(1);
   }
-  console.warn("\n[preflight] " + report + "\n[preflight] Serving anyway — RECALL_ENV=development.\n");
+  const posture = failures.some((f) => f.kind === "posture");
+  const log = posture ? console.error : console.warn;
+  log(
+    "\n[preflight] " +
+      report +
+      (mustRefuseOnMismatch()
+        ? "\n[preflight] Serving anyway: a posture departure is reported, never a reason to go dark.\n"
+        : "\n[preflight] Serving anyway — RECALL_ENV=development.\n")
+  );
 }
 
 createApp().listen(env.port, () => {

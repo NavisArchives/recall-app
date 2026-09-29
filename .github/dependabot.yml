@@ -1,0 +1,36 @@
+# Dependency monitoring for the private NavisArchives/Recall remote.
+#
+# Until 29 Sep 2026 the only check was a manual `npm audit`, and a moderate
+# advisory sat in the backend's production tree unnoticed (review deps-5).
+# This adds no CI and no branch protection (CLAUDE.md, Remote): Dependabot
+# opens pull requests against the backup, and a builder still reviews and
+# lands each one on local main like any other change, then runs
+# scripts/verify.sh.
+#
+# Weekly, grouped, so it is one pull request per package per week rather than
+# one per dependency. Security updates are not grouped or delayed: GitHub
+# opens those as soon as an advisory lands (enable "Dependabot security
+# updates" in the repository's settings).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]

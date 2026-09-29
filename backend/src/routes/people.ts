@@ -37,11 +37,18 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
   // Family-session members are people, not the display (M125/F39).
   const profile = await actingProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
+  /*
+    …and the subject's own profile is the display, not a member (access-8).
+    Her screen carries her `user` profile from pairing on, so reading
+    "somebody is acting" as "a member is asking" served the television the
+    member columns. It is served what the display is served.
+  */
+  const isDisplay = !profile || profile.role === "user";
   const columns = canManage
     ? PERSON_ADMIN_COLUMNS
-    : profile
-      ? PERSON_MEMBER_COLUMNS
-      : PERSON_COLUMNS;
+    : isDisplay
+      ? PERSON_COLUMNS
+      : PERSON_MEMBER_COLUMNS;
 
   let query = supabase
     .from("people")
@@ -76,7 +83,7 @@ peopleRouter.get("/", requireDevice, async (req, res) => {
     television. They keep the full list and the member columns, and the client
     filter stays their belt.
   */
-  if (!profile) {
+  if (isDisplay) {
     query = query.neq("role", "user").eq("show_on_display", true);
   }
 
@@ -92,16 +99,20 @@ peopleRouter.get("/:id", requireDevice, async (req, res) => {
   // Family-session members are people, not the display (M125/F39).
   const profile = await actingProfile(req);
   const canManage = !!profile && CAN_MANAGE_PEOPLE.includes(profile.role);
+  // Her screen, with or without her own profile on it, is the display
+  // (access-8) — including when it asks about her: the self columns carry an
+  // email and a phone number, and the display never receives either.
+  const isDisplay = !profile || profile.role === "user";
   // Reading yourself is not reading somebody else: My Info has to be able to
   // show you the phone number and address you entered.
-  const isSelf = !!profile && profile.personId === req.params.id;
+  const isSelf = !isDisplay && profile.personId === req.params.id;
   const columns = canManage
     ? PERSON_ADMIN_COLUMNS
     : isSelf
       ? PERSON_SELF_COLUMNS
-      : profile
-        ? PERSON_MEMBER_COLUMNS
-        : PERSON_COLUMNS;
+      : isDisplay
+        ? PERSON_COLUMNS
+        : PERSON_MEMBER_COLUMNS;
 
   const { data, error } = await supabase
     .from("people")
@@ -222,6 +233,18 @@ peopleRouter.patch(
     const { name, relationship, email, contact_number, description, birthday, address } =
       req.body;
 
+    /*
+      What the answer carries is chosen by who asked (access-4). This read
+      back PERSON_ADMIN_COLUMNS for everyone the route lets in, so a co-author
+      saving their own details was handed the note the admins keep about
+      them, their last-seen time and their lockout — the admin's view of
+      them, which the GET beside this never gives a non-admin. Only an admin
+      reads the admin set; anyone else is editing themselves (the guard above)
+      and reads what My Info reads.
+    */
+    const columns =
+      req.profile!.role === "admin" ? PERSON_ADMIN_COLUMNS : PERSON_SELF_COLUMNS;
+
     if (name !== undefined && (typeof name !== "string" || !name.trim())) {
       return res.status(400).json({ error: "Name cannot be empty." });
     }
@@ -259,7 +282,7 @@ peopleRouter.patch(
       .eq("id", req.params.id)
       .eq("archive_id", archive)
       .is("archived_at", null)
-      .select(PERSON_ADMIN_COLUMNS)
+      .select(columns)
       .maybeSingle();
 
     if (error) return fail(res, 500, "The changes could not be saved.", error);
@@ -268,7 +291,7 @@ peopleRouter.patch(
     logActivity(
       req.profile,
       "contributor_edited",
-      `${actorName(req.profile)} updated ${(data as { name?: string }).name ?? "a contributor"}'s profile`
+      `${actorName(req.profile)} updated ${(data as unknown as { name?: string }).name ?? "a contributor"}'s profile`
     );
     res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
   }
@@ -309,7 +332,16 @@ async function wouldLeaveNoAdmin(archive: string, personId: string): Promise<boo
 const NO_ADMIN_LEFT =
   "This is the only admin. Make someone else an admin first.";
 
-/** Changes someone's level. Their existing codes keep working at the new level. */
+/**
+ * Changes someone's level. Their existing codes keep working at the new level.
+ *
+ * A person who has no code yet gets one here (access-3). A `user` profile
+ * opens without a PIN — it exists so a face is on her screen — and promoting
+ * one used to change only the role, which left a co-author or an admin that
+ * any paired device could open without a PIN at all. So the promotion mints
+ * one and returns it exactly once, the way reset-pin does; the page shows it
+ * to the admin, and the email is a courtesy on top.
+ */
 peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const { role } = req.body;
 
@@ -327,9 +359,34 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
     return res.status(400).json({ error: NO_ADMIN_LEFT });
   }
 
+  // Whether they already hold a code. Only the fact is kept; the hash never
+  // leaves this handler.
+  const { data: current, error: readError } = await supabase
+    .from("people")
+    .select("id, pin_hash")
+    .eq("id", req.params.id)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (readError) return fail(res, 500, "The role could not be changed.", readError);
+  if (!current) return res.status(404).json({ error: "Person not found." });
+
+  const pin = role !== "user" && !current.pin_hash ? generatePin() : null;
+
   const { data, error } = await supabase
     .from("people")
-    .update({ role, updated_at: new Date().toISOString() })
+    .update({
+      role,
+      ...(pin && {
+        pin_hash: await hashPin(pin),
+        pin_set_at: new Date().toISOString(),
+        failed_pin_attempts: 0,
+        locked_until: null,
+        pin_lock_count: 0,
+      }),
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", req.params.id)
     .eq("archive_id", archive)
     .is("archived_at", null)
@@ -339,7 +396,18 @@ peopleRouter.patch("/:id/role", requireRole(CAN_MANAGE_PEOPLE), async (req, res)
   if (error) return fail(res, 500, "The role could not be changed.", error);
   if (!data) return res.status(404).json({ error: "Person not found." });
 
-  res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
+  const person = await toPublicPerson(data as unknown as Record<string, unknown>);
+  if (!pin) return res.json(person);
+
+  const emailed = await sendWelcomeEmail(
+    {
+      name: (data as unknown as { name: string }).name,
+      email: (data as unknown as { email: string | null }).email ?? null,
+    },
+    pin
+  );
+  // The only time this PIN is ever returned; it is hashed and unrecoverable.
+  res.json({ ...person, pin, emailed });
 });
 
 /** Blocks sign-in without touching their memories or their codes. */
@@ -534,7 +602,10 @@ peopleRouter.post("/:id/clear-lockout", requireRole(CAN_MANAGE_PEOPLE), async (r
 
   const { data, error } = await supabase
     .from("people")
-    .update({ locked_until: null, failed_pin_attempts: 0, updated_at: new Date().toISOString() })
+    // The escalation starts again too (064): an admin who clears a lock has
+    // decided this person is who they say, and the next typo must not cost
+    // them a day.
+    .update({ locked_until: null, failed_pin_attempts: 0, pin_lock_count: 0, updated_at: new Date().toISOString() })
     .eq("id", req.params.id)
     .eq("archive_id", archive)
     .is("archived_at", null)
@@ -575,6 +646,7 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
       pin_set_at: new Date().toISOString(),
       failed_pin_attempts: 0,
       locked_until: null,
+      pin_lock_count: 0,
     })
     .eq("id", person.id)
     .eq("archive_id", archive);
@@ -589,22 +661,46 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
   res.json({ pin, emailed });
 });
 
-/** Checks the mail configuration by sending to the address on file. */
+/**
+ * Checks the mail configuration by sending to the address on file.
+ *
+ * Only ever to the caller's own address, or failing that the family's
+ * (review 29 Sep). It used to take any `to` from the body, which made it a
+ * way to have Recall's account mail whoever an admin named; the page never
+ * sent one, so nothing is lost by ignoring it. And a failure is answered in
+ * one sentence: the transport's own text named the mail account's
+ * configuration, and it stays in the server log for whoever runs Recall.
+ */
 peopleRouter.post("/test-email", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
   const { data: person } = await supabase
     .from("people")
     .select("email")
     .eq("id", req.profile!.personId)
+    .eq("archive_id", archive)
     .maybeSingle();
 
-  const to = (req.body?.to as string) || (person?.email as string | null);
+  let to = (person?.email as string | null) ?? null;
   if (!to) {
-    return res.status(400).json({
-      error: "No email address. Add one to your profile or provide one.",
-    });
+    const { data: family } = await supabase
+      .from("families")
+      .select("email")
+      .eq("archive_id", archive)
+      .maybeSingle();
+    to = (family?.email as string | null) ?? null;
+  }
+  if (!to) {
+    return res.status(400).json({ error: "No email address. Add one to your profile first." });
   }
 
-  res.json({ to, ...(await sendTestEmail(to)) });
+  // `send()` has already logged the transport's words, addresses redacted.
+  const result = await sendTestEmail(to);
+  if (!result.success) {
+    return res.json({ to, success: false, reason: "The test email could not be sent." });
+  }
+  res.json({ to, success: true });
 });
 
 // Archived rather than deleted, so their memories stay in the archive.

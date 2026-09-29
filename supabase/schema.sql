@@ -5,6 +5,18 @@
 --     does nothing while still reporting "Success. No rows returned".
 --     To update an existing database, run supabase/migrations/ instead.
 --
+-- ⚠️  This file is NOT a working fresh install today (README.md, "New
+--     project"). It holds the three tables of 7 Aug 2026 and nothing since
+--     010 — no families, no people, no archives — so a backend pointed at a
+--     database built from it refuses to start: the boot preflight
+--     (backend/src/services/schemaPreflight.ts) checks the column lists,
+--     the functions 064 and 066 install (begin_family_password_attempt,
+--     record_family_password_failure, record_pin_failure, claim_mail_send)
+--     and 067's security_posture_report. When this file is regenerated
+--     (pg_dump --schema-only of a database with every migration applied),
+--     it must carry 064–067 too. Until then a fresh install is unsupported,
+--     as the README says.
+--
 -- Security model: all reads and writes go through the Recall backend using the
 -- service-role key. Anonymous clients get no direct table or storage access,
 -- so RLS is enabled with no permissive policies and both buckets are private.

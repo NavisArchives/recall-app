@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import argon2 from "argon2";
-import type { Response } from "express";
+import jwt from "jsonwebtoken";
+import type { Request, Response } from "express";
 import { supabase } from "../config/supabase.js";
 import { env } from "../config/env.js";
 
@@ -96,6 +97,165 @@ export async function verifyPassword(hash: string, password: string): Promise<bo
   } catch {
     return false;
   }
+}
+
+// ─────────────────────────────────────────────── the password's own lockout
+
+/*
+ * A counter on the family row, not on the caller (064, authn-3 / edge-2).
+ *
+ * The per-IP limiter in front of the sign-in routes lives in one process's
+ * memory, so an attacker with many addresses — or simply many Cloud Run
+ * instances answering — met no limit on one family's password at all. The
+ * count now lives in the database, shared by every instance. Ten wrong in a
+ * row lock the password for fifteen minutes, doubling with each consecutive
+ * lock up to a day; a right password resets both counts.
+ *
+ * Ten rather than the PIN's five because the password is typed by a whole
+ * family, from memory, on phones — and a locked password strands everyone at
+ * once. Her screen is never behind it: the display runs on its own device
+ * cookie, so no lock here can blank it.
+ */
+export const MAX_PASSWORD_ATTEMPTS = 10;
+export const PASSWORD_LOCKOUT_MINUTES = 15;
+export const PASSWORD_LOCKOUT_CEILING_HOURS = 24;
+
+/** Whether a family row's password is locked right now. */
+export function passwordLocked(row: { password_locked_until?: string | null } | null): boolean {
+  const until = row?.password_locked_until;
+  return !!until && new Date(until).getTime() > Date.now();
+}
+
+/** A nil id: no family has it, so a claim made with it touches no row. */
+export const NO_FAMILY = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * Claims one attempt at a family's password BEFORE the password is checked
+ * (064, `begin_family_password_attempt`).
+ *
+ * Counting after the check let a burst of guesses sent together all read the
+ * row before the tenth failure landed, and every one of them was checked
+ * against the real hash: the lock limited guesses in sequence, not guesses in
+ * flight. Now each attempt is counted, and the lock decided, in one locked
+ * statement first; only an attempt the database allowed is checked at all,
+ * and a right password afterwards resets the count.
+ *
+ * It is made for every sign-in attempt, known address or not — with the nil
+ * id when there is no family — so the two cost the same round trip and the
+ * timing cannot say whether an address belongs to a family.
+ *
+ * Returns true when the attempt may be checked, false while the password is
+ * locked, and null when the database could not decide (an error, or no row):
+ * the caller then falls back on the lock it read with the row, as sign-in
+ * did before 064's claim existed. That is never looser than the old rule,
+ * and a counter fault does not strand a family.
+ */
+export async function claimPasswordAttempt(familyId: string | null): Promise<boolean | null> {
+  const { data, error } = await supabase.rpc("begin_family_password_attempt", {
+    p_family: familyId ?? NO_FAMILY,
+    p_max: MAX_PASSWORD_ATTEMPTS,
+    p_lockout: `${PASSWORD_LOCKOUT_MINUTES} minutes`,
+    p_ceiling: `${PASSWORD_LOCKOUT_CEILING_HOURS} hours`,
+  });
+  if (error) {
+    console.error("[familyAuth] could not claim a password attempt:", error.message);
+    return null;
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as { allowed?: unknown } | null | undefined;
+  return typeof row?.allowed === "boolean" ? row.allowed : null;
+}
+
+/*
+ * The way back in past somebody else's guessing.
+ *
+ * The lock counts failures against the family, whoever sends them, so anyone
+ * who knows a family's address — or the platform owner's — can keep its
+ * password locked with a handful of requests an hour. Recovery clears the
+ * lock, but a lock re-armed seconds later stranded the person who had just
+ * chosen a new password. So a completed recovery leaves this cookie behind:
+ * signed, httpOnly, bound to the family, good for a day and only on the
+ * family sign-in routes. A browser holding it has read the family inbox,
+ * which proves more than any password, and its sign-in is checked against the
+ * real password even while the lock stands. It buys one attempt: a wrong
+ * password spends it.
+ */
+export const RECOVERED_COOKIE = "recall_recovered";
+const RECOVERED_KIND = "family_recovered";
+const RECOVERED_SECONDS = 24 * 60 * 60;
+const RECOVERED_PATH = "/api/family";
+
+function recoveredCookieOptions() {
+  return { httpOnly: true, secure: env.isProduction, sameSite: "strict" as const, path: RECOVERED_PATH };
+}
+
+export function issueRecoveredCookie(res: Response, familyId: string): void {
+  const token = jwt.sign({ kind: RECOVERED_KIND, familyId }, env.sessionSecret, {
+    expiresIn: RECOVERED_SECONDS,
+    algorithm: "HS256",
+  });
+  res.cookie(RECOVERED_COOKIE, token, { ...recoveredCookieOptions(), maxAge: RECOVERED_SECONDS * 1000 });
+}
+
+export function clearRecoveredCookie(res: Response): void {
+  res.clearCookie(RECOVERED_COOKIE, recoveredCookieOptions());
+}
+
+/** The family this browser recovered within the last day, or null. */
+export function recoveredFamily(req: Pick<Request, "cookies">): string | null {
+  const token = req.cookies?.[RECOVERED_COOKIE];
+  if (typeof token !== "string" || !token) return null;
+  try {
+    const claim = jwt.verify(token, env.sessionSecret, { algorithms: ["HS256"] }) as {
+      kind?: unknown;
+      familyId?: unknown;
+    };
+    if (claim?.kind !== RECOVERED_KIND || typeof claim.familyId !== "string") return null;
+    return claim.familyId;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One wrong password (or wrong second factor), counted in one UPDATE so
+ * guesses arriving together cannot overwrite each other's count.
+ *
+ * A failure that could not be counted is logged, and the attempt is still
+ * refused by the caller: answering it any differently would tell the caller
+ * that this address belongs to a family, and the per-IP limiter still stands
+ * in front of the route.
+ */
+export async function recordPasswordFailure(familyId: string): Promise<void> {
+  const { error } = await supabase.rpc("record_family_password_failure", {
+    p_family: familyId,
+    p_max: MAX_PASSWORD_ATTEMPTS,
+    p_lockout: `${PASSWORD_LOCKOUT_MINUTES} minutes`,
+    p_ceiling: `${PASSWORD_LOCKOUT_CEILING_HOURS} hours`,
+  });
+  if (error) console.error("[familyAuth] could not count a failed password:", error.message);
+}
+
+/**
+ * A right password: both counts start again. Skipped when the row as read
+ * has nothing to clear — unless `claimed`: an attempt claimed first
+ * (claimPasswordAttempt) changed the row after it was read, so it is always
+ * undone.
+ */
+export async function clearPasswordFailures(
+  row: {
+    id: string;
+    failed_password_attempts?: number | null;
+    password_lock_count?: number | null;
+    password_locked_until?: string | null;
+  },
+  { claimed = false }: { claimed?: boolean } = {}
+): Promise<void> {
+  if (!claimed && !row.failed_password_attempts && !row.password_lock_count && !row.password_locked_until) return;
+  const { error } = await supabase
+    .from("families")
+    .update({ failed_password_attempts: 0, password_locked_until: null, password_lock_count: 0 })
+    .eq("id", row.id);
+  if (error) console.error("[familyAuth] could not reset the password counter:", error.message);
 }
 
 /**

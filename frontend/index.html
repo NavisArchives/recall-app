@@ -11,13 +11,8 @@
       name="description"
       content="Recall is a memory archive for someone living with memory loss: their photographs, films and stories on their own screen at home, opened with a number or a card in the post. Built by their family, from any phone."
     />
-    <script>
-      // The workspace's colour is a per-PERSON setting now (058), applied on
-      // the workspace shell rather than on <html> — this element is shared
-      // with Christine's display, which is dark unconditionally. The cached
-      // value is read by the React shell on its first render; there is
-      // deliberately nothing to do here before paint.
-    </script>
+    <!-- No inline <script> here: public/_headers sends script-src 'self',
+         so an inline script is refused in production. -->
   </head>
   <body>
     <div id="root"></div>

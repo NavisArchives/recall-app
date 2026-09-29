@@ -237,6 +237,7 @@ export function JoinPage() {
               <span className={LABEL}>YOUR NAME</span>
               <input
                 value={name}
+                maxLength={120}
                 onChange={(e) => setName(e.target.value)}
                 className={INPUT}
                 style={{ ...INPUT_BORDER, height: 50 }}
@@ -248,6 +249,7 @@ export function JoinPage() {
               </span>
               <input
                 value={address}
+                maxLength={200}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Street, number, city"
                 className={INPUT}

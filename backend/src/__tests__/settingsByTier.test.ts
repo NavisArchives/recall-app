@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import { recorder } from "./support/supabaseRecorder.js";
+import { SETTINGS_DISPLAY_COLUMNS } from "../services/dto.js";
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => recorder.client,
@@ -87,12 +88,28 @@ describe("GET /api/settings chooses its columns by who is asking", () => {
 
   it("a family member reads what the Settings page shows about her, not where the cards go", async () => {
     recorder.responses.people = [
-      { id: AUNT, archive_id: ARCHIVE, name: "Aunt", role: "user", status: "active", archived_at: null },
+      { id: AUNT, archive_id: ARCHIVE, name: "Aunt", role: "co_author", status: "active", archived_at: null },
+      { id: ADMIN, archive_id: ARCHIVE, name: "Claire", role: "admin", status: "active", archived_at: null },
+    ];
+    const cols = await settingsColumns(withProfile(AUNT, "co_author"));
+    expect(cols).toContain("birth_date");
+    expect(cols).not.toContain("delivery_address");
+  });
+
+  /*
+    access-8. Pairing gives her screen her own `user` profile, so "somebody
+    is acting" was true on the one machine the display set was written for,
+    and her screen was sent her birth date, residence and the note.
+  */
+  it("her screen carrying her own profile is still the display", async () => {
+    recorder.responses.people = [
+      { id: AUNT, archive_id: ARCHIVE, name: "Christine", role: "user", status: "active", archived_at: null },
       { id: ADMIN, archive_id: ARCHIVE, name: "Claire", role: "admin", status: "active", archived_at: null },
     ];
     const cols = await settingsColumns(withProfile(AUNT, "user"));
-    expect(cols).toContain("birth_date");
-    expect(cols).not.toContain("delivery_address");
+    expect(cols).toBe(SETTINGS_DISPLAY_COLUMNS);
+    expect(cols).not.toContain("birth_date");
+    expect(cols).not.toContain("note");
   });
 
   it("someone who manages people reads the delivery address", async () => {

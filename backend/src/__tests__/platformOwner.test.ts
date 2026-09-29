@@ -16,6 +16,28 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => recorder.client,
 }));
 
+/*
+  The bucket, as a spy. "Was anything read from storage?" is the question the
+  media test below has to answer — a status code alone passed for a year
+  against a path no route matched (access-12).
+*/
+const { openMedia } = vi.hoisted(() => ({
+  openMedia: vi.fn(async (_bucket: string, storagePath: string) => {
+    const { Readable } = await import("node:stream");
+    const bytes = Buffer.from(`bytes of ${storagePath}`);
+    return { stream: Readable.from([bytes]), size: bytes.length, fromCache: false };
+  }),
+}));
+vi.mock("../services/mediaCache.js", () => ({
+  openMedia,
+  cacheStats: async () => ({ files: 0, bytes: 0, maxBytes: 0 }),
+}));
+// The offline index writes to disk; nothing here is about it.
+vi.mock("../services/mediaIndex.js", () => ({
+  rememberMedia: async () => undefined,
+  lookupMedia: async () => null,
+}));
+
 const { createApp } = await import("../app.js");
 const app = createApp();
 
@@ -99,16 +121,78 @@ const ROUTES = ["/api/owner/families", "/api/owner/health", "/api/owner/events"]
 beforeEach(() => recorder.reset({}));
 
 describe("the flag is not a master key", () => {
-  it("refuses the platform owner another family's media", async () => {
+  const THEIR_MEDIA = "bbbbbbbb-0000-0000-0000-0000000000e1";
+  const THEIR_PERSON = "bbbbbbbb-0000-0000-0000-0000000000c1";
+  const THEIR_SCREEN = "bbbbbbbb-0000-0000-0000-0000000000f1";
+
+  /*
+    The real platform owner's shape (M55, M152): a family row with NO archive
+    and a session to match. The fixture above gives the owner an archive for
+    the dashboard's sake; here the point is the owner as they actually are.
+  */
+  function realOwnerWorld() {
+    recorder.reset({
+      families: [
+        { id: "fam-owner", archive_id: null, platform_owner: true, status: "active", session_version: 1 },
+      ],
+      family_sessions: [{
+        id: "owner-session",
+        family_id: "fam-owner",
+        archive_id: null,
+        person_id: null,
+        role: null,
+        session_version: 1,
+        expires_at: "2099-01-01T00:00:00.000Z",
+        revoked_at: null,
+      }],
+      media_files: [{ id: THEIR_MEDIA, archive_id: THEIRS, channel_id: "c-theirs", storage_path: `${THEIRS}/wedding.jpg` }],
+      people: [{ id: THEIR_PERSON, archive_id: THEIRS, profile_picture_path: `${THEIRS}/face.jpg` }],
+      installations: [{ id: THEIR_SCREEN, archive_id: THEIRS, revoked_at: null, is_trusted: true }],
+      channels: [],
+    });
+  }
+
+  const MEDIA_ROUTES = [
+    `/api/media/${THEIR_MEDIA}/file`,
+    `/api/media/person/${THEIR_PERSON}/photo`,
+  ];
+
+  beforeEach(() => openMedia.mockClear());
+
+  it.each(MEDIA_ROUTES)("refuses the platform owner another family's media: %s", async (path) => {
+    realOwnerWorld();
+
+    // First, that this really is a platform-owner session: the console opens.
+    const console_ = await request(app).get("/api/owner/health").set("Cookie", session(MINE));
+    expect(console_.status).toBe(200);
+
     // The owner's own, real, authenticated session — and a media route,
     // which has never heard of `platform_owner`.
-    asOwner(true, { media_files: [{ id: "m1", archive_id: THEIRS, storage_path: "x/y.jpg" }] });
+    const res = await request(app).get(path).set("Cookie", session(MINE));
 
-    const res = await request(app)
-      .get(`/api/media/file/${THEIRS}`)
-      .set("Cookie", session(MINE));
+    expect([403, 404]).toContain(res.status);
+    expect(res.headers["content-type"]).not.toMatch(/^image\//);
+    // The claim itself: nothing was read out of the bucket.
+    expect(openMedia).not.toHaveBeenCalled();
+  });
 
-    expect(res.status).toBeGreaterThanOrEqual(400);
+  /*
+    The positive control (access-12). Without it the test above passes on any
+    path that matches no route at all — the app's catch-all 404 — which is
+    exactly how its predecessor passed while requesting `/api/media/file/:id`,
+    a route that does not exist. Here the same two paths, the same rows and
+    the same bucket serve the family's own screen. So the refusal above is the
+    media guards deciding, and if they ever let the owner through, openMedia
+    is called and the test above goes red.
+  */
+  it.each(MEDIA_ROUTES)("serves the same media to the family's own trusted screen: %s", async (path) => {
+    realOwnerWorld();
+    const device = jwt.sign({ installationId: THEIR_SCREEN, archiveId: THEIRS }, SECRET, { expiresIn: 3600 });
+
+    const res = await request(app).get(path).set("Cookie", [`recall_device=${device}`]);
+
+    expect(res.status).toBe(200);
+    expect(openMedia).toHaveBeenCalledTimes(1);
   });
 
   it("never reads a family's content columns while building the dashboard", async () => {

@@ -114,6 +114,30 @@ export default tseslint.config(
       // against null.
       eqeqeq: ["error", "smart"],
       "no-console": ["warn", { allow: ["warn", "error"] }],
+      /*
+       * The browser never holds Supabase credentials and never calls Supabase
+       * (CLAUDE.md, invariants): everything goes through the backend. The
+       * dependency is gone from package.json, but a later `npm install` puts
+       * it back in one line, so the import itself is refused here. The socket
+       * client goes with it: nothing in the product changes the display
+       * remotely, and a socket is how that would quietly start again.
+       */
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@supabase/*"],
+              message:
+                "The browser never talks to Supabase. Add a backend route and call it through lib/api.",
+            },
+            {
+              group: ["socket.io-client", "socket.io-client/*"],
+              message: "Nothing changes the display remotely; there is no socket server to talk to.",
+            },
+          ],
+        },
+      ],
     },
   }
 );

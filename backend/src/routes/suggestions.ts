@@ -4,6 +4,7 @@ import { requireRole, requireArchive } from "../middleware/auth.js";
 import { CAN_WRITE_CONTENT } from "../services/accessCodes.js";
 import { evaluateAll, healthFrom, RULE_SUMMARY, type RuleKey } from "../services/suggestions.js";
 import { fail } from "../lib/errors.js";
+import { channelScope } from "../services/channelVisibility.js";
 
 export const suggestionsRouter = Router();
 
@@ -44,7 +45,19 @@ suggestionsRouter.get("/", requireRole(CAN_WRITE_CONTENT), async (req, res) => {
 
   if (error) return fail(res, 500, "The archive check could not be loaded.", error);
 
-  const open = data ?? [];
+  /*
+    Every suggestion is about one channel and quotes its label, so a co-author
+    is told only about channels they may read (access-1). The groups and the
+    ratio are computed from the same filtered list, so the counts never
+    disclose a gap on a shelf this reader is not shown.
+  */
+  let scope;
+  try {
+    scope = await channelScope(archive, req.profile ?? null, false);
+  } catch (err) {
+    return fail(res, 500, "The archive check could not be loaded.", err);
+  }
+  const open = (data ?? []).filter((row) => scope.allows(row.channel_id as string | null));
   const counts = new Map<RuleKey, number>();
   for (const row of open) {
     const key = row.rule_key as RuleKey;

@@ -94,3 +94,30 @@ describe("the display's settings serve her portrait through the backend", () => 
     expect(res.status).toBe(404);
   });
 });
+
+/*
+ * The last caller of the signed-URL helpers was the owner's print sheet
+ * (29 Sep review, secrets-3); its photo is streamed through the backend now
+ * and the helpers are gone. A new `createSignedUrl` anywhere in shipped code
+ * would bring back the bearer link these tests exist to keep out.
+ */
+describe("nothing in the backend mints a signed storage URL", () => {
+  it("no source file outside the tests calls createSignedUrl(s)", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = new URL("..", import.meta.url).pathname;
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) {
+          if (name !== "__tests__") walk(full);
+        } else if (name.endsWith(".ts") && /createSignedUrls?\(/.test(readFileSync(full, "utf8"))) {
+          offenders.push(full.slice(root.length));
+        }
+      }
+    };
+    walk(root);
+    expect(offenders).toEqual([]);
+  });
+});

@@ -180,7 +180,10 @@ export function ProfilesPage() {
           setMessage(null);
           setPin("");
           setTimeout(async () => {
-            const home = profiles?.find((p) => !p.requires_pin);
+            // Her profile by its role, not by "whichever face needs no
+            // PIN": the list is sorted by name, and anything else that
+            // looked PIN-free would be tried first and leave the chooser up.
+            const home = profiles?.find((p) => p.role === "user");
             if (home) {
               try {
                 const res = await unlockProfile(home.id);
