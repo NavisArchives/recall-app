@@ -56,10 +56,10 @@ const AMBER = "#E29A68";
 const CREAM = "#F2F1EE";
 
 const PHOTO = {
-  hero: "/site/geraldine-11.jpg",
-  work: "/site/geraldine-11.jpg",
-  scan: "/site/christine-window.jpg",
-  window: "/site/christine-window.jpg",
+  hero: "/site/sea-view.jpg",
+  work: "/site/her-painting.jpg",
+  scan: "/site/sunflower-wall.jpg",
+  window: "/site/room-terracotta.jpg",
   holiday: "/site/sicily.jpg",
 } as const;
 

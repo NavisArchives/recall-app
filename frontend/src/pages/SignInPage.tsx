@@ -85,7 +85,7 @@ const ON_INK = "#f7f3eb";
   that has not identified its reader. This one is already published on
   recall.family, so the door discloses nothing the marketing site does not.
 */
-const DOOR_PHOTO = "/site/geraldine-8.jpg";
+const DOOR_PHOTO = "/site/room-terracotta.jpg";
 
 /*
   A ruled line, not a box (27e).

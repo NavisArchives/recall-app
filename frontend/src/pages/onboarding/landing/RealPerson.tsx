@@ -8,8 +8,10 @@ import { useLang } from "@/lib/publicLang";
  * more, and this says so in the plainest words the page owns: it did not begin
  * as an idea for a market.
  *
- * ⚠ THIS SECTION NAMES A REAL PERSON AND SHOWS HER PHOTOGRAPH, and whoever
- * edits it next should know what that means. "Christine · uses Recall at home"
+ * ⚠ THIS SECTION NAMES A REAL PERSON, by her first name only, and whoever
+ * edits it next should know what that means. Her face is not on any public
+ * page (owner, 21 Nov 2026): the picture here is a room of her home, and her
+ * surname is gone since ca7ac75. Still, "Christine · uses Recall at home"
  * on a public commercial page is a named living individual, and the context —
  * a product for cognitive decline — makes it an assertion about her health.
  * Under the GDPR that is special-category data (Art. 9), and the page is sold
@@ -160,7 +162,7 @@ export function RealPerson() {
           }}
         >
           <img
-            src="/site/christine-window.jpg"
+            src="/site/room-terracotta.jpg"
             alt=""
             className="absolute inset-0 block h-full w-full object-cover"
           />

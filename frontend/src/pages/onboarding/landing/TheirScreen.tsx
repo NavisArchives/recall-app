@@ -73,20 +73,21 @@ const CREAM = "#F2F1EE";
 const DIM = "rgba(242,241,238,0.72)";
 
 /* The six frames in the strip; the fourth is the one being shown.
-   No cigarettes in the filmstrip: these are 74px but they are a picture of
-   her screen, and the point of the section is that it looks like her life.
+   No faces in the filmstrip (owner, 21 Nov 2026): her rooms, her paintings
+   and a holiday. These are 74px, but they are a picture of her screen, and
+   the point of the section is that it looks like her life.
 
    THE CAPTION MATCHES THE PICTURE. The design captioned an interior "MY
    GARDEN IN FRANCE / On the Grand-Place, a festive afternoon" — a garden, a
    city square and a room, in one three-line caption. A screenshot nobody
    believes is worse than no screenshot. */
 const STRIP = [
-  "/site/geraldine-11.jpg",
+  "/site/sea-view.jpg",
   "/site/sicily.jpg",
-  "/site/christine-window.jpg",
-  "/site/geraldine-11.jpg",
+  "/site/room-terracotta.jpg",
+  "/site/sea-room.jpg",
   "/site/sicily.jpg",
-  "/site/christine-window.jpg",
+  "/site/her-painting.jpg",
 ];
 const SHOWING = 3;
 
@@ -229,7 +230,7 @@ export function TheirScreen() {
                         className="block flex-none overflow-hidden rounded-full"
                         style={{ width: 36, height: 36, border: "1px solid rgba(242,241,238,0.3)" }}
                       >
-                        <img src="/site/geraldine-11.jpg" alt="" className="block h-full w-full object-cover" />
+                        <img src="/site/sunflower-wall.jpg" alt="" className="block h-full w-full object-cover" />
                       </span>
                       <span>
                         <span className="block" style={{ font: "400 12.5px/1 Roboto, sans-serif", color: CREAM }}>
@@ -246,7 +247,7 @@ export function TheirScreen() {
                   </div>
 
                   <div className="s-screen-still min-h-0 overflow-hidden" style={{ borderRadius: 12 }}>
-                    <img src="/site/geraldine-11.jpg" alt="" className="block h-full w-full object-cover" />
+                    <img src="/site/sea-room.jpg" alt="" className="block h-full w-full object-cover" />
                   </div>
                 </div>
 

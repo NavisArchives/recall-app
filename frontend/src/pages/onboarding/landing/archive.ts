@@ -34,21 +34,20 @@ export const SICILY: DemoChannel = {
 export const GREECE: DemoChannel = {
   n: "03",
   title: { fr: "Voyage en Grèce", nl: "Reis naar Griekenland", en: "Family trip to Greece" },
-  cover: "/site/geraldine-11.jpg",
+  cover: "/site/sea-view.jpg",
 };
 
 /*
-  THE COVER IS NOT A SMOKING PHOTOGRAPH, and that is deliberate rather than
-  incidental. This one is shown at 430px in the hero of a product sold to
-  families caring for someone with dementia; two of the photographs in
-  public/site have a cigarette in them and neither belongs at that size on a
-  health page. They are still used as heavily blurred grounds, where nothing
-  is discernible, and nowhere else.
+  NO FACE ON ANY COVER (owner, 21 Nov 2026). The site shows her world, not
+  her: rooms of her home, her paintings and wall paintings, a holiday. This
+  one is shown at 430px in the hero, and the hero's blurred ground is the
+  same picture, the way a channel's photograph is the ground behind it on
+  her screen.
 */
 export const BARCELONA: DemoChannel = {
   n: "06",
   title: { fr: "Notre voyage à Barcelone", nl: "Onze reis naar Barcelona", en: "Our trip to Barcelona" },
-  cover: "/site/christine-window.jpg",
+  cover: "/site/sea-room.jpg",
 };
 
 /** The three the workspace lists, in the order the shelf shows them. */
