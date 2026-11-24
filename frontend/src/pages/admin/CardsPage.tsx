@@ -283,16 +283,8 @@ export function CardsPage() {
                   key={value}
                   type="button"
                   onClick={() => setKindFilter(value)}
-                  className="ws-chip min-h-[44px] sm:min-h-0 rounded-full px-[15px] py-2 text-[12.5px] font-medium leading-none transition-colors"
-                  style={
-                    on
-                      ? {
-                          background: "rgba(var(--accent-channels), 0.22)",
-                          border: "1px solid rgba(var(--accent-channels), 0.45)",
-                          color: "var(--cream)",
-                        }
-                      : { color: "rgba(var(--ink-cream),.74)" }
-                  }
+                  data-active={on ? "true" : undefined}
+                  className="ws-filter-btn"
                   aria-pressed={on}
                 >
                   {label}
@@ -365,8 +357,7 @@ export function CardsPage() {
                   aria-label="Search cards"
                   title="Search cards"
                   onClick={() => setSearchOpen(true)}
-                  className="ws-chip flex h-[38px] w-[38px] items-center justify-center rounded-full transition-colors hover:border-accent"
-                  style={{ color: "var(--cream)" }}
+                  className="ws-filter-btn !w-[40px] !px-0"
                 >
                   <Search size={15} strokeWidth={1.8} aria-hidden />
                 </button>
@@ -375,8 +366,7 @@ export function CardsPage() {
               <button
                 type="button"
                 onClick={() => navigate("/admin/cards/schedule")}
-                className="ws-chip min-h-[44px] sm:min-h-0 inline-flex h-[38px] items-center justify-center whitespace-nowrap rounded-full px-4 text-[12.5px] font-medium leading-none transition-colors hover:border-accent"
-                style={{ color: "var(--cream)" }}
+                className="ws-filter-btn"
               >
                 Send every month
               </button>

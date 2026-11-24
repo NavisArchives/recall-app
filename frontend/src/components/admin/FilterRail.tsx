@@ -3,12 +3,6 @@ import { Check, ChevronDown } from "lucide-react";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { Author } from "@/types";
 
-const ACTIVE_PILL: React.CSSProperties = {
-  background: "rgba(var(--accent-channels), 0.22)",
-  border: "1px solid rgba(var(--accent-channels), 0.45)",
-  color: "var(--cream)",
-};
-
 /**
  * Single-line frosted filter & action rail for Memory Shelf:
  * Left: Type dropdown, Decade dropdown, Added-by avatars (all in one row).
@@ -94,15 +88,8 @@ export function FilterRail<T extends string>({
             aria-haspopup="listbox"
             aria-expanded={openMenu === "type"}
             aria-label="Filter by type"
-            className="ws-chip inline-flex h-[40px] items-center gap-2.5 rounded-full pl-4 pr-3.5 text-[13px] font-medium leading-none transition-colors"
-            style={
-              filter !== "all" || openMenu === "type"
-                ? {
-                    border: "1px solid rgba(var(--accent-channels), 0.55)",
-                    color: "var(--cream)",
-                  }
-                : { color: "rgba(var(--ink-cream),.88)" }
-            }
+            data-active={filter !== "all" || openMenu === "type" ? "true" : undefined}
+            className="ws-filter-btn !pr-3.5"
           >
             <span>{currentTypeLabel}</span>
             <ChevronDown
@@ -161,15 +148,8 @@ export function FilterRail<T extends string>({
               aria-haspopup="listbox"
               aria-expanded={openMenu === "decade"}
               aria-label="Filter by decade"
-              className="ws-chip inline-flex h-[40px] items-center gap-2.5 rounded-full pl-4 pr-3.5 text-[13px] font-medium leading-none transition-colors"
-              style={
-                decade !== "any" || openMenu === "decade"
-                  ? {
-                      border: "1px solid rgba(var(--accent-channels), 0.55)",
-                      color: "var(--cream)",
-                    }
-                  : { color: "rgba(var(--ink-cream),.88)" }
-              }
+              data-active={decade !== "any" || openMenu === "decade" ? "true" : undefined}
+              className="ws-filter-btn !pr-3.5"
             >
               <span>{currentDecadeLabel}</span>
               <ChevronDown
@@ -225,12 +205,8 @@ export function FilterRail<T extends string>({
             <button
               type="button"
               onClick={() => onAddedBy("anyone")}
-              className="ws-chip h-[40px] rounded-full px-4 text-[13px] font-medium leading-none transition-colors"
-              style={
-                addedBy === "anyone"
-                  ? ACTIVE_PILL
-                  : { color: "rgba(var(--ink-cream),.75)" }
-              }
+              data-active={addedBy === "anyone" ? "true" : undefined}
+              className="ws-filter-btn"
             >
               Anyone
             </button>

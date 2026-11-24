@@ -594,14 +594,10 @@ function MissionsDesktop() {
                     key={key}
                     type="button"
                     onClick={() => setScope(key)}
-                    className="pressable rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.1em]"
-                    style={
-                      view === key
-                        ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent-on-tint)" }
-                        : { border: "1px solid rgba(var(--ink),.16)", color: "var(--fg-muted)" }
-                    }
+                    data-active={view === key ? "true" : undefined}
+                    className="ws-filter-btn pressable"
                   >
-                    {label.toUpperCase()} · {count}
+                    {label} · {count}
                   </button>
                 ))}
               </div>
