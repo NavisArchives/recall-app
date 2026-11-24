@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Lock } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PageFrame, PageHeader, GhostPill } from "@/components/admin/kit";
@@ -27,6 +29,7 @@ import type { ChannelWithMedia } from "@/types";
 export function ChannelPreviewPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasDevice } = useAuth();
   const { setStatus } = useDisplay();
 
   useEffect(() => {
@@ -47,41 +50,50 @@ export function ChannelPreviewPage() {
     retry: false,
   });
 
+  const number = channel ? String(channel.number).padStart(2, "0") : null;
+  const author = channel?.created_by_name ?? channel?.author?.name;
+
   return (
     <PageFrame
       type="roster"
       header={
         <PageHeader
           title={channel ? channel.title : "Preview"}
-          /*
-            The subtitle said "Loading the channel…" for anything that was
-            not a loaded channel — so a failed load put "Loading…" in the
-            header while the body underneath explained the failure. Two
-            answers on one screen, and the reassuring one on top.
-          */
           subtitle={
             channel
-              ? `Channel ${String(channel.number).padStart(2, "0")} · seen as it is, not edited here`
+              ? `Channel ${number} · ${channel.content_type} · ${channel.media.length} ${channel.media.length === 1 ? "item" : "items"}`
               : error
                 ? ""
                 : "Loading the channel…"
           }
-          actions={<GhostPill onClick={() => navigate("/admin/shelf")}>Back to the shelf</GhostPill>}
+          actions={
+            <div className="flex flex-wrap items-center gap-2.5">
+              {channel && (
+                <span
+                  className="ws-chip inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px]"
+                  style={{ color: "var(--fg-muted)" }}
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                  {author
+                    ? `Only ${author} and the admins can change this`
+                    : "Only the admins can change this"}
+                </span>
+              )}
+              {channel && hasDevice && number && (
+                <GhostPill
+                  onClick={() => navigate(`/channel/${number}`, { state: { entry: "direct" } })}
+                >
+                  ▶ Open on screen
+                </GhostPill>
+              )}
+              <GhostPill onClick={() => navigate("/admin/shelf")}>Back to the shelf</GhostPill>
+            </div>
+          }
         />
       }
     >
       {isLoading && <p style={{ color: "var(--fg-soft)" }}>Loading…</p>}
 
-      {/*
-        A channel that is not this family's comes back as a plain refusal,
-        and the page says the true thing rather than the technical one.
-
-        But it used to say that for *every* refusal (M201). On a 503 it
-        told somebody their channel was not in the archive — a confident,
-        specific, wrong cause, and one that sends a person looking for who
-        deleted a memory that is sitting there safely. Only a 404 is the
-        archive answering; anything else is us failing to ask.
-      */}
       {error && !isLoading && (
         <p style={{ color: "var(--fg-soft)" }}>
           {isGenuinelyMissing(error)
@@ -90,7 +102,7 @@ export function ChannelPreviewPage() {
         </p>
       )}
 
-      {channel && <ChannelReadOnly channel={channel} />}
+      {channel && <ChannelReadOnly channel={channel} embedded />}
     </PageFrame>
   );
 }
