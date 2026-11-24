@@ -470,7 +470,6 @@ export function FamilyProfilesPage() {
     <ChooserShell
       title="Who's here?"
       subtitle={`Profiles are for the family — ${subject ? `${subject}'s` : "the"} frame just keeps playing.`}
-      onBack={cameFrom ? () => navigate(cameFrom) : undefined}
       // The remote page knows the screen's name but not what is playing
       // (M146) — undefined channel means "name only", never a claimed status.
       screen={
@@ -479,7 +478,6 @@ export function FamilyProfilesPage() {
           : null
       }
       onSignOut={() => void signOut().then(() => navigate("/login", { replace: true }))}
-      footNote="Not on the shelf? Someone in the family adds you — Recall is invitation-only."
       /*
         Setup, in the corner where setup belongs (F44).
 
@@ -511,7 +509,7 @@ export function FamilyProfilesPage() {
       ) : profiles.length === 0 ? (
         <p className="text-sm text-fg-muted">Nobody in this family has a PIN yet.</p>
       ) : (
-        <div className="grid grid-cols-3 content-start gap-4">
+        <div className="flex flex-wrap items-stretch justify-center gap-4">
           {/*
             The grid is six cells and never grows (7f): past five people the
             fifth becomes a "See more" stack and the tail folds behind it, so

@@ -198,36 +198,27 @@ export function ChooserShell({
         family"; the family password returns the machine, which the sign-in
         page is where a person learns.
       */}
-      <div className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-4 pb-1">
+      <div className="flex flex-none items-center justify-between gap-4 pb-1">
         <div className="flex justify-start">{corner}</div>
 
-        <div className="flex items-center justify-center gap-5">
-        {/* --fg-hint, not --fg-dim: this page can be dark again now that it
-            follows the person's colour, and the dim step measures 4.1:1 on
-            the dark ground. */}
         {footNote && (
-          <p className="text-[12px]" style={{ color: "var(--fg-hint)" }}>
+          <p className="text-center text-[12px]" style={{ color: "var(--fg-hint)" }}>
             {footNote}
           </p>
         )}
-        {footNote && onSignOut && (
-          <span className="h-4 w-px" style={{ background: "rgba(var(--ink),.14)" }} aria-hidden />
-        )}
-        {onSignOut && (
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] transition-colors hover:bg-[rgba(var(--ink),0.06)]"
-            style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
-          >
-            <LogOut size={15} strokeWidth={1.8} aria-hidden />
-            Log out of this family
-          </button>
-        )}
-        </div>
 
-        {/* The balancing column, so the middle is the page's middle. */}
-        <div aria-hidden />
+        <div className="flex justify-end">
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="ws-filter-btn"
+            >
+              <LogOut size={15} strokeWidth={1.8} aria-hidden />
+              Log out of this family
+            </button>
+          )}
+        </div>
       </div>
       </div>
     </div>
