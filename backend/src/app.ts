@@ -1,4 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
+import fs from "node:fs";
+import path from "node:path";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -74,6 +76,16 @@ export function createApp() {
   */
   app.set("trust proxy", env.trustProxyHops);
 
+  const configuredStaticDir = process.env.RECALL_STATIC_DIR
+    ? path.resolve(process.env.RECALL_STATIC_DIR)
+    : !env.isProduction && !process.env.VITEST
+      ? path.resolve(process.cwd(), "../frontend/dist")
+      : null;
+  const staticDir =
+    configuredStaticDir && fs.existsSync(path.join(configuredStaticDir, "index.html"))
+      ? configuredStaticDir
+      : null;
+
   /*
     same-site: the frontend embeds our media with plain <img>/<video> tags
     from another origin, which helmet's same-origin default forbids. But it
@@ -84,7 +96,26 @@ export function createApp() {
     'cross-origin' allowed anyone (29 Sep 2026 review, finding 26). CORS
     still decides who may *fetch* the API; this only affects embedding.
   */
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "same-site" },
+      ...(staticDir
+        ? {
+            contentSecurityPolicy: {
+              directives: {
+                defaultSrc: ["'self'"],
+                imgSrc: ["'self'", "data:", "blob:"],
+                mediaSrc: ["'self'", "blob:"],
+                styleSrc: ["'self'", "https:", "'unsafe-inline'"],
+                fontSrc: ["'self'", "https:", "data:"],
+                connectSrc: ["'self'"],
+                upgradeInsecureRequests: null,
+              },
+            },
+          }
+        : {}),
+    })
+  );
   // Credentials are required so the browser sends the httpOnly session cookie.
   app.use(cors({ origin: env.frontendOrigin, credentials: true }));
 
@@ -100,8 +131,12 @@ export function createApp() {
    * native client) and passes through to the auth that every write already
    * requires.
    */
+  const localSelfOrigins = staticDir
+    ? [`http://localhost:${env.port}`, `http://127.0.0.1:${env.port}`]
+    : [];
+
   const allowedOrigins = new Set(
-    [env.frontendOrigin, env.publicUrl].map((value) => {
+    [env.frontendOrigin, env.publicUrl, ...localSelfOrigins].map((value) => {
       try {
         return new URL(value).origin;
       } catch {
@@ -154,6 +189,16 @@ export function createApp() {
   app.use("/api/owner", ownerRouter);
 
   app.use(uploadErrorHandler);
+
+  // Desktop & Raspberry Pi kiosk mode: when RECALL_STATIC_DIR is set, serve
+  // the built frontend from this same origin so httpOnly SameSite=Strict
+  // session cookies and offline cached media work natively inside Tauri v2.
+  if (staticDir && fs.existsSync(path.join(staticDir, "index.html"))) {
+    app.use(express.static(staticDir, { maxAge: "1h" }));
+    app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+      res.sendFile(path.join(staticDir, "index.html"));
+    });
+  }
 
   // An unknown path answers the way every guarded route does: one generic
   // JSON sentence. Express's default HTML "Cannot GET /…" page named the

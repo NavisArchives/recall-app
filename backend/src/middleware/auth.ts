@@ -4,7 +4,7 @@ import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { supabase } from "../config/supabase.js";
-import { readFamilySession, clearFamilyCookie, FAMILY_COOKIE } from "../services/familyAuth.js";
+import { readFamilySession, clearFamilyCookie, FAMILY_COOKIE, type FamilySession } from "../services/familyAuth.js";
 import { PROFILE_AUTH_COLUMNS } from "../services/dto.js";
 
 export type Role = "user" | "admin" | "co_author";
@@ -82,6 +82,14 @@ declare global {
       device?: DeviceSession;
       profile?: ProfileSession;
       archiveId?: string;
+      /**
+       * Per-request memo of `readFamilySession` so middleware (`requireDevice`)
+       * and the route handler (`actingProfile`) do not re-query the exact same
+       * session rows twice inside one HTTP request. Cleared automatically when
+       * the request ends, so every new request still verifies fresh against DB.
+       */
+      _familySessionLoaded?: boolean;
+      _familySession?: FamilySession | null;
       /**
        * Set only by `requirePlatformOwner`. Whoever runs Recall itself — not
        * the family owner, who is `archives.owner_account_id`.
@@ -360,6 +368,14 @@ export function forgetVerifiedInstallations() {
   lastVerified.clear();
 }
 
+async function resolveFamilyForRequest(req: Request): Promise<FamilySession | null> {
+  if (req._familySessionLoaded) return req._familySession ?? null;
+  const session = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+  req._familySessionLoaded = true;
+  req._familySession = session;
+  return session;
+}
+
 function deviceGuard(allowChooserStage: boolean) {
   return async function (req: Request, res: Response, next: NextFunction) {
     const device = readDevice(req);
@@ -386,13 +402,13 @@ function deviceGuard(allowChooserStage: boolean) {
      * exactly as it was.
      */
     if (!device) {
-      const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+      const family = await resolveFamilyForRequest(req);
       if (family) {
         if (family.personId && family.role) {
           req.archiveId = family.archiveId;
           req.profile = {
             personId: family.personId,
-            name: "",
+            name: family.personName ?? "",
             role: family.role as Role,
             archiveId: family.archiveId,
           };
@@ -654,11 +670,11 @@ export async function actingProfile(
   const scope = req.archiveId ?? null;
 
   const session =
-    family !== undefined ? family : await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+    family !== undefined ? family : await resolveFamilyForRequest(req);
   if (session?.personId && session.role && (!scope || session.archiveId === scope)) {
     return {
       personId: session.personId,
-      name: "",
+      name: session.personName ?? "",
       role: session.role as Role,
       archiveId: session.archiveId,
     };
@@ -761,25 +777,27 @@ export function requireRole(allowed: Role[]) {
      * in a living room and must never be interrupted. Christine's display
      * runs on it, which is why it stays exactly as it was.
      */
-    const family = await readFamilySession(req.cookies?.[FAMILY_COOKIE]);
+    const family = await resolveFamilyForRequest(req);
     if (family?.personId && family.role) {
       if (!allowed.includes(family.role as Role)) {
         return res.status(403).json({ error: "You do not have permission for this action." });
       }
       req.profile = {
         personId: family.personId,
-        name: "",
+        name: family.personName ?? "",
         role: family.role as Role,
         archiveId: family.archiveId,
       };
-      // The name is only for activity lines; one read, and only when needed.
-      const { data: who } = await supabase
-        .from("people")
-        .select("name")
-        .eq("id", family.personId)
-        .eq("archive_id", family.archiveId)
-        .maybeSingle();
-      if (who) req.profile.name = who.name;
+      // The name is already loaded by `readFamilySession`; only query if absent.
+      if (family.personName === undefined) {
+        const { data: who } = await supabase
+          .from("people")
+          .select("name")
+          .eq("id", family.personId)
+          .eq("archive_id", family.archiveId)
+          .maybeSingle();
+        if (who) req.profile.name = who.name;
+      }
       return next();
     }
 

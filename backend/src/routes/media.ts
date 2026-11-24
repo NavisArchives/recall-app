@@ -242,12 +242,13 @@ mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
   // A trusted display must be able to use its local media index offline. Every
   // person-facing request, however, re-authorizes the media's parent channel
   // before either a memoized path or cached bytes can be served.
+  let preResolved: { bucket: string; path: string } | null = null;
   if (!trustedDisplay) {
     if (!archive || !profile) return res.status(404).json({ error: "Media not found." });
 
     const { data: media, error: mediaError } = await supabase
       .from("media_files")
-      .select("id, channel_id")
+      .select("id, channel_id, storage_path")
       .eq("id", req.params.id)
       .eq("archive_id", archive)
       .is("archived_at", null)
@@ -266,11 +267,23 @@ mediaRouter.get("/:id/file", requireDevice, async (req, res) => {
     if (!channel || !(await mayReadChannel(archive, channel, profile, false))) {
       return res.status(404).json({ error: "Media not found." });
     }
+    const storagePath = (media as { storage_path?: string | null }).storage_path;
+    if (storagePath) {
+      void rememberMedia(req.params.id as string, CHANNEL_MEDIA_BUCKET, storagePath, archive);
+      resolveMemo.set(`media_files:${req.params.id as string}:${archive}`, {
+        path: storagePath,
+        at: Date.now(),
+      });
+      preResolved = { bucket: CHANNEL_MEDIA_BUCKET, path: storagePath };
+    }
   }
 
   const w = Number(req.query.w);
   const width = THUMB_WIDTHS.has(w) ? w : undefined;
-  await serve(res, await resolve(req.params.id as string, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archive), width);
+  const found =
+    preResolved ??
+    (await resolve(req.params.id as string, "media_files", "storage_path", CHANNEL_MEDIA_BUCKET, archive));
+  await serve(res, found, width);
 });
 
 /**
