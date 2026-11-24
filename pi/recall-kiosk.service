@@ -1,0 +1,15 @@
+[Unit]
+Description=Recall Living-Room Display (Tauri v2 Kiosk)
+After=graphical-session.target recall-backend.service
+Wants=recall-backend.service
+
+[Service]
+Type=simple
+Environment=RECALL_KIOSK=1
+Environment=RECALL_APP_URL=http://127.0.0.1:4000
+ExecStart=/usr/bin/recall-desktop --kiosk --url http://127.0.0.1:4000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

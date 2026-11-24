@@ -20,3 +20,7 @@ dist/
 
 # A working password for the shared verification fixture — never committed.
 backend/.scratch-family.json
+
+# Tauri Rust build artifacts
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
