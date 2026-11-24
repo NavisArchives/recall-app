@@ -332,6 +332,101 @@ export function MyInfoPage() {
           </button>
         </div>
       </form>
+
+      <ChangePinSection />
     </div>
+  );
+}
+
+/**
+ * Your own PIN, changed by you (owner-reported: "I'm unable to change the
+ * PIN code as the admin"). Its own small form, outside the details form, so
+ * saving a phone number can never touch a PIN and the other way round. The
+ * current code is required; the backend counts a wrong one toward lockout.
+ */
+function ChangePinSection() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const digits = (v: string) => v.replace(/\D/g, "").slice(0, 6);
+  const ready = /^\d{6}$/.test(current) && /^\d{6}$/.test(next) && next === again;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (next !== again) {
+      setNote({ ok: false, text: "The two new PINs do not match." });
+      return;
+    }
+    setBusy(true);
+    setNote(null);
+    try {
+      await api.post("/people/me/pin", { current_pin: current, new_pin: next });
+      setCurrent("");
+      setNext("");
+      setAgain("");
+      setNote({ ok: true, text: "PIN changed. Use the new one next time you sign in." });
+    } catch (err) {
+      setNote({ ok: false, text: err instanceof Error ? err.message : "Your PIN could not be changed." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const pinField = (label: string, value: string, onChange: (v: string) => void) => (
+    <label>
+      <span className={LABEL}>{label}</span>
+      <input
+        type="password"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={6}
+        className={`${FIELD} font-mono tracking-[0.3em]`}
+        style={BORDER}
+        value={value}
+        onChange={(e) => onChange(digits(e.target.value))}
+      />
+    </label>
+  );
+
+  return (
+    <form
+      onSubmit={submit}
+      className="mt-10 grid max-w-[980px] grid-cols-1 gap-8 border-t border-line-soft pt-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10"
+    >
+      <div />
+      <div className="min-w-0">
+        <p className="label-caps">Change my PIN</p>
+        <p className="mt-1.5 text-[13px] text-fg-muted">
+          The 6-digit code you type on “Who’s here?”. Forgot it? Another admin can reset it from
+          Contributors.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {pinField("CURRENT PIN", current, setCurrent)}
+          {pinField("NEW PIN", next, setNext)}
+          {pinField("NEW PIN AGAIN", again, setAgain)}
+        </div>
+        <p
+          className="mt-3 h-5 text-sm"
+          style={{
+            visibility: note ? "visible" : "hidden",
+            color: note?.ok ? "oklch(0.8 0.13 150)" : "var(--destructive-soft)",
+          }}
+          role={note?.ok ? "status" : "alert"}
+        >
+          {note?.text ?? " "}
+        </p>
+        <button
+          type="submit"
+          disabled={busy || !ready}
+          className="pressable rounded-md px-7 py-2.5 font-medium text-white disabled:opacity-50"
+          style={{ background: "var(--accent)" }}
+        >
+          {busy ? "Changing…" : "Change PIN"}
+        </button>
+      </div>
+    </form>
   );
 }

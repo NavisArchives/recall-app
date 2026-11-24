@@ -20,7 +20,15 @@ import {
   uploadToBucket,
   verifyFile,
 } from "../services/media.js";
-import { generatePin, hashPin } from "../services/pins.js";
+import {
+  checkPin,
+  clearPinFailures,
+  generatePin,
+  hashPin,
+  isLocked,
+  isValidPinFormat,
+  recordPinFailure,
+} from "../services/pins.js";
 import { sendWelcomeEmail, sendPinResetEmail, sendTestEmail } from "../services/email.js";
 import { fail } from "../lib/errors.js";
 import { logActivity, actorName } from "../services/activityLog.js";
@@ -618,10 +626,22 @@ peopleRouter.post("/:id/clear-lockout", requireRole(CAN_MANAGE_PEOPLE), async (r
   res.json(await toPublicPerson(data as unknown as Record<string, unknown>));
 });
 
-/** Issues a new PIN. Shown once, then only its hash is kept. */
+/**
+ * Issues a new PIN. Shown once, then only its hash is kept.
+ *
+ * An admin may hand over a code they chose (`{ pin: "123456" }`) — the case
+ * where they are on the phone with somebody and want something memorable —
+ * or send nothing and get a random one. Either way the chosen value is
+ * validated here, never trusted from the page.
+ */
 peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, res) => {
   const archive = requireArchive(req, res);
   if (!archive) return;
+
+  const chosen = (req.body as { pin?: unknown } | undefined)?.pin;
+  if (chosen !== undefined && chosen !== null && chosen !== "" && !isValidPinFormat(chosen)) {
+    return res.status(400).json({ error: "A PIN is exactly 6 digits." });
+  }
 
   const { data: person, error: findError } = await supabase
     .from("people")
@@ -637,7 +657,7 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
     return res.status(400).json({ error: "This profile opens without a code." });
   }
 
-  const pin = generatePin();
+  const pin = isValidPinFormat(chosen) ? chosen : generatePin();
 
   const { error } = await supabase
     .from("people")
@@ -659,6 +679,58 @@ peopleRouter.post("/:id/reset-pin", requireRole(CAN_MANAGE_PEOPLE), async (req, 
   );
 
   res.json({ pin, emailed });
+});
+
+/**
+ * Changes your OWN PIN — admin or co-author.
+ *
+ * There was no way to do this at all: Reset PIN is an admin acting on
+ * somebody, and an admin looking at their own profile was refused the one
+ * thing they most often need. The current PIN is required, and a wrong one
+ * counts toward the same lockout as the sign-in door, so an unattended
+ * signed-in workspace cannot be used to take over the profile.
+ */
+peopleRouter.post("/me/pin", requireRole(CAN_OPEN_ADMIN), async (req, res) => {
+  const archive = requireArchive(req, res);
+  if (!archive) return;
+
+  const { current_pin, new_pin } = (req.body ?? {}) as { current_pin?: unknown; new_pin?: unknown };
+  if (!isValidPinFormat(current_pin) || !isValidPinFormat(new_pin)) {
+    return res.status(400).json({ error: "Both PINs are exactly 6 digits." });
+  }
+
+  const { data: person, error: findError } = await supabase
+    .from("people")
+    .select("id, name, pin_hash, locked_until")
+    .eq("id", req.profile!.personId)
+    .eq("archive_id", archive)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (findError) return fail(res, 500, "Your PIN could not be changed.", findError);
+  if (!person) return res.status(404).json({ error: "Person not found." });
+  if (isLocked((person.locked_until as string | null) ?? null)) {
+    return res.status(423).json({ error: "Too many wrong PINs. Try again later, or ask another admin." });
+  }
+  if (!person.pin_hash) {
+    return res.status(400).json({ error: "This profile has no PIN yet. Ask an admin to set one." });
+  }
+
+  const check = await checkPin(person.pin_hash as string, current_pin);
+  if (!check.ok) {
+    const counted = await recordPinFailure({ id: person.id as string, name: person.name as string }, archive);
+    if (!counted) return res.status(503).json({ error: "Your PIN could not be checked. Try again." });
+    return res
+      .status(counted.locked ? 423 : 403)
+      .json({ error: counted.locked ? "Too many wrong PINs. Try again later." : "Your current PIN is not right." });
+  }
+
+  await clearPinFailures(person.id as string, archive, null, {
+    pin_hash: await hashPin(new_pin),
+    pin_set_at: new Date().toISOString(),
+  });
+
+  res.json({ ok: true });
 });
 
 /**

@@ -93,6 +93,7 @@ describe("every write rejects anonymous callers", () => {
     ["change role", "patch", "/api/people/some-id/role"],
     ["change status", "patch", "/api/people/some-id/status"],
     ["reset pin", "post", "/api/people/some-id/reset-pin"],
+    ["change own pin", "post", "/api/people/me/pin"],
     ["upload media", "post", "/api/media-files"],
     ["remove media", "delete", "/api/media-files/some-id"],
     ["reorder media", "patch", "/api/media-files/reorder"],

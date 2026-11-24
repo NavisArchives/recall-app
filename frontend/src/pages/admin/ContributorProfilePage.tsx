@@ -260,11 +260,15 @@ export function ContributorProfilePage() {
     }
   }
 
+  const [chosenPin, setChosenPin] = useState("");
+  const chosenValid = chosenPin === "" || /^\d{6}$/.test(chosenPin);
   const resetPin = () =>
     run("pin", async () => {
       const result = await api.post<{ pin: string; emailed: { success: boolean } }>(
-        `/people/${id}/reset-pin`
+        `/people/${id}/reset-pin`,
+        chosenPin ? { pin: chosenPin } : {}
       );
+      setChosenPin("");
       /*
         The outcome, not a sentence about it (12c/12d). The dialog decides how
         to say "sent" or "we couldn't", and offers Try again on the failure —
@@ -781,24 +785,52 @@ export function ContributorProfilePage() {
                   onDismiss={() => setFailed(null)}
                   onRetry={resetPin}
                 />
-              ) : person.role !== "user" && person.joined_at && (confirming === "pin" ? (
-                <div className="flex items-center gap-3 rounded-md border border-line px-5 py-2.5">
-                  <span className="flex-1 text-sm">
-                    Replace their PIN? The old code stops working immediately.
-                  </span>
-                  <button type="button" onClick={() => setConfirming(null)} className="font-mono text-xs text-fg-faint">
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetPin}
-                    disabled={busy === "pin"}
-                    className="text-accent"
-                  >
-                    {/* The row holds its place and only the confirm is
-                        disabled; Cancel stays live (12o). */}
-                    {busy === "pin" ? "ISSUING…" : "Reset PIN"}
-                  </button>
+              ) : person.role !== "user" && (confirming === "pin" ? (
+                /*
+                  Shown for everyone who signs in, joined or not. The old
+                  `joined_at` gate hid it from every member set up before
+                  invitations existed — which was the whole family, admin
+                  included, so nobody's PIN could be reset at all.
+                */
+                <div className="ws-glass-inset rounded-[14px] px-5 py-4" style={{ border: "1px solid var(--line-soft)" }}>
+                  <p className="text-sm">
+                    {isSelf ? "Replace your PIN?" : "Replace their PIN?"} The old code stops working immediately.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <input
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={6}
+                      value={chosenPin}
+                      onChange={(e) => setChosenPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="Choose 6 digits (optional)"
+                      aria-label="New PIN, optional"
+                      className="w-[220px] rounded-full bg-transparent px-4 py-2 font-mono text-[14px] tracking-[0.2em] outline-none focus:border-accent"
+                      style={{ border: "1px solid rgba(var(--ink),.22)" }}
+                    />
+                    <span className="flex-1 text-[12px] text-fg-faint">Leave empty for a random code.</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirming(null);
+                        setChosenPin("");
+                      }}
+                      className="font-mono text-xs text-fg-faint"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetPin}
+                      disabled={busy === "pin" || !chosenValid}
+                      className="rounded-full px-4 py-2 text-[13px] font-medium disabled:opacity-50"
+                      style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
+                    >
+                      {/* The row holds its place and only the confirm is
+                          disabled; Cancel stays live (12o). */}
+                      {busy === "pin" ? "Saving…" : chosenPin ? "Set this PIN" : "Reset PIN"}
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <button
@@ -812,9 +844,9 @@ export function ContributorProfilePage() {
                     ACCESS says so on the PIN row with Resend beside it. A
                     control that cannot fire is worse than no control (12j).
                   */}
-                  Reset PIN
+                  {isSelf ? "Reset my PIN" : "Reset PIN"}
                   <span className="block text-sm text-fg-faint">
-                    A new 6-digit code, shown once and emailed
+                    Choose the new 6-digit code, or get a random one — shown once and emailed
                   </span>
                 </button>
               ))}
