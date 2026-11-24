@@ -165,7 +165,7 @@ export function PricingPage() {
 
               <div className="mt-8">
                 <Link
-                  to="/request-invitation"
+                  to="/request"
                   className="inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[12px] text-[14px] font-medium text-white transition-all hover:brightness-110"
                   style={
                     tier.featured
@@ -186,31 +186,6 @@ export function PricingPage() {
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Home Archive Service callout */}
-        <div className="pub-luxe-card mt-8 flex flex-col items-start justify-between gap-6 rounded-[22px] p-7 sm:flex-row sm:items-center sm:p-8">
-          <div>
-            <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#e29a68]">
-              OPTIONAL ADD-ON · €450 ONE-TIME
-            </p>
-            <h3 className="mt-1.5 text-[20px] font-medium text-white">Home Archive Service</h3>
-            <p className="mt-1.5 max-w-[600px] text-[14.5px] leading-[1.6] text-white/60">
-              Have boxes of printed photographs? We sit with your family, scan them carefully,
-              capture the names and stories behind them, and deliver them straight into Recall.
-            </p>
-          </div>
-          <Link
-            to="/archive-service"
-            className="inline-flex h-[42px] flex-none items-center gap-2 rounded-[10px] px-5 text-[13.5px] font-medium text-white transition-colors hover:bg-white/14"
-            style={{
-              background: "rgba(255, 255, 255, 0.08)",
-              border: "1px solid rgba(255, 255, 255, 0.18)",
-            }}
-          >
-            Explore archive service
-            <ArrowRight size={14} aria-hidden />
-          </Link>
         </div>
 
         {/* Hairline guarantees ledger */}

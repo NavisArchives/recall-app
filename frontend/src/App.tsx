@@ -73,6 +73,9 @@ const PageStates = import.meta.env.DEV
 const PricingPage = lazy(() =>
   import("@/pages/onboarding/PricingPage").then((m) => ({ default: m.PricingPage }))
 );
+const StoryPage = lazy(() =>
+  import("@/pages/onboarding/StoryPage").then((m) => ({ default: m.StoryPage }))
+);
 const PostcardsPage = lazy(() =>
   import("@/pages/onboarding/PostcardsPage").then((m) => ({ default: m.PostcardsPage }))
 );
@@ -336,6 +339,7 @@ function App() {
     // The marketing and legal pages wear their own header, like the landing.
     pathname === "/how-it-works" ||
     pathname === "/family" ||
+    pathname === "/story" ||
     pathname === "/pricing" ||
     pathname === "/postcards" ||
     pathname === "/archive-service" ||
@@ -445,6 +449,7 @@ function App() {
           <Route path="/request" element={<RequestInvitePage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/family" element={<FamilyPage />} />
+          <Route path="/story" element={<StoryPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/postcards" element={<PostcardsPage />} />
           <Route path="/archive-service" element={<ArchiveServicePage />} />

@@ -69,3 +69,55 @@
   border-color: rgba(226, 154, 104, 0.72);
   color: #ffffff;
 }
+
+@keyframes pubChannelFade {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pub-channel-enter {
+  animation: pubChannelFade 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pubWaveBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.pub-wave-bar {
+  transform-origin: center;
+  animation: pubWaveBar 1.3s ease-in-out infinite;
+}
+
+@keyframes pubNfcRipple {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.pub-nfc-ripple {
+  animation: pubNfcRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pub-channel-enter,
+  .pub-wave-bar,
+  .pub-nfc-ripple {
+    animation: none;
+  }
+}
