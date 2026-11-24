@@ -70,15 +70,33 @@ export function SignInPage() {
         }}
       />
 
-      {/* Quiet arrow-only back button in the upper-left corner, straight on the backdrop */}
-      <Link
-        to="/welcome"
-        aria-label="Back to home"
-        title="Back"
-        className="fixed left-5 top-5 z-20 flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-all hover:bg-white/10 hover:text-white sm:left-7 sm:top-7"
-      >
-        <ArrowLeft className="h-5 w-5" strokeWidth={1.9} aria-hidden />
-      </Link>
+      {/* Top-left corner: back arrow + white RECALL. brand lockup directly on the horizon backdrop */}
+      <div className="fixed left-5 top-5 z-20 flex items-center gap-4 sm:left-7 sm:top-7">
+        <Link
+          to="/welcome"
+          aria-label="Back to home"
+          title="Back"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-all hover:bg-white/10 hover:text-white"
+        >
+          <ArrowLeft className="h-5 w-5" strokeWidth={1.9} aria-hidden />
+        </Link>
+        <div
+          className="flex items-center gap-3.5"
+          style={{ textShadow: "0 1px 12px rgba(0, 0, 0, 0.35)" }}
+        >
+          <Wordmark size={22} style={{ color: "#ffffff", ["--accent" as string]: "#e29a68" }} />
+          <span
+            className="hidden text-[11.5px] leading-[1.3] text-white/75 sm:inline"
+            style={{
+              fontFamily: 'Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif',
+            }}
+          >
+            A living memory archive.
+            <br />
+            One archive. One family.
+          </span>
+        </div>
+      </div>
 
       {/* Centered white-framed floating split card matching the reference */}
       <div
@@ -209,22 +227,6 @@ export function SignInPage() {
                 </button>
               </div>
             </form>
-          </div>
-
-          {/* Bottom brand lockup: larger Recall wordmark + serif 2-line descriptor, no divider */}
-          <div className="flex items-center gap-4 pt-2">
-            <Wordmark size={30} style={{ color: INK }} />
-            <span
-              className="text-[12px] leading-[1.32]"
-              style={{
-                color: "rgba(24, 23, 21, 0.62)",
-                fontFamily: 'Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif',
-              }}
-            >
-              A living memory archive.
-              <br />
-              One archive. One family.
-            </span>
           </div>
         </div>
       </div>
