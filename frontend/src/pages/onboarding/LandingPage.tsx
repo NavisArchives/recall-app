@@ -35,7 +35,7 @@ export function LandingPage() {
     <div className="relative h-dvh overflow-y-auto scroll-smooth bg-[#0c0d10] text-white antialiased">
       {/* ── 1. HERO: Instant clarity + rising Recall Home Screen ────────── */}
       <section className="relative overflow-hidden">
-        {/* Pure blue-to-peach horizon sky fading seamlessly into #0c0d10 with zero seam */}
+        {/* Darkened, softly blurred blue-to-peach horizon with fine film grain */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-[860px] overflow-hidden"
@@ -48,13 +48,21 @@ export function LandingPage() {
             src="/site/hero-horizon.jpg"
             alt=""
             className="h-full w-full object-cover object-center"
-            style={{ filter: "blur(6px) saturate(1.08)", transform: "scale(1.06)" }}
+            style={{ filter: "blur(14px) saturate(1.06) brightness(0.74)", transform: "scale(1.08)" }}
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(10,20,28,0.34) 0%, rgba(10,18,26,0.16) 40%, rgba(12,13,16,0.72) 82%, #0c0d10 100%)",
+                "linear-gradient(180deg, rgba(8,14,20,0.48) 0%, rgba(10,16,22,0.34) 40%, rgba(12,13,16,0.82) 82%, #0c0d10 100%)",
+            }}
+          />
+          <div
+            className="absolute inset-0 opacity-[0.07] mix-blend-overlay"
+            style={{
+              backgroundImage:
+                "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+              backgroundSize: "180px 180px",
             }}
           />
         </div>
