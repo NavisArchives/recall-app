@@ -387,7 +387,7 @@ export function ContributorsPage() {
         nothing clipped, nothing off-screen").
       */}
       {!isError && contributors.length > 0 && (
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-8 pr-1">
+        <div className="scroll-thin scroll-fade-y min-h-0 flex-1 snap-y snap-proximity overflow-y-auto pb-12 pr-1 pt-3">
           <div
             className="grid content-start grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4 md:[grid-auto-rows:236px] short:md:[grid-auto-rows:176px] xl:grid-cols-3"
           >
@@ -434,7 +434,7 @@ export function ContributorsPage() {
                     if (own) navigate("/admin/my-info");
                     else if (isAdmin) navigate(`/admin/contributors/${person.id}`);
                   }}
-                  className="ws-glass recall-card-enter pressable relative flex cursor-pointer flex-col gap-4 rounded-[22px] p-[20px_20px] text-left short:gap-3 short:p-[15px_17px]"
+                  className="ws-glass recall-card-enter pressable relative flex cursor-pointer snap-start scroll-mt-3 flex-col gap-4 rounded-[22px] p-[20px_20px] text-left short:gap-3 short:p-[15px_17px]"
                   style={{ ["--enter-i" as string]: index }}
                 >
                   {/* ── Identity ────────────────────────────────────── */}
