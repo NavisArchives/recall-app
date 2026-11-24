@@ -291,12 +291,12 @@ export function RealDisplayFrame({
                 <img
                   src={activePhoto.src}
                   alt={activePhoto.caption}
-                  className="max-h-[66%] w-auto rounded-[10px] object-contain shadow-2xl sm:max-h-[76%]"
+                  className="max-h-[64%] w-auto rounded-[10px] object-contain shadow-2xl sm:max-h-[68%]"
                 />
                 <p
-                  className="mt-1.5 line-clamp-1 text-center font-light leading-[1.3] sm:mt-2.5 sm:line-clamp-2"
+                  className="mt-2 line-clamp-1 text-center font-light leading-[1.3]"
                   style={{
-                    fontSize: "clamp(9px, 1.3vw, 17px)",
+                    fontSize: "clamp(9px, 1.1vw, 15px)",
                     color: "rgba(242,241,238,0.92)",
                   }}
                 >
