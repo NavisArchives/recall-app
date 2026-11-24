@@ -37,8 +37,12 @@ export interface FamilySession {
   familyId: string;
   archiveId: string;
   personId: string | null;
+  personName?: string | null;
   role: "admin" | "co_author" | "user" | null;
 }
+
+const LAST_SEEN_THROTTLE_MS = 60_000;
+const lastSeenTouched = new Map<string, number>();
 
 /**
  * Session tokens are found by hash, so they cannot be salted per row; the
@@ -405,11 +409,21 @@ export async function readFamilySession(token: string | undefined): Promise<Fami
   if (!row || row.revoked_at) return null;
   if (new Date(row.expires_at).getTime() < Date.now()) return null;
 
-  const { data: family } = await supabase
+  const familyPromise = supabase
     .from("families")
     .select("id, archive_id, session_version, status")
     .eq("id", row.family_id)
     .maybeSingle();
+
+  const personPromise = row.person_id
+    ? supabase
+        .from("people")
+        .select("id, name, role, status, archive_id, archived_at")
+        .eq("id", row.person_id)
+        .maybeSingle()
+    : Promise.resolve({ data: null });
+
+  const [{ data: family }, { data: person }] = await Promise.all([familyPromise, personPromise]);
 
   // A rotated password, a suspended family, or a family that no longer
   // exists all end the session here rather than at its natural expiry.
@@ -418,31 +432,38 @@ export async function readFamilySession(token: string | undefined): Promise<Fami
   if (family.archive_id !== row.archive_id) return null;
 
   let role = row.role as FamilySession["role"];
+  let personName: string | null = null;
   if (row.person_id) {
-    const { data: person } = await supabase
-      .from("people")
-      .select("id, role, status, archive_id, archived_at")
-      .eq("id", row.person_id)
-      .maybeSingle();
-
     if (!person || person.archived_at || person.status !== "active") return null;
     // The person must still belong to this family. A profile moved or
     // deleted must not keep answering for the session that named it.
     if (person.archive_id !== row.archive_id) return null;
     role = person.role as FamilySession["role"];
+    personName = typeof person.name === "string" ? person.name : null;
   }
 
-  void supabase
-    .from("family_sessions")
-    .update({ last_seen_at: new Date().toISOString() })
-    .eq("id", row.id)
-    .then(() => undefined);
+  const now = Date.now();
+  const lastTouch = lastSeenTouched.get(row.id) ?? 0;
+  if (now - lastTouch >= LAST_SEEN_THROTTLE_MS) {
+    lastSeenTouched.set(row.id, now);
+    if (lastSeenTouched.size > 500) {
+      for (const [k, t] of lastSeenTouched) {
+        if (now - t >= LAST_SEEN_THROTTLE_MS) lastSeenTouched.delete(k);
+      }
+    }
+    void supabase
+      .from("family_sessions")
+      .update({ last_seen_at: new Date(now).toISOString() })
+      .eq("id", row.id)
+      .then(() => undefined);
+  }
 
   return {
     id: row.id,
     familyId: row.family_id,
     archiveId: row.archive_id,
     personId: row.person_id,
+    personName,
     role,
   };
 }
