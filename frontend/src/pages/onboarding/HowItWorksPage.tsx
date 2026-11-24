@@ -4,22 +4,27 @@ import { ArrowRight } from "lucide-react";
 import { PublicPageShell } from "./components/PublicShell";
 import { RealDisplayFrame } from "./components/RealDisplayFrame";
 
-const REQUIREMENTS = [
+const RESERVED = [
+  { num: "00", label: "Every channel", detail: "Opens the visual shelf of every memory channel." },
+  { num: "10", label: "Family & friends", detail: "Faces and names of the people who matter most." },
+  { num: "98", label: "Home screen", detail: "Returns gently to the time, date, and greeting." },
+];
+
+const WAYS_IN = [
   {
-    title: "Display or device",
-    body: "A living-room screen, tablet, or dedicated Recall display running the kiosk view.",
+    num: "01",
+    title: "Type a two-digit number",
+    body: "On a familiar keypad or remote, press 01, 02, or 11. Each channel opens full-screen with large type and zero menus.",
   },
   {
-    title: "Remote or NFC cards",
-    body: "A standard numeric keypad/remote, or physical NFC cards tapped on a USB reader.",
+    num: "02",
+    title: "Lay a printed Recall card on the dock",
+    body: "Each channel can be linked to a physical printed card — with its photograph and number right on the front — so touching it opens that memory immediately.",
   },
   {
-    title: "Internet connection",
-    body: "Syncs new family additions automatically while keeping a local snapshot ready.",
-  },
-  {
-    title: "Private family accounts",
-    body: "One private family key plus personal PIN-protected profiles for relatives and carers.",
+    num: "03",
+    title: "Browse with left & right arrows",
+    body: "Inside a photo album or everyday routine, left and right move one calm step at a time. Nothing scrolls away or gets lost.",
   },
 ];
 
@@ -31,144 +36,103 @@ export function HowItWorksPage() {
   return (
     <PublicPageShell>
       {/* Hero */}
-      <section className="mx-auto max-w-[1160px] px-6 pb-16 pt-16 sm:px-10 sm:pt-24">
+      <section className="mx-auto max-w-[1140px] px-6 pb-16 pt-16 sm:px-10 sm:pt-24">
         <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">HOW IT WORKS</p>
         <h1
-          className="mt-4 max-w-[760px] font-normal tracking-[-0.028em] text-white"
-          style={{ fontSize: "clamp(34px, 4.4vw, 56px)", lineHeight: 1.08 }}
+          className="mt-4 max-w-[820px] font-normal tracking-[-0.028em] text-white"
+          style={{ fontSize: "clamp(34px, 4.5vw, 56px)", lineHeight: 1.08 }}
         >
-          A familiar screen.
+          Archive → Channels → Screen.
           <br />
-          A simpler way to stay connected.
+          Simple by design.
         </h1>
-        <p className="mt-5 max-w-[580px] text-[17px] leading-[1.6] text-white/62">
-          Families gather memories in a private workspace. Recall turns them into numbered channels
-          that open effortlessly at home.
+        <p className="mt-5 max-w-[620px] text-[17px] leading-[1.65] text-white/65">
+          Recall separates two worlds that ordinary technology mixes together: a private workspace
+          where the family curates from anywhere, and a calm screen at home that opens with a single
+          number or printed card.
         </p>
       </section>
 
-      {/* Step 01 */}
-      <section className="border-t border-white/[0.08] py-16 sm:py-20">
-        <div className="mx-auto grid max-w-[1160px] gap-8 px-6 sm:px-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
-              01 · CREATE THE ARCHIVE
-            </p>
-            <h2 className="mt-3 text-[26px] font-normal leading-[1.2] text-white sm:text-[32px]">
-              One private family key.
-            </h2>
+      {/* Part 1: Three ways the person opens a channel */}
+      <section className="border-t border-white/[0.08] py-16 sm:py-24">
+        <div className="mx-auto max-w-[1140px] px-6 sm:px-10">
+          <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
+            PART 1 · AT HOME
+          </p>
+          <h2 className="mt-3 text-[28px] font-normal text-white sm:text-[36px]">
+            Three familiar ways in. Zero menus.
+          </h2>
+
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {WAYS_IN.map((item) => (
+              <div
+                key={item.num}
+                className="rounded-[20px] p-7"
+                style={{
+                  background: "rgba(255, 255, 255, 0.035)",
+                  border: "1px solid rgba(255, 255, 255, 0.09)",
+                }}
+              >
+                <span className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
+                  {item.num}
+                </span>
+                <h3 className="mt-3 text-[19px] font-medium text-white">{item.title}</h3>
+                <p className="mt-2.5 text-[14.5px] leading-[1.65] text-white/60">{item.body}</p>
+              </div>
+            ))}
           </div>
-          <div className="lg:col-span-7">
-            <p className="text-[16px] leading-[1.7] text-white/65">
-              Recall is set up family by family. Once invited, you create your private archive, add
-              the person Recall is for, and invite relatives or carers with their own PIN-protected
-              profiles. Nothing is ever public.
-            </p>
-            <Link
-              to="/request-invitation"
-              className="mt-6 inline-flex items-center gap-2 text-[14.5px] font-medium text-[#e29a68] transition-opacity hover:opacity-80"
+
+          {/* Interactive Channel 00 Overview */}
+          <div className="mt-12">
+            <div
+              className="overflow-hidden rounded-[22px]"
+              style={{
+                border: "1px solid rgba(255, 255, 255, 0.14)",
+                boxShadow: "0 36px 90px rgba(0, 0, 0, 0.6)",
+              }}
             >
-              Request an invitation
-              <ArrowRight size={15} aria-hidden />
-            </Link>
+              <RealDisplayFrame mode="overview" />
+            </div>
+
+            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+              {RESERVED.map((r) => (
+                <div
+                  key={r.num}
+                  className="flex items-start gap-4 rounded-[16px] p-4"
+                  style={{
+                    background: "rgba(255, 255, 255, 0.03)",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                  }}
+                >
+                  <span className="font-mono text-[18px] font-medium text-[#e29a68]">{r.num}</span>
+                  <div>
+                    <div className="text-[14.5px] font-medium text-white">{r.label}</div>
+                    <p className="mt-0.5 text-[13px] leading-[1.5] text-white/55">{r.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Step 02 */}
-      <section className="border-t border-white/[0.08] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1160px] px-6 sm:px-10">
+      {/* Part 2: Everyday routines & step-by-step guides */}
+      <section className="border-t border-white/[0.08] py-16 sm:py-24">
+        <div className="mx-auto max-w-[1140px] px-6 sm:px-10">
           <div className="grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
-                02 · ADD CONTENT
+                MORE THAN PHOTOGRAPHS
               </p>
-              <h2 className="mt-3 text-[26px] font-normal leading-[1.2] text-white sm:text-[32px]">
-                Photos, videos, and everyday guides.
+              <h2 className="mt-3 text-[28px] font-normal leading-[1.16] text-white sm:text-[34px]">
+                Everyday routines, one calm step at a time.
               </h2>
             </div>
             <div className="lg:col-span-7">
               <p className="text-[16px] leading-[1.7] text-white/65">
-                Each channel holds one kind of memory: a captioned photo album, a video message from
-                a relative, or a calm step-by-step routine. Family members upload from any phone or
-                computer.
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="mt-10 overflow-hidden rounded-[22px]"
-            style={{
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              boxShadow: "0 30px 80px rgba(0, 0, 0, 0.55)",
-            }}
-          >
-            <img
-              src="/site/captures/workspace-overview.png"
-              alt="Recall family workspace Overview showing channels, memories, and missions"
-              loading="lazy"
-              className="block w-full object-cover"
-              style={{ aspectRatio: "16 / 10" }}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Step 03 */}
-      <section className="border-t border-white/[0.08] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1160px] px-6 sm:px-10">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
-                03 · PHYSICAL ACCESS
-              </p>
-              <h2 className="mt-3 text-[26px] font-normal leading-[1.2] text-white sm:text-[32px]">
-                Numbered channels &amp; NFC cards.
-              </h2>
-            </div>
-            <div className="lg:col-span-7">
-              <p className="text-[16px] leading-[1.7] text-white/65">
-                Every channel carries a two-digit number (01, 03, 11). Link a channel to a physical
-                NFC card — or send a printed monthly postcard — so laying the card on the reader
-                opens that memory immediately.
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="mt-10 overflow-hidden rounded-[22px]"
-            style={{
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              boxShadow: "0 30px 80px rgba(0, 0, 0, 0.55)",
-            }}
-          >
-            <img
-              src="/site/captures/workspace-cards.png"
-              alt="Recall Connected Cards registry showing NFC cards linked to numbered channels"
-              loading="lazy"
-              className="block w-full object-cover"
-              style={{ aspectRatio: "16 / 10" }}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Step 04 */}
-      <section className="border-t border-white/[0.08] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1160px] px-6 sm:px-10">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
-                04 · AT HOME
-              </p>
-              <h2 className="mt-3 text-[26px] font-normal leading-[1.2] text-white sm:text-[32px]">
-                Built for comfort across the room.
-              </h2>
-            </div>
-            <div className="lg:col-span-7">
-              <p className="text-[16px] leading-[1.7] text-white/65">
-                The living-room screen never scrolls like a webpage, never shows passwords or admin
-                menus, and never exposes private contact details. Just calm, high-contrast memories.
+                Channels are not only photo albums. Families also build quiet visual guides for
+                making morning tea, using the coffee machine, or recognising visitors — plus video
+                messages and favourite songs. Try stepping through Channel 11 below.
               </p>
             </div>
           </div>
@@ -177,57 +141,80 @@ export function HowItWorksPage() {
             className="mt-10 overflow-hidden rounded-[22px]"
             style={{
               border: "1px solid rgba(255, 255, 255, 0.14)",
-              boxShadow: "0 36px 90px rgba(0, 0, 0, 0.62)",
+              boxShadow: "0 36px 90px rgba(0, 0, 0, 0.6)",
             }}
           >
-            <RealDisplayFrame mode="overview" />
+            <RealDisplayFrame mode="guide" />
           </div>
         </div>
       </section>
 
-      {/* Requirements */}
+      {/* Part 3: Behind the scenes — the private family workspace */}
       <section className="border-t border-white/[0.08] py-16 sm:py-24">
-        <div className="mx-auto max-w-[1160px] px-6 sm:px-10">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
-            05 · WHAT YOU NEED
-          </p>
-          <h2 className="mt-3 text-[26px] font-normal text-white sm:text-[34px]">
-            Simple setup at home.
-          </h2>
+        <div className="mx-auto max-w-[1140px] px-6 sm:px-10">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
+                PART 2 · FOR THE FAMILY
+              </p>
+              <h2 className="mt-3 text-[28px] font-normal leading-[1.16] text-white sm:text-[34px]">
+                Curate remotely. Syncs automatically.
+              </h2>
+            </div>
+            <div className="lg:col-span-7">
+              <p className="text-[16px] leading-[1.7] text-white/65">
+                Relatives sign in from their own phone or computer, upload photographs, write short
+                captions, link printed Recall cards, or send a monthly postcard straight to her
+                letterbox. The living-room screen stays updated automatically and keeps a local copy
+                so an internet hiccup never interrupts her.
+              </p>
+            </div>
+          </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
-            {REQUIREMENTS.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-[20px] p-6"
-                style={{
-                  background: "rgba(255, 255, 255, 0.035)",
-                  border: "1px solid rgba(255, 255, 255, 0.09)",
-                }}
-              >
-                <h3 className="text-[17px] font-medium text-white">{item.title}</h3>
-                <p className="mt-2 text-[14.5px] leading-[1.6] text-white/58">{item.body}</p>
-              </div>
-            ))}
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            <div
+              className="overflow-hidden rounded-[20px]"
+              style={{ border: "1px solid rgba(255, 255, 255, 0.12)" }}
+            >
+              <img
+                src="/site/captures/workspace-overview.png"
+                alt="Recall family workspace overview showing live screen status and family missions"
+                loading="lazy"
+                className="block w-full object-cover"
+                style={{ aspectRatio: "16 / 10" }}
+              />
+            </div>
+            <div
+              className="overflow-hidden rounded-[20px]"
+              style={{ border: "1px solid rgba(255, 255, 255, 0.12)" }}
+            >
+              <img
+                src="/site/captures/workspace-cards.png"
+                alt="Recall Cards registry showing printed cards linked to numbered channels"
+                loading="lazy"
+                className="block w-full object-cover"
+                style={{ aspectRatio: "16 / 10" }}
+              />
+            </div>
           </div>
 
           <div className="mt-12 flex flex-wrap items-center gap-4">
             <Link
               to="/pricing"
-              className="inline-flex h-[44px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium text-white transition-all hover:bg-white/16"
+              className="inline-flex h-[46px] items-center gap-2 rounded-[10px] px-6 text-[14.5px] font-medium text-white transition-all hover:bg-white/18"
               style={{
-                background: "rgba(255, 255, 255, 0.1)",
-                border: "1px solid rgba(255, 255, 255, 0.22)",
+                background: "rgba(226, 154, 104, 0.22)",
+                border: "1px solid rgba(226, 154, 104, 0.48)",
               }}
             >
               See pricing
               <ArrowRight size={15} aria-hidden />
             </Link>
             <Link
-              to="/request-invitation"
-              className="inline-flex h-[44px] items-center gap-2 px-4 text-[14px] font-medium text-white/75 transition-colors hover:text-white"
+              to="/family"
+              className="inline-flex h-[46px] items-center gap-2 px-4 text-[14.5px] font-medium text-white/78 transition-colors hover:text-white"
             >
-              Request an invitation
+              Read more for families
               <ArrowRight size={15} aria-hidden />
             </Link>
           </div>
