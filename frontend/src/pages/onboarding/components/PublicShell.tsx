@@ -33,17 +33,7 @@ export function PublicNav({ overlay = false }: { overlay?: boolean; tone?: "ligh
 
   return (
     <header
-      className={overlay ? "relative z-30 w-full" : "sticky top-0 z-30 w-full"}
-      style={
-        overlay
-          ? undefined
-          : {
-              background: "rgba(12, 13, 16, 0.72)",
-              backdropFilter: "blur(18px)",
-              WebkitBackdropFilter: "blur(18px)",
-              borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-            }
-      }
+      className={overlay ? "relative z-30 w-full" : "relative z-30 w-full"}
     >
       <div className="mx-auto grid h-[82px] w-full max-w-[1360px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 sm:px-10">
         {/* Left: bigger RECALL. wordmark directly on the background */}
@@ -170,27 +160,32 @@ export function PublicNav({ overlay = false }: { overlay?: boolean; tone?: "ligh
  */
 export function PublicPageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative h-dvh overflow-y-auto scroll-smooth bg-[#0c0d10] text-white antialiased">
-      {/* Subtle horizon atmosphere at top of page */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[440px] overflow-hidden">
+    <div className="relative h-dvh overflow-y-auto scroll-smooth bg-[#090a0d] text-white antialiased">
+      {/* Seamless atmospheric horizon glow behind top nav & hero — zero hard bar */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] overflow-hidden"
+        style={{
+          WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%)",
+          maskImage: "linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%)",
+        }}
+      >
         <img
           src="/site/hero-horizon.jpg"
           alt=""
-          aria-hidden
-          className="h-full w-full object-cover object-center opacity-35"
-          style={{ filter: "blur(18px) saturate(1.08)", transform: "scale(1.08)" }}
+          className="h-full w-full object-cover object-center opacity-50"
+          style={{ filter: "blur(14px) saturate(1.12)", transform: "scale(1.08)" }}
         />
         <div
-          aria-hidden
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(12,13,16,0.28) 0%, rgba(12,13,16,0.72) 58%, #0c0d10 100%)",
+              "linear-gradient(180deg, rgba(9,16,24,0.35) 0%, rgba(9,10,13,0.62) 55%, #090a0d 100%)",
           }}
         />
       </div>
 
-      <PublicNav />
+      <PublicNav overlay />
 
       <main className="relative z-10">{children}</main>
 

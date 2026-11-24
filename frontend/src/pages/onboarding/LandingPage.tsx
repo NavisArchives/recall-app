@@ -67,16 +67,16 @@ export function LandingPage() {
           </p>
 
           <h1
-            className="mt-5 font-normal tracking-[-0.03em] text-white"
+            className="pub-editorial mt-5 font-normal text-white"
             style={{
-              fontSize: "clamp(36px, 5vw, 64px)",
-              lineHeight: 1.07,
+              fontSize: "clamp(38px, 5.2vw, 66px)",
+              lineHeight: 1.06,
               textShadow: "0 4px 28px rgba(8, 16, 24, 0.35)",
             }}
           >
             No one should lose access
             <br />
-            to their own life.
+            <span className="pub-serif-italic text-white/95">to their own life.</span>
           </h1>
 
           <p
@@ -188,11 +188,7 @@ export function LandingPage() {
             {ARCHITECTURE.map(({ num, icon: Icon, title, body }) => (
               <div
                 key={num}
-                className="flex flex-col rounded-[22px] p-7"
-                style={{
-                  background: "rgba(255, 255, 255, 0.035)",
-                  border: "1px solid rgba(255, 255, 255, 0.09)",
-                }}
+                className="pub-luxe-card flex flex-col rounded-[22px] p-7"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
