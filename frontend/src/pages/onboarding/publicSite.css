@@ -1,0 +1,107 @@
+/*
+ * Recall public website design system (recall.family).
+ *
+ * Breathable editorial light surfaces (warm cream #FAF7F2, soft paper #F3EEE6)
+ * paired with one atmospheric warm-twilight hero band, restrained terracotta
+ * accent (#C87941), Archivo display sans, Cormorant Garamond italic emphasis,
+ * and Roboto for comfortable reading.
+ */
+
+.pub-site {
+  --pub-cream: #faf7f2;
+  --pub-paper: #f3eee6;
+  --pub-card: #fffdf9;
+  --pub-ink: #1a1816;
+  --pub-ink-muted: #57514b;
+  --pub-ink-faint: #7b736a;
+  --pub-line: rgba(26, 24, 22, 0.11);
+  --pub-line-strong: rgba(26, 24, 22, 0.18);
+  --pub-accent: #c87941;
+  --pub-accent-deep: #ad612c;
+  --pub-accent-soft: rgba(200, 121, 65, 0.11);
+  --pub-dark: #161412;
+  --pub-on-dark: #f8f4ec;
+  --pub-on-dark-muted: rgba(248, 244, 236, 0.76);
+  --pub-on-dark-faint: rgba(248, 244, 236, 0.56);
+
+  background: var(--pub-cream);
+  color: var(--pub-ink);
+  font-family: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.pub-wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+.pub-wrap-narrow {
+  width: 100%;
+  max-width: 860px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+.pub-display {
+  font-family: "Archivo", "Roboto", sans-serif;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.pub-serif {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.pub-eyebrow {
+  font-family: "Roboto Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Barely perceptible analog photographic grain (hero only) */
+.pub-grain {
+  background-image: radial-gradient(rgba(255, 250, 242, 0.08) 1px, transparent 0);
+  background-size: 3px 3px;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+}
+
+/* Authentic product capture frame — restrained shadow, crisp hairline, no gimmick */
+.pub-frame {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(26, 24, 22, 0.12);
+  box-shadow: 0 24px 64px rgba(20, 17, 13, 0.14), 0 2px 8px rgba(20, 17, 13, 0.06);
+  background: #141312;
+}
+
+.pub-frame--on-dark {
+  border: 1px solid rgba(255, 250, 242, 0.16);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.45);
+}
+
+/* Focus visibility for keyboard navigation */
+.pub-site a:focus-visible,
+.pub-site button:focus-visible {
+  outline: 2px solid var(--pub-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pub-site *,
+  .pub-site *::before,
+  .pub-site *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
