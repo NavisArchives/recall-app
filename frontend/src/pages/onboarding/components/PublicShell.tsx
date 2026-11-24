@@ -7,9 +7,9 @@ import { SELLER, sellerIsRegistered, sellerRegion } from "@/lib/seller";
 import "../publicSite.css";
 
 const NAV_ITEMS = [
-  { to: "/how-it-works", label: "How it works" },
-  { to: "/family", label: "For families" },
-  { to: "/archive-service", label: "Archive service" },
+  { to: "/how-it-works", label: "What they see" },
+  { to: "/family", label: "What you see" },
+  { to: "/story", label: "Our story" },
   { to: "/pricing", label: "Pricing" },
 ] as const;
 

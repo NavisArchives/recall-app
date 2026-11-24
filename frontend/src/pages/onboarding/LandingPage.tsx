@@ -1,44 +1,32 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CreditCard, Keyboard, Users } from "lucide-react";
+import { ArrowRight, Radio, Tv, Users } from "lucide-react";
 import { PublicNav, PublicSiteFooter } from "./components/PublicShell";
-import { RealDisplayFrame } from "./components/RealDisplayFrame";
+import { RealDisplayFrame, type DisplayMode } from "./components/RealDisplayFrame";
 import "./publicSite.css";
 
-const ARCHITECTURE = [
-  {
-    num: "01",
-    icon: Users,
-    title: "Family curates from anywhere",
-    body: "Children, grandchildren, and carers add photographs, captions, video messages, music, and everyday routines from their own phone or computer.",
-  },
-  {
-    num: "02",
-    icon: Keyboard,
-    title: "Organised into numbered channels",
-    body: "Everything lives on simple two-digit channels — 01 for Summer in Sicily, 02 for the family, 11 for morning tea. No folders, no feeds, no clutter.",
-  },
-  {
-    num: "03",
-    icon: CreditCard,
-    title: "Opened with one familiar action",
-    body: "At home, she types a two-digit number on a simple keypad — or lays a printed Recall card on the dock. The memory fills the screen immediately.",
-  },
+const HERO_CHANNELS: { mode: DisplayMode; num: string; label: string }[] = [
+  { mode: "home", num: "98", label: "Home" },
+  { mode: "album", num: "03", label: "Photos" },
+  { mode: "guide", num: "07", label: "Recipe" },
+  { mode: "voice", num: "11", label: "Voice" },
+  { mode: "overview", num: "00", label: "Every channel" },
 ];
 
 export function LandingPage() {
+  const [heroMode, setHeroMode] = useState<DisplayMode>("home");
+
   useEffect(() => {
     document.title = "Recall — A personal life archive for people living with dementia";
   }, []);
 
   return (
     <div className="relative h-dvh overflow-y-auto scroll-smooth bg-[#0c0d10] text-white antialiased">
-      {/* ── 1. HERO: Instant clarity + rising Recall Home Screen ────────── */}
+      {/* ── 1. HERO: Darkened blurred horizon with grain + live interactive display ── */}
       <section className="relative overflow-hidden">
-        {/* Darkened, softly blurred blue-to-peach horizon with fine film grain */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[860px] overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[880px] overflow-hidden"
           style={{
             WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%)",
             maskImage: "linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%)",
@@ -69,8 +57,8 @@ export function LandingPage() {
 
         <PublicNav overlay />
 
-        <div className="relative z-10 mx-auto max-w-[920px] px-6 pb-12 pt-14 text-center sm:pb-14 sm:pt-20">
-          <p className="font-mono text-[11px] tracking-[0.2em] text-white/80">
+        <div className="relative z-10 mx-auto max-w-[920px] px-6 pb-10 pt-12 text-center sm:pb-12 sm:pt-16">
+          <p className="font-mono text-[11px] tracking-[0.22em] text-white/80">
             PERSONAL LIFE ARCHIVE · DESIGNED FOR DEMENTIA
           </p>
 
@@ -91,14 +79,14 @@ export function LandingPage() {
             className="mx-auto mt-6 max-w-[650px] text-[16.5px] leading-[1.65] text-white/85 sm:text-[18px]"
             style={{ textShadow: "0 2px 14px rgba(8, 16, 24, 0.28)" }}
           >
-            Recall is a personal life archive for people living with dementia. Families build it
-            remotely; the person opens photos, voices, and daily routines on a familiar screen at
-            home — with no apps, no menus, and no passwords.
+            Recall is a personal life archive for people living with dementia. Families fill it
+            from anywhere; the person opens photos, voices, recipes, and routines on a familiar
+            screen at home — with a simple remote or a printed card.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
-              to="/request-invitation"
+              to="/request"
               className="inline-flex h-[46px] items-center gap-2 rounded-[10px] px-6 text-[14.5px] font-medium text-white transition-all hover:bg-white/20"
               style={{
                 background: "rgba(255, 255, 255, 0.14)",
@@ -113,265 +101,269 @@ export function LandingPage() {
               to="/how-it-works"
               className="inline-flex h-[46px] items-center gap-2 rounded-[10px] px-5 text-[14.5px] font-medium text-white/85 transition-colors hover:text-white"
             >
-              See how it works
+              See what they see
               <ArrowRight size={15} aria-hidden />
             </Link>
           </div>
         </div>
 
-        {/* Real Recall Home Screen rising cleanly into the obsidian canvas */}
-        <div className="relative z-10 mx-auto max-w-[1140px] px-5 pb-10 sm:px-10">
-          <div
-            className="overflow-hidden rounded-[24px]"
-            style={{
-              border: "1px solid rgba(255, 255, 255, 0.16)",
-              boxShadow: "0 40px 100px rgba(0, 0, 0, 0.72)",
-            }}
-          >
-            <RealDisplayFrame mode="home" />
-          </div>
+        {/* Authentic Living-Room Display + interactive channel pills */}
+        <div className="relative z-10 mx-auto max-w-[1100px] px-5 pb-14 sm:px-10">
+          <RealDisplayFrame mode={heroMode} />
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 font-mono text-[11px] tracking-[0.18em] text-white/45">
-            <span>NO SMARTPHONES</span>
-            <span aria-hidden>·</span>
-            <span>NO APPS</span>
-            <span aria-hidden>·</span>
-            <span>NO MENUS</span>
-            <span aria-hidden>·</span>
-            <span>NO PASSWORDS</span>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            {HERO_CHANNELS.map((c) => {
+              const active = c.mode === heroMode;
+              return (
+                <button
+                  key={c.num}
+                  type="button"
+                  onClick={() => setHeroMode(c.mode)}
+                  className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] transition-all"
+                  style={{
+                    background: active ? "rgba(200, 121, 65, 0.2)" : "rgba(255, 255, 255, 0.04)",
+                    border: active
+                      ? "1px solid rgba(226, 154, 104, 0.55)"
+                      : "1px solid rgba(255, 255, 255, 0.1)",
+                    color: active ? "#ffffff" : "rgba(255, 255, 255, 0.65)",
+                  }}
+                >
+                  <span className="font-mono text-[11px] font-bold text-[#e29a68]">{c.num}</span>
+                  <span>{c.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* ── 2. THE PROBLEM: Why Recall Exists ──────────────────────────── */}
-      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10 sm:py-28">
-        <div className="mx-auto grid max-w-[1140px] gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">THE PROBLEM</p>
+      {/* ── 2. TWO SIDES, ONE CALM SYSTEM: What they see vs What you see ─── */}
+      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10">
+        <div className="mx-auto max-w-[1200px]">
+          <div className="max-w-[680px]">
+            <p className="font-mono text-[11px] tracking-[0.22em] text-[#e29a68]">
+              HOW RECALL WORKS
+            </p>
             <h2
-              className="mt-3 font-normal tracking-[-0.025em] text-white"
+              className="pub-editorial mt-3 font-normal text-white"
               style={{ fontSize: "clamp(28px, 3.6vw, 44px)", lineHeight: 1.12 }}
             >
-              The memories still exist.
-              <br />
-              Access is what breaks.
+              One side for them.{" "}
+              <span className="pub-serif-italic text-white/90">One side for the family.</span>
             </h2>
           </div>
 
-          <div className="flex flex-col gap-5 text-[16.5px] leading-[1.72] text-white/68 lg:col-span-7">
-            <p>
-              Every ordinary device assumes you remember how to navigate: what you are looking for,
-              which app holds it, which password unlocks it, and which menu leads there. Dementia
-              progressively removes those exact steps.
-            </p>
-            <p>
-              So a family member quietly becomes the human interface — finding the photographs,
-              playing the music, answering the same questions, explaining routines. When they leave
-              the room, access leaves with them.
-            </p>
-            <p className="font-medium text-white">
-              Recall reverses that model: the family curates the context once, and the person
-              reaches their own world independently.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 3. HOW IT WORKS: Archive → Channels → Screen ──────────────── */}
-      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10 sm:py-28">
-        <div className="mx-auto max-w-[1140px]">
-          <div className="max-w-[620px]">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">HOW IT WORKS</p>
-            <h2
-              className="mt-3 font-normal tracking-[-0.025em] text-white"
-              style={{ fontSize: "clamp(28px, 3.6vw, 44px)", lineHeight: 1.12 }}
-            >
-              Built by the family.
-              <br />
-              Effortless in the living room.
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {ARCHITECTURE.map(({ num, icon: Icon, title, body }) => (
-              <div
-                key={num}
-                className="pub-luxe-card flex flex-col rounded-[22px] p-7"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
-                    {num}
-                  </span>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-white/75">
-                    <Icon size={16} strokeWidth={1.7} aria-hidden />
-                  </span>
-                </div>
-                <h3 className="mt-6 text-[19px] font-medium text-white">{title}</h3>
-                <p className="mt-2.5 text-[14.5px] leading-[1.68] text-white/60">{body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 4. LIVE EXPERIENCE: Try a Real Channel ────────────────────── */}
-      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10 sm:py-28">
-        <div className="mx-auto max-w-[1140px]">
-          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
-            <div className="max-w-[580px]">
-              <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">
-                THE SCREEN AT HOME
-              </p>
-              <h2
-                className="mt-3 font-normal tracking-[-0.025em] text-white"
-                style={{ fontSize: "clamp(28px, 3.6vw, 42px)", lineHeight: 1.12 }}
-              >
-                One memory at a time, at her pace.
-              </h2>
-              <p className="mt-3 text-[16px] leading-[1.65] text-white/60">
-                Use the arrows below to step through a real Recall photo channel — large type,
-                clear captions, and nothing competing for attention.
-              </p>
-            </div>
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
             <Link
               to="/how-it-works"
-              className="inline-flex items-center gap-2 text-[14px] font-medium text-white/80 transition-colors hover:text-white"
+              className="pub-luxe-card group flex flex-col justify-between rounded-[24px] p-8 transition-all hover:border-[#e29a68]/45"
             >
-              Explore every screen
-              <ArrowRight size={15} aria-hidden />
+              <div>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-[13px] border border-white/10 bg-white/[0.05] text-[#e29a68]">
+                  <Tv size={20} />
+                </span>
+                <p className="mt-6 font-mono text-[10.5px] tracking-[0.18em] text-[#e29a68]">
+                  01 · WHAT THEY SEE
+                </p>
+                <h3 className="mt-2 text-[24px] font-medium text-white">
+                  A calm living-room screen with numbered channels
+                </h3>
+                <p className="mt-3 text-[15px] leading-[1.7] text-white/68">
+                  No smartphones, no folders, no logins. Every memory, voice message, and recipe
+                  lives on a simple two-digit channel — opened with a tactile remote or by laying a
+                  printed photo card on the dock.
+                </p>
+              </div>
+              <div className="mt-7 inline-flex items-center gap-2 text-[14.5px] font-medium text-[#e29a68]">
+                Explore what they see
+                <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+              </div>
             </Link>
-          </div>
 
-          <div
-            className="mt-10 overflow-hidden rounded-[24px]"
-            style={{
-              border: "1px solid rgba(255, 255, 255, 0.14)",
-              boxShadow: "0 36px 90px rgba(0, 0, 0, 0.65)",
-            }}
-          >
-            <RealDisplayFrame mode="album" />
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. REAL-WORLD VALIDATION: Six Months in a Real Home ───────── */}
-      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10 sm:py-28">
-        <div className="mx-auto max-w-[960px] text-center">
-          <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">
-            VALIDATED IN A REAL HOME
-          </p>
-
-          <blockquote
-            className="mt-6 font-normal italic text-white"
-            style={{
-              fontFamily: 'Georgia, "Cormorant Garamond", "Iowan Old Style", serif',
-              fontSize: "clamp(28px, 4vw, 46px)",
-              lineHeight: 1.24,
-            }}
-          >
-            “It’s as if I were using my television.”
-          </blockquote>
-
-          <p className="mx-auto mt-6 max-w-[680px] text-[16px] leading-[1.7] text-white/65">
-            Recall has been used for six months in a real home by a person living with dementia,
-            with 15 personalised channels created and used by her. Two voice assistants failed her —
-            familiar keys on a familiar screen did not.
-          </p>
-
-          <p className="mt-8 text-[15px] font-medium text-[#e29a68]">
-            We don’t ask the person to become better at technology. We make technology better at
-            knowing the person.
-          </p>
-        </div>
-      </section>
-
-      {/* ── 6. THE FAMILY WORKSPACE ───────────────────────────────────── */}
-      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10 sm:py-28">
-        <div className="mx-auto max-w-[1140px]">
-          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
-            <div className="max-w-[560px]">
-              <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">
-                THE FAMILY WORKSPACE
-              </p>
-              <h2
-                className="mt-3 font-normal tracking-[-0.025em] text-white"
-                style={{ fontSize: "clamp(28px, 3.6vw, 42px)", lineHeight: 1.12 }}
-              >
-                Shared across the family. Private to one home.
-              </h2>
-              <p className="mt-3 text-[16px] leading-[1.65] text-white/60">
-                Relatives and carers sign in with their own PIN, add photos and stories to channels,
-                and link printed Recall cards — while keeping full ownership of the archive.
-              </p>
-            </div>
             <Link
               to="/family"
-              className="inline-flex items-center gap-2 text-[14px] font-medium text-white/80 transition-colors hover:text-white"
+              className="pub-luxe-card group flex flex-col justify-between rounded-[24px] p-8 transition-all hover:border-[#e29a68]/45"
             >
-              For families &amp; carers
-              <ArrowRight size={15} aria-hidden />
+              <div>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-[13px] border border-white/10 bg-white/[0.05] text-[#e29a68]">
+                  <Users size={20} />
+                </span>
+                <p className="mt-6 font-mono text-[10.5px] tracking-[0.18em] text-[#e29a68]">
+                  02 · WHAT YOU SEE
+                </p>
+                <h3 className="mt-2 text-[24px] font-medium text-white">
+                  One shared workspace for children, family & carers
+                </h3>
+                <p className="mt-3 text-[15px] leading-[1.7] text-white/68">
+                  Add pictures, voice notes, recipes, and daily instructions from your own phone or
+                  laptop. Everything syncs quietly to the living-room screen so you never have to
+                  play tech support.
+                </p>
+              </div>
+              <div className="mt-7 inline-flex items-center gap-2 text-[14.5px] font-medium text-[#e29a68]">
+                Explore what you see
+                <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+              </div>
             </Link>
-          </div>
-
-          <div
-            className="mt-10 overflow-hidden rounded-[22px]"
-            style={{
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              boxShadow: "0 30px 80px rgba(0, 0, 0, 0.58)",
-            }}
-          >
-            <img
-              src="/site/captures/workspace-shelf.png"
-              alt="Recall family workspace showing numbered memory channels"
-              loading="lazy"
-              className="block w-full object-cover"
-              style={{ aspectRatio: "16 / 10" }}
-            />
           </div>
         </div>
       </section>
 
-      {/* ── 7. CLOSING INVITATION ─────────────────────────────────────── */}
-      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10">
-        <div
-          className="mx-auto flex max-w-[1140px] flex-col items-start justify-between gap-8 rounded-[26px] p-8 sm:flex-row sm:items-center sm:p-12"
-          style={{
-            background:
-              "linear-gradient(145deg, rgba(226,154,104,0.12) 0%, rgba(255,255,255,0.03) 100%)",
-            border: "1px solid rgba(226, 154, 104, 0.28)",
-          }}
-        >
-          <div className="max-w-[560px]">
-            <h2 className="text-[28px] font-normal leading-[1.15] text-white sm:text-[34px]">
-              Bring Recall into your family’s home.
-            </h2>
-            <p className="mt-3 text-[15.5px] leading-[1.6] text-white/65">
-              We onboard founding families one by one — on a screen you already own, or with a
-              dedicated Recall Dock.
+      {/* ── 3. PHYSICAL HARDWARE PREVIEW: Remote + NFC Card ──────────────── */}
+      <section className="border-t border-white/[0.08] bg-[#0a0b0e] px-6 py-24 sm:px-10">
+        <div className="mx-auto max-w-[1200px]">
+          <div className="max-w-[680px]">
+            <p className="font-mono text-[11px] tracking-[0.22em] text-[#e29a68]">
+              TACTILE BY DESIGN
             </p>
+            <h2
+              className="pub-editorial mt-3 font-normal text-white"
+              style={{ fontSize: "clamp(28px, 3.6vw, 44px)", lineHeight: 1.12 }}
+            >
+              Familiar hands already know{" "}
+              <span className="pub-serif-italic text-white/90">how to use Recall.</span>
+            </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            <div className="pub-luxe-card overflow-hidden rounded-[22px]">
+              <div className="aspect-[16/10] w-full overflow-hidden bg-[#0b0c0f]">
+                <img
+                  src="/site/recall-remote.jpg"
+                  alt="Minimalist Recall living-room remote"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="p-6 sm:p-7">
+                <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#e29a68]">
+                  THE REMOTE
+                </p>
+                <h3 className="mt-2 text-[20px] font-medium text-white">
+                  Press two numbers — it opens immediately
+                </h3>
+                <p className="mt-2 text-[14.5px] leading-[1.65] text-white/65">
+                  Big, clear digits and arrows — nothing else. Channel 03 opens Sicily, Channel 11
+                  plays a daughter’s voice, Channel 98 returns calmly home.
+                </p>
+              </div>
+            </div>
+
+            <div className="pub-luxe-card overflow-hidden rounded-[22px]">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0b0c0f]">
+                <img
+                  src="/site/recall-card-dock.jpg"
+                  alt="Printed Recall NFC photo card on the living-room dock"
+                  className="h-full w-full object-cover"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2"
+                >
+                  <span className="pub-nfc-ripple block h-24 w-24 rounded-full border border-[#e29a68]/50" />
+                </div>
+              </div>
+              <div className="p-6 sm:p-7">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.18em] text-[#e29a68]">
+                  <Radio size={11} />
+                  PRINTED NFC CARDS
+                </p>
+                <h3 className="mt-2 text-[20px] font-medium text-white">
+                  Lay a printed photo card on the dock
+                </h3>
+                <p className="mt-2 text-[14.5px] leading-[1.65] text-white/65">
+                  A tiny NFC chip inside each keepsake card tells the screen which memory to open
+                  the instant it touches the dock — no batteries, no pairing, no menus.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 4. REAL-WORLD VALIDATION & STORY BRIDGE ──────────────────────── */}
+      <section className="border-t border-white/[0.08] bg-[#0c0d10] px-6 py-24 sm:px-10">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="font-mono text-[11px] tracking-[0.22em] text-[#e29a68]">
+              PROVEN IN A REAL LIVING ROOM
+            </p>
+            <blockquote
+              className="pub-editorial mt-4 font-normal text-white"
+              style={{ fontSize: "clamp(26px, 3.3vw, 42px)", lineHeight: 1.18 }}
+            >
+              “It’s as if I were using{" "}
+              <span className="pub-serif-italic text-[#f0c29e]">my television.”</span>
+            </blockquote>
+            <p className="mt-5 max-w-[600px] text-[15.5px] leading-[1.7] text-white/70">
+              Recall has been used for six months in a real home by a person living with dementia,
+              with 15 personalised channels created and used by her. Two voice assistants failed
+              her. Familiar keys on a familiar screen did not.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <Link
+                to="/story"
+                className="inline-flex h-[44px] items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.05] px-5 text-[14px] font-medium text-white transition-colors hover:bg-white/10"
+              >
+                Read our story
+                <ArrowRight size={14} />
+              </Link>
+              <Link
+                to="/pricing"
+                className="inline-flex h-[44px] items-center gap-2 px-3 text-[14px] font-medium text-white/75 transition-colors hover:text-white"
+              >
+                See pricing
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 lg:col-span-5">
+            <div className="pub-luxe-card rounded-[20px] p-6">
+              <div className="font-mono text-[32px] font-light text-white">6 mo</div>
+              <p className="mt-2 text-[13.5px] leading-[1.55] text-white/60">
+                Daily use in a real living room — not a lab demo.
+              </p>
+            </div>
+            <div className="pub-luxe-card rounded-[20px] p-6">
+              <div className="font-mono text-[32px] font-light text-[#e29a68]">15</div>
+              <p className="mt-2 text-[13.5px] leading-[1.55] text-white/60">
+                Personalised family channels built and opened independently.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 5. CLOSING INVITATION CTA ────────────────────────────────────── */}
+      <section className="border-t border-white/[0.08] bg-[#0a0b0e] px-6 py-24 text-center sm:px-10">
+        <div className="mx-auto max-w-[700px]">
+          <p className="font-mono text-[11px] tracking-[0.22em] text-[#e29a68]">
+            FOUNDING FAMILIES · BELGIUM & EUROPE
+          </p>
+          <h2
+            className="pub-editorial mt-4 font-normal text-white"
+            style={{ fontSize: "clamp(30px, 4vw, 48px)", lineHeight: 1.1 }}
+          >
+            Bring Recall home{" "}
+            <span className="pub-serif-italic text-white/92">for someone you love.</span>
+          </h2>
+          <p className="mx-auto mt-4 max-w-[540px] text-[15.5px] leading-[1.68] text-white/65">
+            We onboard each founding family personally — starting on a screen you already own or
+            with a dedicated living-room Recall Dock.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
-              to="/request-invitation"
-              className="inline-flex h-[46px] items-center gap-2 rounded-[10px] px-6 text-[14.5px] font-medium text-white transition-all hover:bg-white/20"
-              style={{
-                background: "rgba(226, 154, 104, 0.24)",
-                border: "1px solid rgba(226, 154, 104, 0.55)",
-              }}
+              to="/request"
+              className="inline-flex h-[48px] items-center gap-2 rounded-[11px] bg-[#c87941] px-7 text-[15px] font-medium text-white transition-all hover:bg-[#d5864e]"
             >
               Request an invitation
-              <ArrowRight size={15} aria-hidden />
+              <ArrowRight size={16} />
             </Link>
             <Link
               to="/pricing"
-              className="inline-flex h-[46px] items-center gap-2 rounded-[10px] px-5 text-[14.5px] font-medium text-white/80 transition-colors hover:text-white"
-              style={{
-                background: "rgba(255, 255, 255, 0.06)",
-                border: "1px solid rgba(255, 255, 255, 0.14)",
-              }}
+              className="inline-flex h-[48px] items-center gap-2 rounded-[11px] border border-white/15 bg-white/[0.05] px-6 text-[15px] font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
             >
-              See pricing
+              View pricing
             </Link>
           </div>
         </div>
