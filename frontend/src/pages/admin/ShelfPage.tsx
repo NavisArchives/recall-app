@@ -207,7 +207,7 @@ function ShelfDesktop() {
           Max-content rows take their height from the tile, so overflow goes
           where it belongs: into this region's own scrollbar.
         */
-        <div className="scroll-thin flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-5 overflow-x-auto overflow-y-hidden pb-3 pt-0">
+        <div className="scroll-thin scroll-fade-x -ml-2.5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-5 overflow-x-auto overflow-y-hidden pb-3 pl-2.5 pr-8 pt-0">
           {rows.map((channel, index) => (
             <ChannelTile
               key={channel.id}

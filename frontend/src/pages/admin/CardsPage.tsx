@@ -512,7 +512,7 @@ export function CardsPage() {
         into ~90px of empty tile above every "View" (18l). So the height is a
         multi-column rule, applied where multiple columns exist.
       */}
-      <div className="scroll-thin ring-room grid min-h-0 flex-1 auto-rows-max content-start grid-cols-1 gap-4 overflow-y-auto pb-8 pr-1 md:auto-rows-[254px] md:grid-cols-2 xl:grid-cols-3">
+      <div className="scroll-thin scroll-fade-y ring-room grid min-h-0 flex-1 snap-y snap-proximity auto-rows-max content-start grid-cols-1 gap-4 overflow-y-auto pb-12 pr-1 pt-3 md:auto-rows-[254px] md:grid-cols-2 xl:grid-cols-3">
         {rows.map((card: NfcCard) => {
           const pill = cardPill(card);
           const n = card.channel?.number;

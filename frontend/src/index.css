@@ -597,6 +597,43 @@
     animation: recallLoaderDot 1.6s ease-in-out infinite;
   }
 
+  /* Soft edge-dissolve masks for native-feeling assisted scroll regions */
+  .scroll-fade-y {
+    scroll-behavior: smooth;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      #000 18px,
+      #000 calc(100% - 30px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      #000 18px,
+      #000 calc(100% - 30px),
+      transparent 100%
+    );
+  }
+
+  .scroll-fade-x {
+    scroll-behavior: smooth;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0px,
+      #000 10px,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0px,
+      #000 10px,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .recall-page-enter,
     .recall-card-enter,

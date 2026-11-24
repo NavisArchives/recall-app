@@ -346,7 +346,7 @@ function MissionsDesktop() {
           if (el) cardRefs.current.set(mission.id, el);
           else cardRefs.current.delete(mission.id);
         }}
-        className="ws-glass recall-card-enter box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
+        className="ws-glass recall-card-enter snap-start scroll-mt-3 box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
         style={{
           border: active ? "1.5px solid rgba(var(--accent-channels),.55)" : undefined,
           boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
@@ -736,7 +736,7 @@ function MissionsDesktop() {
           */}
           <div className="ring-room grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden md:grid-cols-3">
             {/* ── In progress ── */}
-            <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto pb-12 pr-1">
+            <div className="scroll-thin scroll-fade-y flex min-h-0 snap-y snap-proximity flex-col gap-3 overflow-y-auto pb-14 pr-1 pt-3">
               {inProgress.map(openCard)}
               {inProgress.length === 0 && (
                 <p className="px-1 text-sm text-fg-faint">Nothing underway just now.</p>
@@ -744,7 +744,7 @@ function MissionsDesktop() {
             </div>
 
             {/* ── Suggested ── */}
-            <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto pb-12 pr-1">
+            <div className="scroll-thin scroll-fade-y flex min-h-0 snap-y snap-proximity flex-col gap-3 overflow-y-auto pb-14 pr-1 pt-3">
               {suggested.map(openCard)}
               {suggested.length === 0 && (
                 <p className="px-1 text-sm text-fg-faint">
@@ -756,7 +756,7 @@ function MissionsDesktop() {
             </div>
 
             {/* ── Done: celebrates in glass, and reports what it changed ── */}
-            <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto pb-12 pr-1">
+            <div className="scroll-thin scroll-fade-y flex min-h-0 snap-y snap-proximity flex-col gap-3 overflow-y-auto pb-14 pr-1 pt-3">
               {doneRows.map((mission) => (
                 <div
                   key={mission.id}
@@ -764,7 +764,7 @@ function MissionsDesktop() {
                     if (el) cardRefs.current.set(mission.id, el);
                     else cardRefs.current.delete(mission.id);
                   }}
-                  className="ws-glass recall-card-enter box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
+                  className="ws-glass recall-card-enter snap-start scroll-mt-3 box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
                   style={{
                     boxShadow:
                       focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
