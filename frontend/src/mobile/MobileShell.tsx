@@ -1,8 +1,10 @@
-import { createContext, useContext, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Home, LayoutGrid, Plus, Target, MoreHorizontal } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
+import { useChannels, useScreenState } from "@/hooks/useAdminData";
+import { useWorkspaceBackdrop, useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
+import { thumb } from "@/lib/thumb";
 import { MobileProfileChip } from "./MobileProfileChip";
 import { PaymentNotice } from "@/components/admin/PaymentNotice";
 import { TABS } from "@/components/admin/TabNav";
@@ -66,13 +68,20 @@ export function moreDestinations(isAdmin: boolean): MoreDestination[] {
  * reserves at the bottom. Defined once and applied on the shell's scroller —
  * per-page copies drift, and the overview proved it by being forgotten.
  */
-export const NAV_CLEARANCE = "calc(96px + env(safe-area-inset-bottom))";
+export const NAV_CLEARANCE = "calc(104px + env(safe-area-inset-bottom))";
 
 export function MobileShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAdmin } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const [add, setAdd] = useState<{ open: boolean; target?: AddTarget }>({ open: false });
+  const [compact, setCompact] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const pillRef = useRef<HTMLElement | null>(null);
+  const lensRef = useRef<HTMLSpanElement | null>(null);
+  const lensReadyRef = useRef(false);
+  const lastScrollYRef = useRef(0);
 
   const openAdd = (target?: AddTarget | Channel) =>
     setAdd({
@@ -84,47 +93,105 @@ export function MobileShell() {
     });
 
   const more = moreDestinations(isAdmin);
+  const onMoreRoute = more.some(
+    (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
+  );
+  const moreActive = moreOpen || onMoreRoute;
 
-  const navItem =
-    "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 text-[10px]";
+  const positionLens = useCallback((animate: boolean) => {
+    const nav = pillRef.current;
+    const lens = lensRef.current;
+    if (!nav || !lens) return;
+    const hit = nav.querySelector<HTMLElement>('[data-active="true"]');
+    const activeEl = hit?.closest<HTMLElement>(".recall-floating-tab") ?? hit;
+    if (!activeEl || activeEl.offsetWidth === 0) {
+      lens.hidden = true;
+      return;
+    }
+    lens.hidden = false;
+    lens.classList.toggle("is-still", !animate);
+    lens.style.setProperty("--lens-w", `${activeEl.offsetWidth}px`);
+    lens.style.setProperty("--lens-x", `${activeEl.offsetLeft}px`);
+    lensReadyRef.current = true;
+  }, []);
 
-  const { theme, attrs } = useWorkspaceTheme();
+  useLayoutEffect(() => {
+    const animate = lensReadyRef.current;
+    const raf = requestAnimationFrame(() => positionLens(animate));
+    return () => cancelAnimationFrame(raf);
+  }, [location.pathname, moreActive, positionLens]);
+
+  useEffect(() => {
+    const nav = pillRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => positionLens(false));
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [positionLens]);
+
+  useEffect(() => {
+    setCompact(false);
+    lastScrollYRef.current = 0;
+    scrollerRef.current?.scrollTo({ top: 0 });
+  }, [location.pathname]);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setCompact(false);
+      return;
+    }
+    const y = el.scrollTop;
+    const delta = y - lastScrollYRef.current;
+    lastScrollYRef.current = y;
+    if (y < 24) setCompact(false);
+    else if (delta > 8) setCompact(true);
+    else if (delta < -8) setCompact(false);
+  }, []);
+
+  const { frosted, attrs: themeAttrs } = useWorkspaceTheme();
+  const chosenBackdrop = useWorkspaceBackdrop();
+  const { data: channels } = useChannels();
+  const { data: screen } = useScreenState();
+  const activeNumber = screen?.current_channel_number ?? screen?.last_channel_number ?? null;
+  const pickedCover =
+    chosenBackdrop !== "auto"
+      ? channels?.find((c) => c.id === chosenBackdrop && c.cover_url)?.cover_url ?? null
+      : null;
+  const rawBackdrop =
+    pickedCover ??
+    channels?.find((c) => c.number === activeNumber && c.cover_url)?.cover_url ??
+    channels?.find((c) => c.number === 3 && c.cover_url)?.cover_url ??
+    channels?.find((c) => c.cover_url)?.cover_url ??
+    null;
+  const backdropUrl = frosted ? (thumb(rawBackdrop, 320) ?? rawBackdrop) : null;
 
   return (
     <MobileUIContext.Provider value={{ openAdd }}>
-      {/*
-        `h-dvh`, not `h-screen` (M188 — the owner, on his phone, on the live
-        site).
-
-        `h-screen` is `100vh`, and on a mobile browser `vh` is the *large*
-        viewport: the height this page would have if the address bar were
-        hidden. It is not hidden. So this column was told it had more room
-        than it does, and its last flex child — the tab bar — was drawn
-        underneath the browser's toolbar. The "+" lost its top, and on the
-        chooser (same bug, `overflow-hidden` there) the log-out button was
-        not merely off-screen but unreachable.
-
-        The safe-area insets in this file are correct and stay. They answer
-        the *device's* chrome — notch, home indicator. They say nothing
-        about the *browser's* toolbar, which no inset describes. `dvh`
-        answers that half; both halves are needed.
-
-        A no-op on Christine's screen: a kiosk browser has no retracting
-        toolbar, so there `dvh` and `vh` are the same number.
-      */}
       <div
-        {...attrs}
+        {...themeAttrs}
         /* `mobile-shell` scopes the phone's corner radii and date-field
            rules in index.css to this tree alone. */
-        className="mobile-shell admin-contrast flex h-dvh flex-col"
-        /* 058: the hard-coded black is the dark room's ground; a lit theme
-           takes its own. Dark is byte-identical to before. */
-        style={{ background: theme === "dark" ? "#0a0a0a" : "var(--ground)" }}
+        className="mobile-shell admin-contrast relative flex h-dvh flex-col overflow-hidden"
+        style={{ background: "var(--ground)" }}
       >
+        {frosted && backdropUrl && (
+          <div
+            aria-hidden
+            className="ws-backdrop"
+            style={{ backgroundImage: `url("${backdropUrl}")` }}
+          />
+        )}
+        {frosted && <div aria-hidden className="ws-scrim" />}
+
         {/* Centred vertically, quiet, and no taller than it needs to be —
             a product's masthead, not a prototype's banner. */}
         <header
-          className="flex flex-none items-center justify-between px-[22px] pb-2.5"
+          className="relative z-10 flex flex-none items-center justify-between px-[22px] pb-2.5"
           style={{
             paddingTop: "calc(10px + env(safe-area-inset-top))",
             minHeight: 52,
@@ -139,103 +206,78 @@ export function MobileShell() {
           <MobileProfileChip />
         </header>
 
-        {/*
-          Pages scroll vertically like any phone web page — and every one of
-          them clears the nav, because the clearance lives here (M71).
-
-          It used to be per-page padding. `MobileShelf` got it, `MobileOverview`
-          was forgotten, and its last lines scrolled under the bar. One value
-          on the scroller means the next page written cannot be forgotten the
-          same way; pages must not add their own on top.
-        */}
-        {/*
-          The container (M75). The shell frames every page; a page frames
-          nothing.
-
-          Gutters, top rhythm and the nav clearance all live here, so a page
-          rendered through this `Outlet` is correctly framed with no layout
-          classes of its own. Tonight proved why three times over — the
-          Missions page, the editor and the carousel were each "fixed" by
-          adding this same padding to one more file, and several files were
-          simply forgotten. A frame that every page has to remember is a
-          frame that some page will not.
-
-          A page that wants the edge takes it deliberately, with the
-          `-mx-[22px]` breakout idiom. Bleeding is a choice; framing is not.
-        */}
-        {/* What is owed, when something is (055). Silent for a paying family. */}
-        <PaymentNotice />
+        <div className="relative z-10 flex-none">
+          <PaymentNotice />
+        </div>
 
         <div
-          className="scroll-thin min-h-0 flex-1 overflow-y-auto px-[22px] pt-2.5"
+          ref={scrollerRef}
+          onScroll={handleScroll}
+          className="scroll-thin relative z-10 min-h-0 flex-1 overflow-y-auto px-[22px] pt-2.5"
           style={{ paddingBottom: NAV_CLEARANCE }}
         >
           <Outlet />
         </div>
 
-        {/*
-          The nav is a surface, not a set of floating icons (M71).
+        {/* Floating Apple Liquid Glass navigation capsule + detached warm-orange Add orb */}
+        <div className={`recall-floating-dock${compact ? " is-compact" : ""}`}>
+          <nav ref={pillRef} aria-label="Workspace navigation" className="recall-floating-pill">
+            <span ref={lensRef} aria-hidden className="recall-floating-lens is-still" hidden />
 
-          The raised + pokes ~16px above the bar's top edge, and the bar's
-          opaque background started *at* that edge — so the crescent around
-          the top of the circle was bare page, and cards scrolled through it.
-          The band the button rises into is now part of the nav: same colour,
-          drawn above the border, so content passes underneath and is fully
-          occluded at every scroll position.
-        */}
-        <nav
-          className="relative flex flex-none items-stretch px-2"
-          style={{
-            borderTop: "1px solid rgba(var(--ink),.12)",
-            background: "var(--bg-deep)",
-            paddingBottom: "env(safe-area-inset-bottom)",
-          }}
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-full h-5"
-            style={{ background: "var(--bg-deep)" }}
-          />
-          <NavLink to="/admin" end className={navItem}>
-            {({ isActive }) => (
-              <Tab icon={<Home className="h-5 w-5" />} label="Overview" active={isActive} />
-            )}
-          </NavLink>
-          <NavLink to="/admin/shelf" className={navItem}>
-            {({ isActive }) => (
-              <Tab icon={<LayoutGrid className="h-5 w-5" />} label="Shelf" active={isActive} />
-            )}
-          </NavLink>
+            <NavLink to="/admin" end className="recall-floating-tab">
+              {({ isActive }) => (
+                <Tab
+                  icon={<Home className="h-[20px] w-[20px]" strokeWidth={isActive && !moreOpen ? 2.2 : 1.85} />}
+                  label="Overview"
+                  active={isActive && !moreOpen}
+                />
+              )}
+            </NavLink>
 
-          {/* The raised amber centre — the reason the app is on this phone. */}
+            <NavLink to="/admin/shelf" className="recall-floating-tab">
+              {({ isActive }) => (
+                <Tab
+                  icon={<LayoutGrid className="h-[20px] w-[20px]" strokeWidth={isActive && !moreOpen ? 2.2 : 1.85} />}
+                  label="Shelf"
+                  active={isActive && !moreOpen}
+                />
+              )}
+            </NavLink>
+
+            <NavLink to="/admin/missions" className="recall-floating-tab">
+              {({ isActive }) => (
+                <Tab
+                  icon={<Target className="h-[20px] w-[20px]" strokeWidth={isActive && !moreOpen ? 2.2 : 1.85} />}
+                  label="Missions"
+                  active={isActive && !moreOpen}
+                />
+              )}
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setMoreOpen(true)}
+              className="recall-floating-tab"
+              data-active={moreActive ? "true" : undefined}
+              aria-expanded={moreOpen}
+            >
+              <Tab
+                icon={<MoreHorizontal className="h-[20px] w-[20px]" strokeWidth={moreActive ? 2.2 : 1.85} />}
+                label="More"
+                active={moreActive}
+              />
+            </button>
+          </nav>
+
           <button
             type="button"
             onClick={() => openAdd()}
             aria-label="Add memories"
-            /*
-              Above the backdrop, not under it. The backdrop is absolutely
-              positioned and so paints over in-flow siblings — which squared
-              off the top of the circle the moment it was added.
-            */
-            className="relative z-10 flex flex-1 items-start justify-center"
+            className="recall-floating-add"
           >
-            <span
-              className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-accent-foreground"
-              style={{ boxShadow: "var(--shadow-tile)" }}
-            >
-              <Plus className="h-6 w-6" />
-            </span>
+            <Plus className="h-6 w-6" strokeWidth={2.4} />
           </button>
-
-          <NavLink to="/admin/missions" className={navItem}>
-            {({ isActive }) => (
-              <Tab icon={<Target className="h-5 w-5" />} label="Missions" active={isActive} />
-            )}
-          </NavLink>
-          <button type="button" onClick={() => setMoreOpen(true)} className={navItem}>
-            <Tab icon={<MoreHorizontal className="h-5 w-5" />} label="More" active={false} />
-          </button>
-        </nav>
+        </div>
 
         {/*
           THE SHEETS LIVE INSIDE THE THEMED ROOT (owner, 21 Sep 2026: "it's
@@ -290,11 +332,12 @@ function Tab({
 }) {
   return (
     <span
-      className="flex flex-col items-center gap-1 pb-2 pt-2.5"
-      style={{ color: active ? "var(--accent-soft)" : "var(--fgw-hint)" }}
+      data-active={active ? "true" : undefined}
+      className="flex h-full w-full flex-col items-center justify-center gap-0.5"
+      style={{ color: active ? "#ffffff" : "rgba(255, 255, 255, 0.62)" }}
     >
-      {icon}
-      <span className="text-[10px] leading-none">{label}</span>
+      <span className="recall-floating-icon">{icon}</span>
+      <span className="recall-floating-label">{label}</span>
     </span>
   );
 }

@@ -74,7 +74,7 @@ function guessTaskFromTitle(title: string): string | null {
  * the card reserves the line's height rather than inventing words.
  */
 function doneDetail(m: Mission): string | null {
-  if (m.detail) return m.detail;
+  if (m.detail && m.origin !== "recall") return m.detail;
   const channel = m.channel ? `“${m.channel.title}”` : null;
   switch (m.task_kind) {
     case "describe_photos":
@@ -346,10 +346,9 @@ function MissionsDesktop() {
           if (el) cardRefs.current.set(mission.id, el);
           else cardRefs.current.delete(mission.id);
         }}
-        className="box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
+        className="ws-glass recall-card-enter box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
         style={{
-          background: "rgba(var(--ink),.045)",
-          border: active ? "1.5px solid rgba(var(--accent-channels),.65)" : "1px solid rgba(var(--ink),.09)",
+          border: active ? "1.5px solid rgba(var(--accent-channels),.55)" : undefined,
           boxShadow: focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
         }}
       >
@@ -639,8 +638,7 @@ function MissionsDesktop() {
     >
       {adding && (
         <div
-          className="box-border grid flex-none gap-3 rounded-[22px] p-5 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
-          style={{ background: "rgba(var(--ink),.045)", border: "1px solid rgba(var(--ink),.09)" }}
+          className="ws-glass box-border grid flex-none gap-3 rounded-[22px] p-5 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
         >
           <label>
             <span className={`${LABEL} text-fg-muted`}>WHAT NEEDS DOING</span>
@@ -740,9 +738,9 @@ function MissionsDesktop() {
             enough that the final card scrolls clear of the frame and the list
             visibly runs out instead of being cut off.
           */}
-          <div className="scroll-thin ring-room grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto pb-16 pr-1 md:grid-cols-3">
+          <div className="ring-room grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden md:grid-cols-3">
             {/* ── In progress ── */}
-            <div className="flex flex-col gap-3">
+            <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto pb-12 pr-1">
               {inProgress.map(openCard)}
               {inProgress.length === 0 && (
                 <p className="px-1 text-sm text-fg-faint">Nothing underway just now.</p>
@@ -750,7 +748,7 @@ function MissionsDesktop() {
             </div>
 
             {/* ── Suggested ── */}
-            <div className="flex flex-col gap-3">
+            <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto pb-12 pr-1">
               {suggested.map(openCard)}
               {suggested.length === 0 && (
                 <p className="px-1 text-sm text-fg-faint">
@@ -761,8 +759,8 @@ function MissionsDesktop() {
               )}
             </div>
 
-            {/* ── Done: celebrates in cream, and reports what it changed ── */}
-            <div className="flex flex-col gap-3">
+            {/* ── Done: celebrates in glass, and reports what it changed ── */}
+            <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto pb-12 pr-1">
               {doneRows.map((mission) => (
                 <div
                   key={mission.id}
@@ -770,17 +768,15 @@ function MissionsDesktop() {
                     if (el) cardRefs.current.set(mission.id, el);
                     else cardRefs.current.delete(mission.id);
                   }}
-                  className="panel-inverted box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
+                  className="ws-glass recall-card-enter box-border flex flex-col gap-3.5 rounded-[22px] px-[22px] py-5"
                   style={{
-                    background: "var(--panel-pale)",
-                    color: "var(--on-cream)",
                     boxShadow:
                       focusId === mission.id ? "0 0 0 2px var(--accent)" : undefined,
                   }}
                 >
                   <div className="flex items-center gap-3">
                     <MissionMark state="done" size={30} />
-                    <span className="text-[17px] font-medium leading-[1.3]" style={{ color: "var(--on-panel-pale)" }}>
+                    <span className="text-[17px] font-medium leading-[1.3]" style={{ color: "var(--cream)" }}>
                       {mission.title}
                     </span>
                   </div>
@@ -789,29 +785,29 @@ function MissionsDesktop() {
                       tall as its neighbours. */}
                   <p
                     className="min-h-5 text-[13px] leading-[1.55]"
-                    style={{ color: "rgba(var(--on-panel-channels),.6)" }}
+                    style={{ color: "rgba(var(--ink-cream),.65)" }}
                   >
-                    {doneDetail(mission) ?? " "}
+                    {doneDetail(mission) ?? " "}
                   </p>
-                  {chips(mission, true)}
+                  {chips(mission, false)}
                   <div
                     className="flex items-center gap-2.5 pt-3.5"
-                    style={{ borderTop: "1px dashed rgba(var(--panel-wash-channels),.15)" }}
+                    style={{ borderTop: "1px dashed rgba(var(--ink),.14)" }}
                   >
                     <span
                       className="flex h-7 w-7 flex-none items-center justify-center rounded-full text-[11px] font-medium"
-                      style={{ background: "rgba(var(--panel-wash-channels),.08)", color: "var(--on-panel-pale)" }}
+                      style={{ background: "rgba(var(--ink),.1)", color: "var(--cream)" }}
                     >
                       {(mission.assignee?.name ?? "?").charAt(0).toUpperCase()}
                     </span>
-                    <span className="text-[13px]" style={{ color: "var(--on-panel-pale)" }}>
+                    <span className="text-[13px]" style={{ color: "var(--cream)" }}>
                       {mission.assignee ? `Completed by ${mission.assignee.name}` : "Completed"}
                     </span>
                     {mission.channel && (
                       <Link
                         to={`/admin/channels/${mission.channel.id}/edit`}
                         className="ml-auto text-[12px]"
-                        style={{ color: "rgba(var(--on-panel-channels),.55)" }}
+                        style={{ color: "rgba(var(--ink-cream),.65)" }}
                       >
                         View channel →
                       </Link>

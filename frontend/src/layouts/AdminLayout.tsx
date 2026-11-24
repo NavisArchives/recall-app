@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { MonitorSmartphone, Settings } from "lucide-react";
 import { MobileShell } from "@/mobile/MobileShell";
 import { useIsMobile } from "@/mobile/useIsMobile";
@@ -7,7 +9,11 @@ import { ProfileSwitcher } from "@/components/admin/ProfileSwitcher";
 import { HeaderBell } from "@/components/admin/HeaderBell";
 import { PaymentNotice } from "@/components/admin/PaymentNotice";
 import { useAuth } from "@/context/AuthContext";
-import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
+import { useChannels, useScreenState } from "@/hooks/useAdminData";
+import { useWorkspaceBackdrop, useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
+import { preloadRoute, preloadWorkspaceChunks } from "@/lib/preload";
+import { api } from "@/lib/api";
+import { thumb } from "@/lib/thumb";
 import { Wordmark } from "@/components/Wordmark";
 
 /**
@@ -29,133 +35,138 @@ export function AdminLayout() {
 
 function AdminLayoutDesktop() {
   const { isAdmin } = useAuth();
-  const asking = useLocation().pathname.startsWith("/admin/ask");
-  /*
-    The workspace's colour (058), and it is set HERE rather than on <html>:
-    that element is shared with Christine's display, which is dark
-    unconditionally. Dark spreads nothing at all, so a workspace nobody has
-    repainted renders exactly as it always did.
-  */
-  const { theme, attrs } = useWorkspaceTheme();
-  const lit = theme !== "dark";
+  const { frosted, attrs: themeAttrs } = useWorkspaceTheme();
+  const chosenBackdrop = useWorkspaceBackdrop();
+  const location = useLocation();
+  const asking = location.pathname.startsWith("/admin/ask");
+  const queryClient = useQueryClient();
+  const { data: channels } = useChannels();
+  const { data: screen } = useScreenState();
+
+  // Warm lazy workspace chunks and primary queries once idle so switching tabs is instant.
+  useEffect(() => {
+    const cancelChunks = preloadWorkspaceChunks();
+    const timer = setTimeout(() => {
+      const opts = { staleTime: 120_000 };
+      void queryClient.prefetchQuery({ queryKey: ["people"], queryFn: () => api.get("/people"), ...opts });
+      void queryClient.prefetchQuery({ queryKey: ["missions"], queryFn: () => api.get("/missions"), ...opts });
+      void queryClient.prefetchQuery({ queryKey: ["nfc-cards"], queryFn: () => api.get("/nfc-cards"), ...opts });
+      void queryClient.prefetchQuery({ queryKey: ["settings"], queryFn: () => api.get("/settings"), ...opts });
+    }, 350);
+    return () => {
+      cancelChunks();
+      clearTimeout(timer);
+    };
+  }, [queryClient]);
+
+  // Always use a lightweight 320px thumbnail for the atmospheric blurred photo
+  // backdrop so it loads in <30 KB and never competes with API calls or GPU fps.
+  const activeNumber = screen?.current_channel_number ?? screen?.last_channel_number ?? null;
+  const pickedCover =
+    chosenBackdrop !== "auto"
+      ? channels?.find((c) => c.id === chosenBackdrop && c.cover_url)?.cover_url ?? null
+      : null;
+  const rawBackdrop =
+    pickedCover ??
+    channels?.find((c) => c.number === activeNumber && c.cover_url)?.cover_url ??
+    channels?.find((c) => c.number === 3 && c.cover_url)?.cover_url ??
+    channels?.find((c) => c.cover_url)?.cover_url ??
+    null;
+  const backdropUrl = frosted ? (thumb(rawBackdrop, 320) ?? rawBackdrop) : null;
 
   return (
     <div
-      {...attrs}
-      className="admin-contrast flex h-dvh flex-col overflow-hidden"
+      {...themeAttrs}
+      className="admin-contrast relative flex h-dvh flex-col overflow-hidden"
       style={{
         background: "var(--ground)",
-        // The amber bloom belongs to the dark room. On a light ground it
-        // reads as a stain, so the lit themes take the flat ground.
-        backgroundImage: lit
-          ? undefined
-          : "radial-gradient(900px 520px at 88% -12%, rgba(var(--accent-channels),.16), transparent 62%)," +
-            "radial-gradient(760px 460px at 4% 112%, rgba(var(--accent-channels),.09), transparent 60%)",
       }}
     >
-      {/* Tall enough that the switcher panel, which opens flush with the chip,
-          has room above it and is never clipped by the top of the window. */}
-      {/*
-        20a: the navigation lives in the header as one pill (M106).
+      {/* Living blurred photograph backdrop + dark legibility scrim (Frosted mode) */}
+      {frosted && backdropUrl && (
+        <div
+          aria-hidden
+          className="ws-backdrop"
+          style={{ backgroundImage: `url("${backdropUrl}")` }}
+        />
+      )}
+      {frosted && <div aria-hidden className="ws-scrim" />}
 
-        It used to be a bordered tab row under the sidebar, and the header
-        carried a clock in the middle. The clock moves to the Overview's own
-        archive line ("synced HH:MM"), where it belongs to the thing it
-        describes; the middle of the header is now the pill.
-
-        `grid-cols-[1fr_auto_1fr]` rather than three equal columns: the pill
-        is sized by its own content and stays truly centred while the
-        wordmark and the right-hand cluster take what is left.
-      */}
-      {/*
-        Behind the ask flow the whole shell steps back to 35% (frames 8a/8c)
-        — the overlay look without an overlay. It stays clickable: pressing
-        a dimmed nav pill leaves the ask, which is exactly what the frames'
-        "Esc drops back" means by another door.
-      */}
-      <header
-        className={`grid h-[72px] flex-none grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 ${
-          asking ? "opacity-[.35]" : ""
-        }`}
-        style={{ borderBottom: "1px solid rgba(var(--ink),.12)" }}
-      >
-        <Link
-          to="/admin"
-          className="flex w-fit items-baseline gap-[9px] rounded-full px-5 py-[11px]"
-          style={{ border: "1px solid rgba(var(--ink),.13)" }}
-        >
-          <Wordmark size={16} style={{ color: "var(--cream)" }} />
-          <span
-            className="hidden text-[11px] font-light italic leading-none xl:inline"
-            style={{ color: "var(--fg-soft)" }}
-          >
-            A living archive
-          </span>
-        </Link>
-
-        <TopNav />
-
+      {/* Floating frosted-glass navigation capsule — tight top offset so macOS window stays balanced */}
+      <div className="relative z-20 flex-none px-7 pt-2">
         {/*
-          The frame's right cluster, exactly: Settings, the bell, the face.
+          Only the page links sit in the glass capsule. The wordmark (left) and
+          the account controls (right) stand straight on the backdrop, so the
+          header reads as one floating card rather than a full-width bar.
         */}
-        <div className="flex items-center justify-end gap-2">
-          {isAdmin && (
-            <NavLink
-              to="/admin/devices"
-              className="hidden items-center gap-2 rounded-full px-4 py-[10px] text-[13px] leading-none lg:flex"
-              style={({ isActive }) => ({
-                border: "1px solid rgba(var(--ink),.13)",
-                color: isActive ? "var(--cream)" : "rgba(var(--ink-cream),.75)",
-              })}
+        <header
+          className={`grid h-[52px] grid-cols-[1fr_auto_1fr] items-center gap-4 pl-1 ${
+            asking ? "opacity-[.35]" : ""
+          }`}
+        >
+          <Link to="/admin" className="flex w-fit items-baseline gap-2.5">
+            <Wordmark size={16} style={{ color: "var(--cream)" }} />
+            <span
+              className="hidden text-[11px] font-light italic leading-none xl:inline"
+              style={{ color: "var(--fg-soft)" }}
             >
-              <MonitorSmartphone size={14} strokeWidth={1.7} aria-hidden />
-              Devices
-            </NavLink>
-          )}
-          {isAdmin && (
-            <NavLink
-              to="/admin/settings"
-              className="flex items-center gap-2 rounded-full px-4 py-[10px] text-[13px] leading-none"
-              style={({ isActive }) => ({
-                border: "1px solid rgba(var(--ink),.13)",
-                color: isActive ? "var(--cream)" : "rgba(var(--ink-cream),.75)",
-              })}
-            >
-              <Settings size={14} strokeWidth={1.7} aria-hidden />
-              Settings
-            </NavLink>
-          )}
-          <HeaderBell />
-          <ProfileSwitcher compact />
-        </div>
-      </header>
+              A living archive
+            </span>
+          </Link>
 
-      {/*
-        No sidebar (M106).
+          <div className="ws-glass-bar flex h-[46px] items-center rounded-full px-1.5">
+            <TopNav />
+          </div>
 
-        20a gives every page the full width: the identity column's counts move
-        into the Overview's own masthead, where they read as context beside
-        the greeting rather than as an instrument panel bolted to every
-        screen. The pages that wanted the extra room — the shelf grid, the
-        contributor cards, the NFC tiles — get it.
-      */}
+          <div className="flex items-center justify-end gap-1.5">
+            {isAdmin && (
+              <NavLink
+                to="/admin/devices"
+                onMouseEnter={() => preloadRoute("/admin/devices")}
+                onFocus={() => preloadRoute("/admin/devices")}
+                className="hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-medium leading-none transition-colors hover:bg-white/10 lg:flex"
+                style={({ isActive }) => ({
+                  background: isActive ? "rgba(var(--ink),.12)" : "transparent",
+                  color: isActive ? "var(--cream)" : "rgba(var(--ink-cream),.76)",
+                })}
+              >
+                <MonitorSmartphone size={13} strokeWidth={1.7} aria-hidden />
+                Devices
+              </NavLink>
+            )}
+            {isAdmin && (
+              <NavLink
+                to="/admin/settings"
+                onMouseEnter={() => preloadRoute("/admin/settings")}
+                onFocus={() => preloadRoute("/admin/settings")}
+                className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-medium leading-none transition-colors hover:bg-white/10"
+                style={({ isActive }) => ({
+                  background: isActive ? "rgba(var(--ink),.12)" : "transparent",
+                  color: isActive ? "var(--cream)" : "rgba(var(--ink-cream),.76)",
+                })}
+              >
+                <Settings size={13} strokeWidth={1.7} aria-hidden />
+                Settings
+              </NavLink>
+            )}
+            <HeaderBell />
+            <ProfileSwitcher compact />
+          </div>
+        </header>
+      </div>
+
       {/* What is owed, when something is (055). Silent for a paying family. */}
-      <PaymentNotice />
+      <div className="relative z-10 flex-none">
+        <PaymentNotice />
+      </div>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative z-10 flex min-h-0 flex-1">
         {/* A region inside the document's one `main` (App.tsx), not a second one (M70). */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-[34px]">
-          {/*
-            The frame never scrolls — a page that has more to show than fits
-            scrolls one of its own regions, never itself.
-
-            The top rhythm lives here rather than on the column above,
-            because the tabs sit above it and must stay where they are. Every
-            desktop page gets it from the shell now (M75); pages carry no
-            `pt-` of their own.
-          */}
-          <div className="ring-room min-h-0 flex-1 overflow-hidden pt-6">
-            <Outlet />
+          <div className="ring-room min-h-0 flex-1 overflow-hidden pt-3">
+            <div key={location.pathname} className="recall-page-enter h-full min-h-0">
+              <Outlet />
+            </div>
           </div>
         </div>
       </div>

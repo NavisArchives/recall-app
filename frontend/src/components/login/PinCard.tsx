@@ -37,14 +37,7 @@ export function PinCard({
             "radial-gradient(60% 55% at 50% 22%, rgba(var(--accent-channels),.10), transparent 70%)",
         }}
       />
-      <div
-        className="box-border w-full rounded-[28px] px-4 pb-8 pt-9 text-center sm:px-9"
-        style={{
-          background: "rgba(var(--ink),.035)",
-          border: "1px solid rgba(var(--ink),.09)",
-          boxShadow: "0 30px 80px rgba(0,0,0,.45)",
-        }}
-      >
+      <div className="ws-glass box-border w-full rounded-[28px] px-4 pb-8 pt-9 text-center sm:px-9">
         {/* The face, framed — a thin ring with a little air, echoing the
             claim card's headpiece. */}
         <div

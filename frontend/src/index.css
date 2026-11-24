@@ -38,52 +38,42 @@
      * approximated: the ground is a hair warmer than pure black, and the
      * "white" in that design is a cream that reads softer on it.
      */
-    --ground: #0b0b0c;
-    --cream: #f2f1ee;
-    --on-cream: #141311;
-    --accent: oklch(0.68 0.13 55);
-    --accent-soft: oklch(0.78 0.1 55);
-    --accent-tint: oklch(0.68 0.13 55 / 0.22);
+    --ground: #0a0b0d;
+    --cream: #f5f4f0;
+    --on-cream: #121210;
+    --accent: oklch(0.72 0.105 58);
+    --accent-soft: #e29a68;
+    --accent-tint: rgba(226, 154, 104, 0.18);
 
-    --line: rgba(var(--ink), 0.22);
-    --line-soft: rgba(var(--ink), 0.12);
+    --line: rgba(var(--ink), 0.18);
+    --line-soft: rgba(var(--ink), 0.1);
 
     /*
      * The workspace's named surfaces (058).
      *
-     * These were literal hex values written inline across the management
-     * screens, which meant they could not follow a theme: picking Paper left
-     * a dozen near-black panels and one ivory block sitting on a light
-     * ground. Each value below is EXACTLY the literal it replaced, so dark
-     * renders byte-for-byte as it did; styles/workspace-themes.css re-points
-     * them for the three light palettes, and nothing else does.
-     *
-     * Two families. `--panel-*` is a block that sits ON the ground and is
-     * deeper or paler than it; `--on-panel-*` is the lettering that block
-     * carries. A surface and its text always move together.
+     * Smoked obsidian glass family: every panel shares the same deep neutral
+     * glass material over the living blurred photo backdrop, differentiated by
+     * opacity and a crisp 1px top-edge highlight rather than jarring colour blocks.
      */
-    --panel-pale: #efeae2;
-    --on-panel-pale: #1a1917;
-    --panel-deep: #1a1917;
-    --panel-menu: #161311;
-    --panel-menu-live: #1a1512;
-    --panel-dialog: #171614;
-    --panel-field: #151517;
-    --panel-tray: #19181a;
-    --panel-mission: #221712;
-    --shelf-top: #241c15;
-    --shelf-bottom: #0e0a07;
-    --shelf-live-top: #2a2017;
-    --shelf-live-bottom: #0f0b08;
-    --on-panel-chip: #000;
-    --on-panel-channels: 26, 25, 23;
-    --on-panel-alt-channels: 20, 19, 17;
-    --panel-wash-channels: 0, 0, 0;
+    --panel-pale: rgba(255, 255, 255, 0.045);
+    --on-panel-pale: #f5f4f0;
+    --panel-deep: rgba(18, 19, 23, 0.72);
+    --panel-menu: rgba(16, 17, 21, 0.88);
+    --panel-menu-live: rgba(28, 24, 20, 0.88);
+    --panel-dialog: rgba(16, 17, 21, 0.92);
+    --panel-field: rgba(14, 15, 19, 0.72);
+    --panel-tray: rgba(18, 19, 24, 0.84);
+    --panel-mission: rgba(226, 154, 104, 0.12);
+    --shelf-top: rgba(24, 25, 30, 0.76);
+    --shelf-bottom: rgba(12, 13, 16, 0.88);
+    --shelf-live-top: rgba(34, 28, 23, 0.84);
+    --shelf-live-bottom: rgba(14, 13, 12, 0.92);
+    --on-panel-chip: #121210;
+    --on-panel-channels: 245, 244, 240;
+    --on-panel-alt-channels: 245, 244, 240;
+    --panel-wash-channels: 255, 255, 255;
     --live-amber: #e29a68;
-    /* The accent as channels, so a wash can be written rgba(var(--accent-channels),a)
-       and follow the theme. This is the sRGB value of the dark accent, which is
-       what every one of those washes was spelling out by hand. */
-    --accent-channels: 200, 121, 65;
+    --accent-channels: 226, 154, 104;
 
     /* The inverted "you are here" chip — the active tab, a selected filter,
        a primary button — and the round icon button beside a field. In dark
@@ -91,10 +81,10 @@
        the accent fill, which is what the reference frames draw. Split out
        from --cream because that token is also the primary TEXT colour, and
        one value cannot be both ink and a filled pill. */
-    --chip-on: #f2f1ee;
-    --on-chip-on: #141311;
-    --chip-round: #efeae2;
-    --on-chip-round: #000;
+    --chip-on: var(--accent);
+    --on-chip-on: #ffffff;
+    --chip-round: var(--accent);
+    --on-chip-round: #ffffff;
 
     /* A hint: a field's placeholder, a "nothing yet" line. Written by hand as
        rgba(var(--ink-cream),.55) in a dozen places, which is right on a dark
@@ -311,10 +301,10 @@
        the accent fill, which is what the reference frames draw. Split out
        from --cream because that token is also the primary TEXT colour, and
        one value cannot be both ink and a filled pill. */
-    --chip-on: #f2f1ee;
-    --on-chip-on: #141311;
-    --chip-round: #efeae2;
-    --on-chip-round: #000;
+    --chip-on: var(--accent);
+    --on-chip-on: #ffffff;
+    --chip-round: var(--accent);
+    --on-chip-round: #ffffff;
 
     /* A hint: a field's placeholder, a "nothing yet" line. Written by hand as
        rgba(var(--ink-cream),.55) in a dozen places, which is right on a dark
@@ -427,6 +417,216 @@
       rgba(6, 5, 4, 0.2) 62%,
       rgba(6, 5, 4, 0.36) 100%
     );
+  }
+
+  /*
+   * Living-room optical frosted-glass workspace backdrop: blurs a lightweight
+   * 320px thumbnail on its own GPU layer so it renders instantaneously on Safari
+   * and Chrome while letting the family's real photograph glow behind every card.
+   */
+  .ws-backdrop {
+    position: absolute;
+    inset: -48px;
+    z-index: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(38px) saturate(1.42) brightness(0.72);
+    transform: translate3d(0, 0, 0) scale(1.12);
+    transition: background-image 0.7s ease;
+    pointer-events: none;
+  }
+
+  .ws-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: radial-gradient(
+      120% 95% at 50% 28%,
+      rgba(18, 20, 26, 0.28) 0%,
+      rgba(16, 18, 24, 0.48) 58%,
+      rgba(14, 16, 22, 0.66) 100%
+    );
+    pointer-events: none;
+  }
+
+  /*
+   * Smoked optical frosted glass for primary workspace cards and floating bar.
+   * Because `.ws-backdrop` behind the cards is already blurred on its own GPU
+   * layer, primary cards avoid redundant per-card `backdrop-filter` passes so
+   * Safari/WebKit stays silky-smooth while preserving the exact frosted depth.
+   */
+  /*
+   * ── Recall Frosted Smoked-Glass Design Guideline ─────────────────────────
+   * Applies consistently across EVERY app surface: Who's here? (/profiles),
+   * PIN entry (PinCard), Overview, Memory Shelf, Contributors, Cards,
+   * Missions, Insights, Devices, Settings, and Channel Editor.
+   *   1. Backdrop: full-bleed blurred photograph (.ws-backdrop + .ws-scrim)
+   *      in Frosted mode; clean HQ Marine Blue or Forest Green in Solid mode.
+   *   2. Primary cards (.ws-glass): smoked obsidian translucent gradient
+   *      (0.74 -> 0.68) with 1px specular top rim — distinct against the
+   *      backdrop without ever looking flat black or washed out.
+   *   3. Inset rows & chips (.ws-glass-inset, .ws-chip): 0.60-0.62 smoked
+   *      tint, zero nested backdrop-filter for 60fps WebKit performance.
+   *   4. Accent: warm amber-orange (--accent) for active states and primary
+   *      actions; never pure black buttons or light-beige mismatches.
+   */
+  .ws-glass {
+    background: linear-gradient(
+      165deg,
+      rgba(19, 22, 29, 0.74) 0%,
+      rgba(13, 15, 21, 0.68) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+      0 8px 20px rgba(8, 10, 16, 0.26);
+  }
+
+  /* Lightweight translucent chip (no nested backdrop-filter for 60fps Safari). */
+  .ws-chip {
+    background: rgba(18, 21, 28, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .ws-glass-inset {
+    background: rgba(14, 17, 23, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  /* ── Smooth GPU-only page, card & loader motion ───────────────────────── */
+  @keyframes recallPageEnter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes recallCardEnter {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.986);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes recallLoaderFade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes recallLoaderRing {
+    0% {
+      transform: scale(0.76);
+      opacity: 0.7;
+    }
+    70% {
+      transform: scale(1.22);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1.22);
+      opacity: 0;
+    }
+  }
+
+  @keyframes recallLoaderDot {
+    0%,
+    100% {
+      transform: scale(0.9);
+      opacity: 0.75;
+    }
+    50% {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+  }
+
+  .recall-page-enter {
+    animation: recallPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .recall-card-enter {
+    animation: recallCardEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(min(var(--enter-i, 0), 8) * 32ms);
+  }
+
+  .recall-loader-wrap {
+    opacity: 0;
+    animation: recallLoaderFade 180ms ease-out 120ms forwards;
+  }
+
+  .recall-loader-ring {
+    animation: recallLoaderRing 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .recall-loader-dot {
+    animation: recallLoaderDot 1.6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .recall-page-enter,
+    .recall-card-enter,
+    .recall-loader-wrap,
+    .recall-loader-ring,
+    .recall-loader-dot {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+
+  .ws-glass-bar {
+    background: linear-gradient(
+      180deg,
+      rgba(21, 24, 32, 0.76) 0%,
+      rgba(14, 16, 22, 0.7) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.21),
+      0 14px 36px rgba(8, 10, 16, 0.34);
+    backdrop-filter: blur(12px) saturate(1.28);
+    -webkit-backdrop-filter: blur(12px) saturate(1.28);
+  }
+
+  [data-ws-theme] .ws-backdrop,
+  [data-ws-theme] .ws-scrim {
+    display: none;
+  }
+
+  [data-ws-theme] .ws-glass,
+  [data-ws-theme] .ws-glass-bar {
+    background: var(--ws-card);
+    border: 1px solid var(--ws-line);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  [data-ws-theme] .ws-chip {
+    background: var(--ws-soft);
+    border: 1px solid var(--ws-line);
+    box-shadow: none;
+  }
+
+  [data-ws-theme] .ws-glass-inset {
+    background: var(--ws-soft);
+    border: 1px solid var(--ws-line-soft);
+    box-shadow: none;
   }
 
   /*
@@ -858,4 +1058,207 @@ input[type="date"]::-webkit-date-and-time-value,
 input[type="month"]::-webkit-date-and-time-value {
   text-align: left;
   min-height: 1.3em;
+}
+
+/*
+ * ── Apple Liquid Glass floating phone tab bar (matches HQ phone.css) ─────
+ * Floating capsule + detached circular action orb, with a sliding soft glass
+ * lens behind the active tab and scroll-to-compact animation (transform &
+ * opacity only). Literal values in backdrop-filter for Safari compatibility.
+ */
+.recall-floating-dock {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.recall-floating-pill {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  height: 62px;
+  padding: 5px;
+  border-radius: 999px;
+  isolation: isolate;
+  pointer-events: auto;
+}
+
+.recall-floating-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background: rgba(22, 26, 34, 0.58);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 28px rgba(0, 0, 0, 0.3);
+  transform-origin: 50% 100%;
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-ws-theme] .recall-floating-pill::before {
+  background: color-mix(in srgb, var(--ws-card) 82%, transparent);
+  border-color: var(--ws-line);
+}
+
+.recall-floating-lens {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--lens-w, 0px);
+  border-radius: 999px;
+  pointer-events: none;
+  transform: translateX(var(--lens-x, 0px));
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transform-origin: 50% 100%;
+  transition:
+    transform 350ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 350ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 150ms ease;
+}
+
+.recall-floating-lens.is-still {
+  transition: none;
+}
+
+.recall-floating-lens[hidden] {
+  display: block;
+  opacity: 0;
+}
+
+.recall-floating-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgba(255, 255, 255, 0.62);
+  -webkit-tap-highlight-color: transparent;
+  transition: color 180ms ease;
+}
+
+.recall-floating-tab[data-active="true"] {
+  color: #ffffff;
+}
+
+.recall-floating-tab .recall-floating-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.recall-floating-tab .recall-floating-label {
+  font-size: 10.5px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition:
+    opacity 200ms ease,
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.recall-floating-tab[data-active="true"] .recall-floating-label {
+  font-weight: 600;
+}
+
+.recall-floating-tab:active .recall-floating-icon {
+  transform: scale(0.9);
+  transition-duration: 80ms;
+}
+
+.recall-floating-add {
+  position: relative;
+  flex: 0 0 62px;
+  width: 62px;
+  height: 62px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 10px 26px rgba(0, 0, 0, 0.36);
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 100%;
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.recall-floating-add:active {
+  transform: scale(0.92);
+  transition-duration: 80ms;
+}
+
+/* Scroll-to-compact: bar shrinks smoothly to icons while scrolling down */
+.recall-floating-dock.is-compact .recall-floating-pill::before {
+  transform: scale(0.95, 0.72);
+}
+
+.recall-floating-dock.is-compact .recall-floating-lens {
+  transform: translateX(var(--lens-x, 0px)) scale(0.92, 0.68);
+}
+
+.recall-floating-dock.is-compact .recall-floating-label {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.recall-floating-dock.is-compact .recall-floating-icon {
+  transform: translateY(11px);
+}
+
+.recall-floating-dock.is-compact .recall-floating-add {
+  transform: scale(0.78);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .recall-floating-pill::before {
+    background: rgba(18, 21, 28, 0.94);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .recall-floating-pill::before {
+    background: rgba(18, 21, 28, 0.95);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recall-floating-pill::before,
+  .recall-floating-lens,
+  .recall-floating-tab .recall-floating-icon,
+  .recall-floating-tab .recall-floating-label,
+  .recall-floating-add {
+    transition: none;
+  }
 }

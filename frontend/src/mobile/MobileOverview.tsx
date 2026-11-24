@@ -235,8 +235,7 @@ export function MobileOverview() {
             See all →
           </Link>
         </div>
-        {/* A pair, not a list: the lead card is filled amber, the second is
-            quiet. One invitation at full volume is enough. */}
+        {/* Both cards sit on frosted smoked glass; the lead card gets a subtle warm edge, never a solid orange fill. */}
         <div className={`grid gap-2.5 ${open.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
           {open.map((mission, index) => {
             const lead = index === 0;
@@ -252,30 +251,30 @@ export function MobileOverview() {
                       })
                     : navigate("/admin/missions")
                 }
-                className="pressable flex flex-col rounded-card border p-4 px-[18px] text-left"
+                className="ws-glass pressable flex flex-col rounded-card p-4 px-[18px] text-left"
                 style={
                   lead
-                    ? { background: "var(--accent)", borderColor: "var(--accent)" }
-                    : { borderColor: "rgba(var(--ink),.16)" }
+                    ? { border: "1px solid rgba(var(--accent-channels), 0.45)" }
+                    : undefined
                 }
               >
                 <p
                   className="text-[14px] font-medium leading-[1.4]"
-                  style={{ color: lead ? "var(--accent-foreground)" : "var(--fg)" }}
+                  style={{ color: "var(--cream)" }}
                 >
                   {mission.title}
                 </p>
                 {meta && (
                   <p
                     className="mt-1.5 text-[12px] leading-[1.4]"
-                    style={{ color: lead ? "var(--accent-foreground)" : "var(--fgw-quiet)", opacity: lead ? 0.8 : 1 }}
+                    style={{ color: "var(--fg-soft)" }}
                   >
                     {meta}
                   </p>
                 )}
                 <span
                   className="mt-auto pt-2.5 font-mono text-[9px] tracking-[0.14em]"
-                  style={{ color: lead ? "var(--accent-foreground)" : "var(--fgw-dim)", opacity: lead ? 0.7 : 1 }}
+                  style={{ color: lead ? "var(--accent-soft)" : "var(--fgw-dim)" }}
                 >
                   {missionStatusLabel(mission)}
                 </span>

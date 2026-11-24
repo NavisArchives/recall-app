@@ -48,7 +48,7 @@ function MissionCard({
     <button
       type="button"
       onClick={onStart}
-      className="w-full rounded-[16px] border border-line-soft p-4 text-left"
+      className="ws-glass w-full rounded-[16px] p-4 text-left"
     >
       <span className="block text-[15px] font-medium leading-[1.35]">{mission.title}</span>
 

@@ -1,41 +1,39 @@
 /**
- * The workspace's colour, per person (058, owner 17 Sep 2026).
+ * The workspace's appearance, per person (058).
  *
- * Four values. `dark` is the original and the default, and it is expressed as
- * the ABSENCE of a `data-ws-theme` attribute — so a workspace nobody has
- * repainted renders through exactly the cascade it always did, and switching
- * back to dark cannot leave a trace behind. The three light palettes live in
- * styles/workspace-themes.css.
+ * The database column `people.workspace_theme` accepts four values:
+ *   - `dark`  → Frosted (living blurred memory backdrop + smoked glass cards)
+ *   - `blue`  → Solid · Marine Blue (Headquarters Marine palette)
+ *   - `green` → Solid · Forest Green (Headquarters updated Forest palette)
+ *   - `paper` → Legacy light door palette (kept for pre-auth / owner console)
  *
  * Where it applies: the workspace shells only (AdminLayout, MobileShell, the
  * owner dashboard). Never <html>, never <body> — those are shared with
- * Christine's display, which is dark unconditionally.
- *
- * Where it lives: on the person's own row, so it follows them from laptop to
- * phone and one admin's choice never repaints a colleague's workspace. The
- * localStorage copy below is a CACHE, not the record: it exists only so the
- * first paint after a reload is the colour they chose rather than a flash of
- * dark while the profile loads.
+ * Christine's display, which stays dark unconditionally.
  */
 
 export const WORKSPACE_THEMES = ["dark", "paper", "blue", "green"] as const;
 export type WorkspaceTheme = (typeof WORKSPACE_THEMES)[number];
 
+/** Solid palettes offered in workspace Settings (matching Headquarters). */
+export const SOLID_THEMES = ["blue", "green"] as const;
+export type SolidTheme = (typeof SOLID_THEMES)[number];
+
 const CACHE_KEY = "recall_ws_theme";
+const BACKDROP_KEY = "recall_ws_backdrop";
+
+export const THEME_CHANGE_EVENT = "recall:ws-theme-change";
+export const BACKDROP_CHANGE_EVENT = "recall:ws-backdrop-change";
 
 export function isWorkspaceTheme(value: unknown): value is WorkspaceTheme {
   return typeof value === "string" && (WORKSPACE_THEMES as readonly string[]).includes(value);
 }
 
-/**
- * The cached colour, or null when this browser has never been told one.
- *
- * The difference matters on the doors that come BEFORE a profile is unlocked.
- * "Nothing stored" and "dark was chosen" are two different answers there:
- * the first should open the light door the owner drew, the second should
- * honour the choice. `cachedWorkspaceTheme` cannot tell them apart because it
- * folds both into "dark".
- */
+/** True when the workspace uses the living blurred-photograph Frosted design. */
+export function isFrostedTheme(theme: WorkspaceTheme): boolean {
+  return theme === "dark" || theme === "paper";
+}
+
 export function cachedWorkspaceThemeOrNull(): WorkspaceTheme | null {
   try {
     const stored = localStorage.getItem(CACHE_KEY);
@@ -45,7 +43,7 @@ export function cachedWorkspaceThemeOrNull(): WorkspaceTheme | null {
   }
 }
 
-/** The cached colour for the first paint, or dark when there is nothing to go on. */
+/** The cached appearance for the first paint, or Frosted ("dark") by default. */
 export function cachedWorkspaceTheme(): WorkspaceTheme {
   try {
     const stored = localStorage.getItem(CACHE_KEY);
@@ -55,29 +53,84 @@ export function cachedWorkspaceTheme(): WorkspaceTheme {
   }
 }
 
-/** Remember the colour for the next first paint. Never the source of truth. */
+/** Remember the appearance locally and broadcast an immediate live update. */
 export function cacheWorkspaceTheme(theme: WorkspaceTheme): void {
   try {
     localStorage.setItem(CACHE_KEY, theme);
   } catch {
     /* private mode, full storage: the profile still carries the real answer */
   }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent<WorkspaceTheme>(THEME_CHANGE_EVENT, { detail: theme }));
+  }
+}
+
+/**
+ * Chosen frosted backdrop source:
+ *   - `"auto"` (default) follows Christine's active or featured channel
+ *   - any channel UUID pins that channel's cover photograph as the blurred backdrop
+ */
+export function cachedWorkspaceBackdrop(): string {
+  try {
+    return localStorage.getItem(BACKDROP_KEY) || "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+export function cacheWorkspaceBackdrop(channelId: string): void {
+  const next = channelId || "auto";
+  try {
+    localStorage.setItem(BACKDROP_KEY, next);
+  } catch {
+    /* private mode */
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent<string>(BACKDROP_CHANGE_EVENT, { detail: next }));
+  }
 }
 
 /**
  * What to spread onto a workspace shell's root element.
  *
- * Dark returns nothing at all, which is the point: no attribute, no override,
- * the original cascade.
+ * Frosted ("dark") returns nothing at all so the smoked-glass root cascade
+ * applies cleanly. Solid palettes ("blue" / "green") set `data-ws-theme`.
  */
 export function workspaceThemeAttr(theme: WorkspaceTheme): { "data-ws-theme"?: WorkspaceTheme } {
   return theme === "dark" ? {} : { "data-ws-theme": theme };
 }
 
-/** The two-tone swatch each option shows in Settings: the ground and its accent. */
-export const THEME_SWATCH: Record<WorkspaceTheme, { ground: string; accent: string; label: string }> = {
-  dark: { ground: "#0b0b0c", accent: "#c87941", label: "Dark" },
-  paper: { ground: "#f7f3eb", accent: "#c13b22", label: "Paper" },
-  blue: { ground: "#ecf1f7", accent: "#2e5fc0", label: "Blue" },
-  green: { ground: "#edf2ec", accent: "#3d7a54", label: "Green" },
+/** Swatch metadata for Settings and the Owner console. */
+export const THEME_SWATCH: Record<
+  WorkspaceTheme,
+  { ground: string; card: string; accent: string; label: string; hint: string }
+> = {
+  dark: {
+    ground: "#12151c",
+    card: "#1b202b",
+    accent: "#e29a68",
+    label: "Frosted",
+    hint: "Blurred memory backdrop with smoked glass",
+  },
+  paper: {
+    ground: "#f7f3eb",
+    card: "#ffffff",
+    accent: "#c13b22",
+    label: "Paper",
+    hint: "Warm paper light palette",
+  },
+  blue: {
+    ground: "#0B1626",
+    card: "#122238",
+    accent: "#8FC5F2",
+    label: "Marine Blue",
+    hint: "Deep navy surfaces with crisp sky accent",
+  },
+  green: {
+    ground: "#101613",
+    card: "#18211C",
+    accent: "#6FBF8F",
+    label: "Forest Green",
+    hint: "Headquarters deep evergreen with sage accent",
+  },
 };

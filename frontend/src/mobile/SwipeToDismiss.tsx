@@ -107,21 +107,23 @@ export function SwipeToDismiss({
 
   return (
     <div ref={frame} className="relative overflow-hidden rounded-[16px]">
-      {/* Held open behind the card. Tapping it is the confirm. */}
-      <div className="absolute inset-y-0 right-0 flex items-stretch">
-        <button
-          type="button"
-          aria-label={label}
-          tabIndex={offset < -DRAG_SLOP ? 0 : -1}
-          onClick={dismissOnce}
-          disabled={gone}
-          className="flex flex-col items-center justify-center gap-1 px-6 text-[13px] font-medium text-white"
-          style={{ width: ACTION_WIDTH, background: "var(--destructive)" }}
-        >
-          <Trash2 className="h-[18px] w-[18px]" aria-hidden />
-          {label}
-        </button>
-      </div>
+      {/* Held open behind the card. Hidden at rest so frosted glass stays translucent. */}
+      {offset < 0 && (
+        <div className="absolute inset-y-0 right-0 flex items-stretch">
+          <button
+            type="button"
+            aria-label={label}
+            tabIndex={offset < -DRAG_SLOP ? 0 : -1}
+            onClick={dismissOnce}
+            disabled={gone}
+            className="flex flex-col items-center justify-center gap-1 px-6 text-[13px] font-medium text-white"
+            style={{ width: ACTION_WIDTH, background: "var(--destructive)" }}
+          >
+            <Trash2 className="h-[18px] w-[18px]" aria-hidden />
+            {label}
+          </button>
+        </div>
+      )}
 
       <div
         onPointerDown={down}
@@ -136,18 +138,6 @@ export function SwipeToDismiss({
           }
         }}
         style={{
-          /*
-            Opaque, or the action shows through.
-
-            The mission card is a bordered box with no fill — the page shows
-            through it by design — so the red panel sitting behind it was
-            visible on every card at rest, before anyone had swiped anything.
-            Every mechanism check still passed: nothing was dismissed, the
-            mutation fired only where it should. It simply looked alarming.
-            The sliding layer carries the page's own colour so the action is
-            hidden until the card moves off it.
-          */
-          background: "var(--bg-deep)",
           transform: `translateX(${offset}px)`,
           transition: dragging ? undefined : "transform 180ms ease-out",
           opacity: gone ? 0 : 1,

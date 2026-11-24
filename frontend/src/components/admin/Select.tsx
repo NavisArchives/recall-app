@@ -163,12 +163,9 @@ export function Select({
           ref={panel}
           role="listbox"
           onKeyDown={onPanelKey}
-          className="absolute inset-x-0 z-20 max-h-[352px] overflow-y-auto rounded-xl p-1.5"
+          className="ws-glass-bar absolute inset-x-0 z-30 max-h-[352px] overflow-y-auto rounded-2xl p-1.5"
           style={{
             ...(openUp ? { bottom: "calc(100% + 8px)" } : { top: "calc(100% + 8px)" }),
-            background: "var(--panel-menu)",
-            border: "1px solid rgba(var(--ink),.18)",
-            boxShadow: "var(--shadow-menu)",
           }}
         >
           {options.map((option) => {

@@ -12,6 +12,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { SuccessScreen } from "@/components/admin/SuccessScreen";
 import { fileProblem, IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/mediaTypes";
+import { thumb } from "@/lib/thumb";
 import type { Author, ChannelWithMedia, MediaFile } from "@/types";
 import { listState } from "@/lib/listState";
 
@@ -1051,11 +1052,7 @@ export function EditChannel() {
       <div className="mt-2 flex min-h-0 flex-1 flex-col gap-8 md:flex-row md:gap-10">
         {/* The channel itself — resting while a mission is on. */}
         <div
-          className={`flex w-full flex-none flex-col gap-[18px] rounded-[26px] p-6 md:w-[470px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
-          style={{
-            background: "rgba(var(--ink),.045)",
-            border: "1px solid rgba(var(--ink),.09)",
-          }}
+          className={`ws-glass flex w-full flex-none flex-col gap-[18px] rounded-[24px] p-6 md:w-[470px] ${missionMode ? "mission-rest pointer-events-none" : ""}`}
         >
           <label>
             <span className="flex justify-between">
@@ -1230,13 +1227,7 @@ export function EditChannel() {
 
         {/* Every photograph, as a row with its own words. The list scrolls;
             nothing else on the page does. */}
-        <div
-          className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 rounded-[26px] p-6"
-          style={{
-            background: "rgba(var(--ink),.045)",
-            border: "1px solid rgba(var(--ink),.09)",
-          }}
-        >
+        <div className="ws-glass flex min-h-0 min-w-0 flex-1 flex-col gap-3 rounded-[24px] p-6">
           {/*
             The count never wraps (M78).
 
@@ -1290,7 +1281,7 @@ export function EditChannel() {
                 key={item.id}
                 data-mission-anchor={item.id}
                 onDragOver={(e) => handleDragOver(e, index)}
-                className={`relative flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4 ${
+                className={`ws-glass-inset relative flex items-center gap-3.5 rounded-[14px] py-3 pl-2.5 pr-4 ${
                   missionMode
                     ? item.id === currentTarget
                       ? "mission-target mission-lift"
@@ -1303,8 +1294,8 @@ export function EditChannel() {
                   missionMode
                     ? undefined
                     : editing
-                      ? { border: "2px solid var(--accent)", background: "rgba(var(--accent-channels),.06)" }
-                      : { border: "1px solid rgba(var(--ink),.16)" }
+                      ? { border: "2px solid var(--accent)", background: "rgba(var(--accent-channels),.12)" }
+                      : undefined
                 }
               >
                 {/* Only the handle drags. A draggable row swallows the click
@@ -1325,8 +1316,10 @@ export function EditChannel() {
                   />
                 ) : item.url ? (
                   <img
-                    src={item.url}
+                    src={thumb(item.url, 320)}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="h-[88px] w-[88px] flex-none rounded-lg object-cover"
                   />
                 ) : (

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
+import { useNavigate } from "react-router-dom";
 import { useDisplay } from "@/lib/DisplayContext";
 import { useChannels, useNfcCards, usePeople, useScreenState } from "@/hooks/useAdminData";
 import { MobileShelf } from "@/mobile/MobileShelf";
@@ -34,7 +33,6 @@ export function ShelfPage() {
 
 function ShelfDesktop() {
 
-  const { isAdmin } = useAuth();
   const { subjectName } = useDisplay();
   const subject = subjectName?.trim() || null;
   const { data: channels, isPending: isLoading, isError: channelsFailed } = useChannels();
@@ -123,15 +121,6 @@ function ShelfDesktop() {
         <>
           <PageHeader
             title="Memory Shelf"
-            /*
-              The header's three figures wait for the shelf too (M202).
-
-              Fixing the body and leaving these was the same half-fix as
-              Insights: the sentence underneath said the shelf could not be
-              read while the line above it stated "0 channels · 0
-              photographs · 0 card-linked" as fact. The figure is the part a
-              person reads.
-            */
             subtitle={
               <>
                 {subject ? `${subject}'s archive` : "This archive"}
@@ -140,24 +129,9 @@ function ShelfDesktop() {
                     {" · "}
                     {all.length} {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
                     {photographs === 1 ? "photograph" : "photographs"}
-                    {/*
-                      The card figure is a THIRD read and fails on its own
-                      (M208). Gating it with the channel figures would hide
-                      two numbers we have because of one we do not; printing
-                      it regardless says "0 card-linked" about a fleet nobody
-                      asked after.
-                    */}
                     {!cardsUnread && <> · {carded.size} card-linked</>}
                   </>
                 )}
-              </>
-            }
-            actions={
-              <>
-                <SearchField placeholder="Find a channel…" value={search} onChange={setSearch} />
-                <PrimaryPill onClick={() => navigate("/admin/create-channel")}>
-                  + New channel
-                </PrimaryPill>
               </>
             }
           />
@@ -172,9 +146,6 @@ function ShelfDesktop() {
             filters={FILTERS}
             people={contributors}
             decades={decades}
-            showing={rows.length}
-            totalCount={all.length}
-            countsUnknown={isLoading || channelsFailed || cardsUnread}
             peopleUnread={peopleUnread}
             onReset={() => {
               setFilter("all");
@@ -182,18 +153,13 @@ function ShelfDesktop() {
               setDecade("any");
               setSearch("");
             }}
-            /* Beside the count, not beneath it: on its own line it pushed the
-               grid down by a whole row for one quiet link. */
             trailing={
-              isAdmin ? (
-                <Link
-                  to="/admin/channels/deleted"
-                  className="font-mono text-[11px]"
-                  style={{ color: "var(--fg-quiet)" }}
-                >
-                  Recently deleted →
-                </Link>
-              ) : undefined
+              <>
+                <SearchField placeholder="Find a channel…" value={search} onChange={setSearch} />
+                <PrimaryPill onClick={() => navigate("/admin/create-channel")}>
+                  + New channel
+                </PrimaryPill>
+              </>
             }
           />
         </>
@@ -241,12 +207,11 @@ function ShelfDesktop() {
           Max-content rows take their height from the tile, so overflow goes
           where it belongs: into this region's own scrollbar.
         */
-        <div
-          className="scroll-thin ring-room grid min-h-0 flex-1 auto-rows-max grid-cols-3 content-start gap-4 overflow-y-auto pb-2 pr-1"
-        >
-          {rows.map((channel) => (
+        <div className="scroll-thin flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-5 overflow-x-auto overflow-y-hidden pb-3 pt-0">
+          {rows.map((channel, index) => (
             <ChannelTile
               key={channel.id}
+              index={index}
               channel={channel}
               to={`/admin/edit-channel/${channel.id}`}
               // Unread means unknown, not "not live" (M208).
@@ -257,7 +222,7 @@ function ShelfDesktop() {
           ))}
 
           {rows.length === 0 && (
-            <p className="col-span-3 py-10 text-center" style={{ color: "var(--fg-soft)" }}>
+            <p className="w-full py-10 text-center" style={{ color: "var(--fg-soft)" }}>
               No channel matches that.
             </p>
           )}

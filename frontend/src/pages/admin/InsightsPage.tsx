@@ -154,7 +154,7 @@ function InsightsDesktop() {
         page fill its frame at any height instead of only at the one the
         minimums were chosen for.
       */}
-      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-5 short:gap-4">
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-5 pb-6 short:gap-4">
         {/* ── Time with the archive — real ─────────────────────────────── */}
         {/*
           `overflow-hidden` + `min-h-0` on the ring row: M122's rows are
@@ -362,8 +362,13 @@ function InsightsDesktop() {
             </span>
             <Link
               to="/admin/missions"
-              className="rounded-full px-5 py-[11px] text-[13px] font-medium"
-              style={{ background: "var(--on-cream)", color: "var(--cream)" }}
+              className="rounded-full px-5 py-[11px] text-[13px] font-medium transition-transform hover:scale-[1.01]"
+              style={{
+                background: "var(--accent)",
+                color: "var(--on-chip-on)",
+                boxShadow:
+                  "0 8px 22px rgba(var(--accent-channels), 0.28), inset 0 1px 0 rgba(255,255,255,0.26)",
+              }}
             >
               Make it a mission
             </Link>
