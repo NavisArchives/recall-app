@@ -217,7 +217,7 @@ export function MyInfoPage() {
 
       <form
         onSubmit={save}
-        className="mt-8 grid max-w-[980px] grid-cols-1 gap-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10"
+        className="ws-glass mt-6 grid max-w-[1040px] grid-cols-1 gap-8 rounded-[20px] p-6 sm:p-7 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10"
       >
         <div className="flex flex-none flex-col items-center gap-4 text-center">
           {currentPhoto ? (
@@ -325,7 +325,7 @@ export function MyInfoPage() {
           <button
             type="submit"
             disabled={busy}
-            className="pressable rounded-md px-7 py-2.5 font-medium text-white disabled:opacity-50"
+            className="pressable rounded-full px-7 py-2.5 text-[14px] font-medium text-white disabled:opacity-50"
             style={{ background: "var(--accent)" }}
           >
             {busy ? "Saving…" : confirmEmail ? "Save and change my email" : "Save changes"}
@@ -394,7 +394,7 @@ function ChangePinSection() {
   return (
     <form
       onSubmit={submit}
-      className="mt-10 grid max-w-[980px] grid-cols-1 gap-8 border-t border-line-soft pt-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10"
+      className="ws-glass mt-6 grid max-w-[1040px] grid-cols-1 gap-8 rounded-[20px] p-6 sm:p-7 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10"
     >
       <div />
       <div className="min-w-0">
@@ -421,7 +421,7 @@ function ChangePinSection() {
         <button
           type="submit"
           disabled={busy || !ready}
-          className="pressable rounded-md px-7 py-2.5 font-medium text-white disabled:opacity-50"
+          className="pressable rounded-full px-7 py-2.5 text-[14px] font-medium text-white disabled:opacity-50"
           style={{ background: "var(--accent)" }}
         >
           {busy ? "Changing…" : "Change PIN"}
