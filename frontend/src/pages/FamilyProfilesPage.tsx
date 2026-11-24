@@ -19,7 +19,7 @@ import {
 } from "@/components/login/ChooserShell";
 import { Monitor } from "lucide-react";
 import { useIsMobile } from "@/mobile/useIsMobile";
-import { useDoorTheme } from "@/lib/useWorkspaceTheme";
+import { useWorkspaceTheme } from "@/lib/useWorkspaceTheme";
 
 /**
  * Who is this, signed in from somewhere else — frames 2a/2b (M108, absorbing
@@ -94,8 +94,8 @@ function Face({
 }
 
 export function FamilyProfilesPage() {
-  /* Every door follows the colour the person chose (owner, 17 Sep 2026). */
-  const { attrs: doorAttrs } = useDoorTheme();
+  /* Every door follows the frosted/solid workspace appearance. */
+  const { frosted, attrs: doorAttrs } = useWorkspaceTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const { refresh, profile: signedIn, signOut } = useAuth();
@@ -205,11 +205,23 @@ export function FamilyProfilesPage() {
     const first = selected.name.trim().split(/\s+/)[0];
 
     return (
-      <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast flex h-full flex-col overflow-hidden px-8 pb-8 pt-6 md:px-9">
-        {/* The chooser's own header, unchanged — picking a profile must not
-            rearrange the top of the page (owner). The circled back-arrow is
-            "back to profiles"; it replaces the old text link and the
-            "Switch profile" twin, which said the same thing twice. */}
+      <div
+        {...doorAttrs}
+        style={{ background: "var(--ground)" }}
+        className="door-contrast relative flex h-full flex-col overflow-hidden px-8 pb-8 pt-5 md:px-10"
+      >
+        {frosted && (
+          <>
+            <div
+              aria-hidden
+              className="ws-backdrop"
+              style={{ backgroundImage: 'url("/site/login-horizon.jpg")' }}
+            />
+            <div aria-hidden className="ws-scrim" />
+          </>
+        )}
+
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <ChooserHeader
           onBack={() => {
             setSelected(null);
@@ -231,7 +243,7 @@ export function FamilyProfilesPage() {
             footer={
               <>
                 Forgot your PIN?{" "}
-                <span style={{ color: "rgba(var(--ink-cream),.85)" }}>
+                <span style={{ color: "rgba(var(--ink-cream),.88)" }}>
                   Ask {otherAdmin ? otherAdmin.name.trim().split(/\s+/)[0] : "an administrator"} to
                   reset it
                 </span>
@@ -265,6 +277,7 @@ export function FamilyProfilesPage() {
             </p>
           </PinCard>
         </div>
+        </div>
       </div>
     );
   }
@@ -272,7 +285,19 @@ export function FamilyProfilesPage() {
   // ------------------------------------------------------- phone: the list
   if (compact) {
     return (
-      <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast mx-auto flex h-full w-full max-w-[420px] flex-col px-6">
+      <div {...doorAttrs} style={{ background: "var(--ground)" }} className="door-contrast relative flex h-full w-full flex-col overflow-hidden">
+        {/* Same frosted door as the wide grid and the PIN step. */}
+        {frosted && (
+          <>
+            <div
+              aria-hidden
+              className="ws-backdrop"
+              style={{ backgroundImage: 'url("/site/login-horizon.jpg")' }}
+            />
+            <div aria-hidden className="ws-scrim" />
+          </>
+        )}
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-[440px] flex-col px-6">
         <div className="flex-none pb-7 pt-10 text-center">
           {cameFrom && (
             <button
@@ -326,7 +351,7 @@ export function FamilyProfilesPage() {
                 disabled={p.locked}
                 aria-label={label(p)}
                 onClick={() => press(p)}
-                className="mb-2.5 flex w-full items-center gap-3.5 rounded-[16px] border border-line-soft p-3 text-left disabled:opacity-40"
+                className="ws-glass mb-2.5 flex w-full items-center gap-3.5 rounded-[18px] p-3.5 text-left transition-colors hover:border-[rgba(226,154,104,0.55)] disabled:opacity-40"
               >
                 <Face person={p} size={44} />
 
@@ -361,8 +386,8 @@ export function FamilyProfilesPage() {
             <button
               type="button"
               onClick={() => navigate("/join")}
-              className="mb-2.5 flex w-full items-center gap-3.5 rounded-[16px] p-3 text-left"
-              style={{ border: "1px dashed rgba(var(--ink),.25)" }}
+              className="ws-glass-inset mb-2.5 flex w-full items-center gap-3.5 rounded-[18px] p-3.5 text-left"
+              style={{ border: "1px dashed rgba(var(--ink),.3)" }}
             >
               <span
                 className="door-contrast flex h-11 w-11 flex-none items-center justify-center rounded-full text-xl font-light"
@@ -388,13 +413,13 @@ export function FamilyProfilesPage() {
           )}
         </div>
 
-        <div className="flex-none border-t border-line-soft py-4">
+        <div className="flex flex-none justify-center py-5">
           <button
             type="button"
             onClick={() => {
               void signOut().then(() => navigate("/login", { replace: true }));
             }}
-            className="w-full text-center font-mono text-[10px] tracking-[0.14em] text-fg-faint hover:text-fg"
+            className="ws-chip rounded-full px-5 py-2.5 text-center font-mono text-[10px] tracking-[0.14em] text-fg-muted hover:text-fg"
           >
             {/*
               The remote truth, not the screen's (M166/F61).
@@ -415,6 +440,7 @@ export function FamilyProfilesPage() {
             LOG OUT OF THIS FAMILY
           </button>
         </div>
+      </div>
       </div>
     );
   }

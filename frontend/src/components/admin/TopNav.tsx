@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useMissions } from "@/hooks/useAdminData";
+import { preloadRoute } from "@/lib/preload";
 
 /**
  * The 20a top navigation: one segmented pill, centred in the header.
@@ -39,25 +40,23 @@ export function TopNav() {
   ].filter((i) => IN_PILL.has(i.to));
 
   return (
-    <nav
-      className="flex items-center gap-0.5 rounded-full p-1"
-      style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.08)" }}
-    >
+    <nav className="flex items-center gap-0.5 rounded-full p-1">
       {items.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
           end={item.end}
-          className="flex items-center gap-[7px] whitespace-nowrap rounded-full text-[13px] leading-none"
+          onMouseEnter={() => preloadRoute(item.to)}
+          onFocus={() => preloadRoute(item.to)}
+          className="flex items-center gap-[7px] whitespace-nowrap rounded-full text-[13px] leading-none transition-colors duration-150"
           style={({ isActive }) =>
             isActive
-              ? // Cream, not amber: the active tab is where you are, which is a
-                // fact rather than an alarm. Amber stays for things that ask.
-                {
-                  background: "var(--chip-on)",
-                  color: "var(--on-chip-on)",
+              ? {
+                  background: "rgba(var(--accent-channels), 0.24)",
+                  border: "1px solid rgba(var(--accent-channels), 0.45)",
+                  color: "#ffffff",
                   fontWeight: 500,
-                  padding: "9px 17px",
+                  padding: "8px 16px",
                 }
               : { color: "rgba(var(--ink-cream),.75)", padding: "9px 15px" }
           }
@@ -70,9 +69,9 @@ export function TopNav() {
                   className="rounded-full font-mono text-[10px] font-medium leading-none"
                   style={
                     isActive
-                      ? { background: "rgba(0,0,0,.12)", color: "var(--on-chip-on)", padding: "3px 7px" }
+                      ? { background: "rgba(255,255,255,.2)", color: "#ffffff", padding: "3px 7px" }
                       : {
-                          background: "rgba(var(--accent-channels),.18)",
+                          background: "rgba(var(--accent-channels),.2)",
                           color: "var(--accent-soft)",
                           padding: "3px 7px",
                         }

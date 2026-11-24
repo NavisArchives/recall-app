@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Search, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { listState } from "@/lib/listState";
 import { useChannels, useMissions, useNfcCards, type NfcCard, type CardState } from "@/hooks/useAdminData";
@@ -222,6 +223,7 @@ export function CardsPage() {
   const [kindFilter, setKindFilter] = useState<"all" | "postcard" | "nfc">("all");
   const [stateFilter, setStateFilter] = useState<CardState | null>(null);
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const allRows = cards ?? [];
   const rows = allRows.filter((c) => {
@@ -251,7 +253,7 @@ export function CardsPage() {
        register/order buttons stay where the owner wants them, at the
        title's right, and the grid deliberately gains no dashed add tile. */
     <PageFrame
-      type="roster"
+      type="workspace"
       header={
         <>
           {missionMode && mission && (
@@ -265,46 +267,10 @@ export function CardsPage() {
 
           <PageHeader
             title="Cards"
-            subtitle={
-              <>
-                Physical cards that give {who === "she" ? "her" : who} simple access to her
-                channels.
-                <br />
-                Each one opens a channel — nothing on it is typed twice.
-              </>
-            }
-            actions={
-              /*
-                One action, as 18a draws it. The old pair — "Order more cards"
-                (a placeholder with nothing behind it) and "+ Register a card"
-                — became one door: registering a tag is now the second choice
-                INSIDE the flow rather than a competing button out here, so
-                the overview asks one question instead of three.
-
-                The linked count that used to sit in the subtitle is gone with
-                them. M202 put it there to stop a fabricated figure appearing
-                on a failed read; the frame does not have it at all, and a
-                number that is not shown cannot be wrong.
-              */
-              <div className="flex flex-wrap items-center gap-2">
-                {/* The monthly ritual (18i) lives beside the one-off send
-                    rather than inside it: setting up a repeat and posting a
-                    card today are two different intentions, and burying one
-                    inside the other's flow makes the quieter one invisible. */}
-                <button
-                  type="button"
-                  onClick={() => navigate("/admin/cards/schedule")}
-                  className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
-                  style={{ border: "1px solid var(--line-soft)", color: "var(--fg-muted)" }}
-                >
-                  Send every month
-                </button>
-                <PrimaryPill onClick={() => navigate("/admin/cards/new")}>+ Create card</PrimaryPill>
-              </div>
-            }
+            subtitle={`Physical cards that give ${who === "she" ? "her" : who} simple access to her channels — each one opens a channel.`}
           />
 
-          {/* ── 18a's filter bar ─────────────────────────────────────── */}
+          {/* ── Single-row filter + action bar (harmonised with Memory Shelf & Contributors) ── */}
           <div className="flex flex-none flex-wrap items-center gap-2">
             {([
               ["all", "All"],
@@ -317,11 +283,15 @@ export function CardsPage() {
                   key={value}
                   type="button"
                   onClick={() => setKindFilter(value)}
-                  className="min-h-[44px] sm:min-h-0 rounded-full px-[15px] py-2 text-[12.5px] leading-none"
+                  className="ws-chip min-h-[44px] sm:min-h-0 rounded-full px-[15px] py-2 text-[12.5px] font-medium leading-none transition-colors"
                   style={
                     on
-                      ? { background: "var(--chip-on)", color: "var(--on-chip-on)", fontWeight: 500 }
-                      : { border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink),.7)" }
+                      ? {
+                          background: "rgba(var(--accent-channels), 0.22)",
+                          border: "1px solid rgba(var(--accent-channels), 0.45)",
+                          color: "var(--cream)",
+                        }
+                      : { color: "rgba(var(--ink-cream),.74)" }
                   }
                   aria-pressed={on}
                 >
@@ -343,14 +313,13 @@ export function CardsPage() {
                 <button
                   key={value}
                   type="button"
-                  /* Click the chip you are on to clear it — the family's way
-                     back to "everything" without hunting for All. */
                   onClick={() => setStateFilter(on ? null : value)}
-                  className="min-h-[44px] sm:min-h-0 rounded-full px-3 py-[7px] font-mono text-[11.5px] leading-none"
+                  className="min-h-[44px] sm:min-h-0 rounded-full px-3 py-[7px] font-mono text-[11.5px] leading-none transition-colors"
                   style={{
                     letterSpacing: ".06em",
-                    color: on ? "var(--fg)" : "var(--fgw-hint)",
-                    border: `1px solid ${on ? "rgba(var(--ink),.28)" : "transparent"}`,
+                    color: on ? "var(--cream)" : "var(--fgw-hint)",
+                    background: on ? "rgba(var(--accent-channels), 0.16)" : "transparent",
+                    border: `1px solid ${on ? "rgba(var(--accent-channels), 0.42)" : "transparent"}`,
                   }}
                   aria-pressed={on}
                 >
@@ -359,16 +328,61 @@ export function CardsPage() {
               );
             })}
 
-            <label className="w-full sm:ml-auto sm:w-auto">
-              <span className="sr-only">Search cards</span>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search cards"
-                className="min-h-[44px] sm:min-h-0 w-full rounded-full sm:w-[220px] bg-transparent px-4 py-2 text-[12.5px] outline-none focus:border-accent"
-                style={{ border: "1px solid rgba(var(--ink),.12)", color: "var(--fg)" }}
-              />
-            </label>
+            <div className="ml-auto flex items-center gap-2">
+              {searchOpen || search ? (
+                <div className="ws-chip flex h-[38px] items-center gap-2 rounded-full px-3.5">
+                  <Search size={14} strokeWidth={1.8} style={{ color: "var(--fg-soft)" }} aria-hidden />
+                  <input
+                    autoFocus
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setSearch("");
+                        setSearchOpen(false);
+                      }
+                    }}
+                    placeholder="Search cards…"
+                    aria-label="Search cards"
+                    className="w-[150px] bg-transparent text-[12.5px] outline-none placeholder:text-fg-faint"
+                    style={{ color: "var(--cream)" }}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Close search"
+                    onClick={() => {
+                      setSearch("");
+                      setSearchOpen(false);
+                    }}
+                    className="text-fg-faint transition-colors hover:text-fg"
+                  >
+                    <X size={13} strokeWidth={2} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Search cards"
+                  title="Search cards"
+                  onClick={() => setSearchOpen(true)}
+                  className="ws-chip flex h-[38px] w-[38px] items-center justify-center rounded-full transition-colors hover:border-accent"
+                  style={{ color: "var(--cream)" }}
+                >
+                  <Search size={15} strokeWidth={1.8} aria-hidden />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => navigate("/admin/cards/schedule")}
+                className="ws-chip min-h-[44px] sm:min-h-0 inline-flex h-[38px] items-center justify-center whitespace-nowrap rounded-full px-4 text-[12.5px] font-medium leading-none transition-colors hover:border-accent"
+                style={{ color: "var(--cream)" }}
+              >
+                Send every month
+              </button>
+
+              <PrimaryPill onClick={() => navigate("/admin/cards/new")}>+ Create card</PrimaryPill>
+            </div>
           </div>
 
           {/* One line of feedback, always reserved so the grid never jumps. */}
@@ -508,7 +522,7 @@ export function CardsPage() {
         into ~90px of empty tile above every "View" (18l). So the height is a
         multi-column rule, applied where multiple columns exist.
       */}
-      <div className="scroll-thin ring-room grid min-h-0 flex-1 auto-rows-max content-start grid-cols-1 gap-3.5 overflow-y-auto pb-2 pr-1 md:auto-rows-[262px] md:grid-cols-2 xl:grid-cols-3">
+      <div className="scroll-thin ring-room grid min-h-0 flex-1 auto-rows-max content-start grid-cols-1 gap-4 overflow-y-auto pb-8 pr-1 md:auto-rows-[254px] md:grid-cols-2 xl:grid-cols-3">
         {rows.map((card: NfcCard) => {
           const pill = cardPill(card);
           const n = card.channel?.number;
@@ -524,8 +538,7 @@ export function CardsPage() {
               onClick={() =>
                 navigate(unfinished ? "/admin/cards/new" : `/admin/cards/${card.id}`)
               }
-              className="pressable flex flex-col items-start rounded-[18px] p-5 text-left"
-              style={{ border: "1px solid rgba(var(--ink),.12)", background: "rgba(var(--ink),.03)" }}
+              className="ws-glass pressable relative flex flex-col items-start overflow-hidden rounded-[20px] p-5 pb-12 text-left"
             >
               {/*
                 The number is the biggest text on the tile — the brief's bridge
@@ -607,16 +620,16 @@ export function CardsPage() {
                   {linking === card.id ? "Linking…" : "Link this card to the mission's channel"}
                 </span>
               ) : (
-                /* Bottom-RIGHT (owner-directed): the reading eye finishes a
-                   tile at its lower right, so the action waits where the
-                   reading ends instead of making the eye travel back. */
-                /* A quiet pill, not an underlined word (owner, 21 Sep 2026:
-                   "the view button looks a bit old school"). */
+                /* Anchored flush to the lower-right card border corner. */
                 <span
-                  className="ml-auto mt-4 inline-flex h-8 items-center rounded-full border px-3.5 text-[12.5px] font-medium"
-                  style={{ borderColor: "rgba(var(--ink),.22)" }}
+                  className="absolute bottom-0 right-0 inline-flex h-9 items-center gap-1.5 rounded-tl-[14px] border-l border-t px-4 text-[12.5px] font-medium transition-colors"
+                  style={{
+                    borderColor: "rgba(var(--ink), 0.16)",
+                    background: "rgba(var(--accent-channels), 0.16)",
+                    color: "var(--cream)",
+                  }}
                 >
-                  {unfinished ? "Continue" : "View"}
+                  {unfinished ? "Continue" : "View"} →
                 </span>
               )}
             </button>

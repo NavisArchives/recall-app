@@ -9,7 +9,7 @@ import { useDisplay } from "@/lib/DisplayContext";
 import { roleLabel } from "@/lib/labels";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { PageFrame, PageHeader, CreamInset } from "@/components/admin/kit";
+import { PageFrame, PageHeader, CreamInset, PrimaryPill } from "@/components/admin/kit";
 import {
   useActivity,
   useMissions,
@@ -140,8 +140,13 @@ function InviteCard() {
 
       <Link
         to="/admin/contributors/invite"
-        className="mt-auto inline-flex w-fit items-center rounded-full px-5 py-[11px] text-[13px] font-medium"
-        style={{ background: "var(--on-cream)", color: "var(--cream)" }}
+        className="mt-auto inline-flex w-fit items-center rounded-full px-5 py-[11px] text-[13px] font-medium transition-transform hover:scale-[1.01]"
+        style={{
+          background: "var(--accent)",
+          color: "var(--on-chip-on)",
+          boxShadow:
+            "0 8px 22px rgba(var(--accent-channels), 0.28), inset 0 1px 0 rgba(255,255,255,0.26)",
+        }}
       >
         Create invite
       </Link>
@@ -164,6 +169,7 @@ export function ContributorsPage() {
   const { isAdmin, profile } = useAuth();
   const { setStatus, subjectName } = useDisplay();
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "active" | "admin" | "co_author" | "archived">("all");
 
   useEffect(() => {
     setStatus({ hint: "CONTRIBUTORS" });
@@ -271,47 +277,83 @@ export function ContributorsPage() {
     return best?.id ?? null;
   }, [stream]);
 
+  const visibleContributors = useMemo(() => {
+    return contributors.filter((p) => {
+      if (filter === "active") return p.status === "active";
+      if (filter === "admin") return p.role === "admin";
+      if (filter === "co_author") return p.role === "co_author";
+      if (filter === "archived") return p.status !== "active";
+      return true;
+    });
+  }, [contributors, filter]);
+
   return (
-    /* A roster: a filter over three contributors would be fake
-       functionality, so there is no control row and the cards start on the
-       higher line every roster shares. The one add-affordance stays the
-       cream invite card in the grid. */
     <PageFrame
-      type="roster"
       header={
-        <PageHeader
-          title="Contributors"
-          subtitle={
-            <>
-              The people who feed {subject ? `${subject}'s` : "this"} archive
-              {/*
-                The figure is a claim too (M202).
+        <>
+          <PageHeader
+            title="Contributors"
+            subtitle={
+              <>
+                The people who feed {subject ? `${subject}'s` : "this"} archive
+                {!channelsPending && !channelsFailed && (
+                  <>
+                    {" · "}
+                    {photographs} {photographs === 1 ? "photograph" : "photographs"} between them
+                  </>
+                )}
+              </>
+            }
+            actions={
+              !isAdmin ? (
+                <LockedNotice what="Everyone helping with this archive. Adding or changing a person is an administrator's to do." />
+              ) : undefined
+            }
+          />
 
-                "· 0 photographs between them" is a statement about what
-                this family has gathered, and it came from
-                `(channels ?? []).reduce(...)` — so a shelf that failed to
-                load produced a confident zero about people's contributions,
-                on the page that is about crediting them. It showed in the
-                paused state as well, before anything had arrived.
+          {/* Single-row filter bar so Contributors aligns vertically with Memory Shelf and Cards */}
+          <div className="flex flex-none flex-wrap items-center gap-2">
+            {(
+              [
+                ["all", "All"],
+                ["active", "Active"],
+                ["admin", "Admins"],
+                ["co_author", "Co-authors"],
+                ["archived", "Archived"],
+              ] as const
+            ).map(([key, label]) => {
+              const on = filter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilter(key)}
+                  aria-pressed={on}
+                  className="ws-chip rounded-full px-[15px] py-2 text-[12.5px] font-medium leading-none transition-colors"
+                  style={
+                    on
+                      ? {
+                          background: "rgba(var(--accent-channels), 0.22)",
+                          border: "1px solid rgba(var(--accent-channels), 0.45)",
+                          color: "var(--cream)",
+                        }
+                      : { color: "rgba(var(--ink-cream),.74)" }
+                  }
+                >
+                  {label}
+                </button>
+              );
+            })}
 
-                The channels query is a different request from the people
-                one, so it needs its own answer: the count waits for the
-                shelf, and the sentence stands without it.
-              */}
-              {!channelsPending && !channelsFailed && (
-                <>
-                  {" · "}
-                  {photographs} {photographs === 1 ? "photograph" : "photographs"} between them
-                </>
-              )}
-            </>
-          }
-          actions={
-            !isAdmin ? (
-              <LockedNotice what="Everyone helping with this archive. Adding or changing a person is an administrator's to do." />
-            ) : undefined
-          }
-        />
+            {isAdmin && (
+              <div className="ml-auto flex items-center gap-2">
+                <PrimaryPill onClick={() => navigate("/admin/contributors/invite")}>
+                  + Invite contributor
+                </PrimaryPill>
+              </div>
+            )}
+          </div>
+        </>
       }
     >
       {isLoading && (
@@ -353,11 +395,11 @@ export function ContributorsPage() {
         nothing clipped, nothing off-screen").
       */}
       {!isError && contributors.length > 0 && (
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pb-8 pr-1">
           <div
-            className="grid content-start grid-cols-1 gap-3 md:grid-cols-2 md:gap-3.5 md:[grid-auto-rows:236px] short:md:[grid-auto-rows:176px] xl:grid-cols-3"
+            className="grid content-start grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4 md:[grid-auto-rows:236px] short:md:[grid-auto-rows:176px] xl:grid-cols-3"
           >
-            {contributors.map((person) => {
+            {visibleContributors.map((person, index) => {
               const own = person.id === profile?.id;
               const locked = !isAdmin && !own;
               const facts = streamBy.get(person.id);
@@ -400,11 +442,8 @@ export function ContributorsPage() {
                     if (own) navigate("/admin/my-info");
                     else if (isAdmin) navigate(`/admin/contributors/${person.id}`);
                   }}
-                  className="pressable relative flex cursor-pointer flex-col gap-4 rounded-[22px] p-[20px_20px] text-left short:gap-3 short:p-[15px_17px]"
-                  style={{
-                    background: "rgba(var(--ink),.045)",
-                    border: "1px solid rgba(var(--ink),.09)",
-                  }}
+                  className="ws-glass recall-card-enter pressable relative flex cursor-pointer flex-col gap-4 rounded-[22px] p-[20px_20px] text-left short:gap-3 short:p-[15px_17px]"
+                  style={{ ["--enter-i" as string]: index }}
                 >
                   {/* ── Identity ────────────────────────────────────── */}
                   <div className="flex flex-none items-center gap-[11px]">

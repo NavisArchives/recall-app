@@ -1,5 +1,5 @@
-import { ChevronDown, Mic, Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ChevronDown, Mic, Plus, Search } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useDisplay } from "@/lib/DisplayContext";
 import {
@@ -116,15 +116,16 @@ export function OverviewMasthead() {
 
   return (
     <div className="flex-none">
-      <div className="flex items-end justify-between">
+      <div className="flex items-end justify-between gap-6">
         <div>
           <h1
-            className="text-[44px] font-light leading-[1.05]"
-            style={{ color: "var(--cream)", letterSpacing: "-.01em" }}
+            className="text-[42px] font-light leading-[1.06] short:text-[34px]"
+            style={{ color: "var(--cream)", letterSpacing: "-.02em" }}
           >
-            Welcome back, <em className="italic">{first || "there"}</em>
+            Welcome back,{" "}
+            <span style={{ color: "var(--accent-soft)" }}>{first || "there"}</span>
           </h1>
-          <div className="mt-3 flex items-center gap-[9px] text-[13px]">
+          <div className="mt-2.5 flex items-center gap-[9px] text-[13px]">
             <button
               type="button"
               /* "Christine's archive ⌄" opens the archive, not the profile
@@ -136,37 +137,41 @@ export function OverviewMasthead() {
               style={{ color: "var(--cream)" }}
             >
               {subject ? `${subject}'s archive` : "This archive"}
-              <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(var(--ink-cream),.7)" }} />
+              <ChevronDown size={11} strokeWidth={2} style={{ color: "rgba(var(--ink-cream),.65)" }} />
             </button>
             {/* Silent while loading rather than wrong for a frame. */}
             {device && (
               <span style={{ color: "var(--fg-soft)" }}>
-                {lastSeen ? `· synced ${agoLabel(lastSeen)}` : "· not synced yet"}
+                {lastSeen ? `· synced ${agoLabel(lastSeen)}` : "· ready to pair"}
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex items-end gap-11">
+        <div className="flex items-end gap-9">
           {[
             [shelfUnread ? unknown : all.length, all.length === 1 ? "Channel" : "Channels"],
             [
               shelfUnread ? unknown : photographs,
-              photographs === 1 ? "Photograph" : "Photographs",
+              photographs === 1 ? "Memory" : "Memories",
             ],
             [
               peopleUnread ? unknown : contributors,
               contributors === 1 ? "Contributor" : "Contributors",
             ],
-          ].map(([value, label]) => (
-            <div key={String(label)}>
+          ].map(([value, label], idx) => (
+            <div
+              key={String(label)}
+              className={idx > 0 ? "pl-8" : ""}
+              style={idx > 0 ? { borderLeft: "1px solid rgba(var(--ink),.1)" } : undefined}
+            >
               <span
-                className="text-[40px] font-medium leading-none"
-                style={{ color: "var(--cream)", letterSpacing: "-.02em" }}
+                className="text-[36px] font-light leading-none tabular-nums short:text-[30px]"
+                style={{ color: "var(--cream)", letterSpacing: "-.025em" }}
               >
                 {value}
               </span>
-              <div className="mt-1.5 text-[12px]" style={{ color: "var(--fg-soft)" }}>
+              <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--fg-soft)" }}>
                 {label}
               </div>
             </div>
@@ -175,86 +180,66 @@ export function OverviewMasthead() {
       </div>
 
       {/*
-        Wraps rather than overlaps (owner, 17 Sep 2026). A 390px ask bar and
-        four fixed-width pills on one non-wrapping row ran out of space below
-        about 1100px and painted over each other — the counts sat on top of
-        the search field. The row now wraps and the ask bar gives up width
-        first, so the group reflows instead of colliding.
+        Unified smoked-glass utility bar: Ask bar + restrained glass metric pills
+        + primary "New channel" action. Wraps cleanly on narrower viewports.
       */}
-      <div className="mt-6 flex flex-wrap items-end gap-x-3.5 gap-y-4">
-        {/*
-          The ask bar opens the ask flow (8c→8a→8b, M104 arrived). It spent
-          its holder period as a disabled input registered under
-          `ask.retrieval`; the register entry retires with this. It stays a
-          button rather than a live input on purpose — the asking happens on
-          /admin/ask, where the mic, the recents and the dropdown live, and
-          a second half-wired input here would drift from that one.
-        */}
+      <div className="mt-5 flex flex-wrap items-end gap-x-3 gap-y-3 short:mt-4">
         <button
           type="button"
           onClick={() => navigate("/admin/ask")}
           aria-label={subject ? `Ask about ${subject}'s archive` : "Ask about this archive"}
-          className="flex h-[52px] w-full min-w-[220px] max-w-[390px] flex-1 items-center gap-2.5 rounded-full pl-5 pr-1.5 text-left"
-          style={{ background: "rgba(var(--ink),.06)", border: "1px solid rgba(var(--ink),.14)" }}
+          className="ws-chip flex h-[48px] w-full min-w-[220px] max-w-[380px] flex-1 items-center gap-2.5 rounded-full pl-5 pr-1.5 text-left transition-colors hover:border-white/25"
         >
           <Search size={15} strokeWidth={1.7} style={{ color: "var(--fg-soft)" }} aria-hidden />
           <span
-            className="w-full text-[13px] font-light italic"
+            className="w-full text-[13px] font-light"
             style={{ color: "var(--fg-hint)" }}
           >
-            {subject ? `Ask about ${subject}'s archive…` : "Ask about this archive…"}
+            {subject ? `Search ${subject}'s archive…` : "Search this archive…"}
           </span>
           <span
             aria-hidden
-            className="ml-auto flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full"
-            style={{ background: "var(--chip-round)" }}
+            className="ml-auto flex h-[36px] w-[36px] flex-none items-center justify-center rounded-full"
+            style={{ background: "rgba(var(--accent-channels),.2)", color: "var(--accent-soft)" }}
           >
-            <Mic size={18} strokeWidth={1.7} color="var(--on-chip-round)" />
+            <Mic size={16} strokeWidth={1.8} />
           </span>
         </button>
 
         <Pill label="DESCRIBED" pushRight>
-          {/* An archive with no photographs has no share to describe: "—". */}
           <div
-            className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
-            style={{ background: "var(--accent)", color: "#fff" }}
+            className="ws-chip flex h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-medium leading-none tabular-nums"
+            style={{ color: "var(--cream)" }}
           >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: "var(--accent-soft)" }}
+              aria-hidden
+            />
             {described === null ? "—" : `${described}%`}
           </div>
         </Pill>
 
         <Pill label="CARDS LINKED">
           <div
-            className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
-            style={{ background: "rgba(var(--ink),.09)", color: "var(--cream)" }}
+            className="ws-chip flex h-[40px] items-center rounded-full px-4 text-[13px] font-medium leading-none tabular-nums"
+            style={{ color: "var(--cream)" }}
           >
             {cardsUnread ? unknown : `${linked} of ${allCards.length}`}
           </div>
         </Pill>
 
-        <Pill label="MISSIONS" width={270}>
-          {/*
-            Hatched, not filled: the bar is a texture with the done share laid
-            over it, so a low number reads as "early" rather than as a gauge
-            sitting near empty. Static — the charter defers motion.
-          */}
-          <div
-            className="relative h-[41px] overflow-hidden rounded-full"
-            style={{
-              border: "1px solid rgba(var(--ink),.13)",
-              backgroundImage:
-                "repeating-linear-gradient(115deg, rgba(var(--ink),.09) 0 2px, transparent 2px 8px)",
-            }}
-          >
+        <Pill label="MISSIONS" width={210}>
+          <div className="ws-chip relative flex h-[40px] items-center overflow-hidden rounded-full px-4">
             <span
-              className="absolute inset-y-0 left-0 rounded-full"
+              className="absolute inset-y-0 left-0"
               style={{
                 width: missionsUnread ? "0%" : `${missionPercent}%`,
-                background: "rgba(var(--accent-channels),.28)",
+                background: "rgba(var(--accent-channels),.24)",
               }}
             />
             <span
-              className="absolute left-5 top-1/2 -translate-y-1/2 text-[13px] font-medium leading-none"
+              className="relative text-[13px] font-medium leading-none tabular-nums"
               style={{ color: "var(--cream)" }}
             >
               {missionsUnread ? unknown : `${doneMissions} of ${totalMissions} done`}
@@ -265,10 +250,28 @@ export function OverviewMasthead() {
         <Pill label="THIS WEEK">
           <WeekAdditions
             added={content?.additions.this_week ?? 0}
-            // "None this week" is a claim about what the family did (M205).
             unknown={contentPending || contentFailed}
           />
         </Pill>
+
+        <Link
+          to="/admin/create-channel"
+          className="inline-flex h-[42px] items-center gap-2.5 rounded-full pl-4 pr-1.5 text-[13px] font-medium leading-none shadow-lg transition-transform hover:scale-[1.01]"
+          style={{
+            background: "var(--accent)",
+            color: "var(--on-chip-on)",
+            boxShadow: "0 8px 24px rgba(var(--accent-channels), 0.32), inset 0 1px 0 rgba(255,255,255,0.28)",
+          }}
+        >
+          <span>New channel</span>
+          <span
+            className="flex h-[30px] w-[30px] items-center justify-center rounded-full"
+            style={{ background: "rgba(255, 255, 255, 0.22)", color: "var(--on-chip-on)" }}
+            aria-hidden
+          >
+            <Plus size={14} strokeWidth={2.4} />
+          </span>
+        </Link>
       </div>
     </div>
   );
@@ -278,10 +281,10 @@ export function OverviewMasthead() {
 function WeekAdditions({ added, unknown }: { added: number; unknown: boolean }) {
   return (
     <div
-      className="rounded-full px-5 py-[13px] text-[13px] font-medium leading-none"
-      style={{ border: "1px solid rgba(var(--ink),.16)", color: "rgba(var(--ink-cream),.85)" }}
+      className="ws-chip flex h-[40px] items-center rounded-full px-4 text-[13px] font-medium leading-none tabular-nums"
+      style={{ color: added > 0 ? "var(--accent-soft)" : "rgba(var(--ink-cream),.78)" }}
     >
-      {unknown ? "—" : added > 0 ? `+${added} photos` : "None this week"}
+      {unknown ? "—" : added > 0 ? `+${added} memories` : "None this week"}
     </div>
   );
 }

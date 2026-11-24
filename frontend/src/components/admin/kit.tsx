@@ -32,12 +32,8 @@ export function BentoCard({
   return (
     <div
       {...rest}
-      className={`box-border rounded-[26px] ${className}`}
-      style={{
-        background: "rgba(var(--ink),.045)",
-        border: "1px solid rgba(var(--ink),.09)",
-        ...style,
-      }}
+      className={`ws-glass box-border rounded-[18px] ${className}`}
+      style={style}
     >
       {children}
     </div>
@@ -45,11 +41,8 @@ export function BentoCard({
 }
 
 /**
- * A light panel on the dark ground — "a list within a card".
- *
- * The frames use it for the thing being celebrated or worked through: the
- * mission list, a finished mission, the invite code, a nudge. It is the one
- * place the palette inverts, which is what makes it read as important.
+ * A recessed surface within a card — smoked glass in the dark room so it sits
+ * harmoniously over the blurred photo backdrop, inverting cleanly in light themes.
  */
 export function CreamInset({
   className = "",
@@ -60,8 +53,8 @@ export function CreamInset({
   return (
     <div
       {...rest}
-      className={`panel-inverted box-border rounded-[18px] ${className}`}
-      style={{ background: "var(--panel-pale)", color: "var(--on-cream)", ...style }}
+      className={`ws-glass-inset panel-inverted box-border rounded-[12px] ${className}`}
+      style={{ color: "var(--on-panel-pale)", ...style }}
     >
       {children}
     </div>
@@ -223,8 +216,13 @@ export function PrimaryPill({
         phone-only — above 640 the frames' own measurements stand, and a pill
         that grew everywhere would break the density 18a and 12 are drawn to.
       */
-      className="min-h-[44px] rounded-full px-5 py-[13px] text-[13px] font-medium leading-none disabled:opacity-40 sm:min-h-0"
-      style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
+      className="min-h-[44px] whitespace-nowrap rounded-full px-5 py-[13px] text-[13px] font-medium leading-none transition-transform hover:scale-[1.01] disabled:opacity-40 sm:min-h-0"
+      style={{
+        background: "var(--chip-on)",
+        color: "var(--on-chip-on)",
+        boxShadow:
+          "0 8px 22px rgba(var(--accent-channels), 0.24), inset 0 1px 0 rgba(255,255,255,0.22)",
+      }}
     >
       {children}
     </button>
@@ -278,11 +276,9 @@ export function SearchField({
       280px fits, and as wide as the space allows where it does not.
     */
     <label
-      className="flex h-[46px] w-full items-center gap-2.5 rounded-full px-[18px]"
+      className="ws-chip flex h-[46px] w-full items-center gap-2.5 rounded-full px-[18px]"
       style={{
         maxWidth: width,
-        background: "rgba(var(--ink),.06)",
-        border: "1px solid rgba(var(--ink),.14)",
       }}
     >
       <Search size={14} strokeWidth={1.7} style={{ color: "var(--fg-soft)" }} aria-hidden />
@@ -447,9 +443,9 @@ export function PageFrame({
       `flex-basis: 0`, and in an auto-height column that collapses the
       section to nothing instead of letting it grow.
     */
-    <div className="flex min-h-0 flex-col gap-5 pb-[30px] pt-2 md:gap-0 lg:h-full lg:overflow-hidden">
+    <div className="flex min-h-0 flex-col gap-5 pb-6 pt-2 md:gap-0 lg:h-full lg:overflow-hidden lg:pb-0">
       <div
-        className="flex flex-none flex-col justify-start gap-4 md:h-[var(--subnav)] md:overflow-hidden"
+        className="relative z-20 flex flex-none flex-col justify-start gap-4 md:h-[var(--subnav)] md:overflow-visible"
         style={{ ["--subnav" as string]: `${band}px` }}
       >
         {header}

@@ -1,37 +1,18 @@
-import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { InitialsAvatar } from "@/components/admin/InitialsAvatar";
 import type { Author } from "@/types";
 
-const GROUP = "font-mono text-[9px] tracking-[0.14em]";
-const groupStyle = { color: "var(--fg-quiet)" };
-
-/*
- * Nothing in this rail changes size when it changes state.
- *
- * Pressing a face used to nudge its neighbours two pixels to the right. The
- * ring was not the culprit — an outline never reflows — it was the "Anyone"
- * pill gaining a 1px border on each edge as it went inactive, and the type
- * pills changing font weight. Both grow the box, and a control that shoves
- * its neighbours when you use it feels broken however correct it is.
- *
- * So every pill carries its border at all times, transparent when it is not
- * wanted, and the weight stays put. State is carried by colour alone, which
- * is the only property here that costs no space.
- */
-const STABLE_BORDER = "1px solid transparent";
+const ACTIVE_PILL: React.CSSProperties = {
+  background: "rgba(var(--accent-channels), 0.22)",
+  border: "1px solid rgba(var(--accent-channels), 0.45)",
+  color: "var(--cream)",
+};
 
 /**
- * The shelf's filter rail: type, decade, who added it — and what the three
- * of them currently leave you looking at.
- *
- * The result count and Reset are the part that matters. Three filters can
- * combine into an empty shelf, and without a line saying "showing 0 of 10"
- * an empty grid reads as an archive with nothing in it rather than as a
- * question asked too narrowly.
- *
- * Only values the archive actually has are offered: a decade nobody has a
- * photograph from, or a contributor who has made nothing, would be a control
- * that can only ever return an empty shelf.
+ * Single-line frosted filter & action rail for Memory Shelf:
+ * Left: Type dropdown, Decade dropdown, Added-by avatars (all in one row).
+ * Right: Search field + Primary action passed via `trailing`.
  */
 export function FilterRail<T extends string>({
   filter,
@@ -43,9 +24,6 @@ export function FilterRail<T extends string>({
   onDecade,
   people,
   decades,
-  showing,
-  totalCount,
-  countsUnknown = false,
   peopleUnread = false,
   onReset,
   trailing,
@@ -59,201 +37,266 @@ export function FilterRail<T extends string>({
   onDecade: (next: string) => void;
   people: Author[];
   decades: number[];
-  showing: number;
-  totalCount: number;
-  /** The shelf has not been read, so neither figure means anything (M202). */
+  showing?: number;
+  totalCount?: number;
   countsUnknown?: boolean;
-  /**
-   * The contributor list has not been read (M208).
-   *
-   * Without this the whole "added by" group simply vanishes — `people` comes
-   * back empty from a failed load and the section renders on
-   * `people.length > 0`. A filter that disappears is indistinguishable from
-   * a filter that was never offered, and somebody hunting for a memory by
-   * who added it is left thinking the archive cannot do that.
-   */
   peopleUnread?: boolean;
   onReset: () => void;
-  /** Sits with the result count, so it costs the rail no extra row. */
   trailing?: React.ReactNode;
 }) {
+  const [openMenu, setOpenMenu] = useState<"type" | "decade" | null>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointer = (e: PointerEvent) => {
+      if (railRef.current && !railRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openMenu]);
+
   const narrowed = filter !== "all" || addedBy !== "anyone" || decade !== "any";
 
-  const activeLabel = [
-    filter !== "all" ? filters.find((f) => f.key === filter)?.label : null,
-    decade !== "any" ? `${decade}s` : null,
-    addedBy !== "anyone" ? people.find((p) => p.id === addedBy)?.name : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const currentTypeLabel =
+    filter === "all"
+      ? "All types"
+      : (filters.find((f) => f.key === filter)?.label ?? "All types");
+
+  const decadeOptions = [
+    { value: "any", label: "Any decade" },
+    ...decades.map((d) => ({ value: String(d), label: `${d}s` })),
+  ];
+  const currentDecadeLabel =
+    decadeOptions.find((o) => o.value === decade)?.label ?? "Any decade";
 
   return (
-    <div className="flex flex-none flex-wrap items-end gap-7">
-      <div>
-        <div className={`${GROUP} pb-2`} style={groupStyle}>
-          TYPE
-        </div>
-        <div
-          className="flex items-center gap-1 rounded-full p-1"
-          style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.08)" }}
-        >
-          {filters.map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              onClick={() => onFilter(option.key)}
-              className="rounded-full px-4 py-1.5 text-[13px] font-medium leading-none"
-              style={
-                filter === option.key
-                  ? { background: "var(--chip-on)", color: "var(--on-chip-on)", border: STABLE_BORDER }
-                  : { color: "rgba(var(--ink-cream),.75)", border: STABLE_BORDER }
-              }
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {decades.length > 0 && (
-        <div>
-          <div className={`${GROUP} pb-2`} style={groupStyle}>
-            DATE
-          </div>
-          <div className="relative">
-            <select
-              value={decade}
-              onChange={(e) => onDecade(e.target.value)}
-              aria-label="Filter by decade"
-              className="appearance-none rounded-full py-[9px] pl-4 pr-9 text-[13px] leading-none"
-              style={{
-                background: "rgba(var(--ink),.05)",
-                border: "1px solid rgba(var(--ink),.12)",
-                color: "rgba(var(--ink-cream),.85)",
-              }}
-            >
-              <option value="any">Any decade</option>
-              {decades.map((d) => (
-                <option key={d} value={String(d)}>
-                  {d}s
-                </option>
-              ))}
-            </select>
+    <div
+      ref={railRef}
+      className="flex flex-none flex-wrap items-center justify-between gap-3"
+    >
+      {/* Left: Type dropdown, Decade dropdown, Added by */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        {/* TYPE dropdown */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setOpenMenu((m) => (m === "type" ? null : "type"))}
+            aria-haspopup="listbox"
+            aria-expanded={openMenu === "type"}
+            aria-label="Filter by type"
+            className="ws-chip inline-flex h-[40px] items-center gap-2.5 rounded-full pl-4 pr-3.5 text-[13px] font-medium leading-none transition-colors"
+            style={
+              filter !== "all" || openMenu === "type"
+                ? {
+                    border: "1px solid rgba(var(--accent-channels), 0.55)",
+                    color: "var(--cream)",
+                  }
+                : { color: "rgba(var(--ink-cream),.88)" }
+            }
+          >
+            <span>{currentTypeLabel}</span>
             <ChevronDown
               size={13}
               aria-hidden
-              className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
-              style={{ color: "var(--fg-soft)" }}
+              className="transition-transform duration-150"
+              style={{
+                color: openMenu === "type" ? "var(--accent-soft)" : "var(--fg-soft)",
+                transform: openMenu === "type" ? "rotate(180deg)" : undefined,
+              }}
             />
-          </div>
-        </div>
-      )}
+          </button>
 
-      {peopleUnread && (
-        <div>
-          <div className={`${GROUP} pb-2`} style={groupStyle}>
-            ADDED BY
-          </div>
-          <p className="pb-2 text-[12px]" style={{ color: "var(--fg-quiet)" }}>
-            The contributors could not be loaded, so this filter is not available.
-          </p>
+          {openMenu === "type" && (
+            <div
+              role="listbox"
+              aria-label="Filter by type"
+              className="ws-glass-bar absolute left-0 top-[calc(100%+8px)] z-40 min-w-[176px] rounded-[16px] p-1.5"
+            >
+              {filters.map((option) => {
+                const selected = option.key === filter;
+                const label = option.key === "all" ? "All types" : option.label;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      onFilter(option.key);
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/10"
+                    style={{
+                      color: selected ? "var(--cream)" : "rgba(var(--ink-cream),.8)",
+                      background: selected ? "rgba(var(--accent-channels), 0.2)" : undefined,
+                    }}
+                  >
+                    <span>{label}</span>
+                    {selected && (
+                      <Check size={13} style={{ color: "var(--accent-soft)" }} aria-hidden />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
 
-      {!peopleUnread && people.length > 0 && (
-        <div>
-          <div className={`${GROUP} pb-2`} style={groupStyle}>
-            ADDED BY
+        {/* DECADE dropdown */}
+        {decades.length > 0 && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenMenu((m) => (m === "decade" ? null : "decade"))}
+              aria-haspopup="listbox"
+              aria-expanded={openMenu === "decade"}
+              aria-label="Filter by decade"
+              className="ws-chip inline-flex h-[40px] items-center gap-2.5 rounded-full pl-4 pr-3.5 text-[13px] font-medium leading-none transition-colors"
+              style={
+                decade !== "any" || openMenu === "decade"
+                  ? {
+                      border: "1px solid rgba(var(--accent-channels), 0.55)",
+                      color: "var(--cream)",
+                    }
+                  : { color: "rgba(var(--ink-cream),.88)" }
+              }
+            >
+              <span>{currentDecadeLabel}</span>
+              <ChevronDown
+                size={13}
+                aria-hidden
+                className="transition-transform duration-150"
+                style={{
+                  color: openMenu === "decade" ? "var(--accent-soft)" : "var(--fg-soft)",
+                  transform: openMenu === "decade" ? "rotate(180deg)" : undefined,
+                }}
+              />
+            </button>
+
+            {openMenu === "decade" && (
+              <div
+                role="listbox"
+                aria-label="Filter by decade"
+                className="ws-glass-bar absolute left-0 top-[calc(100%+8px)] z-40 min-w-[172px] rounded-[16px] p-1.5"
+              >
+                {decadeOptions.map((opt) => {
+                  const selected = opt.value === decade;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        onDecade(opt.value);
+                        setOpenMenu(null);
+                      }}
+                      className="flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/10"
+                      style={{
+                        color: selected ? "var(--cream)" : "rgba(var(--ink-cream),.8)",
+                        background: selected ? "rgba(var(--accent-channels), 0.2)" : undefined,
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      {selected && (
+                        <Check size={13} style={{ color: "var(--accent-soft)" }} aria-hidden />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-2">
+        )}
+
+        {/* ADDED BY avatars */}
+        {!peopleUnread && people.length > 0 && (
+          <div className="flex items-center gap-1.5 pl-1">
             <button
               type="button"
               onClick={() => onAddedBy("anyone")}
-              className="rounded-full px-4 py-[9px] text-[13px] font-medium leading-none"
+              className="ws-chip h-[40px] rounded-full px-4 text-[13px] font-medium leading-none transition-colors"
               style={
                 addedBy === "anyone"
-                  ? { background: "var(--chip-on)", color: "var(--on-chip-on)", border: STABLE_BORDER }
-                  : { border: "1px solid rgba(var(--ink),.12)", color: "rgba(var(--ink-cream),.75)" }
+                  ? ACTIVE_PILL
+                  : { color: "rgba(var(--ink-cream),.75)" }
               }
             >
               Anyone
             </button>
-            {people.map((person) => {
-              const on = addedBy === person.id;
-              return (
-                <button
-                  key={person.id}
-                  type="button"
-                  onClick={() => onAddedBy(on ? "anyone" : person.id)}
-                  aria-label={`Only ${person.name}`}
-                  aria-pressed={on}
-                  className="relative h-9 w-9 flex-none rounded-full"
-                >
-                  {/* Drawn over the face, inside its own bounds — an outline
-                      offset outwards would reach into the next avatar's gap. */}
-                  {on && (
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 rounded-full"
-                      style={{ boxShadow: "inset 0 0 0 2px var(--accent)" }}
-                    />
-                  )}
-                  {person.profile_picture_url ? (
-                    <img
-                      src={person.profile_picture_url}
-                      alt=""
-                      className="h-9 w-9 rounded-full object-cover"
-                    />
-                  ) : (
-                    <InitialsAvatar name={person.name} size={36} />
-                  )}
-                </button>
-              );
-            })}
+            {people.map((person) => (
+              <AvatarChip
+                key={person.id}
+                person={person}
+                active={addedBy === person.id}
+                onClick={() => onAddedBy(addedBy === person.id ? "anyone" : person.id)}
+              />
+            ))}
           </div>
-        </div>
-      )}
+        )}
 
-      {/*
-        The line names what is being applied, not just the count (F26).
-
-        The advisor pressed a contributor's face and reported that nothing
-        happened. The filter was working — it is that the one contributor who
-        has authored anything authored *everything*, so ten of ten came back
-        and the only feedback was a count that had not moved. A control whose
-        effect cannot be seen is indistinguishable from a broken one, so the
-        line says which narrowing is on.
-      */}
-      <div className="ml-auto flex items-center gap-3 pb-2 text-[13px]">
-        <span style={{ color: "var(--fg-soft)" }}>
-          {/*
-            No count when there is nothing to count (M202).
-
-            "Showing all 0 channels" rendered on a failed load, beside a
-            sentence saying the shelf could not be read. This line exists to
-            prove a filter is working; on an unread shelf it proves nothing
-            and asserts a total the page does not have.
-          */}
-          {countsUnknown ? (
-            activeLabel ? (
-              <>Filtered · {activeLabel}</>
-            ) : null
-          ) : narrowed ? (
-            <>
-              Showing {showing} of {totalCount}
-              {activeLabel ? <> · {activeLabel}</> : null}
-            </>
-          ) : (
-            `Showing all ${totalCount} ${totalCount === 1 ? "channel" : "channels"}`
-          )}
-        </span>
         {narrowed && (
-          <button type="button" onClick={onReset} style={{ color: "var(--accent-soft)" }}>
-            Reset
+          <button
+            type="button"
+            onClick={onReset}
+            className="ml-1 text-[12px] font-medium transition-opacity hover:opacity-80"
+            style={{ color: "var(--accent-soft)" }}
+          >
+            Clear
           </button>
         )}
-        {trailing}
       </div>
+
+      {/* Right: Search + New channel on the same single line */}
+      {trailing && <div className="flex items-center gap-2.5">{trailing}</div>}
     </div>
+  );
+}
+
+function AvatarChip({
+  person,
+  active,
+  onClick,
+}: {
+  person: Author;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Added by ${person.name}`}
+      aria-pressed={active}
+      title={person.name}
+      className="flex h-[36px] w-[36px] items-center justify-center rounded-full transition-transform hover:scale-105"
+      style={{
+        boxShadow: active ? "0 0 0 2px var(--accent)" : "0 0 0 1px rgba(var(--ink),.18)",
+        opacity: active ? 1 : 0.82,
+      }}
+    >
+      {person.profile_picture_url && !failed ? (
+        <img
+          src={person.profile_picture_url}
+          alt=""
+          onError={() => setFailed(true)}
+          className="h-full w-full rounded-full object-cover"
+        />
+      ) : (
+        <InitialsAvatar name={person.name} size={34} />
+      )}
+    </button>
   );
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { AuthGuard } from "@/components/AuthGuard";
+import { RouteLoader } from "@/components/RouteLoader";
 import { useAuth } from "@/context/AuthContext";
 import { configureTracking } from "@/lib/sessionTracker";
 
@@ -26,6 +27,13 @@ import { Home } from "@/pages/Home";
 import { Channel } from "@/pages/Channel";
 import { Overview } from "@/pages/Overview";
 import { Social } from "@/pages/Social";
+
+const HowItWorksPage = lazy(() =>
+  import("@/pages/onboarding/HowItWorksPage").then((m) => ({ default: m.HowItWorksPage }))
+);
+const FamilyPage = lazy(() =>
+  import("@/pages/onboarding/FamilyPage").then((m) => ({ default: m.FamilyPage }))
+);
 
 const ReplaceScreenPage = lazy(() =>
   import("@/pages/ReplaceScreenPage").then((m) => ({ default: m.ReplaceScreenPage }))
@@ -70,6 +78,9 @@ const PostcardsPage = lazy(() =>
 );
 const ArchiveServicePage = lazy(() =>
   import("@/pages/onboarding/ArchiveServicePage").then((m) => ({ default: m.ArchiveServicePage }))
+);
+const ArchiveServiceBookingPage = lazy(() =>
+  import("@/pages/onboarding/ArchiveServiceBookingPage").then((m) => ({ default: m.ArchiveServiceBookingPage }))
 );
 const ResearchPage = lazy(() =>
   import("@/pages/onboarding/ResearchPage").then((m) => ({ default: m.ResearchPage }))
@@ -323,9 +334,12 @@ function App() {
     pathname === "/screen-setup" ||
     pathname === "/request" ||
     // The marketing and legal pages wear their own header, like the landing.
+    pathname === "/how-it-works" ||
+    pathname === "/family" ||
     pathname === "/pricing" ||
     pathname === "/postcards" ||
     pathname === "/archive-service" ||
+    pathname === "/archive-service/book" ||
     pathname === "/research" ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
@@ -369,7 +383,7 @@ function App() {
             place that broke it. Lazy pages are management surfaces on
             connected machines; the wait is a code chunk, not a round trip
             worth announcing. */}
-        <Suspense fallback={null}>
+        <Suspense fallback={<RouteLoader />}>
         <Routes>
           {/*
            * One sign-in page for both kinds of arrival (M111): a person on
@@ -429,9 +443,12 @@ function App() {
           <Route path="/" element={<FrontDoor />} />
           <Route path="/vision" element={<Vision />} />
           <Route path="/request" element={<RequestInvitePage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/family" element={<FamilyPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/postcards" element={<PostcardsPage />} />
           <Route path="/archive-service" element={<ArchiveServicePage />} />
+          <Route path="/archive-service/book" element={<ArchiveServiceBookingPage />} />
           <Route path="/research" element={<ResearchPage />} />
           {/* The three pages a stranger is owed before any money moves (launch
               sweep): what we keep, what we promise, and who answers. */}

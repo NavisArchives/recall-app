@@ -44,10 +44,9 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Back"
-      className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-[rgba(var(--ink),0.06)]"
-      style={{ background: "rgba(var(--ink),.05)", border: "1px solid rgba(var(--ink),.14)" }}
+      className="ws-chip flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:brightness-110"
     >
-      <ArrowLeft size={18} strokeWidth={1.9} style={{ color: "rgba(var(--ink-cream),.8)" }} />
+      <ArrowLeft size={18} strokeWidth={1.9} style={{ color: "rgba(var(--ink-cream),.88)" }} />
     </button>
   );
 }
@@ -108,10 +107,7 @@ export function ChooserHeader({
   return (
     <div className="flex flex-none items-start justify-between">
       <div className="flex items-center gap-3.5">
-        <div
-          className="flex items-baseline gap-2.5 rounded-full px-5 py-[11px]"
-          style={{ border: "1px solid rgba(var(--ink),.13)" }}
-        >
+        <div className="flex items-baseline gap-2.5 py-2">
           <Wordmark size={16} style={{ color: "var(--cream)" }} />
           <span className="text-[11px] font-light italic" style={{ color: "var(--fg-soft)" }}>
             A living archive
@@ -151,7 +147,7 @@ export function ChooserShell({
   corner?: ReactNode;
   children: ReactNode;
 }) {
-  const { attrs } = useWorkspaceTheme();
+  const { frosted, attrs } = useWorkspaceTheme();
   return (
     /*
       The kiosk never scrolls; a phone must (owner: "the profile selector on
@@ -160,7 +156,23 @@ export function ChooserShell({
       column scrolls ITSELF inside that fixed box, and from `md` up the TV
       rule returns.
     */
-    <div {...attrs} className="door-contrast flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-6 sm:px-8 md:overflow-hidden md:px-10" style={GROUND}>
+    <div
+      {...attrs}
+      className="door-contrast relative flex h-dvh flex-col overflow-y-auto px-5 pb-6 pt-5 sm:px-8 md:overflow-hidden md:px-10"
+      style={GROUND}
+    >
+      {frosted && (
+        <>
+          <div
+            aria-hidden
+            className="ws-backdrop"
+            style={{ backgroundImage: 'url("/site/login-horizon.jpg")' }}
+          />
+          <div aria-hidden className="ws-scrim" />
+        </>
+      )}
+
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
       <ChooserHeader onBack={onBack} screen={screen} />
 
       {/* the question and the profiles */}
@@ -216,6 +228,7 @@ export function ChooserShell({
 
         {/* The balancing column, so the middle is the page's middle. */}
         <div aria-hidden />
+      </div>
       </div>
     </div>
   );
@@ -366,11 +379,12 @@ export function ProfileTile({
           ? `${person.name} — invited, not joined yet`
           : `${person.name}${person.relationship ? ` — ${person.relationship}` : ""}`
       }
-      className="flex w-full min-w-0 flex-col items-center gap-3 rounded-[26px] px-4 py-6 disabled:opacity-40 sm:w-[212px] sm:flex-none sm:px-5"
-      style={{
-        background: "rgba(var(--ink),.045)",
-        border: held ? "1.5px solid rgba(var(--accent-channels),.65)" : "1px solid rgba(var(--ink),.09)",
-      }}
+      className="ws-glass flex w-full min-w-0 flex-col items-center gap-3 rounded-[26px] px-4 py-6 transition-transform hover:-translate-y-0.5 disabled:opacity-40 sm:w-[212px] sm:flex-none sm:px-5"
+      style={
+        held
+          ? { borderColor: "rgba(var(--accent-channels),.72)", boxShadow: "0 0 0 1px rgba(var(--accent-channels),.35), 0 22px 46px rgba(8,10,16,.42)" }
+          : undefined
+      }
     >
       <CardFace name={person.name} photoUrl={person.photoUrl} size={84} adminRing={person.role === "admin"} />
       <span className="flex flex-col items-center gap-[5px] text-center">
@@ -411,8 +425,8 @@ export function FirstTimeTile({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[26px] px-4 py-6 sm:w-[212px] sm:flex-none sm:px-5"
-      style={{ border: "1px dashed rgba(var(--ink),.22)" }}
+      className="ws-glass flex w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[26px] px-4 py-6 transition-transform hover:-translate-y-0.5 sm:w-[212px] sm:flex-none sm:px-5"
+      style={{ borderStyle: "dashed", borderColor: "rgba(var(--ink),.28)" }}
     >
       <span
         className="flex h-[84px] w-[84px] items-center justify-center rounded-full text-[30px] font-light"
