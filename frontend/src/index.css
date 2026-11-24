@@ -442,58 +442,78 @@
     z-index: 0;
     background: radial-gradient(
       120% 95% at 50% 28%,
-      rgba(18, 20, 26, 0.28) 0%,
-      rgba(16, 18, 24, 0.48) 58%,
-      rgba(14, 16, 22, 0.66) 100%
+      rgba(22, 25, 34, 0.2) 0%,
+      rgba(18, 21, 29, 0.36) 58%,
+      rgba(15, 18, 25, 0.52) 100%
     );
     pointer-events: none;
   }
 
   /*
-   * Smoked optical frosted glass for primary workspace cards and floating bar.
-   * Because `.ws-backdrop` behind the cards is already blurred on its own GPU
-   * layer, primary cards avoid redundant per-card `backdrop-filter` passes so
-   * Safari/WebKit stays silky-smooth while preserving the exact frosted depth.
-   */
-  /*
    * ── Recall Frosted Smoked-Glass Design Guideline ─────────────────────────
-   * Applies consistently across EVERY app surface: Who's here? (/profiles),
-   * PIN entry (PinCard), Overview, Memory Shelf, Contributors, Cards,
-   * Missions, Insights, Devices, Settings, and Channel Editor.
-   *   1. Backdrop: full-bleed blurred photograph (.ws-backdrop + .ws-scrim)
-   *      in Frosted mode; clean HQ Marine Blue or Forest Green in Solid mode.
-   *   2. Primary cards (.ws-glass): smoked obsidian translucent gradient
-   *      (0.74 -> 0.68) with 1px specular top rim — distinct against the
-   *      backdrop without ever looking flat black or washed out.
-   *   3. Inset rows & chips (.ws-glass-inset, .ws-chip): 0.60-0.62 smoked
-   *      tint, zero nested backdrop-filter for 60fps WebKit performance.
-   *   4. Accent: warm amber-orange (--accent) for active states and primary
-   *      actions; never pure black buttons or light-beige mismatches.
+   * Balanced ~20% lighter luminous smoked glass across every surface, with
+   * dedicated `.ws-filter-btn` sizing (40px height, lighter frosted tint) so
+   * interactive filter buttons clearly differentiate themselves from the top
+   * navigation capsule and stay identical across Memory Shelf, Contributors,
+   * Cards, and Missions.
    */
   .ws-glass {
     background: linear-gradient(
       165deg,
-      rgba(19, 22, 29, 0.74) 0%,
-      rgba(13, 15, 21, 0.68) 100%
+      rgba(34, 39, 50, 0.6) 0%,
+      rgba(23, 27, 36, 0.54) 100%
     );
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.2),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-      0 8px 20px rgba(8, 10, 16, 0.26);
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+      0 8px 20px rgba(8, 10, 16, 0.24);
   }
 
-  /* Lightweight translucent chip (no nested backdrop-filter for 60fps Safari). */
+  /* Lightweight translucent chip — lighter than nav bar & cards for clear hierarchy. */
   .ws-chip {
-    background: rgba(18, 21, 28, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  /* Unified 40px filter pill across Memory Shelf, Contributors, Cards, Missions. */
+  .ws-filter-btn {
+    display: inline-flex;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 9999px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(245, 244, 240, 0.88);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+
+  .ws-filter-btn:hover {
+    background: rgba(255, 255, 255, 0.17);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+  }
+
+  .ws-filter-btn[data-active="true"] {
+    background: rgba(var(--accent-channels), 0.3);
+    border-color: rgba(var(--accent-channels), 0.62);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
   }
 
   .ws-glass-inset {
-    background: rgba(14, 17, 23, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: rgba(28, 33, 44, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
 
   /* ── Smooth GPU-only page, card & loader motion ───────────────────────── */
@@ -592,15 +612,15 @@
   .ws-glass-bar {
     background: linear-gradient(
       180deg,
-      rgba(21, 24, 32, 0.76) 0%,
-      rgba(14, 16, 22, 0.7) 100%
+      rgba(32, 37, 48, 0.62) 0%,
+      rgba(22, 26, 36, 0.56) 100%
     );
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.21),
-      0 14px 36px rgba(8, 10, 16, 0.34);
-    backdrop-filter: blur(12px) saturate(1.28);
-    -webkit-backdrop-filter: blur(12px) saturate(1.28);
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 12px 30px rgba(8, 10, 16, 0.28);
+    backdrop-filter: blur(14px) saturate(1.25);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
   }
 
   [data-ws-theme] .ws-backdrop,

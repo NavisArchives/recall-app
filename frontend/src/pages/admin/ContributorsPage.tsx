@@ -329,16 +329,8 @@ export function ContributorsPage() {
                   type="button"
                   onClick={() => setFilter(key)}
                   aria-pressed={on}
-                  className="ws-chip rounded-full px-[15px] py-2 text-[12.5px] font-medium leading-none transition-colors"
-                  style={
-                    on
-                      ? {
-                          background: "rgba(var(--accent-channels), 0.22)",
-                          border: "1px solid rgba(var(--accent-channels), 0.45)",
-                          color: "var(--cream)",
-                        }
-                      : { color: "rgba(var(--ink-cream),.74)" }
-                  }
+                  data-active={on ? "true" : undefined}
+                  className="ws-filter-btn"
                 >
                   {label}
                 </button>
