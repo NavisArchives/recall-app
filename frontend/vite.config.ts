@@ -26,7 +26,7 @@ export default defineConfig(({ command, mode }) => {
     trap. So the build fails loudly instead, here, where the person who can
     fix it is still watching. Dev keeps the fallback; nothing changes there.
   */
-  if (command === "build") {
+  if (command === "build" && mode !== "desktop") {
     const url = loadEnv(mode, process.cwd(), "VITE_").VITE_BACKEND_URL;
     if (!url) {
       throw new Error(

@@ -1,0 +1,17 @@
+[package]
+name = "recall-desktop"
+version = "1.0.0"
+description = "Recall — NFC-triggered memory archive for macOS and Raspberry Pi"
+authors = ["Recall"]
+edition = "2021"
+
+[lib]
+name = "recall_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+url = "2"
