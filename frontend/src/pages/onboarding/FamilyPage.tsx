@@ -1,39 +1,31 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { PublicPageShell } from "./components/PublicShell";
 
 const ROLES = [
   {
     badge: "ADMIN",
-    title: "Administrators",
-    body: "Create and edit any channel, invite family members, link NFC cards, manage display settings, and export the complete archive at any time.",
+    title: "Primary family administrator",
+    body: "Creates and organises channels, invites relatives and carers, links printed Recall cards, manages screen settings, and can export the complete offline archive anytime.",
   },
   {
     badge: "CO-AUTHOR",
-    title: "Family & carers",
-    body: "Join with a personal invitation and PIN. Add photographs, captions, video messages, and guides from any phone or laptop.",
+    title: "Relatives & caregivers",
+    body: "Join by personal invitation and 6-digit PIN. Upload photos from their phone, add captions, record brief video messages, and pick up small family missions.",
   },
   {
     badge: "AT HOME",
     title: "The person at the screen",
-    body: "Opens numbered channels by remote, keypad, or NFC card. Never sees administrative menus, passwords, or private contact details.",
+    body: "Opens numbered channels by keypad or printed card. Never sees admin menus, settings, passwords, or anyone’s private email or phone number.",
   },
 ];
 
-const MOMENTS = [
-  {
-    title: "Caption a photograph from another city",
-    body: "A short note written from abroad appears right beneath the photograph at home, in large clear type.",
-  },
-  {
-    title: "Record a brief video hello",
-    body: "Familiar voices and faces stay a single tap away — without needing to answer a call.",
-  },
-  {
-    title: "Keep everyday routines reassuring",
-    body: "Step-by-step visual guides turn small daily tasks into calm, one-step-at-a-time screens.",
-  },
+const PRIVACY = [
+  "Private to one family — never indexed, never public, never social media.",
+  "Contact details (emails, phone numbers) stay strictly inside admin views and never reach the living-room screen.",
+  "No cameras, no surveillance scoring, no health claims — just the memories your family places there.",
+  "Full offline archive export included so your family always owns every photograph and caption.",
 ];
 
 export function FamilyPage() {
@@ -44,37 +36,39 @@ export function FamilyPage() {
   return (
     <PublicPageShell>
       {/* Hero */}
-      <section className="mx-auto max-w-[1160px] px-6 pb-16 pt-16 sm:px-10 sm:pt-24">
-        <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">FOR FAMILIES</p>
+      <section className="mx-auto max-w-[1140px] px-6 pb-16 pt-16 sm:px-10 sm:pt-24">
+        <p className="font-mono text-[11px] tracking-[0.2em] text-[#e29a68]">
+          FOR FAMILIES &amp; CAREGIVERS
+        </p>
         <h1
-          className="mt-4 max-w-[740px] font-normal tracking-[-0.028em] text-white"
-          style={{ fontSize: "clamp(34px, 4.4vw, 56px)", lineHeight: 1.08 }}
+          className="mt-4 max-w-[800px] font-normal tracking-[-0.028em] text-white"
+          style={{ fontSize: "clamp(34px, 4.5vw, 56px)", lineHeight: 1.08 }}
         >
-          A family archive,
+          You became curator, caregiver,
           <br />
-          built together.
+          and tech support at once.
         </h1>
-        <p className="mt-5 max-w-[580px] text-[17px] leading-[1.6] text-white/62">
-          Everyone in the family holds a piece of the story. Recall brings those contributions into
-          one calm, private place — wherever everyone lives.
+        <p className="mt-5 max-w-[620px] text-[17px] leading-[1.65] text-white/65">
+          Recall gives the whole family a calm, shared way to contribute — and gives the person at
+          home a measure of independence to revisit their own life whenever they wish.
         </p>
       </section>
 
       {/* Roles */}
-      <section className="border-t border-white/[0.08] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1160px] px-6 sm:px-10">
+      <section className="border-t border-white/[0.08] py-16 sm:py-24">
+        <div className="mx-auto max-w-[1140px] px-6 sm:px-10">
           <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
-            ROLES &amp; PERMISSIONS
+            CLEAR ROLES FOR EVERY GENERATION
           </p>
-          <h2 className="mt-3 text-[26px] font-normal text-white sm:text-[34px]">
-            Clear boundaries for everyone.
+          <h2 className="mt-3 text-[28px] font-normal text-white sm:text-[36px]">
+            Everyone contributes. Nobody gets overwhelmed.
           </h2>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
             {ROLES.map((role) => (
               <div
                 key={role.badge}
-                className="rounded-[20px] p-6"
+                className="rounded-[22px] p-7"
                 style={{
                   background: "rgba(255, 255, 255, 0.035)",
                   border: "1px solid rgba(255, 255, 255, 0.09)",
@@ -84,24 +78,29 @@ export function FamilyPage() {
                   {role.badge}
                 </span>
                 <h3 className="mt-4 text-[19px] font-medium text-white">{role.title}</h3>
-                <p className="mt-2.5 text-[14.5px] leading-[1.65] text-white/60">{role.body}</p>
+                <p className="mt-2.5 text-[14.5px] leading-[1.68] text-white/60">{role.body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Real workspace captures */}
-      <section className="border-t border-white/[0.08] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1160px] px-6 sm:px-10">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">THE WORKSPACE</p>
-          <h2 className="mt-3 text-[26px] font-normal text-white sm:text-[34px]">
-            Organised around channels, not folders.
-          </h2>
-          <p className="mt-3 max-w-[600px] text-[16px] leading-[1.65] text-white/60">
-            Browse the Memory Shelf, open any channel to add photos and captions, or pick up a
-            shared family mission.
-          </p>
+      {/* Real workspace showcase */}
+      <section className="border-t border-white/[0.08] py-16 sm:py-24">
+        <div className="mx-auto max-w-[1140px] px-6 sm:px-10">
+          <div className="max-w-[620px]">
+            <p className="font-mono text-[11px] tracking-[0.18em] text-[#e29a68]">
+              SHARED ACROSS DISTANCES
+            </p>
+            <h2 className="mt-3 text-[28px] font-normal text-white sm:text-[36px]">
+              Small missions keep the archive alive.
+            </h2>
+            <p className="mt-3 text-[16px] leading-[1.65] text-white/62">
+              A daughter in another city can caption five old holiday photos on Sunday afternoon; a
+              grandson can add a two-minute video hello. Within seconds, both are ready on the
+              living-room screen.
+            </p>
+          </div>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
             <div
@@ -110,7 +109,7 @@ export function FamilyPage() {
             >
               <img
                 src="/site/captures/workspace-shelf.png"
-                alt="Recall Memory Shelf showing numbered channels"
+                alt="Recall Memory Shelf showing numbered family channels"
                 loading="lazy"
                 className="block w-full object-cover"
                 style={{ aspectRatio: "16 / 10" }}
@@ -122,7 +121,7 @@ export function FamilyPage() {
             >
               <img
                 src="/site/captures/workspace-overview.png"
-                alt="Recall Overview showing live display status and missions"
+                alt="Recall Overview showing live display status and shared family missions"
                 loading="lazy"
                 className="block w-full object-cover"
                 style={{ aspectRatio: "16 / 10" }}
@@ -132,37 +131,58 @@ export function FamilyPage() {
         </div>
       </section>
 
-      {/* Moments */}
+      {/* Privacy & ownership */}
       <section className="border-t border-white/[0.08] py-16 sm:py-24">
-        <div className="mx-auto max-w-[1160px] px-6 sm:px-10">
-          <div className="grid gap-8 md:grid-cols-3">
-            {MOMENTS.map((m) => (
-              <div key={m.title} className="border-t border-white/10 pt-6">
-                <h3 className="text-[18px] font-medium text-white">{m.title}</h3>
-                <p className="mt-2.5 text-[14.5px] leading-[1.65] text-white/58">{m.body}</p>
-              </div>
-            ))}
-          </div>
+        <div className="mx-auto max-w-[1140px] px-6 sm:px-10">
+          <div
+            className="rounded-[24px] p-8 sm:p-10"
+            style={{
+              background: "rgba(255, 255, 255, 0.035)",
+              border: "1px solid rgba(255, 255, 255, 0.09)",
+            }}
+          >
+            <div className="flex items-center gap-3 text-[#e29a68]">
+              <ShieldCheck size={20} strokeWidth={1.8} aria-hidden />
+              <span className="font-mono text-[11px] tracking-[0.18em]">
+                PRIVACY &amp; OWNERSHIP
+              </span>
+            </div>
+            <h2 className="mt-3 text-[26px] font-normal text-white sm:text-[32px]">
+              Your family’s memories stay yours.
+            </h2>
 
-          <div className="mt-12 flex flex-wrap items-center gap-4">
-            <Link
-              to="/request-invitation"
-              className="inline-flex h-[44px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium text-white transition-all hover:bg-white/16"
-              style={{
-                background: "rgba(255, 255, 255, 0.1)",
-                border: "1px solid rgba(255, 255, 255, 0.22)",
-              }}
-            >
-              Request an invitation
-              <ArrowRight size={15} aria-hidden />
-            </Link>
-            <Link
-              to="/how-it-works"
-              className="inline-flex h-[44px] items-center gap-2 px-4 text-[14px] font-medium text-white/75 transition-colors hover:text-white"
-            >
-              See how it works
-              <ArrowRight size={15} aria-hidden />
-            </Link>
+            <ul className="mt-7 grid gap-4 sm:grid-cols-2">
+              {PRIVACY.map((line) => (
+                <li
+                  key={line}
+                  className="flex items-start gap-3 text-[15px] leading-[1.6] text-white/70"
+                >
+                  <span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-[#e29a68]" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <Link
+                to="/request-invitation"
+                className="inline-flex h-[46px] items-center gap-2 rounded-[10px] px-6 text-[14.5px] font-medium text-white transition-all hover:bg-white/18"
+                style={{
+                  background: "rgba(226, 154, 104, 0.22)",
+                  border: "1px solid rgba(226, 154, 104, 0.48)",
+                }}
+              >
+                Request an invitation
+                <ArrowRight size={15} aria-hidden />
+              </Link>
+              <Link
+                to="/archive-service"
+                className="inline-flex h-[46px] items-center gap-2 px-4 text-[14.5px] font-medium text-white/78 transition-colors hover:text-white"
+              >
+                Need help scanning old photo boxes?
+                <ArrowRight size={15} aria-hidden />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
