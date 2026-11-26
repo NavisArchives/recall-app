@@ -58,8 +58,8 @@ export function StoryPage() {
             <div className="pub-luxe-card overflow-hidden rounded-[24px] p-3">
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px]">
                 <img
-                  src="/site/christine-window.jpg"
-                  alt="Morning light through white curtains in a quiet living room"
+                  src="/site/hero-horizon.jpg"
+                  alt="An atmospheric horizon illustration"
                   className="h-full w-full object-cover"
                 />
                 <div
@@ -72,7 +72,7 @@ export function StoryPage() {
                 />
                 <div className="absolute inset-x-5 bottom-5">
                   <p className="font-mono text-[10px] tracking-[0.18em] text-[#e29a68]">
-                    THE FIRST HOME · 6 MONTHS
+                    THE BEGINNING OF RECALL
                   </p>
                   <p className="mt-1 text-[14px] leading-[1.5] text-white/85">
                     15 personalised channels built and opened independently in a real living room.

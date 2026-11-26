@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { LANGS, useLang, type Lang } from "@/lib/publicLang";
 import { OnboardingChrome, SecondaryButton } from "@/components/onboarding/bits";
@@ -40,7 +40,7 @@ const COPY = {
     which: "QUEL RECALL",
     tiers: {
       digital: { name: "Recall", line: "Sur l’écran qu’ils ont déjà. Rien à installer.", price: "€75" },
-      dock: { name: "Recall Dock", line: "Un média-hub avec un clavier et un lecteur de cartes connectées, l’appareil compris. Précommande : facturé quand il sera prêt à être expédié.", price: "€490" },
+      dock: { name: "Recall Dock", line: "Un média-hub avec un clavier et un lecteur de cartes connectées, l’appareil compris. Prix du matériel confirmé sur votre facture personnelle.", price: "" },
     },
     setupLabel: "installation unique",
     how: "COMMENT VOUS SOUHAITEZ PAYER",
@@ -71,7 +71,7 @@ const COPY = {
     which: "WHICH RECALL",
     tiers: {
       digital: { name: "Recall", line: "On the screen they already have. Nothing to install.", price: "€75" },
-      dock: { name: "Recall Dock", line: "A media hub with a keyboard and a connected-card reader, the device included. Pre-order: invoiced when it is ready to ship.", price: "€490" },
+      dock: { name: "Recall Dock", line: "A media hub with a keyboard and a connected-card reader, the device included. Hardware price confirmed on your personal invoice.", price: "" },
     },
     setupLabel: "one-time setup",
     how: "HOW YOU WOULD LIKE TO PAY",
@@ -102,7 +102,7 @@ const COPY = {
     which: "WELKE RECALL",
     tiers: {
       digital: { name: "Recall", line: "Op het scherm dat ze al hebben. Niets te installeren.", price: "€75" },
-      dock: { name: "Recall Dock", line: "Een mediahub met klavier en lezer voor verbonden kaarten, het toestel inbegrepen. Vooraf bestellen: gefactureerd wanneer het verzendklaar is.", price: "€490" },
+      dock: { name: "Recall Dock", line: "Een mediahub met klavier en lezer voor verbonden kaarten, het toestel inbegrepen. Hardwareprijs bevestigd op je persoonlijke factuur.", price: "" },
     },
     setupLabel: "eenmalige installatie",
     how: "HOE JE WILT BETALEN",
@@ -144,6 +144,7 @@ const ruleOff = (e: { currentTarget: { style: CSSStyleDeclaration } }) => {
 
 export function RequestInvitePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [lang] = useLang();
   const t = COPY[lang];
   const [email, setEmail] = useState("");
@@ -157,8 +158,8 @@ export function RequestInvitePage() {
     change it in one press.
   */
   const [replyIn, setReplyIn] = useState<Lang>(lang);
-  const [tier, setTier] = useState<Tier>("digital");
-  const [period, setPeriod] = useState<Period>("monthly");
+  const [tier, setTier] = useState<Tier>(() => searchParams.get("configuration") === "dock" ? "dock" : "digital");
+  const [period, setPeriod] = useState<Period>(() => searchParams.get("billing") === "yearly" ? "yearly" : "monthly");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -367,7 +368,7 @@ export function RequestInvitePage() {
                   {/* The number that actually differs between the two, beside
                       the thing it is the price of rather than in a sentence
                       underneath the pair. */}
-                  <span className="flex-none text-right">
+                  <span className="flex-none text-right" hidden={k === "dock"}>
                     <span className="block text-[20px] font-light leading-none" style={{ fontVariantNumeric: "tabular-nums" }}>
                       {t.tiers[k].price}
                     </span>
