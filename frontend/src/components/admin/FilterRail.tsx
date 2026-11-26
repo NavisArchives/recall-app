@@ -79,7 +79,7 @@ export function FilterRail<T extends string>({
       className="flex flex-none flex-wrap items-center justify-between gap-3"
     >
       {/* Left: Type dropdown, Decade dropdown, Added by */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         {/* TYPE dropdown */}
         <div className="relative">
           <button

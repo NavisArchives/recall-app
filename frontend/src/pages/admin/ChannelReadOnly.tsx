@@ -30,12 +30,11 @@ export function ChannelReadOnly({
       {!embedded && (
         <div className="flex flex-none flex-wrap items-center justify-between gap-4 pb-5 pt-2">
           <div>
-            <h1 className="text-[32px] font-light leading-[1.08] tracking-[-0.02em] text-fg">
-              {channel.title}
+            <h1 className="text-[38px] font-light leading-[1.06] tracking-[-0.02em] text-fg">
+              Channel {number}
             </h1>
             <p className="mt-1.5 font-mono text-[11.5px] tracking-[0.06em] text-fg-faint">
-              Channel {number} · {channel.content_type} · {total}{" "}
-              {total === 1 ? "item" : "items"}
+              {channel.content_type} · {total} {total === 1 ? "item" : "items"}
             </p>
           </div>
 
@@ -64,12 +63,21 @@ export function ChannelReadOnly({
       )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-6 pb-6 lg:flex-row">
-        {/* Left: single darkened smoked-glass summary card — no duplicate title or number */}
+        {/* Left: lighter frosted-glass summary card with Channel Name prominently at top */}
         <aside className="ws-glass recall-card-enter flex flex-none flex-col gap-5 rounded-[22px] p-6 lg:w-[340px]">
+          <div>
+            <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">
+              CHANNEL NAME
+            </span>
+            <p className="mt-1.5 text-[21px] font-medium leading-[1.2]" style={{ color: "var(--cream)" }}>
+              {channel.title}
+            </p>
+          </div>
+
           {channel.date && (
             <div>
               <span className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">DATE</span>
-              <p className="mt-1.5 text-[15px] font-medium" style={{ color: "var(--cream)" }}>
+              <p className="mt-1 text-[15px] font-medium" style={{ color: "var(--cream)" }}>
                 {new Date(channel.date).toLocaleDateString("en-GB", {
                   month: "long",
                   year: "numeric",
@@ -101,7 +109,7 @@ export function ChannelReadOnly({
             {channel.media.map((item, idx) => (
               <article
                 key={item.id}
-                className="recall-card-enter group relative flex h-[440px] w-[280px] flex-none snap-start flex-col justify-between overflow-hidden rounded-[24px] xl:h-[490px] xl:w-[306px]"
+                className="recall-card-enter group relative flex h-[395px] w-[285px] flex-none snap-start flex-col justify-between overflow-hidden rounded-[24px] xl:h-[420px] xl:w-[300px]"
                 style={{
                   ["--enter-i" as string]: idx,
                   background: "#101218",

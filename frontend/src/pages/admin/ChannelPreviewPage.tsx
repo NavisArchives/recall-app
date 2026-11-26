@@ -58,10 +58,10 @@ export function ChannelPreviewPage() {
       type="roster"
       header={
         <PageHeader
-          title={channel ? channel.title : "Preview"}
+          title={channel && number ? `Channel ${number}` : "Preview"}
           subtitle={
             channel
-              ? `Channel ${number} · ${channel.content_type} · ${channel.media.length} ${channel.media.length === 1 ? "item" : "items"}`
+              ? `${channel.content_type} · ${channel.media.length} ${channel.media.length === 1 ? "item" : "items"}`
               : error
                 ? ""
                 : "Loading the channel…"

@@ -879,7 +879,7 @@ export function EditChannel() {
         up pushed into the box's cut zone. The list below owns the overflow;
         this row owns none of it.
       */}
-      <div className="flex flex-none flex-wrap items-center justify-between gap-4 pb-[18px] md:flex-nowrap">
+      <div className="flex flex-none flex-wrap items-center justify-between gap-4 pb-5 pt-4 md:flex-nowrap md:pt-7">
         {/*
           The identity block is what gives way when the window narrows (M81).
 
@@ -1270,7 +1270,7 @@ export function EditChannel() {
           {/* Only this list scrolls — the page never does. */}
           {/* Desktop: this list is the page's one scroll region. Phone: the
               page itself scrolls, so the list simply flows. */}
-          <div className="scroll-thin ring-room flex min-h-0 flex-col gap-3 pb-4 md:flex-1 md:overflow-y-auto md:pr-1">
+          <div className="scroll-thin scroll-fade-y ring-room flex min-h-0 flex-col gap-3 pb-6 pt-1 md:flex-1 md:overflow-y-auto md:pr-1">
           {mediaOrder.map((item, index) => {
             const caption = captions[item.id] ?? "";
             const editing = editingId === item.id;
