@@ -367,7 +367,7 @@ export const CAPS = "font-mono text-[10px] tracking-[0.16em]";
  * sub-nav any page carries, which is the Overview's stat-pill row (78 + 63),
  * because a band shorter than its contents would clip them.
  */
-export const SUBNAV_HEIGHT = 184;
+export const SUBNAV_HEIGHT = 196;
 
 /**
  * The roster line (owner, 2026-08-09) — the amendment to the law above.

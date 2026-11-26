@@ -339,7 +339,69 @@ export function SubjectCard({
   );
 }
 
-/** A family member's card — the grid unit, identical on every route. */
+/** Modern editorial portrait window for profile cards (replaces circular avatars). */
+function PortraitFrame({
+  name,
+  photoUrl,
+  height = 172,
+  adminAccent = false,
+}: {
+  name: string;
+  photoUrl: string | null;
+  height?: number;
+  adminAccent?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (photoUrl && !failed) {
+    return (
+      <div
+        className="relative w-full flex-none overflow-hidden rounded-[17px]"
+        style={{
+          height,
+          border: adminAccent
+            ? "1px solid rgba(var(--accent-channels), 0.45)"
+            : "1px solid rgba(255, 255, 255, 0.14)",
+        }}
+      >
+        <img
+          src={photoUrl}
+          alt=""
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-12"
+          style={{
+            background: "linear-gradient(180deg, transparent 0%, rgba(16, 20, 28, 0.45) 100%)",
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden
+      className="flex w-full flex-none items-center justify-center rounded-[17px] text-[40px] font-light"
+      style={{
+        height,
+        background: adminAccent
+          ? "linear-gradient(160deg, rgba(var(--accent-channels), 0.24) 0%, rgba(255,255,255,0.06) 100%)"
+          : "linear-gradient(160deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)",
+        border: adminAccent
+          ? "1px solid rgba(var(--accent-channels), 0.42)"
+          : "1px solid rgba(255,255,255,0.14)",
+        color: "var(--cream, #F2F1EE)",
+      }}
+    >
+      {name.charAt(0)}
+    </div>
+  );
+}
+
+/** A family member's card — modern editorial portrait tile, larger & lighter. */
 export function ProfileTile({
   person,
   held,
@@ -370,69 +432,93 @@ export function ProfileTile({
           ? `${person.name} — invited, not joined yet`
           : `${person.name}${person.relationship ? ` — ${person.relationship}` : ""}`
       }
-      className="ws-glass flex w-full min-w-0 flex-col items-center gap-3 rounded-[26px] px-4 py-6 transition-transform hover:-translate-y-0.5 disabled:opacity-40 sm:w-[212px] sm:flex-none sm:px-5"
+      className="ws-glass group flex w-full min-w-0 flex-col items-stretch rounded-[24px] p-2.5 pb-4 text-left transition-all duration-200 hover:-translate-y-1 disabled:opacity-40 sm:w-[236px] sm:flex-none"
       style={
         held
-          ? { borderColor: "rgba(var(--accent-channels),.72)", boxShadow: "0 0 0 1px rgba(var(--accent-channels),.35), 0 22px 46px rgba(8,10,16,.42)" }
+          ? {
+              borderColor: "rgba(var(--accent-channels),.76)",
+              boxShadow:
+                "0 0 0 1px rgba(var(--accent-channels),.36), 0 22px 46px rgba(8,10,16,.34)",
+            }
           : undefined
       }
     >
-      <CardFace name={person.name} photoUrl={person.photoUrl} size={84} adminRing={person.role === "admin"} />
-      <span className="flex flex-col items-center gap-[5px] text-center">
-        <span
-          className="text-[17px] font-semibold leading-[1.2]"
-          style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}
-        >
-          {person.name}
-        </span>
-        <span className="text-[11px]" style={{ color: "var(--fg-soft)" }}>
-          {person.relationship ?? (person.role === "admin" ? "Administrator" : "Co-author")}
-        </span>
-      </span>
-      <span
-        className={TILE_CHIP}
-        style={
-          person.locked || person.pending
-            ? { border: "1px solid rgba(var(--ink),.16)", color: "var(--fg-faint)" }
-            : person.role === "admin"
-              ? { background: "rgba(var(--accent-channels),.16)", color: "var(--accent-soft)" }
-              : { background: "rgba(var(--ink),.08)", color: "rgba(var(--ink-cream),.85)" }
-        }
-      >
-        {chip}
-      </span>
-      {person.isYou && (
-        <span className="font-mono text-[9px] tracking-[0.2em]" style={{ color: "var(--accent-on-tint)" }}>
-          YOU
-        </span>
-      )}
+      <PortraitFrame
+        name={person.name}
+        photoUrl={person.photoUrl}
+        height={172}
+        adminAccent={person.role === "admin"}
+      />
+
+      <div className="mt-3.5 flex flex-1 flex-col justify-between px-2">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="truncate text-[18px] font-semibold leading-[1.2]"
+              style={{ color: "var(--cream, #F2F1EE)", letterSpacing: "-.01em" }}
+            >
+              {person.name}
+            </span>
+            {person.isYou && (
+              <span
+                className="font-mono text-[9px] tracking-[0.18em]"
+                style={{ color: "var(--accent-soft)" }}
+              >
+                YOU
+              </span>
+            )}
+          </div>
+          <span className="mt-1 block text-[12px]" style={{ color: "rgba(242,241,238,0.68)" }}>
+            {person.relationship ?? (person.role === "admin" ? "Administrator" : "Co-author")}
+          </span>
+        </div>
+
+        <div className="mt-3 flex items-center">
+          <span
+            className={TILE_CHIP}
+            style={
+              person.locked || person.pending
+                ? { border: "1px solid rgba(var(--ink),.2)", color: "var(--fg-faint)" }
+                : person.role === "admin"
+                  ? { background: "rgba(var(--accent-channels),.22)", color: "var(--accent-soft)" }
+                  : { background: "rgba(255,255,255,.12)", color: "rgba(245,244,240,.9)" }
+            }
+          >
+            {chip}
+          </span>
+        </div>
+      </div>
     </button>
   );
 }
 
-/** The dashed door for the invited-but-not-set-up — the same tile everywhere. */
+/** The dashed door for the invited-but-not-set-up — matches portrait card proportions. */
 export function FirstTimeTile({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="ws-glass flex w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[26px] px-4 py-6 transition-transform hover:-translate-y-0.5 sm:w-[212px] sm:flex-none sm:px-5"
-      style={{ borderStyle: "dashed", borderColor: "rgba(var(--ink),.28)" }}
+      className="ws-glass group flex w-full min-w-0 flex-col items-stretch rounded-[24px] p-2.5 pb-4 text-left transition-all duration-200 hover:-translate-y-1 sm:w-[236px] sm:flex-none"
+      style={{ borderStyle: "dashed", borderColor: "rgba(255,255,255,.32)" }}
     >
       <span
-        className="flex h-[84px] w-[84px] items-center justify-center rounded-full text-[30px] font-light"
-        style={{ border: "1px dashed rgba(var(--ink),.3)", color: "var(--fg-soft)" }}
+        className="flex h-[172px] w-full flex-none items-center justify-center rounded-[17px] text-[34px] font-light transition-colors group-hover:border-white/40"
+        style={{
+          background: "rgba(255,255,255,0.06)",
+          border: "1px dashed rgba(255,255,255,0.28)",
+          color: "rgba(245,244,240,0.72)",
+        }}
       >
         +
       </span>
-      <span className="text-center">
-        <span className="block text-[15px] font-medium" style={{ color: "rgba(var(--ink-cream),.85)" }}>
+      <div className="mt-3.5 px-2">
+        <span className="block text-[16px] font-medium" style={{ color: "var(--cream, #F2F1EE)" }}>
           First time here?
         </span>
-        <span className="mt-[5px] block text-[11px] leading-[1.4]" style={{ color: "var(--fg-hint)" }}>
+        <span className="mt-1.5 block text-[12px] leading-[1.45]" style={{ color: "rgba(242,241,238,0.65)" }}>
           Find your name +<br />enter your code.
         </span>
-      </span>
+      </div>
     </button>
   );
 }

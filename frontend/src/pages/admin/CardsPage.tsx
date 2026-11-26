@@ -267,7 +267,19 @@ export function CardsPage() {
 
           <PageHeader
             title="Cards"
-            subtitle={`Physical cards that give ${who === "she" ? "her" : who} simple access to her channels — each one opens a channel.`}
+            subtitle={
+              <span className="flex flex-col gap-0.5">
+                <span>
+                  Physical cards that give {who === "she" ? "her" : who} simple access to her
+                  channels — each one opens a channel.
+                </span>
+                <span className="text-[12px]" style={{ color: "var(--fg-faint)" }}>
+                  {cards && !isPending && !isError
+                    ? `${cards.length} ${cards.length === 1 ? "card" : "cards"} · ${cards.filter((c) => c.channel_id).length} linked to channels`
+                    : "Loading cards…"}
+                </span>
+              </span>
+            }
           />
 
           {/* ── Single-row filter + action bar (harmonised with Memory Shelf & Contributors) ── */}

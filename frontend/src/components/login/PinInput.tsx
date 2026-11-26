@@ -117,7 +117,7 @@ export function PinInput({
             key={i}
             className="inline-flex h-14 min-w-0 flex-1 items-center justify-center rounded-[14px] max-w-[54px] sm:h-16"
             style={{
-              background: "rgba(var(--ink),.05)",
+              background: "rgba(255, 255, 255, 0.11)",
               border:
                 shown === "error"
                   ? "1.5px solid var(--destructive-soft)"
