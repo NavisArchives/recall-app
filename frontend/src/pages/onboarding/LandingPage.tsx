@@ -83,7 +83,7 @@ export function LandingPage() {
           className="mt-4 max-w-[480px] text-[15.5px] leading-[1.65] text-white/85 sm:text-[17px]"
           style={{ textShadow: "0 2px 14px rgba(8, 18, 28, 0.32)" }}
         >
-          We’ll be back shortly. Existing families can sign in anytime.
+          We’ll be back shortly.
         </p>
       </div>
 
