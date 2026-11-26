@@ -51,7 +51,7 @@ export function LandingPage() {
       </header>
 
       {/* Center message positioned cleanly in the upper sky above the figure */}
-      <div className="relative z-10 mx-auto -mt-28 flex max-w-[760px] flex-1 flex-col items-center justify-start px-6 pt-[10vh] text-center sm:pt-[12vh]">
+      <div className="relative z-10 mx-auto flex max-w-[760px] flex-1 flex-col items-center justify-start px-6 pt-[16vh] text-center sm:pt-[18vh]">
         <p
           className="font-mono text-[11px] tracking-[0.24em] text-white/80"
           style={{ textShadow: "0 1px 12px rgba(8, 18, 28, 0.35)" }}
@@ -67,16 +67,7 @@ export function LandingPage() {
             textShadow: "0 4px 28px rgba(8, 18, 28, 0.38)",
           }}
         >
-          We are updating{" "}
-          <span
-            className="italic"
-            style={{
-              fontFamily: '"Cormorant Garamond", Georgia, serif',
-              fontWeight: 400,
-            }}
-          >
-            our website.
-          </span>
+          We are updating our website.
         </h1>
 
         <p
