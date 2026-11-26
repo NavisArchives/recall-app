@@ -1,67 +1,107 @@
-import "./site.css";
-import { HeroGround, Hero } from "./landing/Hero";
-import { SiteNav } from "./landing/SiteNav";
-import { Problem } from "./landing/Problem";
-import { WhatChanges } from "./landing/WhatChanges";
-import { HowItWorks } from "./landing/HowItWorks";
-import { RealPerson } from "./landing/RealPerson";
-import { TheirScreen } from "./landing/TheirScreen";
-import { OurScreen } from "./landing/OurScreen";
-import { LivingArchive } from "./landing/LivingArchive";
-import { Postcards } from "./landing/Postcards";
-import { Pricing } from "./landing/Pricing";
-import { Questions } from "./landing/Questions";
-import { FinalCta } from "./landing/FinalCta";
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Wordmark } from "@/components/Wordmark";
 
-/**
- * The front door — "Recall Website v3.dc.html" (design project
- * 6d67cd0d, 18 Sep 2026), rebuilt section for section.
- *
- * A light page that goes dark four times, Archivo for the headings, Roboto for
- * the reading, Roboto Mono for every label, Cormorant Garamond for anything
- * anyone says out loud, and the red dot as the one accent. Where the design
- * draws a product state — the channel on her wall, the family's shelf, a
- * printed card — it is drawn here the same way: a picture of the product,
- * never live data. A stranger reading this page has no archive to read from.
- *
- * THIS FILE IS A TABLE OF CONTENTS. Each section owns its own layout AND its
- * own copy in three languages, so an edit to one never touches the file
- * another lives in.
- *
- * WHAT v3 ADDED over the last version: "What changes" (what Recall is worth to
- * the person, the family and everyone), "Built around a real person" (the one
- * section that is not about the product), and "Questions families ask". The
- * problem section was rewritten to open on what the reader is already doing
- * rather than on the state of the world.
- *
- * ONE ARCHIVE ACROSS THE WHOLE PAGE. The channels come from ./archive, because
- * the design shows channel 06 as three different holidays in three different
- * sections and a reader who notices stops believing the screenshots.
- *
- * Two places where the design and the owner's later word disagree, and the
- * later word wins: the language switch is the shared capsule (v3 still draws
- * the ringed FR/NL/EN it replaced), and the footer's identity comes from
- * lib/seller.ts rather than being typed into the design.
- */
 export function LandingPage() {
-  return (
-    <div className="site scroll-thin h-full overflow-y-auto">
-      <HeroGround>
-        <SiteNav />
-        <Hero />
-      </HeroGround>
+  useEffect(() => {
+    document.title = "Recall — We are updating our website";
+  }, []);
 
-      <Problem />
-      <WhatChanges />
-      <HowItWorks />
-      <RealPerson />
-      <TheirScreen />
-      <OurScreen />
-      <LivingArchive />
-      <Postcards />
-      <Pricing />
-      <Questions />
-      <FinalCta />
+  return (
+    <div className="relative isolate flex h-dvh w-full flex-col justify-between overflow-hidden bg-[#10202b] text-white antialiased">
+      {/* Full-bleed horizon artwork with the lone silhouette figure */}
+      <img
+        src="/site/login-horizon.jpg"
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-center"
+      />
+      {/* Gentle atmospheric vignette keeping the silhouette crisp and text legible */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(10, 22, 32, 0.42) 0%, rgba(10, 22, 32, 0.16) 44%, rgba(10, 20, 30, 0.28) 78%, rgba(8, 16, 24, 0.56) 100%)",
+        }}
+      />
+
+      {/* Top bar: RECALL. left, frosted-glass Log in right */}
+      <header className="relative z-10 mx-auto flex h-[84px] w-full max-w-[1360px] items-center justify-between px-6 sm:px-10">
+        <Wordmark
+          size={23}
+          style={{
+            color: "#ffffff",
+            ["--accent" as string]: "#e29a68",
+          }}
+        />
+
+        <Link
+          to="/login"
+          className="inline-flex h-[38px] items-center rounded-[10px] px-5 text-[13.5px] font-medium text-white transition-all hover:bg-white/20"
+          style={{
+            background: "rgba(255, 255, 255, 0.12)",
+            border: "1px solid rgba(255, 255, 255, 0.26)",
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",
+          }}
+        >
+          Log in
+        </Link>
+      </header>
+
+      {/* Center message positioned cleanly in the upper sky above the figure */}
+      <div className="relative z-10 mx-auto -mt-28 flex max-w-[760px] flex-1 flex-col items-center justify-start px-6 pt-[10vh] text-center sm:pt-[12vh]">
+        <p
+          className="font-mono text-[11px] tracking-[0.24em] text-white/80"
+          style={{ textShadow: "0 1px 12px rgba(8, 18, 28, 0.35)" }}
+        >
+          RECALL · PERSONAL LIFE ARCHIVE
+        </p>
+
+        <h1
+          className="mt-4 font-light tracking-[-0.025em] text-white"
+          style={{
+            fontSize: "clamp(34px, 5vw, 60px)",
+            lineHeight: 1.08,
+            textShadow: "0 4px 28px rgba(8, 18, 28, 0.38)",
+          }}
+        >
+          We are updating{" "}
+          <span
+            className="italic"
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontWeight: 400,
+            }}
+          >
+            our website.
+          </span>
+        </h1>
+
+        <p
+          className="mt-4 max-w-[480px] text-[15.5px] leading-[1.65] text-white/85 sm:text-[17px]"
+          style={{ textShadow: "0 2px 14px rgba(8, 18, 28, 0.32)" }}
+        >
+          We’ll be back shortly. Existing families can sign in anytime.
+        </p>
+      </div>
+
+      {/* Quiet bottom bar */}
+      <footer className="relative z-10 mx-auto flex w-full max-w-[1360px] items-center justify-between px-6 py-6 text-[12.5px] text-white/65 sm:px-10">
+        <span>Recall · Private family memory archive</span>
+        <nav aria-label="Footer links" className="flex items-center gap-5">
+          <Link to="/privacy" className="transition-colors hover:text-white">
+            Privacy
+          </Link>
+          <Link to="/terms" className="transition-colors hover:text-white">
+            Terms
+          </Link>
+          <Link to="/login" className="font-medium text-white transition-opacity hover:opacity-80">
+            Log in
+          </Link>
+        </nav>
+      </footer>
     </div>
   );
 }
