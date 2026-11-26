@@ -43,19 +43,21 @@ function AdminLayoutDesktop() {
   const { data: channels } = useChannels();
   const { data: screen } = useScreenState();
 
-  // Warm lazy workspace chunks and primary queries once idle so switching tabs is instant.
+  // Warm lazy workspace chunks and all core queries immediately so switching tabs is instant.
   useEffect(() => {
     const cancelChunks = preloadWorkspaceChunks();
-    const timer = setTimeout(() => {
-      const opts = { staleTime: 120_000 };
-      void queryClient.prefetchQuery({ queryKey: ["people"], queryFn: () => api.get("/people"), ...opts });
-      void queryClient.prefetchQuery({ queryKey: ["missions"], queryFn: () => api.get("/missions"), ...opts });
-      void queryClient.prefetchQuery({ queryKey: ["nfc-cards"], queryFn: () => api.get("/nfc-cards"), ...opts });
-      void queryClient.prefetchQuery({ queryKey: ["settings"], queryFn: () => api.get("/settings"), ...opts });
-    }, 350);
+    const opts = { staleTime: 120_000 };
+    void queryClient.prefetchQuery({ queryKey: ["channels"], queryFn: () => api.get("/channels"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["people"], queryFn: () => api.get("/people"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["missions"], queryFn: () => api.get("/missions"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["nfc-cards"], queryFn: () => api.get("/nfc-cards"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["settings"], queryFn: () => api.get("/settings"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["streams", "content"], queryFn: () => api.get("/streams/content"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["streams", "engagement"], queryFn: () => api.get("/streams/engagement"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["streams", "device"], queryFn: () => api.get("/streams/device"), ...opts });
+    void queryClient.prefetchQuery({ queryKey: ["streams", "people"], queryFn: () => api.get("/streams/people"), ...opts });
     return () => {
       cancelChunks();
-      clearTimeout(timer);
     };
   }, [queryClient]);
 

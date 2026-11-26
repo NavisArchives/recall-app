@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth, type Role } from "@/context/AuthContext";
+import { RouteLoader } from "@/components/RouteLoader";
 
 /**
  * Route protection. This is a UX gate only — the backend independently
@@ -21,7 +22,7 @@ export function AuthGuard({
   const { hasDevice, signedIn, role, loading } = useAuth();
 
   if (loading) {
-    return <p className="flex h-full items-center justify-center text-fg-muted">Loading…</p>;
+    return <RouteLoader />;
   }
 
   /*

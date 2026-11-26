@@ -579,56 +579,47 @@ function MissionsDesktop() {
             point is that a label sits over its own column.
           */}
           {rows.length > 0 && (
-            <>
-              <div className="flex flex-none items-center gap-2">
-                {(
-                  [
-                    ["all", "All open", open.length],
-                    ["mine", "My missions", mine.length],
-                  ] as const
-                ).map(([key, label, count]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setScope(key)}
-                    data-active={view === key ? "true" : undefined}
-                    className="ws-filter-btn pressable"
-                  >
-                    {label} · {count}
-                  </button>
-                ))}
-              </div>
-
-              {/*
-                `ring-room` as well as `pr-1`: the scroller below carries both,
-                and its 3px of padding narrows the columns it lays out. Without
-                it the labels drifted 1-2px off their columns by the third one —
-                invisible alone, wrong the moment you look down a column edge.
-              */}
-              <div className="ring-room hidden flex-none grid-cols-3 gap-4 pr-1 md:grid">
-                <div className={`${CAPS} px-1`} style={{ color: "var(--accent-soft)" }}>
-                  IN PROGRESS · {inProgress.length}
-                </div>
-                <div className={`${CAPS} px-1`} style={{ color: "var(--fg-hint)" }}>
-                  SUGGESTED · {suggested.length}
-                </div>
-                <div className={`${CAPS} px-1`} style={{ color: "var(--fg-hint)" }}>
-                  DONE · {doneRows.length}
-                </div>
-              </div>
-            </>
+            <div className="flex flex-none items-center gap-2">
+              {(
+                [
+                  ["all", "All open", open.length],
+                  ["mine", "My missions", mine.length],
+                ] as const
+              ).map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setScope(key)}
+                  data-active={view === key ? "true" : undefined}
+                  className="ws-filter-btn pressable"
+                >
+                  {label} · {count}
+                </button>
+              ))}
+            </div>
           )}
-
-          <p
-            role="alert"
-            className="-my-3 h-5 flex-none text-sm text-destructive-soft"
-            style={{ visibility: error ? "visible" : "hidden" }}
-          >
-            {error || " "}
-          </p>
         </>
       }
     >
+      {error && (
+        <p role="alert" className="mb-3 flex-none text-sm text-destructive-soft">
+          {error}
+        </p>
+      )}
+
+      {rows.length > 0 && (
+        <div className="ring-room mb-3 hidden flex-none grid-cols-3 gap-4 pr-1 md:grid">
+          <div className={`${CAPS} px-1`} style={{ color: "var(--accent-soft)" }}>
+            IN PROGRESS · {inProgress.length}
+          </div>
+          <div className={`${CAPS} px-1`} style={{ color: "var(--fg-hint)" }}>
+            SUGGESTED · {suggested.length}
+          </div>
+          <div className={`${CAPS} px-1`} style={{ color: "var(--fg-hint)" }}>
+            DONE · {doneRows.length}
+          </div>
+        </div>
+      )}
       {adding && (
         <div
           className="ws-glass box-border grid flex-none gap-3 rounded-[22px] p-5 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
