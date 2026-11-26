@@ -54,17 +54,17 @@ export function ChannelTile({
   return (
     <Link
       to={to}
-      className="recall-card-enter pressable group relative flex h-[480px] w-[300px] flex-none snap-start flex-col justify-between overflow-hidden rounded-[26px] transition-transform duration-200 hover:-translate-y-1 xl:h-[520px] xl:w-[322px]"
+      className="recall-card-enter pressable group relative flex h-[395px] w-[285px] flex-none snap-start flex-col justify-between overflow-hidden rounded-[24px] transition-transform duration-200 hover:-translate-y-1 xl:h-[420px] xl:w-[300px]"
       style={{
         ["--enter-i" as string]: index,
-        background: "#101218",
+        background: "#232834",
         border: live
           ? "1.5px solid var(--accent)"
-          : "1px solid rgba(255, 255, 255, 0.14)",
-        boxShadow: "0 24px 54px rgba(6, 8, 13, 0.45)",
+          : "1px solid rgba(255, 255, 255, 0.2)",
+        boxShadow: "0 14px 36px rgba(6, 8, 13, 0.32)",
       }}
     >
-      {/* Full-bleed upper photograph fading seamlessly into deep obsidian bottom */}
+      {/* Full-bleed upper photograph fading seamlessly into lighter slate-gray bottom */}
       <div className="pointer-events-none absolute inset-0">
         {channel.cover_url ? (
           <img
@@ -72,10 +72,10 @@ export function ChannelTile({
             alt=""
             loading={index < 4 ? "eager" : "lazy"}
             decoding="async"
-            className="h-[72%] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="h-[68%] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="ws-glass flex h-[66%] w-full items-center justify-center">
+          <div className="ws-glass flex h-[62%] w-full items-center justify-center">
             <ImageIcon
               className="h-9 w-9"
               style={{ color: "rgba(var(--ink-cream),.28)" }}
@@ -84,13 +84,13 @@ export function ChannelTile({
           </div>
         )}
 
-        {/* Smooth atmospheric transition from photograph into obsidian lower panel */}
+        {/* Smooth atmospheric transition from photograph into slate-gray lower panel */}
         <div
           aria-hidden
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(12,13,18,0.28) 0%, rgba(12,13,18,0.04) 28%, rgba(13,14,19,0.72) 55%, rgba(13,14,19,0.97) 70%, #0d0e13 100%)",
+              "linear-gradient(180deg, rgba(20,24,32,0.22) 0%, rgba(20,24,32,0.03) 26%, rgba(28,33,44,0.74) 52%, rgba(30,35,46,0.96) 68%, #212632 100%)",
           }}
         />
       </div>

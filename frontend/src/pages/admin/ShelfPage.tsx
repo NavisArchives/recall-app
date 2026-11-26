@@ -122,17 +122,22 @@ function ShelfDesktop() {
           <PageHeader
             title="Memory Shelf"
             subtitle={
-              <>
-                {subject ? `${subject}'s archive` : "This archive"}
-                {!isLoading && !channelsFailed && (
-                  <>
-                    {" · "}
-                    {all.length} {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
-                    {photographs === 1 ? "photograph" : "photographs"}
-                    {!cardsUnread && <> · {carded.size} card-linked</>}
-                  </>
-                )}
-              </>
+              <span className="flex flex-col gap-0.5">
+                <span>
+                  Every numbered channel on {subject ? `${subject}'s` : "her"} living-room screen — photos, videos, and guides.
+                </span>
+                <span className="text-[12px]" style={{ color: "var(--fg-faint)" }}>
+                  {subject ? `${subject}'s archive` : "This archive"}
+                  {!isLoading && !channelsFailed && (
+                    <>
+                      {" · "}
+                      {all.length} {all.length === 1 ? "channel" : "channels"} · {photographs}{" "}
+                      {photographs === 1 ? "photograph" : "photographs"}
+                      {!cardsUnread && <> · {carded.size} card-linked</>}
+                    </>
+                  )}
+                </span>
+              </span>
             }
           />
 
@@ -207,7 +212,7 @@ function ShelfDesktop() {
           Max-content rows take their height from the tile, so overflow goes
           where it belongs: into this region's own scrollbar.
         */
-        <div className="scroll-thin scroll-fade-x -ml-2.5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-5 overflow-x-auto overflow-y-hidden pb-3 pl-2.5 pr-8 pt-0">
+        <div className="scroll-thin scroll-fade-x flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-5 overflow-x-auto overflow-y-hidden pb-3 pr-10 pt-1">
           {rows.map((channel, index) => (
             <ChannelTile
               key={channel.id}

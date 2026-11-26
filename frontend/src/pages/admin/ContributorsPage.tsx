@@ -294,15 +294,22 @@ export function ContributorsPage() {
           <PageHeader
             title="Contributors"
             subtitle={
-              <>
-                The people who feed {subject ? `${subject}'s` : "this"} archive
-                {!channelsPending && !channelsFailed && (
-                  <>
-                    {" · "}
-                    {photographs} {photographs === 1 ? "photograph" : "photographs"} between them
-                  </>
-                )}
-              </>
+              <span className="flex flex-col gap-0.5">
+                <span>
+                  Family members and carers invited to add memories and stories to{" "}
+                  {subject ? `${subject}'s` : "this"} archive.
+                </span>
+                <span className="text-[12px]" style={{ color: "var(--fg-faint)" }}>
+                  {contributors.length}{" "}
+                  {contributors.length === 1 ? "contributor" : "contributors"}
+                  {!channelsPending && !channelsFailed && (
+                    <>
+                      {" · "}
+                      {photographs} {photographs === 1 ? "photograph" : "photographs"} between them
+                    </>
+                  )}
+                </span>
+              </span>
             }
             actions={
               !isAdmin ? (

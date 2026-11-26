@@ -509,20 +509,17 @@ function MissionsDesktop() {
         <>
           <PageHeader
             title="Missions"
-            /*
-              "· 0 done this month" is a claim about what the family got
-              through, and it came from a list that had not loaded (M202).
-              The body of this page already consults `missionsState`; the
-              header did not, which is the same half-fix as Insights and the
-              Memory Shelf. The figure is the part a person reads.
-            */
             subtitle={
-              <>
-                Small, finishable tasks that keep the archive alive
-                {missionsState !== "loading" && missionsState !== "error" && (
-                  <> · {doneThisMonth} done this month</>
-                )}
-              </>
+              <span className="flex flex-col gap-0.5">
+                <span>
+                  Small, finishable tasks that keep the archive alive and growing together.
+                </span>
+                <span className="text-[12px]" style={{ color: "var(--fg-faint)" }}>
+                  {missionsState !== "loading" && missionsState !== "error"
+                    ? `${doneThisMonth} done this month · ${open.length} open`
+                    : "Loading missions…"}
+                </span>
+              </span>
             }
             actions={
               <div className="flex items-end gap-3.5">

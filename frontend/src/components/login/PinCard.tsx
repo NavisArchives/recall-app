@@ -38,11 +38,13 @@ export function PinCard({
         }}
       />
       <div className="ws-glass box-border w-full rounded-[28px] px-4 pb-8 pt-9 text-center sm:px-9">
-        {/* The face, framed — a thin ring with a little air, echoing the
-            claim card's headpiece. */}
+        {/* Modern rounded-square portrait frame */}
         <div
-          className="mx-auto flex w-fit items-center justify-center rounded-full p-1.5"
-          style={{ border: "1px solid rgba(var(--ink),.12)" }}
+          className="mx-auto flex w-fit items-center justify-center rounded-[24px] p-1.5"
+          style={{
+            background: "rgba(255, 255, 255, 0.08)",
+            border: "1px solid rgba(255, 255, 255, 0.2)",
+          }}
         >
           {avatar}
         </div>

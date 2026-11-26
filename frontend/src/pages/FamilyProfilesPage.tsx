@@ -86,9 +86,9 @@ function Face({
       style={{
         width: size,
         height: size,
-        ...((ring ?? person.role === "admin") ? { boxShadow: "0 0 0 4px var(--accent-tint)" } : {}),
+        ...((ring ?? person.role === "admin") ? { boxShadow: "0 0 0 3px var(--accent-tint)" } : {}),
       }}
-      className="flex-none rounded-full object-cover"
+      className="flex-none rounded-[18px] object-cover object-top"
     />
   );
 }
