@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { isDemoEmail } from "./demo.js";
 import { createHmac } from "node:crypto";
 import { env } from "../config/env.js";
 import { supabase } from "../config/supabase.js";
@@ -271,6 +272,15 @@ async function send(
    *
    * Refused before the transport is touched: no connection, no bounce.
    */
+  /*
+   * The public demo family's inbox gets nothing: its address is printed in a
+   * README, and nothing a visitor does may turn into mail in somebody's inbox.
+   */
+  if (isDemoEmail(to)) {
+    console.warn(`[email] refused -> ${redact(to)}: ${template} (demo family)`);
+    return { success: false, reason: "Disabled in the demo." };
+  }
+
   if (isUnroutable(to)) {
     const reason = "Refused: reserved domain that can never receive mail (RFC 2606).";
     console.warn(`[email] refused -> ${redact(to)}: ${template}`);

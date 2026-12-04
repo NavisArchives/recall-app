@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from "express";
+import { demoGuard } from "./middleware/demoGuard.js";
 import fs from "node:fs";
 import path from "node:path";
 import cors from "cors";
@@ -153,6 +154,8 @@ export function createApp() {
 
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
+  // The public demo family's limits (DEMO_FAMILY_EMAIL); a no-op without it.
+  app.use(demoGuard);
 
   app.use(
     rateLimit({

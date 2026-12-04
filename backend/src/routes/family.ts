@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { demoAdmin, demoEnabled, demoFamily } from "../services/demo.js";
 import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "node:crypto";
 import argon2 from "argon2";
@@ -330,6 +331,63 @@ familyRouter.post("/login", loginLimiter, async (req, res) => {
   }
 
   res.json({ ok: true, next: family.archive_id ? "/profiles" : "/owner" });
+});
+
+/**
+ * The public demo, in one click (no typing).
+ *
+ * Only when DEMO_FAMILY_EMAIL names a family: the demo family's session is
+ * opened and its first administrator is chosen, exactly as a password and a
+ * PIN would have done — the same session rows, the same cookie, the same
+ * eviction of another family's leftover keys. What that session may then
+ * change is decided by `demoGuard`, not here. No password is checked because
+ * the demo's password is public anyway; this route can only ever open the
+ * demo family, and returns 404 everywhere the demo is off.
+ */
+familyRouter.get("/demo", async (_req, res) => {
+  if (!demoEnabled()) return res.json({ enabled: false });
+  try {
+    const demo = await demoFamily();
+    res.json({ enabled: !!demo && demo.status === "active" });
+  } catch {
+    res.json({ enabled: false });
+  }
+});
+
+familyRouter.post("/demo", loginLimiter, async (req, res) => {
+  if (!demoEnabled()) return res.status(404).json({ error: "There is no demo here." });
+
+  let demo;
+  try {
+    demo = await demoFamily();
+  } catch (err) {
+    return fail(res, 503, "The demo is not available right now.", err);
+  }
+  if (!demo || demo.status !== "active") {
+    return res.status(404).json({ error: "The demo is not available right now." });
+  }
+
+  const admin = await demoAdmin(demo.archiveId);
+  if (!admin) return fail(res, 503, "The demo is not available right now.", { message: "no demo admin" });
+
+  const token = await openFamilySession(
+    res,
+    { id: demo.familyId, archive_id: demo.archiveId, session_version: demo.sessionVersion },
+    { userAgent: req.get("user-agent") ?? undefined }
+  );
+  const session = token ? await readFamilySession(token) : null;
+  if (!session) return fail(res, 500, "Could not open the demo.", { message: "session not opened" });
+
+  const elevated = await elevateSession(res, session, admin);
+  if (!elevated) return fail(res, 500, "Could not open the demo.", { message: "session not elevated" });
+
+  const staleDevice = readDevice(req);
+  res.clearCookie(PROFILE_COOKIE, { path: "/" });
+  if (staleDevice && staleDevice.archiveId !== demo.archiveId) {
+    res.clearCookie(DEVICE_COOKIE, { path: "/" });
+  }
+
+  res.json({ ok: true, next: LANDING_PATH.admin });
 });
 
 /**
