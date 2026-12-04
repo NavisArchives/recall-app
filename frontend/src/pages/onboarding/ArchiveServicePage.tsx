@@ -57,7 +57,7 @@ export function ArchiveServicePage() {
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
-                to="/request-invitation"
+                to="/archive-service/book"
                 className="inline-flex h-[46px] items-center gap-2 rounded-[12px] px-6 text-[14px] font-medium text-white transition-all hover:brightness-110"
                 style={{
                   background:
