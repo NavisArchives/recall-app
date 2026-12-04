@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Response } from "express";
-import archiver from "archiver";
+import { ZipArchive, type Archiver, type ZipEntryData } from "archiver";
 import { supabase } from "../config/supabase.js";
 import { openMedia } from "./mediaCache.js";
 import { CHANNEL_MEDIA_BUCKET, PROFILE_PICTURES_BUCKET } from "./media.js";
@@ -430,9 +430,9 @@ export function readmeText(subjectName: string, madeOn: string, counts: { channe
  * which is what "stream it, do not build it in memory" actually costs.
  */
 function appendAndWait(
-  archive: archiver.Archiver,
-  source: Parameters<archiver.Archiver["append"]>[0],
-  options: archiver.EntryData & { store?: boolean }
+  archive: Archiver,
+  source: Parameters<Archiver["append"]>[0],
+  options: ZipEntryData
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const done = (err?: Error) => {
@@ -467,7 +467,7 @@ export async function streamArchiveExport(
   const { subjectName, contributors, channels } = await gatherArchive(archiveId);
   const root = safeName(`${ROOT_PREFIX} ${subjectName}`, ROOT_PREFIX);
 
-  const archive = archiver("zip", { zlib: { level: 6 } });
+  const archive = new ZipArchive({ zlib: { level: 6 } });
   let failed = false;
   archive.on("error", (err: Error) => {
     failed = true;
