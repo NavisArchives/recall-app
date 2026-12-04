@@ -255,6 +255,9 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "components/admin/OverviewBento.tsx :: const all = channels ?? []": guarded(
     "`shelfUnread` (`channelsPending || channelsFailed`) gates `All ${all.length}`, the empty-shelf sentence and the no-featured-channel sentence (which says the channels are being read, or could not be read, instead of 'No channels in this archive yet')."
   ),
+  "components/nfc/NfcTagStudio.tsx :: const readers = snap?.readers ?? []": guarded(
+    "`online` (`bridge.connection === 'online'`, set by useNfcBridge only together with a fresh snapshot) gates all three `readers.length` sites: the reader picker, the status pill (else-branch of `!online`) and the empty-tag sentence (`online ? … : 'Start the local NFC bridge'`)."
+  ),
   "components/admin/OverviewBento.tsx :: const rows = missions ?? []": guarded(
     "`total`/`percent` only reach the screen through `missionsUnread ? '—' : …` at both render sites."
   ),

@@ -12,7 +12,9 @@
     "frontend:build:desktop": "VITE_BACKEND_URL= npm --prefix frontend run build -- --mode desktop",
     "desktop:dev": "npm --prefix desktop run dev",
     "desktop:build": "npm run frontend:build:desktop && npm --prefix desktop run build:mac",
-    "pi:build": "npm run frontend:build:desktop && npm --prefix desktop run build:pi"
+    "pi:build": "npm run frontend:build:desktop && npm --prefix desktop run build:pi",
+    "nfc:bridge": "python3 tools/nfc-bridge/server.py",
+    "nfc:test": "python3 -m unittest discover -s tools/nfc-bridge -p \"test_*.py\" -v"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

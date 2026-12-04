@@ -4,14 +4,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   AlertTriangle,
+  ArrowUpRight,
   Check,
   ChevronRight,
   Inbox,
+  LayoutDashboard,
   LogOut,
   MonitorSmartphone,
   Printer,
+  Radio,
   Receipt,
   Search,
+  Shield,
+  Users,
   X,
 } from "lucide-react";
 import { api, API_ORIGIN } from "@/lib/api";
@@ -19,6 +24,8 @@ import { useAuth } from "@/context/AuthContext";
 import { Wordmark } from "@/components/Wordmark";
 import { isGenuinelyMissing } from "@/lib/missingOrUnreachable";
 import { PostcardFront, PostcardBack } from "@/components/admin/PostcardPreview";
+import { NfcTagStudio, type QueuedNfcCardItem } from "@/components/nfc/NfcTagStudio";
+import { useNfcBridge } from "@/components/nfc/useNfcBridge";
 import { PaymentCell, type FamilyPayment } from "./PaymentCell";
 import { OwnerSignIn } from "./OwnerSignIn";
 import { StepUpDialog, TwoStepSignIn, needsStepUp, readStepUp } from "./OwnerSecurity";
@@ -444,7 +451,7 @@ function waited(since: string): string {
   return hours >= 1 ? `${hours}h` : "under an hour";
 }
 
-function Fulfilment() {
+function Fulfilment({ onProgramNfc }: { onProgramNfc: (channel: string) => void }) {
   const queryClient = useQueryClient();
   const [failing, setFailing] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -561,6 +568,14 @@ function Fulfilment() {
                     <td className={`${CELL} font-mono text-fg-faint`}>{shipping || "—"}</td>
                     <td className={CELL}>
                       <div className="flex flex-wrap gap-1.5">
+                        {typeof c.channel?.number === "number" && (
+                          <QueueButton
+                            onClick={() => onProgramNfc(String(c.channel!.number).padStart(2, "0"))}
+                            busy={false}
+                          >
+                            Program NFC
+                          </QueueButton>
+                        )}
                         {(c.state === "queued" || c.state === "printing" || c.state === "failed") && (
                           <QueueButton onClick={() => setPrinting(c.id)} busy={false}>
                             Print
@@ -1033,7 +1048,7 @@ function ExportArchiveButton({
 
 /* ────────────────────────────────────────────────────────────── the console */
 
-type Tab = "overview" | "families" | "door" | "fulfilment" | "hardware" | "security";
+type Tab = "overview" | "families" | "door" | "fulfilment" | "nfc" | "hardware" | "security";
 type FamilyFilter = "all" | "active" | "invoiced" | "noscreen" | "quiet";
 
 /** A family that has not been used for this long is worth a phone call. */
@@ -1050,11 +1065,73 @@ function daysSince(at: string | null | undefined): number | null {
 const TAB_LABEL: Record<Tab, string> = {
   overview: "Overview",
   families: "Families",
-  door: "Door",
-  fulfilment: "Postcards",
+  door: "Requests",
+  fulfilment: "Fulfilment",
+  nfc: "NFC Studio",
   hardware: "Hardware",
   security: "Security",
 };
+
+const TAB_ICON: Record<Tab, React.ReactNode> = {
+  overview: <LayoutDashboard size={14} strokeWidth={1.8} aria-hidden />,
+  families: <Users size={14} strokeWidth={1.8} aria-hidden />,
+  door: <Inbox size={14} strokeWidth={1.8} aria-hidden />,
+  fulfilment: <Printer size={14} strokeWidth={1.8} aria-hidden />,
+  nfc: <Radio size={14} strokeWidth={1.8} aria-hidden />,
+  hardware: <MonitorSmartphone size={14} strokeWidth={1.8} aria-hidden />,
+  security: <Shield size={14} strokeWidth={1.8} aria-hidden />,
+};
+
+const TAB_HEADER: Record<Tab, { title: string; subtitle: string }> = {
+  overview: {
+    title: "Operations Overview",
+    subtitle: "Live platform health, what needs your attention, and quick operational tools.",
+  },
+  families: {
+    title: "Families",
+    subtitle: "Every archive on the platform — status, pairing, billing, and exports (metadata only, never family content).",
+  },
+  door: {
+    title: "Access Requests & Invitations",
+    subtitle: "Review incoming invitation requests and send founding invites directly.",
+  },
+  fulfilment: {
+    title: "Card & Postcard Fulfilment",
+    subtitle: "Print postcards, program connected NFC cards, and track postal dispatch.",
+  },
+  nfc: {
+    title: "NFC Tag Studio",
+    subtitle: "Read, inspect, write, rewrite, and erase physical NFC tags with your Mac USB PC/SC reader.",
+  },
+  hardware: {
+    title: "Hardware Requests",
+    subtitle: "Displays, readers, docks, and hubs requested by families.",
+  },
+  security: {
+    title: "Owner Security",
+    subtitle: "Two-step sign-in (TOTP) and step-up verification for sensitive owner actions.",
+  },
+};
+
+function SectionHeader({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="font-serif text-[26px] leading-[1.15] tracking-[-0.015em]">{title}</h1>
+        <p className="mt-1 text-[13px] text-fg-muted">{subtitle}</p>
+      </div>
+      {action && <div className="flex items-center gap-2">{action}</div>}
+    </div>
+  );
+}
 
 const PLAN_LABEL: Record<FamilyPayment["state"], string> = {
   none: "Not invoiced",
@@ -1539,6 +1616,7 @@ function FamiliesPanel({
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Show">
           {(Object.keys(FILTER_LABEL) as FamilyFilter[]).map((f) => {
             const active = f === filter;
+            const n = families.filter((row) => passes(row, f)).length;
             return (
               <button
                 key={f}
@@ -1546,14 +1624,20 @@ function FamiliesPanel({
                 role="radio"
                 aria-checked={active}
                 onClick={() => onFilter(f)}
-                className="rounded-full px-3 py-[7px] text-[12.5px] leading-none transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-[7px] text-[12.5px] leading-none transition-colors"
                 style={{
                   border: `1px solid ${active ? "var(--accent)" : "var(--owner-line)"}`,
                   background: active ? "var(--accent-tint)" : undefined,
                   color: active ? "var(--accent-on-tint)" : undefined,
                 }}
               >
-                {FILTER_LABEL[f]}
+                <span>{FILTER_LABEL[f]}</span>
+                <span
+                  className="font-mono text-[10.5px] opacity-70"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {n}
+                </span>
               </button>
             );
           })}
@@ -1679,6 +1763,7 @@ export function OwnerDashboard() {
   const [tab, setTab] = useState<Tab>("overview");
   const [filter, setFilter] = useState<FamilyFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [nfcPreloadChannel, setNfcPreloadChannel] = useState<string | null>(null);
 
   const {
     data: health,
@@ -1708,6 +1793,7 @@ export function OwnerDashboard() {
     is asked for until the door has been answered.
   */
   const behindDoor = signedIn && isSuccess;
+  const nfcBridge = useNfcBridge(behindDoor);
   const door = useQuery({
     queryKey: ["owner", "door"],
     queryFn: () => api.get<{ requests: DoorRequest[]; invitations: FoundingInvitation[] }>("/owner/door"),
@@ -1726,6 +1812,23 @@ export function OwnerDashboard() {
     staleTime: 0,
     enabled: behindDoor,
   });
+
+  const queuedNfcCards: QueuedNfcCardItem[] = queue.isSuccess
+    ? queue.data.cards
+        .filter((c) => c.state === "queued" || c.state === "printing")
+        .map((c) => ({
+          id: c.id,
+          label: c.channel?.title ?? (c.kind === "postcard" ? "Postcard" : "Connected card"),
+          familyName: c.deliver_to?.name ?? c.recipient?.name ?? c.sender?.name ?? "Family",
+          channelNumber: typeof c.channel?.number === "number" ? c.channel.number : null,
+          channelTitle: c.channel?.title ?? null,
+        }))
+    : [];
+
+  function openNfcStudioWithChannel(channel: string) {
+    setNfcPreloadChannel(channel);
+    setTab("nfc");
+  }
 
   /*
     Written plainly rather than inside a `useMemo`, on purpose: the
@@ -1975,8 +2078,8 @@ export function OwnerDashboard() {
       {/* `z-20`: the colour menu drops out of this header over the body
           region below, which is positioned and painted later — without a
           stacking order the body's cards drew over the menu's tail. */}
-      <header className="relative z-20 flex flex-none flex-wrap items-center gap-3 px-5 pt-4 md:px-8 md:pt-5">
-        <div className="flex items-baseline gap-3">
+      <header className="relative z-20 flex flex-none flex-wrap items-center gap-2.5 px-5 pt-4 md:px-8 md:pt-5 xl:flex-nowrap">
+        <div className="flex flex-none items-baseline gap-2.5">
           <Wordmark size={17} style={{ color: "var(--cream)" }} />
           <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-faint">Platform</span>
         </div>
@@ -1988,7 +2091,7 @@ export function OwnerDashboard() {
         <nav
           role="tablist"
           aria-label="Console"
-          className="scroll-thin order-last flex w-full items-center gap-[2px] overflow-x-auto rounded-full p-1 md:order-none md:mx-auto md:w-auto"
+          className="scroll-thin order-last flex w-full items-center gap-[2px] overflow-x-auto rounded-full p-1 xl:order-none xl:mx-auto xl:w-auto"
           style={{ background: "var(--owner-card)", border: "1px solid var(--owner-line)" }}
         >
           {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
@@ -1998,14 +2101,15 @@ export function OwnerDashboard() {
               role="tab"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className="owner-tab flex flex-none items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[13px] leading-none transition-colors"
+              className="owner-tab flex flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[12.5px] leading-none transition-colors 2xl:px-3"
             >
-              {TAB_LABEL[t]}
+              {TAB_ICON[t]}
+              <span>{TAB_LABEL[t]}</span>
               {badge[t] !== undefined && (
                 <span
                   className="rounded-full px-1.5 py-[2px] font-mono text-[9.5px] leading-none"
                   style={{
-                    background: tab === t ? "rgba(0,0,0,.12)" : "var(--owner-card-strong)",
+                    background: tab === t ? "rgba(0,0,0,.14)" : "var(--owner-card-strong)",
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
@@ -2016,7 +2120,46 @@ export function OwnerDashboard() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-none items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab("nfc")}
+            title={
+              nfcBridge.connection === "online"
+                ? nfcBridge.snapshot?.activeReader
+                  ? `NFC Reader connected: ${nfcBridge.snapshot.activeReader}`
+                  : "NFC Bridge online — plug in a USB PC/SC reader"
+                : "Open NFC Studio to start the local Mac NFC bridge"
+            }
+            className="pressable hidden h-[38px] items-center gap-2 rounded-full px-3 text-[12px] leading-none lg:inline-flex"
+            style={{
+              border: "1px solid var(--owner-line)",
+              background: nfcBridge.snapshot?.cardPresent ? "var(--accent-tint)" : "var(--owner-card)",
+              color: nfcBridge.snapshot?.cardPresent ? "var(--accent-on-tint)" : undefined,
+            }}
+          >
+            <span
+              aria-hidden
+              className="h-2 w-2 rounded-full"
+              style={{
+                background:
+                  nfcBridge.connection === "online"
+                    ? nfcBridge.snapshot?.activeReader
+                      ? "var(--on-live, #8fd3a3)"
+                      : "#d8a33c"
+                    : "var(--fg-faint)",
+              }}
+            />
+            <span>
+              {nfcBridge.connection === "online"
+                ? nfcBridge.snapshot?.cardPresent
+                  ? "Tag on reader"
+                  : nfcBridge.snapshot?.activeReader
+                    ? "NFC Ready"
+                    : "No Reader"
+                : "NFC Bridge"}
+            </span>
+          </button>
           <ThemeMenu theme={theme} onChoose={chooseTheme} />
           {/* A way out (M68): the page is unlinked by design, which is about
               how you arrive; it must not leave its one user in a room with
@@ -2034,87 +2177,180 @@ export function OwnerDashboard() {
       </header>
 
       {/* ── the body: one region scrolls, never the page ──────────────── */}
-      <div className="scroll-thin relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5 md:px-8">
-        {tab === "overview" && (
-          <div className="flex flex-col gap-4">
-            {/*
-              The figures the owner asked for by name — "the active families,
-              how many memories are created, how many subscriptions" — then the
-              database light, then errors as a quieter fifth.
-            */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-              <Tile label="FAMILIES" state={healthState} value={num(health?.families)} />
-              <Tile label="MEMORIES" state={healthState} value={num(health?.memories)} />
-              <Tile
-                label="SUBSCRIPTIONS"
-                state={healthState}
-                value={num(health?.subscriptions)}
-                // Zero is the truth, not a failure: no plan exists to subscribe
-                // to yet. Said out loud so the number does not read as broken.
-                note={health?.subscriptions === 0 ? "No plans yet" : null}
-              />
-              <Tile
-                /*
-                 * Four outcomes, and "still asking" is one of them (M68). A
-                 * probe that never answered is grey, not red: red is reserved
-                 * for a database that actually said something bad.
-                 */
-                label="DATABASE"
-                state={
-                  isLoadingHealth || healthUnavailable
-                    ? "idle"
-                    : health?.database === "up"
-                      ? "ok"
-                      : health?.database === "error"
-                        ? "warn"
-                        : "bad"
-                }
-                value={
-                  isLoadingHealth
-                    ? "Checking…"
-                    : healthUnavailable
-                      ? // "Could not check" — not "No answer" (M191): a load
-                        // that did not arrive is not an answer.
-                        "Could not check"
+      <div className="scroll-thin relative min-h-0 flex-1 overflow-y-auto px-5 pb-10 pt-6 md:px-8">
+        <div className="mx-auto flex min-h-full max-w-[1380px] flex-col">
+          <SectionHeader
+            title={TAB_HEADER[tab].title}
+            subtitle={TAB_HEADER[tab].subtitle}
+            action={
+              tab === "overview" ? (
+                <button
+                  type="button"
+                  onClick={() => setTab("nfc")}
+                  className="pressable inline-flex h-[38px] items-center gap-2 rounded-full px-4 text-[13px] font-medium"
+                  style={{ background: "var(--chip-on)", color: "var(--on-chip-on)" }}
+                >
+                  <Radio size={14} strokeWidth={2} />
+                  Open NFC Studio
+                </button>
+              ) : tab === "fulfilment" ? (
+                <button
+                  type="button"
+                  onClick={() => setTab("nfc")}
+                  className="pressable inline-flex h-[36px] items-center gap-2 rounded-full px-4 text-[12.5px]"
+                  style={{ border: "1px solid var(--owner-line)", background: "var(--owner-card)" }}
+                >
+                  <Radio size={13.5} />
+                  Program NFC Tags
+                </button>
+              ) : undefined
+            }
+          />
+
+          {tab === "overview" && (
+            <div className="flex flex-col gap-4">
+              {/*
+                The figures the owner asked for by name — "the active families,
+                how many memories are created, how many subscriptions" — then the
+                database light, then errors as a quieter fifth.
+              */}
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+                <Tile label="FAMILIES" state={healthState} value={num(health?.families)} />
+                <Tile label="MEMORIES" state={healthState} value={num(health?.memories)} />
+                <Tile
+                  label="SUBSCRIPTIONS"
+                  state={healthState}
+                  value={num(health?.subscriptions)}
+                  // Zero is the truth, not a failure: no plan exists to subscribe
+                  // to yet. Said out loud so the number does not read as broken.
+                  note={health?.subscriptions === 0 ? "No plans yet" : null}
+                />
+                <Tile
+                  /*
+                   * Four outcomes, and "still asking" is one of them (M68). A
+                   * probe that never answered is grey, not red: red is reserved
+                   * for a database that actually said something bad.
+                   */
+                  label="DATABASE"
+                  state={
+                    isLoadingHealth || healthUnavailable
+                      ? "idle"
                       : health?.database === "up"
-                        ? "Reachable"
+                        ? "ok"
                         : health?.database === "error"
-                          ? "Errors"
-                          : health
-                            ? "Unreachable"
-                            : "No answer"
-                }
-                note={health?.detail ?? null}
-              />
-              <Tile
-                label="ERRORS · 24H"
-                state={!health?.errors_24h ? healthState : health.errors_24h > 10 ? "bad" : "warn"}
-                value={num(health?.errors_24h)}
-              />
+                          ? "warn"
+                          : "bad"
+                  }
+                  value={
+                    isLoadingHealth
+                      ? "Checking…"
+                      : healthUnavailable
+                        ? // "Could not check" — not "No answer" (M191): a load
+                          // that did not arrive is not an answer.
+                          "Could not check"
+                        : health?.database === "up"
+                          ? "Reachable"
+                          : health?.database === "error"
+                            ? "Errors"
+                            : health
+                              ? "Unreachable"
+                              : "No answer"
+                  }
+                  note={health?.detail ?? null}
+                />
+                <Tile
+                  label="ERRORS · 24H"
+                  state={!health?.errors_24h ? healthState : health.errors_24h > 10 ? "bad" : "warn"}
+                  value={num(health?.errors_24h)}
+                />
+              </div>
+
+              {/* Quick operational launchers */}
+              <div className="grid gap-3 md:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => setTab("nfc")}
+                  className="owner-card pressable flex items-center justify-between gap-4 p-4 text-left transition-colors hover:bg-[var(--owner-card-strong)]"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">NFC STUDIO</p>
+                    <p className="mt-1 text-[14.5px] font-medium">Read &amp; rewrite NFC tags</p>
+                    <p className="mt-0.5 text-[12px] text-fg-muted">
+                      {nfcBridge.connection === "online"
+                        ? nfcBridge.snapshot?.activeReader
+                          ? `Reader ready · ${nfcBridge.snapshot.activeReader}`
+                          : "Bridge online — plug in USB reader"
+                        : "Start local bridge to program NTAG cards"}
+                    </p>
+                  </div>
+                  <ArrowUpRight size={17} className="flex-none text-fg-faint" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("door")}
+                  className="owner-card pressable flex items-center justify-between gap-4 p-4 text-left transition-colors hover:bg-[var(--owner-card-strong)]"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">INVITATIONS</p>
+                    <p className="mt-1 text-[14.5px] font-medium">Invite a new family</p>
+                    <p className="mt-0.5 text-[12px] text-fg-muted">
+                      {badge.door !== undefined
+                        ? `${badge.door} request${badge.door === 1 ? "" : "s"} waiting at the door`
+                        : "Send a founding invite link directly"}
+                    </p>
+                  </div>
+                  <ArrowUpRight size={17} className="flex-none text-fg-faint" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("fulfilment")}
+                  className="owner-card pressable flex items-center justify-between gap-4 p-4 text-left transition-colors hover:bg-[var(--owner-card-strong)]"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] tracking-[0.16em] text-fg-faint">FULFILMENT</p>
+                    <p className="mt-1 text-[14.5px] font-medium">Print postcards &amp; ship cards</p>
+                    <p className="mt-0.5 text-[12px] text-fg-muted">
+                      {badge.fulfilment !== undefined
+                        ? `${badge.fulfilment} item${badge.fulfilment === 1 ? "" : "s"} in flight`
+                        : "Check cards waiting to be dispatched"}
+                    </p>
+                  </div>
+                  <ArrowUpRight size={17} className="flex-none text-fg-faint" />
+                </button>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+                <NeedsYou needs={needs} allRead={allRead} />
+                <RecentEvents enabled={behindDoor} />
+              </div>
+
+              <p className="px-1 text-[12px] leading-[1.6] text-fg-faint">
+                Information only — no archive&apos;s contents are reachable from this console (M55).
+                Plans are manual invoices: issue, mark paid, pause, close.
+              </p>
             </div>
+          )}
 
-            <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-              <NeedsYou needs={needs} allRead={allRead} />
-              <RecentEvents enabled={behindDoor} />
+          {tab === "families" && (
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <FamiliesPanel families={families} filter={filter} onFilter={setFilter} onOpen={(f) => setOpenId(f.family_id)} />
             </div>
+          )}
 
-            <p className="px-1 text-[12px] leading-[1.6] text-fg-faint">
-              Information only — no archive's contents are reachable from this console (M55). Storage
-              is not recorded yet. Plans are manual invoices: issue, mark paid, pause, close.
-            </p>
-          </div>
-        )}
-
-        {tab === "families" && (
-          <div className="flex h-full min-h-0 flex-col gap-3">
-            <FamiliesPanel families={families} filter={filter} onFilter={setFilter} onOpen={(f) => setOpenId(f.family_id)} />
-          </div>
-        )}
-
-        {tab === "door" && <Doorstep />}
-        {tab === "fulfilment" && <Fulfilment />}
-        {tab === "hardware" && <DeviceRequests />}
-        {tab === "security" && <TwoStepSignIn />}
+          {tab === "door" && <Doorstep />}
+          {tab === "fulfilment" && <Fulfilment onProgramNfc={openNfcStudioWithChannel} />}
+          {tab === "nfc" && (
+            <NfcTagStudio
+              bridge={nfcBridge}
+              initialChannel={nfcPreloadChannel}
+              queuedCards={queuedNfcCards}
+            />
+          )}
+          {tab === "hardware" && <DeviceRequests />}
+          {tab === "security" && <TwoStepSignIn />}
+        </div>
       </div>
 
       {opened && <FamilyDrawer family={opened} onClose={() => setOpenId(null)} />}
