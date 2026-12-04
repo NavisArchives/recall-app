@@ -1,3 +1,4 @@
+import { showNotice } from "./notice";
 const backendUrl = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:4000";
 
 /**
@@ -56,6 +57,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     if (typeof body.code === "string") {
       (error as Error & { code?: string }).code = body.code;
     }
+    // The public demo's refusals are a passing toast, not a failure page.
+    if (body.code === "demo_disabled") showNotice(body.error ?? "Disabled in the demo.");
     /*
       The status travels with the refusal (M201).
 

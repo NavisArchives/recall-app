@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { api } from "@/lib/api";
 import { Wordmark } from "@/components/Wordmark";
 
 const INK = "#181715";
@@ -12,7 +13,7 @@ const DOOR_PHOTO = "/site/login-horizon.jpg";
 
 export function SignInPage() {
   const navigate = useNavigate();
-  const { signInFamily } = useAuth();
+  const { signInFamily, signInDemo } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +22,35 @@ export function SignInPage() {
   const [reveal, setReveal] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
   const [code, setCode] = useState("");
+
+  /*
+   * The public demo, when this server has one (DEMO_FAMILY_EMAIL). Asked, not
+   * assumed: a family's own server shows no demo button at all.
+   */
+  const [demoAvailable, setDemoAvailable] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api
+      .get<{ enabled: boolean }>("/family/demo")
+      .then((res) => live && setDemoAvailable(res.enabled === true))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function handleDemo() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { next } = await signInDemo();
+      navigate(next || "/admin", { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The demo is not available right now.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -218,7 +248,18 @@ export function SignInPage() {
                 </p>
               )}
 
-              <div className="mt-2 flex justify-end">
+              <div className="mt-2 flex flex-wrap items-center justify-end gap-2.5">
+                {demoAvailable && (
+                  <button
+                    type="button"
+                    onClick={handleDemo}
+                    disabled={busy}
+                    className="pressable h-[40px] rounded-full px-6 text-[14px] font-medium transition-colors hover:bg-black/5 disabled:opacity-45"
+                    style={{ color: INK, border: "1px solid rgba(24, 23, 21, 0.22)" }}
+                  >
+                    Try the demo
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={busy}

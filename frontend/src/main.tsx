@@ -1,3 +1,4 @@
+import { NoticeToast } from "@/components/NoticeToast";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -43,6 +44,7 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <DisplayProvider>
           <App />
+          <NoticeToast />
           </DisplayProvider>
         </AuthProvider>
       </BrowserRouter>

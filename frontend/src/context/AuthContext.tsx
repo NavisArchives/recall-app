@@ -69,6 +69,8 @@ interface AuthContextValue {
    * `code: "needs_code"`; the page then shows the field and sends it here.
    */
   signInFamily: (email: string, password: string, code?: string) => Promise<{ next: string }>;
+  /** The public demo family, opened in one click (no password, no PIN typed). */
+  signInDemo: () => Promise<{ next: string }>;
   /**
    * The same family credential, electing this machine as the family screen
    * (M111). Different from `signInFamily` in kind, not degree: this pairs the
@@ -158,6 +160,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh]
   );
 
+  const signInDemo = useCallback(async () => {
+    const res = await api.post<{ ok: true; next: string }>("/family/demo");
+    await refresh();
+    return { next: res.next };
+  }, [refresh]);
+
   const pairingAdmins = useCallback(async (email: string, password: string) => {
     const res = await api.post<{ admins: PairingAdmin[] }>("/family/pair-screen/admins", {
       email,
@@ -246,6 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       refresh,
       signInFamily,
+      signInDemo,
       pairingAdmins,
       pairScreen,
       completeScreenReplacement,
@@ -253,7 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       switchProfile,
       signOut,
     }),
-    [state, loading, refresh, signInFamily, pairingAdmins, pairScreen, completeScreenReplacement, unlockProfile, switchProfile, signOut]
+    [state, loading, refresh, signInFamily, signInDemo, pairingAdmins, pairScreen, completeScreenReplacement, unlockProfile, switchProfile, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
