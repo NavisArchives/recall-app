@@ -199,7 +199,9 @@ export function createApp() {
   if (staticDir && fs.existsSync(path.join(staticDir, "index.html"))) {
     app.use(express.static(staticDir, { maxAge: "1h" }));
     app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
-      res.sendFile(path.join(staticDir, "index.html"));
+      // `root`, not an absolute path: send refuses any absolute path with a
+      // dot-folder in it (an install under ~/.something), so deep links 404'd.
+      res.sendFile("index.html", { root: staticDir });
     });
   }
 
