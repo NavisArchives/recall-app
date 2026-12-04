@@ -177,7 +177,11 @@ export function MobileShell() {
         /* `mobile-shell` scopes the phone's corner radii and date-field
            rules in index.css to this tree alone. */
         className="mobile-shell admin-contrast relative flex h-dvh flex-col overflow-hidden"
-        style={{ background: "var(--ground)" }}
+        /* clip, not just hidden: the blurred backdrop bleeds 48px past the
+           edges, and a hidden-overflow box can still be scrolled by focus —
+           tapping a button slid the whole shell sideways. Browsers without
+           `clip` keep the class's `hidden`. */
+        style={{ background: "var(--ground)", overflow: "clip" }}
       >
         {frosted && backdropUrl && (
           <div

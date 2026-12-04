@@ -82,6 +82,9 @@ function AdminLayoutDesktop() {
       className="admin-contrast relative flex h-dvh flex-col overflow-hidden"
       style={{
         background: "var(--ground)",
+        // As MobileShell: the backdrop bleeds past the edges, and only `clip`
+        // stops focus from scrolling a hidden-overflow box sideways.
+        overflow: "clip",
       }}
     >
       {/* Living blurred photograph backdrop + dark legibility scrim (Frosted mode) */}
