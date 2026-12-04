@@ -2,6 +2,25 @@
 
 NFC-triggered memory archive for dementia care. French, Dutch and English (see the project rules, Languages).
 
+## Try it
+
+A demo family is open to anyone with this page: the Lemaire family, whose archive is about **Christine Lemaire**, with seven channels.
+
+- One click: open the sign-in page and press **Try the demo**. It opens the workspace as Anne Lemaire, Christine's daughter and the family's administrator.
+- Or type it: email `demo@recall.family`, password `recall-demo-2026`, choose **Anne**, PIN `246810`.
+
+What you can do: everything a family does on its own shelf — browse and preview the channels (the preview is what Christine sees on her screen), edit a channel, add a small photograph (5 MB at most), reorder and caption, missions, NFC cards, onboarding pages.
+
+What the demo refuses, on the server, with a short "Disabled in the demo." notice: deleting anything, inviting or adding people, anything that sends email or post, passwords, PINs and roles, pairing a screen, settings, and the owner console. The family is rebuilt every night from `backend/scripts/demo/manifest.mjs`, so nothing you change lasts.
+
+For maintainers: the backend enables the demo only when `DEMO_FAMILY_EMAIL` is set (`backend/.env.example`). Build or reset the family with
+
+```bash
+cd backend && RECALL_TARGET=<project ref> node scripts/demo/demo-family.mjs
+```
+
+which touches only the family with that email and its storage objects. Its photographs are read from `backend/scripts/demo/photos/<channel folder>/` (placeholders where a file is missing).
+
 ## Structure
 
 ```
