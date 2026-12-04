@@ -15,9 +15,12 @@ import type { ChannelWithMedia } from "@/types";
 export function ChannelReadOnly({
   channel,
   embedded = false,
+  canEdit = false,
 }: {
   channel: ChannelWithMedia;
   embedded?: boolean;
+  /** The viewer may edit this channel: no "not yours to change" footnote. */
+  canEdit?: boolean;
 }) {
   const navigate = useNavigate();
   const { hasDevice } = useAuth();
@@ -97,10 +100,12 @@ export function ChannelReadOnly({
             </div>
           )}
 
-          <p className="mt-auto border-t border-white/[0.08] pt-4 text-[12.5px] leading-[1.6] text-fg-faint">
-            You can read everything here and show it on her screen. Changing it is
-            {author ? ` ${author}'s` : " an administrator's"} to do.
-          </p>
+          {!canEdit && (
+            <p className="mt-auto border-t border-white/[0.08] pt-4 text-[12.5px] leading-[1.6] text-fg-faint">
+              You can read everything here and show it on her screen. Changing it is
+              {author ? ` ${author}'s` : " an administrator's"} to do.
+            </p>
+          )}
         </aside>
 
         {/* Right: tall vertical editorial photo cards in a smooth horizontal strip */}

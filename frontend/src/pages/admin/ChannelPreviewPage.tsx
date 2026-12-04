@@ -29,7 +29,7 @@ import type { ChannelWithMedia } from "@/types";
 export function ChannelPreviewPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { hasDevice } = useAuth();
+  const { hasDevice, isAdmin, profile } = useAuth();
   const { setStatus } = useDisplay();
 
   useEffect(() => {
@@ -52,6 +52,8 @@ export function ChannelPreviewPage() {
 
   const number = channel ? String(channel.number).padStart(2, "0") : null;
   const author = channel?.created_by_name ?? channel?.author?.name;
+  // The same rule as the shelf (MobileShelf canEdit): admins, and whoever made it.
+  const canEdit = !!channel && (isAdmin || (!!profile?.id && channel.created_by === profile.id));
 
   return (
     <PageFrame
@@ -68,7 +70,10 @@ export function ChannelPreviewPage() {
           }
           actions={
             <div className="flex flex-wrap items-center gap-2.5">
-              {channel && (
+              {channel && canEdit && (
+                <GhostPill onClick={() => navigate(`/admin/edit-channel/${channel.id}`)}>Edit channel</GhostPill>
+              )}
+              {channel && !canEdit && (
                 <span
                   className="ws-chip inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px]"
                   style={{ color: "var(--fg-muted)" }}
@@ -102,7 +107,7 @@ export function ChannelPreviewPage() {
         </p>
       )}
 
-      {channel && <ChannelReadOnly channel={channel} embedded />}
+      {channel && <ChannelReadOnly channel={channel} embedded canEdit={canEdit} />}
     </PageFrame>
   );
 }
