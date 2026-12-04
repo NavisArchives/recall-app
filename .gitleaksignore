@@ -1,0 +1,6 @@
+# Test fixtures (a made-up screen code "ABCD-12345678"), not secrets.
+c692c9ffa258fe33d6b35e1e6fdec1a833aef9c6:backend/src/__tests__/signInHardening.test.ts:generic-api-key:241
+c692c9ffa258fe33d6b35e1e6fdec1a833aef9c6:backend/src/__tests__/signInHardening.test.ts:generic-api-key:1014
+c692c9ffa258fe33d6b35e1e6fdec1a833aef9c6:backend/src/__tests__/signInHardening.test.ts:generic-api-key:1036
+c692c9ffa258fe33d6b35e1e6fdec1a833aef9c6:backend/src/__tests__/signInHardening.test.ts:generic-api-key:1048
+560ac01110d81269739a16325e14e0669eab7065:backend/src/__tests__/pairScreen.test.ts:generic-api-key:347
