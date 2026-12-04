@@ -93,7 +93,7 @@ export function OurScreen() {
           }}
         />
         <img
-          src="/site/geraldine-11.jpg"
+          src="/site/sea-view.jpg"
           alt=""
           className="absolute block h-[112%] w-[112%] object-cover"
           style={{ inset: "-6%", filter: "blur(34px) saturate(1.06)", transform: "scale(1.08)" }}

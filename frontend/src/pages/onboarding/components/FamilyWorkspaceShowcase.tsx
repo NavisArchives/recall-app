@@ -39,7 +39,7 @@ const TABS: {
     contributor: "Recorded by Géraldine",
     cardStatus: "Plays automatically on Channel 11",
     previewText: "Record a short reassuring voice note from anywhere. She hears a familiar voice — never a synthetic assistant.",
-    image: "/site/geraldine-11.jpg",
+    image: "/site/sea-view.jpg",
     badge: "VOICE",
   },
   {
@@ -52,7 +52,7 @@ const TABS: {
     contributor: "Added by Géraldine",
     cardStatus: "Linked to printed card #07",
     previewText: "Turn a favourite family recipe into large, unhurried one-step-at-a-time screens with clear photographs.",
-    image: "/site/christine-window.jpg",
+    image: "/site/breakfast.jpg",
     badge: "RECIPE",
   },
   {
@@ -65,16 +65,16 @@ const TABS: {
     contributor: "Added by Andy",
     cardStatus: "Linked to kitchen card #14",
     previewText: "Gentle visual walkthroughs for everyday moments — making coffee, watering the plants, or locking up at night.",
-    image: "/site/geraldine-8.jpg",
+    image: "/site/room-terracotta.jpg",
     badge: "GUIDE",
   },
 ];
 
 const SHELF_CARDS = [
-  { num: "01", title: "Family Sundays", meta: "12 photos", src: "/site/geraldine-8.jpg", tab: "pictures" as ContentTab },
+  { num: "01", title: "Family Sundays", meta: "12 photos", src: "/site/sea-room.jpg", tab: "pictures" as ContentTab },
   { num: "03", title: "Summer in Sicily", meta: "9 photos", src: "/site/sicily.jpg", tab: "pictures" as ContentTab },
-  { num: "07", title: "Lemon cake recipe", meta: "3 steps", src: "/site/christine-window.jpg", tab: "recipes" as ContentTab },
-  { num: "11", title: "Voice from Géraldine", meta: "0:42 voice", src: "/site/geraldine-11.jpg", tab: "voice" as ContentTab },
+  { num: "07", title: "Lemon cake recipe", meta: "3 steps", src: "/site/breakfast.jpg", tab: "recipes" as ContentTab },
+  { num: "11", title: "Voice from Géraldine", meta: "0:42 voice", src: "/site/sea-view.jpg", tab: "voice" as ContentTab },
 ];
 
 /**

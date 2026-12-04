@@ -121,6 +121,33 @@ const FUNCTIONS = [
   },
 ];
 
+/**
+ * A founding invitation for one address, spent by create_household (032).
+ *
+ * Since 032 a signup needs one: without `p_founder_hash` the function refuses
+ * with `signup_refused` before it reaches anything else, which is how every
+ * household test in this file came to fail the first time it met a database.
+ * Minted once per address (one live invitation per email, by index) and
+ * remembered, so a race on one receipt races on one invitation too.
+ */
+const founders = new Map<string, string>();
+async function founderHash(email: string): Promise<string> {
+  const known = founders.get(email);
+  if (known) return known;
+  const token = randomBytes(32).toString("base64url");
+  // Mirrors services/inviteCodes.ts hashFounderToken: its own HMAC domain.
+  const hash = createHmac("sha256", process.env.CODE_PEPPER ?? "").update(`founder:${token}`).digest("hex");
+  const { error } = await supabase.from("founding_invitations").insert({
+    email,
+    note: "staging",
+    token_hash: hash,
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+  });
+  if (error) throw new Error(`founding invitation: ${error.message}`);
+  founders.set(email, hash);
+  return hash;
+}
+
 function receiptHash(receipt: string): string {
   // Mirrors services/inviteCodes.ts — the pepper keys the lookup.
   return createHmac("sha256", process.env.CODE_PEPPER ?? "")
@@ -249,6 +276,7 @@ suite("staging — the database itself", () => {
     for (const email of litter.emails) {
       await supabase.from("families").delete().eq("email", email);
       await supabase.from("email_verifications").delete().eq("email", email);
+      await supabase.from("founding_invitations").delete().eq("email", email);
     }
   });
 
@@ -286,6 +314,7 @@ suite("staging — the database itself", () => {
       });
       if (error) throw new Error(error.message);
       litter.emails.push(email);
+      await founderHash(email);
       return receipt;
     }
 
@@ -304,6 +333,7 @@ suite("staging — the database itself", () => {
         p_install_name: "staging browser",
         p_install_username: `web-${randomBytes(6).toString("hex")}`,
         p_install_secret: "$argon2id$staging",
+        p_founder_hash: founders.get(email),
         ...over,
       };
     }
@@ -394,22 +424,38 @@ suite("staging — the database itself", () => {
 
       // A username that already exists makes the *last* insert fail, after
       // the account, archive, settings, both people and the membership.
+      //
+      // Since 038 every installation belongs to an archive, so the occupier
+      // gets one of its own. Its insert is asserted: when it failed silently,
+      // nothing was taken, the household succeeded, and this test measured
+      // nothing.
       const taken = `web-${randomBytes(6).toString("hex")}`;
-      const { data: seed } = await supabase
-        .from("installations")
-        .insert({ name: "occupier", username: taken, secret_hash: "x" })
+      const subject = `Rollback${randomBytes(4).toString("hex")}`;
+      const { data: holder, error: holderError } = await supabase
+        .from("archives")
+        .insert({ name: "Staging occupier" })
         .select("id")
         .single();
+      expect(holderError).toBeNull();
+      litter.archives.push(holder!.id as string);
+      const { data: seed, error: seedError } = await supabase
+        .from("installations")
+        .insert({ name: "occupier", username: taken, secret_hash: "x", archive_id: holder!.id })
+        .select("id")
+        .single();
+      expect(seedError).toBeNull();
 
       const { error } = await supabase.rpc(
         "create_household",
-        args(email, receipt, { p_install_username: taken })
+        args(email, receipt, { p_install_username: taken, p_subject_name: subject })
       );
       expect(error).toBeTruthy();
 
       const [{ count: accounts }, { count: archives }] = await Promise.all([
         supabase.from("families").select("id", { count: "exact", head: true }).eq("email", email),
-        supabase.from("archives").select("id", { count: "exact", head: true }).eq("name", "Staging's archive"),
+        // Named for this test alone: other tests' households share
+        // "Staging's archive", and the safety net only clears them at the end.
+        supabase.from("archives").select("id", { count: "exact", head: true }).eq("name", `${subject}'s archive`),
       ]);
       expect(accounts).toBe(0);
       expect(archives).toBe(0);
@@ -455,6 +501,7 @@ suite("staging — the database itself", () => {
         p_install_name: "host browser",
         p_install_username: `web-${randomBytes(6).toString("hex")}`,
         p_install_secret: "x",
+        p_founder_hash: await founderHash(email),
       });
       const host = (Array.isArray(created) ? created[0] : created) as Record<string, string>;
       litter.archives.push(host.archive_id);
@@ -539,6 +586,7 @@ suite("staging — the database itself", () => {
         p_install_name: "browser",
         p_install_username: `web-${randomBytes(6).toString("hex")}`,
         p_install_secret: "x",
+        p_founder_hash: await founderHash(email),
       });
       if (error) throw new Error(error.message);
 
@@ -647,14 +695,15 @@ suite("staging — the database itself", () => {
       const [mine, theirs] = await Promise.all([household("mine"), household("theirs")]);
       const foreign = await shelfProfile(theirs.archive_id, "Not Yours");
 
-      // The invitation belongs to my archive; the person id does not.
-      const invite = await invitation(mine.archive_id, "cross@example.invalid", foreign);
-      const { error } = await accept(invite);
+      // The invitation belongs to my archive; the person id does not. Since
+      // 038 the database refuses that pairing outright (the composite key
+      // invitations(person_id, archive_id) -> people), so the invitation
+      // cannot even be written, let alone accepted.
+      await expect(invitation(mine.archive_id, "cross@example.invalid", foreign)).rejects.toThrow(
+        /invitations_person_id_fkey/
+      );
 
-      expect(error?.message).toContain("invitation_unavailable");
-
-      // And the transaction rolled back: their profile is untouched, and the
-      // invitation was not spent by the attempt.
+      // And their profile is untouched.
       const { data: untouched } = await supabase
         .from("people")
         .select("name, joined_at, pin_hash")

@@ -11,15 +11,15 @@ const ALBUM_PHOTOS = [
     meta: "AUGUST 1994 · ADDED BY ANDY",
   },
   {
-    src: "/site/christine-window.jpg",
+    src: "/site/room-terracotta.jpg",
     title: "Morning light at home",
-    caption: "Standing by the white curtains before breakfast.",
+    caption: "The terracotta room, just before breakfast.",
     meta: "SPRING 2024 · ADDED BY GÉRALDINE",
   },
   {
-    src: "/site/geraldine-8.jpg",
-    title: "Sunday on the terrace",
-    caption: "A quiet afternoon together after lunch.",
+    src: "/site/sea-room.jpg",
+    title: "The room by the sea",
+    caption: "A quiet afternoon looking out to sea.",
     meta: "JULY 2024 · ADDED BY ANDY",
   },
 ];
@@ -29,27 +29,27 @@ const GUIDE_STEPS = [
     step: 1,
     title: "Grandma's lemon cake",
     text: "Warm the oven to 180°C and butter the round tin on the counter.",
-    src: "/site/christine-window.jpg",
+    src: "/site/breakfast.jpg",
   },
   {
     step: 2,
     title: "Grandma's lemon cake",
     text: "Whisk three eggs with sugar and grated lemon zest until pale and light.",
-    src: "/site/geraldine-7.jpg",
+    src: "/site/her-painting.jpg",
   },
   {
     step: 3,
     title: "Grandma's lemon cake",
     text: "Fold in the flour slowly, pour into the tin, and bake for thirty-five minutes.",
-    src: "/site/geraldine-11.jpg",
+    src: "/site/sunflower-wall.jpg",
   },
 ];
 
 const OVERVIEW_CHANNELS = [
-  { num: "01", title: "Family Sundays", type: "album", src: "/site/geraldine-8.jpg" },
+  { num: "01", title: "Family Sundays", type: "album", src: "/site/sea-room.jpg" },
   { num: "03", title: "Summer in Sicily", type: "album", src: "/site/sicily.jpg", active: true },
-  { num: "07", title: "Lemon cake recipe", type: "step by step", src: "/site/christine-window.jpg" },
-  { num: "11", title: "Voice from Géraldine", type: "voice message", src: "/site/geraldine-11.jpg" },
+  { num: "07", title: "Lemon cake recipe", type: "step by step", src: "/site/breakfast.jpg" },
+  { num: "11", title: "Voice from Géraldine", type: "voice message", src: "/site/sea-view.jpg" },
 ];
 
 const WAVE_HEIGHTS = [34, 62, 48, 86, 70, 96, 58, 82, 44, 92, 68, 52, 76, 40, 64, 88, 50, 72];
@@ -94,7 +94,7 @@ export function RealDisplayFrame({
       : mode === "guide"
         ? activeStep.src
         : mode === "voice"
-          ? "/site/geraldine-11.jpg"
+          ? "/site/sea-view.jpg"
           : mode === "home"
             ? "/site/sicily.jpg"
             : null;
@@ -444,8 +444,8 @@ export function RealDisplayFrame({
             <div className="flex w-full max-w-[78%] flex-col items-center text-center">
               <div className="flex items-center gap-3.5">
                 <img
-                  src="/site/geraldine-11.jpg"
-                  alt="Géraldine"
+                  src="/site/sunflower-wall.jpg"
+                  alt=""
                   className="h-11 w-11 rounded-full object-cover ring-2 ring-[#e29a68]/60 sm:h-14 sm:w-14"
                 />
                 <div className="text-left">

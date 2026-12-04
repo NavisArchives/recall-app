@@ -83,7 +83,7 @@ export function ArchiveServicePage() {
             <div className="pub-luxe-card-featured overflow-hidden rounded-[24px] p-5">
               <div className="overflow-hidden rounded-[16px]">
                 <img
-                  src="/site/christine-window.jpg"
+                  src="/site/room-terracotta.jpg"
                   alt="Digitised family photograph with preserved story context"
                   className="block h-[260px] w-full object-cover sm:h-[290px]"
                 />
