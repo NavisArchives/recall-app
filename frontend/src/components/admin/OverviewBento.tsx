@@ -170,7 +170,11 @@ export function OverviewBento() {
             <p className="mt-4 text-[14px]" style={{ color: "var(--fg-soft)" }}>
               {screenFailed
                 ? "We cannot reach the screen just now."
-                : "No channels in this archive yet."}
+                : channelsFailed
+                  ? "The channels could not be read just now."
+                  : channelsPending
+                    ? "Reading the channels…"
+                    : "No channels in this archive yet."}
             </p>
           )}
 

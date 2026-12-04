@@ -252,6 +252,9 @@ const CLASSIFIED: Record<string, { verdict: Verdict; why: string }> = {
   "components/admin/OverviewBento.tsx :: (cards ?? []).length": guarded(
     "`cardsUnread` replaces the whole 'n of m linked' line with a sentence saying the cards could not be read."
   ),
+  "components/admin/OverviewBento.tsx :: const all = channels ?? []": guarded(
+    "`shelfUnread` (`channelsPending || channelsFailed`) gates `All ${all.length}`, the empty-shelf sentence and the no-featured-channel sentence (which says the channels are being read, or could not be read, instead of 'No channels in this archive yet')."
+  ),
   "components/admin/OverviewBento.tsx :: const rows = missions ?? []": guarded(
     "`total`/`percent` only reach the screen through `missionsUnread ? '—' : …` at both render sites."
   ),
