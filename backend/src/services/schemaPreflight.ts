@@ -27,6 +27,7 @@ import {
   OWNER_SECOND_FACTOR_COLUMNS,
   OWNER_AUDIT_COLUMNS,
   PIN_COUNTER_COLUMNS,
+  ARCHIVE_SERVICE_REQUEST_COLUMNS,
 } from "./dto.js";
 
 /**
@@ -84,6 +85,11 @@ export const CHECKED_SELECTS: ReadonlyArray<{ table: string; columns: string; la
   { table: "families", columns: OWNER_SECOND_FACTOR_COLUMNS, label: "OWNER_SECOND_FACTOR_COLUMNS" },
   { table: "owner_audit_log", columns: OWNER_AUDIT_COLUMNS, label: "OWNER_AUDIT_COLUMNS" },
   { table: "people", columns: PIN_COUNTER_COLUMNS, label: "PIN_COUNTER_COLUMNS" },
+  {
+    table: "archive_service_requests",
+    columns: ARCHIVE_SERVICE_REQUEST_COLUMNS,
+    label: "ARCHIVE_SERVICE_REQUEST_COLUMNS",
+  },
 ];
 
 /** A nil id: a counter called with it updates no row. */

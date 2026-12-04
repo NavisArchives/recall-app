@@ -39,6 +39,8 @@ export type MailTemplate =
   | "invitation"
   | "invitation-request-receipt"
   | "invitation-request-notice"
+  | "archive-service-receipt"
+  | "archive-service-notice"
   | "founding-invitation"
   | "account-exists"
   | "verification-code"
@@ -62,6 +64,8 @@ const PUBLIC_TEMPLATES: readonly MailTemplate[] = [
   "account-exists",
   "invitation-request-receipt",
   "invitation-request-notice",
+  "archive-service-receipt",
+  "archive-service-notice",
 ];
 
 /**
@@ -82,6 +86,7 @@ const RECIPIENT_POOLS: Partial<Record<MailTemplate, readonly MailTemplate[]>> = 
   "verification-code": ["verification-code", "account-exists"],
   "account-exists": ["verification-code", "account-exists"],
   "invitation-request-receipt": ["invitation-request-receipt"],
+  "archive-service-receipt": ["archive-service-receipt"],
 };
 
 /**
@@ -488,6 +493,56 @@ Approve or decline it on the owner dashboard:
 https://recall.family/owner
 
 (This is the only place the request is recorded.)`
+  );
+}
+
+/** The two ends of the separate, done-for-you Archive Service enquiry. */
+/**
+ * The address has not been verified, so the greeting is fixed: nothing a
+ * stranger typed is echoed into mail to somebody else's inbox.
+ */
+export function sendArchiveServiceRequestReceipt(
+  email: string,
+  language: string
+): Promise<EmailResult> {
+  const messages: Record<string, { subject: string; text: string }> = {
+    fr: {
+      subject: "Votre demande de rendez-vous Recall est arrivée",
+      text: `Bonjour,\n\nVotre demande concernant le service d’archivage Recall est bien arrivée. Une personne vous répondra pour convenir d’un bref appel et vérifier le lieu et le moment qui vous conviennent.\n\nRien n’est réservé ni facturé à ce stade.\n\nVous pouvez relire ce que comprend le service ici :\n${env.frontendOrigin}/archive-service\n\nSi vous n’avez pas envoyé cette demande, vous pouvez ignorer ce message.\n\nL’équipe Recall`,
+    },
+    nl: {
+      subject: "Je Recall-afspraakaanvraag is aangekomen",
+      text: `Hallo,\n\nJe aanvraag voor de Recall Archive Service is goed aangekomen. Een persoon antwoordt je om een kort gesprek af te spreken en plaats en tijd te bevestigen.\n\nEr is op dit moment niets geboekt of aangerekend.\n\nJe kunt hier nog eens lezen wat de dienst omvat:\n${env.frontendOrigin}/archive-service\n\nAls je deze aanvraag niet verstuurde, mag je dit bericht negeren.\n\nHet Recall-team`,
+    },
+    en: {
+      subject: "Your Recall meeting request has arrived",
+      text: `Hello,\n\nYour request about the Recall Archive Service has arrived. A person will reply to arrange a short call and confirm a place and time that suit you.\n\nNothing is booked or charged at this stage.\n\nYou can revisit what the service includes here:\n${env.frontendOrigin}/archive-service\n\nIf you did not send this request, you can ignore this message.\n\nThe Recall Team`,
+    },
+  };
+  const message = messages[language] ?? messages.en;
+  return send(email, "archive-service-receipt", message.subject, message.text);
+}
+
+export function sendArchiveServiceRequestNotice(
+  ownerEmail: string,
+  request: {
+    full_name: string;
+    email: string;
+    phone: string | null;
+    location: string;
+    availability: string[];
+    note: string | null;
+    preferred_language: string;
+  }
+): Promise<EmailResult> {
+  const note = request.note
+    ? request.note.split("\n").map((line) => `> ${line}`).join("\n")
+    : "> (no note)";
+  return send(
+    ownerEmail,
+    "archive-service-notice",
+    `Archive Service meeting request: ${request.full_name}`,
+    `Somebody asked to discuss the Recall Archive Service.\n\nName: ${request.full_name}\nEmail: ${request.email}\nPhone: ${request.phone ?? "(not provided)"}\nLocation: ${request.location}\nAvailability: ${(request.availability ?? []).join(", ")}\nReply in: ${request.preferred_language}\n\n${note}\n\nReply directly to ${request.email}. The request is stored separately from Recall invitation requests.`
   );
 }
 

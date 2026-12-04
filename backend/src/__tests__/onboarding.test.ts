@@ -16,6 +16,8 @@ vi.mock("../services/email.js", () => ({
   sendTestEmail: vi.fn(async () => ({ success: true })),
   sendInvitationRequestReceipt: vi.fn(async () => ({ success: true })),
   sendInvitationRequestNotice: vi.fn(async () => ({ success: true })),
+  sendArchiveServiceRequestReceipt: vi.fn(async () => ({ success: true })),
+  sendArchiveServiceRequestNotice: vi.fn(async () => ({ success: true })),
 }));
 
 const { createApp } = await import("../app.js");
@@ -371,6 +373,79 @@ describe("M44 — a family cannot be created without an invitation", () => {
       name: "Someone",
       note: "For my mother.",
     });
+  });
+
+  it("keeps an Archive Service meeting request separate from software invitations", async () => {
+    recorder.reset({
+      families: [{ id: "own1", email: "owner@recall.family", platform_owner: true }],
+    });
+    const receipt = vi.mocked(email.sendArchiveServiceRequestReceipt);
+    const notice = vi.mocked(email.sendArchiveServiceRequestNotice);
+
+    const res = await request(app)
+      .post("/api/onboarding/archive-service/request")
+      .send({
+        full_name: "  Alex Example  ",
+        email: "Alex@Example.com ",
+        phone: " +32 470 12 34 56 ",
+        location: " 1000 Brussels ",
+        availability: ["weekday_afternoon", "saturday"],
+        note: " About 300 photographs. ",
+        preferred_language: "nl",
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ ok: true });
+    expect(recorder.forTable("invitation_requests")).toHaveLength(0);
+    const [write] = recorder.forTable("archive_service_requests");
+    expect(write.op).toBe("insert");
+    expect(write.payload).toMatchObject({
+      full_name: "Alex Example",
+      email: "alex@example.com",
+      phone: "+32 470 12 34 56",
+      location: "1000 Brussels",
+      availability: ["weekday_afternoon", "saturday"],
+      note: "About 300 photographs.",
+      preferred_language: "nl",
+    });
+
+    await vi.waitFor(() => expect(notice).toHaveBeenCalled());
+    expect(receipt).toHaveBeenCalledWith("alex@example.com", "nl");
+    expect(notice).toHaveBeenCalledWith("owner@recall.family", expect.objectContaining({
+      email: "alex@example.com",
+      location: "1000 Brussels",
+    }));
+  });
+
+  it("rejects incomplete or invented Archive Service meeting details", async () => {
+    for (const body of [
+      { full_name: "A", email: "alex@example.com", location: "Brussels", availability: ["saturday"] },
+      { full_name: "Alex Example", email: "not-email", location: "Brussels", availability: ["saturday"] },
+      { full_name: "Alex Example", email: "alex@example.com", location: "", availability: ["saturday"] },
+      { full_name: "Alex Example", email: "alex@example.com", location: "Brussels", availability: [] },
+      { full_name: "Alex Example", email: "alex@example.com", location: "Brussels", availability: ["someday"] },
+    ]) {
+      recorder.reset({});
+      const res = await request(app).post("/api/onboarding/archive-service/request").send(body);
+      expect(res.status).toBe(400);
+      expect(recorder.forTable("archive_service_requests")).toHaveLength(0);
+    }
+  });
+
+  it("does not claim an Archive Service request arrived when storage is unavailable", async () => {
+    recorder.failure = { message: "database unavailable" };
+    const res = await request(app)
+      .post("/api/onboarding/archive-service/request")
+      .send({
+        full_name: "Alex Example",
+        email: "alex@example.com",
+        location: "Brussels",
+        availability: ["weekday_morning"],
+      });
+
+    expect(res.status).toBe(503);
+    expect(email.sendArchiveServiceRequestReceipt).not.toHaveBeenCalled();
+    expect(email.sendArchiveServiceRequestNotice).not.toHaveBeenCalled();
   });
 
   it("gives a dead founding link the same gentle end as a fabricated one", async () => {

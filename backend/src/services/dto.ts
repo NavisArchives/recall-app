@@ -166,6 +166,8 @@ export const FAMILY_SCREEN_COLUMNS =
   "session_expires_at, renewal_notified_at";
 export const OWNER_ACTIVITY_COLUMNS = "id, archive_id, action_type, created_at";
 export const OWNER_VISIT_COLUMNS = "id, archive_id, started_at";
+export const ARCHIVE_SERVICE_REQUEST_COLUMNS =
+  "id, email, full_name, phone, location, availability, note, preferred_language, status, created_at, updated_at";
 
 /**
  * The subject's profile row, by who is asking (053's contract, kept).

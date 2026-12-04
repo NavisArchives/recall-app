@@ -35,6 +35,8 @@ import {
   sendInvitationRequestReceipt,
   sendInvitationRequestNotice,
   type EmailResult,
+  sendArchiveServiceRequestReceipt,
+  sendArchiveServiceRequestNotice,
 } from "../services/email.js";
 import { logActivity, actorName } from "../services/activityLog.js";
 import { fail } from "../lib/errors.js";
@@ -289,6 +291,112 @@ async function notifyPlatformOwner(request: { email: string; name: string | null
     .maybeSingle();
   if (!data?.email) return;
   await sendInvitationRequestNotice(data.email, request);
+}
+
+const ARCHIVE_SERVICE_AVAILABILITY = new Set([
+  "weekday_morning",
+  "weekday_afternoon",
+  "weekday_evening",
+  "saturday",
+]);
+
+/**
+ * A separate doorstep for the done-for-you archiving service.
+ *
+ * This is deliberately not an invitation request. It is a practical lead for
+ * arranging a visit, so it has its own table, receipt and owner notice. A
+ * repeated submission refreshes the contact details while preserving the
+ * owner's workflow status.
+ */
+onboardingRouter.post("/archive-service/request", publicLimiter, async (req, res) => {
+  const { full_name, email, phone, location, availability, note, preferred_language } =
+    req.body ?? {};
+
+  const name = typeof full_name === "string" ? full_name.trim() : "";
+  const normalisedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  const where = typeof location === "string" ? location.trim() : "";
+
+  if (name.length < 2 || name.length > 120) {
+    return res.status(400).json({ error: "Your full name is required." });
+  }
+  if (!EMAIL_SHAPE.test(normalisedEmail)) {
+    return res.status(400).json({ error: "A valid email address is required." });
+  }
+  if (where.length < 2 || where.length > 160) {
+    return res.status(400).json({ error: "Your town or postcode is required." });
+  }
+  if (phone !== undefined && phone !== null && typeof phone !== "string") {
+    return res.status(400).json({ error: "The phone number is not valid." });
+  }
+  if (typeof phone === "string" && phone.trim().length > 40) {
+    return res.status(400).json({ error: "The phone number is too long." });
+  }
+  if (!Array.isArray(availability) || availability.length === 0 || availability.length > 4) {
+    return res.status(400).json({ error: "Choose at least one time that could work." });
+  }
+  const times = [...new Set(availability)];
+  if (times.some((value) => typeof value !== "string" || !ARCHIVE_SERVICE_AVAILABILITY.has(value))) {
+    return res.status(400).json({ error: "One of the selected times is not valid." });
+  }
+  if (note !== undefined && note !== null && typeof note !== "string") {
+    return res.status(400).json({ error: "The note is not valid." });
+  }
+  if (typeof note === "string" && note.trim().length > 1000) {
+    return res.status(400).json({ error: "The note is too long." });
+  }
+
+  const language = ["fr", "nl", "en"].includes(String(preferred_language))
+    ? String(preferred_language)
+    : "en";
+  const row = {
+    full_name: name,
+    email: normalisedEmail,
+    phone: typeof phone === "string" ? phone.trim() || null : null,
+    location: where,
+    availability: times,
+    note: typeof note === "string" ? note.trim() || null : null,
+    preferred_language: language,
+  };
+
+  // Insert only, like /founding/request: the unique address (063) refuses a
+  // second request instead of letting a stranger overwrite somebody's phone,
+  // location and note. An address that already asked gets the same answer
+  // and no second round of mail.
+  const { error } = await supabase.from("archive_service_requests").insert(row);
+
+  if (error && (error as { code?: string }).code === "23505") {
+    return res.status(201).json({ ok: true });
+  }
+
+  if (error) {
+    return fail(res, 503, "Your request could not be saved right now. Please try again.", error);
+  }
+
+  void Promise.all([
+    sendArchiveServiceRequestReceipt(row.email, row.preferred_language),
+    notifyPlatformOwnerOfArchiveRequest(row),
+  ]).catch((err) => console.error("[onboarding] archive service request mail failed:", err));
+
+  res.status(201).json({ ok: true });
+});
+
+async function notifyPlatformOwnerOfArchiveRequest(request: {
+  full_name: string;
+  email: string;
+  phone: string | null;
+  location: string;
+  availability: string[];
+  note: string | null;
+  preferred_language: string;
+}) {
+  const { data } = await supabase
+    .from("families")
+    .select("email")
+    .eq("platform_owner", true)
+    .limit(1)
+    .maybeSingle();
+  if (!data?.email) return;
+  await sendArchiveServiceRequestNotice(data.email, request);
 }
 
 /*

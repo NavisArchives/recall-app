@@ -65,6 +65,7 @@ const TENANT_SCOPE: Record<string, string[]> = {
 const NON_TENANT: Record<string, string> = {
   email_verifications: "pre-family: a signup email proof, keyed by email/id before any archive exists",
   invitation_requests: "pre-family: keyed by email before an archive exists",
+  archive_service_requests: "pre-family: an Archive Service lead keyed by email before an archive exists",
 };
 
 afterEach(() => {

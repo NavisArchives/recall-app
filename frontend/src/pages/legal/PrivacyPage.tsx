@@ -62,6 +62,7 @@ export function PrivacyPage() {
 
         <Clause n="03" title="Ce que nous conservons">
           <p><strong>Quand vous demandez une invitation :</strong> votre adresse e-mail, votre nom et ce que vous nous écrivez au sujet de la personne à qui les archives sont destinées.</p>
+          <p><strong>Quand vous demandez un rendez-vous pour le service d’archivage :</strong> votre nom, votre adresse e-mail, votre ville ou code postal, vos disponibilités, et le numéro de téléphone ou la note que vous choisissez d’ajouter.</p>
           <p>
             <strong>Le compte de la famille :</strong> le nom, l’adresse e-mail et le mot de passe de l’administrateur (le
             mot de passe est conservé sous forme hachée et n’est lisible par personne) ; une date de naissance et un lieu
@@ -90,6 +91,7 @@ export function PrivacyPage() {
         </Clause>
 
         <Clause n="04" title="Pourquoi, et sur quelle base">
+          <p><strong>Pour répondre à une demande de rendez-vous</strong> et préparer la prestation : les mesures précontractuelles que vous nous demandez de prendre.</p>
           <p><strong>Pour fournir les archives</strong> que vous avez commandées : le contrat avec la famille.</p>
           <p>
             <strong>Pour montrer sa vie sur son écran :</strong> son consentement explicite — ou, si elle ne peut plus le
@@ -151,7 +153,7 @@ export function PrivacyPage() {
           <p>Tant que les archives sont actives, nous les conservons. Ensuite :</p>
           <p>
             Les sessions : 90 jours après leur fin. Le journal d’activité et les visites de canaux : 24 mois. Une demande
-            d’invitation restée sans suite : 12 mois. Des archives arrêtées : conservées 12 mois, puis supprimées — sauf
+            d’invitation ou de rendez-vous restée sans suite : 12 mois. Des archives arrêtées : conservées 12 mois, puis supprimées — sauf
             si la famille demande une suppression plus tôt, ou une conservation plus longue.
           </p>
           <p>
@@ -243,6 +245,7 @@ export function PrivacyPage() {
 
         <Clause n="03" title="Wat we bewaren">
           <p><strong>Als je een uitnodiging vraagt:</strong> je e-mailadres, je naam en wat je ons schrijft over voor wie het is.</p>
+          <p><strong>Als je een afspraak voor de Archiefservice vraagt:</strong> je naam, e-mailadres, gemeente of postcode, beschikbaarheid en het telefoonnummer of bericht dat je zelf toevoegt.</p>
           <p>
             <strong>De familieaccount:</strong> de naam, het e-mailadres en het wachtwoord van de beheerder (het wachtwoord
             wordt versleuteld opgeslagen en is voor niemand leesbaar); geboortedatum en woonplaats als je die geeft. Van elke
@@ -269,6 +272,7 @@ export function PrivacyPage() {
         </Clause>
 
         <Clause n="04" title="Waarom, en op welke grond">
+          <p><strong>Om een afspraakaanvraag te beantwoorden</strong> en de dienst voor te bereiden: de precontractuele stappen die je ons vraagt te nemen.</p>
           <p><strong>Om het archief te leveren</strong> dat jullie bestelden: de overeenkomst met de familie.</p>
           <p>
             <strong>Om haar leven op haar scherm te tonen:</strong> haar uitdrukkelijke toestemming — of, als zij die niet meer
@@ -324,7 +328,7 @@ export function PrivacyPage() {
         <Clause n="07" title="Hoelang">
           <p>Zolang het archief actief is, bewaren we het. Daarna:</p>
           <p>
-            Sessies: 90 dagen na afloop. Activiteitenlogboek en kanaalbezoeken: 24 maanden. Een gevraagde uitnodiging zonder
+            Sessies: 90 dagen na afloop. Activiteitenlogboek en kanaalbezoeken: 24 maanden. Een gevraagde uitnodiging of afspraak zonder
             gevolg: 12 maanden. Een stopgezet archief: 12 maanden bewaard, dan verwijderd — tenzij de familie eerder om
             verwijdering vraagt of om langer te bewaren.
           </p>
@@ -411,6 +415,7 @@ export function PrivacyPage() {
 
       <Clause n="03" title="What we keep">
         <p><strong>When you ask for an invitation:</strong> your email address, your name and what you write about who it is for.</p>
+        <p><strong>When you request an Archive Service meeting:</strong> your name, email address, town or postcode, availability, and any phone number or note you choose to add.</p>
         <p>
           <strong>The family account:</strong> the admin's name, email and password (stored hashed, readable by nobody); a birth
           date and a location if you give them. For each co-author or user: name, relationship to her, email, a PIN (hashed),
@@ -436,6 +441,7 @@ export function PrivacyPage() {
       </Clause>
 
       <Clause n="04" title="Why, and on what basis">
+        <p><strong>To answer a meeting request</strong> and prepare the service: the pre-contract steps you ask us to take.</p>
         <p><strong>To provide the archive</strong> you ordered: the contract with the family.</p>
         <p>
           <strong>To show her life on her screen:</strong> her explicit consent — or, if she can no longer give it herself, that of
@@ -488,7 +494,7 @@ export function PrivacyPage() {
       <Clause n="07" title="For how long">
         <p>For as long as the archive is active, we keep it. Then:</p>
         <p>
-          Sessions: 90 days after they end. Activity log and channel visits: 24 months. An invitation request that led
+          Sessions: 90 days after they end. Activity log and channel visits: 24 months. An invitation or meeting request that led
           nowhere: 12 months. A closed archive: kept 12 months, then deleted — unless the family asks for deletion sooner, or
           to keep it longer.
         </p>
