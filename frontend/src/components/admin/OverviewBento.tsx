@@ -52,9 +52,11 @@ export function OverviewBento() {
   const sit = engagement?.longest_sit ?? null;
 
   const all = channels ?? [];
-  const liveNumber = screen?.current_channel_number ?? screen?.last_channel_number ?? null;
-  const live = all.find((c) => c.number === liveNumber) ?? null;
-  const featured = live ?? all.find((c) => c.cover_url) ?? all[0] ?? null;
+  // "On her screen now" only while the screen reports within the liveness
+  // window (`live`); a channel it showed earlier is featured, not claimed live.
+  const live = screen?.live ? (all.find((c) => c.number === screen.current_channel_number) ?? null) : null;
+  const lastShown = all.find((c) => c.number === screen?.last_channel_number) ?? null;
+  const featured = live ?? lastShown ?? all.find((c) => c.cover_url) ?? all[0] ?? null;
   const subject = subjectName?.trim() || "the archive";
 
   const rows = missions ?? [];
