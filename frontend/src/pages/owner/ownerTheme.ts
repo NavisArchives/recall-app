@@ -76,16 +76,17 @@ export const OWNER_SWATCH: Record<OwnerTheme, { ground: string; accent: string; 
 };
 
 export function ownerThemeIsLight(theme: OwnerTheme): boolean {
-  return theme === "paper" || theme === "blue" || theme === "green";
+  return theme === "paper";
 }
 
 /**
  * What to spread onto the console's root: the workspace attribute for the
- * three light palettes (so workspace-themes.css does its work), nothing for
- * the two dark ones.
+ * themed palettes (paper, blue, green), nothing for ink/dark.
  */
 export function ownerThemeAttrs(theme: OwnerTheme): { "data-ws-theme"?: WorkspaceTheme } {
-  return ownerThemeIsLight(theme) ? { "data-ws-theme": theme as WorkspaceTheme } : {};
+  return theme === "paper" || theme === "blue" || theme === "green"
+    ? { "data-ws-theme": theme as WorkspaceTheme }
+    : {};
 }
 
 /*

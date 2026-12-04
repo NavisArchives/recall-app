@@ -47,7 +47,7 @@ export function SignInPage() {
 
   return (
     <div
-      className="relative isolate flex min-h-dvh w-full flex-col items-center justify-center gap-5 overflow-y-auto px-4 py-8 sm:px-8 sm:py-12"
+      className="relative isolate flex h-full min-h-0 w-full flex-col overflow-y-auto"
       style={{ ["--accent" as string]: ACCENT, background: "#142430" }}
     >
       {/* Full-bleed blurred horizon backdrop matching the crisp artwork inside the card */}
@@ -70,18 +70,18 @@ export function SignInPage() {
         }}
       />
 
-      {/* Top-left corner: back arrow + white RECALL. brand lockup directly on the horizon backdrop */}
-      <div className="fixed left-5 top-5 z-20 flex items-center gap-4 sm:left-7 sm:top-7">
+      {/* Top-left corner: in normal flow so it never collides with the card on square/narrow screens */}
+      <header className="relative z-20 flex w-full flex-none items-center gap-3 px-4 pt-4 sm:gap-4 sm:px-7 sm:pt-6">
         <Link
           to="/welcome"
           aria-label="Back to home"
           title="Back"
-          className="flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-all hover:bg-white/10 hover:text-white"
+          className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-white/85 transition-all hover:bg-white/10 hover:text-white"
         >
           <ArrowLeft className="h-5 w-5" strokeWidth={1.9} aria-hidden />
         </Link>
         <div
-          className="flex items-center gap-3.5"
+          className="flex min-w-0 items-center gap-3.5"
           style={{ textShadow: "0 1px 12px rgba(0, 0, 0, 0.35)" }}
         >
           <Wordmark size={22} style={{ color: "#ffffff", ["--accent" as string]: "#e29a68" }} />
@@ -96,24 +96,26 @@ export function SignInPage() {
             One archive. One family.
           </span>
         </div>
-      </div>
+      </header>
 
-      {/* Centered white-framed floating split card matching the reference */}
-      <div
-        className="grid w-full max-w-[920px] overflow-hidden rounded-[26px] p-2.5 sm:p-3 lg:min-h-[550px] lg:grid-cols-[46fr_54fr]"
-        style={{
-          background: PAPER,
-          boxShadow: "0 34px 90px rgba(10, 22, 34, 0.36)",
-        }}
-      >
-        {/* Left half: crisp artwork framed inside the white mat border */}
-        <div className="relative h-[220px] w-full overflow-hidden rounded-[18px] lg:h-full">
-          <img
-            src={DOOR_PHOTO}
-            alt=""
-            className="h-full w-full object-cover object-center"
-          />
-        </div>
+      {/* Main centered region: floats cleanly below the header with guaranteed breathing room */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-6 sm:px-8 sm:py-8">
+        {/* Centered white-framed floating split card matching the reference */}
+        <div
+          className="grid w-full max-w-[920px] overflow-hidden rounded-[26px] p-2.5 sm:p-3 lg:min-h-[540px] lg:grid-cols-[46fr_54fr]"
+          style={{
+            background: PAPER,
+            boxShadow: "0 34px 90px rgba(10, 22, 34, 0.36)",
+          }}
+        >
+          {/* Left half: crisp artwork framed inside the white mat border */}
+          <div className="relative h-[180px] w-full overflow-hidden rounded-[18px] sm:h-[220px] lg:h-full">
+            <img
+              src={DOOR_PHOTO}
+              alt=""
+              className="h-full w-full object-cover object-center"
+            />
+          </div>
 
         {/* Right half: airy editorial login panel */}
         <div
@@ -255,6 +257,7 @@ export function SignInPage() {
         >
           Forgot password?
         </button>
+      </div>
       </div>
     </div>
   );

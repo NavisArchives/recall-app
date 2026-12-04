@@ -12,10 +12,10 @@ import {
 import { SELLER } from "@/lib/seller";
 
 const LABEL = "font-mono text-[11px] tracking-[0.16em] text-fg-muted";
-const PANEL = "mt-4 rounded-[18px] p-6";
-const PANEL_STYLE = { border: "1px solid var(--line-soft)", background: "rgba(var(--ink),.03)" };
+const PANEL = "ws-glass rounded-[20px] p-6 sm:p-7";
+const PANEL_STYLE = undefined;
 const FIELD =
-  "mt-1.5 w-full rounded-[12px] bg-[rgba(var(--ink),0.04)] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
+  "mt-1.5 w-full rounded-[12px] bg-[rgba(var(--ink),0.05)] px-4 py-2.5 text-[15px] outline-none focus:border-accent";
 const BORDER = { border: "1px solid var(--input)" };
 
 interface ConsentAnswer {
